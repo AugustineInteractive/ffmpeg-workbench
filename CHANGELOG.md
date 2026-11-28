@@ -20,6 +20,10 @@
 - **Ctrl+A selects everything in any text box** - the link box, file names,
   every entry in every tool and dialog - so it can be replaced or deleted in
   one go. On Linux it used to jump to the start of the line.
+- **No stray menu at launch on Linux.** Since 1.3.2 the app's menu could
+  appear as a small window in the screen's top-left corner when it started,
+  staying until something in it was clicked. Drag-and-drop was being switched
+  on for the menu too, which made it show.
 - **Command line:** `download --format` also takes `mov`, `mp3`, `m4a`, `opus`,
   `flac` and `wav` (a sound format means sound only).
 

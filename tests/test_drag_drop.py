@@ -41,6 +41,18 @@ def test_drag_and_drop_set_up_puts_libs_on_the_path_first(ui, monkeypatch):
     assert calls, "accept_drops must put libs/ on the path before importing tkinterdnd2"
 
 
+def test_drops_leave_the_menus_hidden(ui):
+    """Registering the menu bar's menu as a drop target mapped it as a window of
+    its own: a stray menu in the screen's top-left corner on every launch (X11)."""
+    import tkinter as tk
+
+    ui.app.files.accept_drops(ui.app)
+    ui.pump(0.3)
+    menus = [w for w in ui.app.winfo_children() if isinstance(w, tk.Menu)]
+    assert menus and not any(m.winfo_ismapped() for m in menus)
+    assert ui.app.files.drag_and_drop
+
+
 def test_main_puts_libs_on_the_path_before_the_window():
     with open(
         os.path.join(os.path.dirname(os.path.dirname(__file__)), "main.py"), encoding="utf-8"

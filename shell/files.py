@@ -139,7 +139,9 @@ class FileOpener:
             if isinstance(widget, tk.BaseWidget):
                 widgets.append(widget)
             else:
-                widgets += widget.winfo_children()
+                # not its menus: registering one maps it as a window of its own
+                # (a stray menu in the screen's corner on X11)
+                widgets += [w for w in widget.winfo_children() if not isinstance(w, tk.Menu)]
         registered = 0
         for widget in dict.fromkeys(widgets):  # once each, in order
             try:
