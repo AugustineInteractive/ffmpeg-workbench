@@ -335,6 +335,7 @@ DEFAULT_OUTPUT_FOLDER: Final = Setting("default_output_folder", "")
 AUTO_OPEN_OUTPUT: Final = Setting("auto_open_output", False)
 NOTIFY_ON_COMPLETE: Final = Setting("notify_on_complete", True)
 MAX_PARALLEL_JOBS: Final = Setting("max_parallel_jobs", 1, (1, 2, 3, 4))
+LOW_PRIORITY_JOBS: Final = Setting("low_priority_jobs", False)
 # tools
 FFMPEG_PATH_OVERRIDE: Final = Setting("ffmpeg_path_override", "")
 BINARY_SOURCE: Final = Setting("binary_source", "auto", ("auto", "bundled", "system"))
@@ -406,6 +407,7 @@ REGISTRY: Final[Mapping[str, Setting[Any]]] = {
         AUTO_OPEN_OUTPUT,
         NOTIFY_ON_COMPLETE,
         MAX_PARALLEL_JOBS,
+        LOW_PRIORITY_JOBS,
         FFMPEG_PATH_OVERRIDE,
         BINARY_SOURCE,
         CHECK_UPDATES,

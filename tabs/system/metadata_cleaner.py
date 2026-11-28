@@ -7,6 +7,9 @@ titles, cover pictures and hidden telemetry tracks (GoPro / drone GPS logs).
 Nothing is re-encoded - the picture and sound are copied as they are - and
 rotation, HDR information and (optionally) track languages are kept.  Each
 result is checked again afterwards.
+
+Everything found is removed unless the person unticks it in the list; new
+tags (title, artist...) can be added to every file on the way.
 """
 
 from __future__ import annotations
@@ -27,6 +30,8 @@ from tabs.kit import dialogs
 from tabs.kit.tktyped import linked_scrollbar
 from tabs.widgets import FolderRow
 
+REMOVE, KEEP = "☑", "☐"  # the tick in front of each tag: removed, or kept
+
 logger = logging.getLogger("crossfader.system.metadata_cleaner")
 
 
@@ -45,13 +50,20 @@ def _outputs(files: list[str], folder: str | None) -> list[tuple[str, str]]:
 
 
 def _clean_one(
-    ctx: TaskContext, src: str, out: str, opts: dict[str, bool], removed: int
+    ctx: TaskContext,
+    src: str,
+    out: str,
+    opts: dict[str, bool],
+    removed: int,
+    keep: list[mc.Finding],
+    tags: dict[str, str],
 ) -> str | None:
     """Clean *src* into *out*, then check what's left; why it failed, or None."""
     part = f"{os.path.splitext(out)[0]}.part{os.path.splitext(out)[1]}"
     try:
         info = ff.probe(src)
-        argv, notes = mc.clean_command(info, src, part, **opts)
+        choice = mc.CleanOptions(**opts, keep=tuple(keep), tags=tuple(tags.items()))
+        argv, notes = mc.clean_command(info, src, part, choice)
         for n in notes:
             ctx.log("  " + n)
         ctx.run(argv, duration=info.duration or None)
@@ -59,7 +71,8 @@ def _clean_one(
         after = mc.inspect(ff.probe(out, use_cache=False))
         after += mc.stream_notes(out) if opts["deep"] else []
         kept = {k: opts[k] for k in ("keep_chapters", "keep_cover", "keep_subtitles")}
-        for f in mc.leftovers(after, **kept):
+        allowed = [(f.label, f.value) for f in keep] + list(tags.items())
+        for f in mc.leftovers(after, **kept, allowed=allowed):
             ctx.log("  still there: " + f.line())
         ctx.log(
             t(
@@ -87,6 +100,7 @@ class MetadataCleanerTab(BaseTab):
         super().__init__(parent)
         self.files: list[str] = []
         self.findings: dict[str, list[mc.Finding]] = {}
+        self.kept: dict[str, set[int]] = {}  # per file: the findings unticked (kept)
         self._build_ui()
 
     def _build_ui(self) -> None:
@@ -120,7 +134,21 @@ class MetadataCleanerTab(BaseTab):
         sb = linked_scrollbar(mid, self.tree)
         self.tree.pack(side="left", fill="both", expand=True)
         sb.pack(side="right", fill="y")
+        self.tree.tag_configure("kept", foreground=CLR["fgdim"])
+        self.tree.bind("<Button-1>", self._clicked, add="+")
+        self.tree.bind("<space>", lambda _e: self._toggle_selected())
+        tk.Label(
+            self,
+            text=t("metadata_cleaner.everything_ticked_is_removed_click_a_line"),
+            fg=CLR["fgdim"],
+        ).pack(anchor="w", padx=px(20))
 
+        self._build_keep()
+        self._build_tags()
+        self._build_output()
+
+    def _build_keep(self) -> None:
+        """What is kept whole: track languages, subtitles, chapters, the cover."""
         opt = tk.LabelFrame(self, text=t("metadata_cleaner.keep"), padx=px(12), pady=px(6))
         opt.pack(fill="x", padx=px(20), pady=px(4))
         self.keep_lang = tk.BooleanVar(value=True)
@@ -140,6 +168,9 @@ class MetadataCleanerTab(BaseTab):
             text=t("metadata_cleaner.deep_clean_also_remove_encoder_notes_inside"),
             variable=self.deep,
         ).pack(anchor="w", padx=px(20))
+
+    def _build_output(self) -> None:
+        """Where the cleaned copies go, and the Clean button."""
         out = tk.Frame(self)
         out.pack(fill="x", padx=px(20), pady=px(4))
         self.where_var = tk.StringVar(value="next")
@@ -159,6 +190,80 @@ class MetadataCleanerTab(BaseTab):
         )
         self.btn.pack(pady=px(8))
         self.console = self.make_console_block(self, height=5, expand=False)
+
+    def _build_tags(self) -> None:
+        """Optional: new tags (title, artist...) written into every cleaned file."""
+        self.tags_on = tk.BooleanVar(value=False)
+        tk.Checkbutton(
+            self,
+            text=t("metadata_cleaner.also_add_or_change_tags_optional"),
+            variable=self.tags_on,
+            command=self._tags_toggled,
+        ).pack(anchor="w", padx=px(20))
+        self._tags_anchor = tk.Frame(self)  # where the boxes go when shown
+        self._tags_anchor.pack(fill="x")
+        self.tags_box = tk.Frame(self._tags_anchor)
+        self.tag_vars: dict[str, tk.StringVar] = {}
+        for i, key in enumerate(mc.EDITABLE_TAGS):
+            var = self.tag_vars[key] = tk.StringVar()
+            row, col = divmod(i, 2)
+            tk.Label(self.tags_box, text=t(f"metadata_cleaner.tag_{key}"), anchor="e").grid(
+                row=row, column=col * 2, sticky="e", padx=px(4, 4), pady=px(1)
+            )
+            tk.Entry(self.tags_box, textvariable=var, width=34).grid(
+                row=row, column=col * 2 + 1, sticky="w", pady=px(1)
+            )
+        tk.Label(
+            self.tags_box,
+            text=t("metadata_cleaner.empty_boxes_add_nothing_the_tags_go"),
+            fg=CLR["fgdim"],
+        ).grid(row=len(mc.EDITABLE_TAGS) // 2 + 1, column=0, columnspan=4, sticky="w")
+
+    def _tags_toggled(self) -> None:
+        if self.tags_on.get():
+            self.tags_box.pack(anchor="w", padx=px(40), pady=px(2, 4))
+        else:
+            self.tags_box.pack_forget()
+
+    def new_tags(self) -> dict[str, str]:
+        """The tags to add, when that's switched on (empty boxes left out)."""
+        if not self.tags_on.get():
+            return {}
+        return {k: v.get().strip() for k, v in self.tag_vars.items() if v.get().strip()}
+
+    # ── Keep or remove, one tag at a time ─────────────────────────────
+    def _row_text(self, f: mc.Finding, kept: bool) -> str:
+        title = f"{mc.CATEGORY_TITLES.get(f.category, f.category)} · {f.name}"
+        if not f.tag:
+            return title
+        return f"{KEEP if kept else REMOVE}  {title}"
+
+    def _clicked(self, event: tk.Event[tk.Misc]) -> None:
+        iid = self.tree.identify_row(event.y)
+        if iid and self.tree.identify_element(event.x, event.y) != "Treeitem.indicator":
+            self.toggle(iid)
+
+    def _toggle_selected(self) -> None:
+        for iid in self.tree.selection():
+            self.toggle(iid)
+
+    def toggle(self, iid: str) -> None:
+        """Keep the tag on row *iid* if it was to be removed, and the other way round."""
+        path, _, n = iid.rpartition("::")
+        if path not in self.files or not n.isdigit():
+            return
+        f = self.findings[path][int(n)]
+        if not f.tag:
+            return
+        kept = self.kept.setdefault(path, set())
+        kept.symmetric_difference_update({int(n)})
+        on = int(n) in kept
+        self.tree.item(iid, text=self._row_text(f, on), tags=("kept",) if on else ())
+
+    def keep_list(self, path: str) -> list[mc.Finding]:
+        """The findings of *path* chosen to keep."""
+        found = self.findings.get(path, [])
+        return [found[i] for i in sorted(self.kept.get(path, set())) if i < len(found)]
 
     # ── Files ─────────────────────────────────────────────────────────
     def load_file(self, path: str) -> bool:
@@ -182,11 +287,12 @@ class MetadataCleanerTab(BaseTab):
             values=(f"{len(found)} item(s) found" if found else "nothing personal found",),
             open=True,
         )
-        for f in found:
+        for i, f in enumerate(found):
             self.tree.insert(
                 node,
                 "end",
-                text=f"{mc.CATEGORY_TITLES.get(f.category, f.category)} · {f.name}",
+                iid=f"{path}::{i}",
+                text=self._row_text(f, False),
                 values=(f.value[:120],),
             )
         return True
@@ -203,11 +309,13 @@ class MetadataCleanerTab(BaseTab):
             if root in self.files:
                 self.files.remove(root)
                 self.findings.pop(root, None)
+                self.kept.pop(root, None)
                 self.tree.delete(root)
 
     def _clear(self) -> None:
         self.files.clear()
         self.findings.clear()
+        self.kept.clear()
         self.tree.delete(*self.tree.get_children())
 
     # ── Clean ─────────────────────────────────────────────────────────
@@ -239,14 +347,16 @@ class MetadataCleanerTab(BaseTab):
         )
         files = list(self.files)
         jobs = _outputs(files, folder)
-        removed = {src: len(self.findings.get(src, [])) for src in files}
+        keep = {src: self.keep_list(src) for src in files}
+        removed = {src: len(self.findings.get(src, [])) - len(keep[src]) for src in files}
+        tags = self.new_tags()
 
         def work(_p: object, _c: object, ctx: TaskContext) -> int:
             failed: list[tuple[str, str]] = []
             for i, (src, out) in enumerate(jobs):
                 ctx.span(i / len(jobs), (i + 1) / len(jobs))
                 ctx.log(f"[{i + 1}/{len(jobs)}] {os.path.basename(src)}")
-                reason = _clean_one(ctx, src, out, opts, removed[src])
+                reason = _clean_one(ctx, src, out, opts, removed[src], keep[src], tags)
                 if reason:
                     failed.append((src, reason))
             if failed:

@@ -6,6 +6,7 @@ import pytest
 
 from core import ffmpeg as ff
 from core import metaclean as mc
+from tabs.system import metadata_cleaner as mod
 
 
 @pytest.fixture(scope="module")
@@ -147,3 +148,30 @@ def test_clean_is_lossless_and_complete(ui, phone_video, deep):
         assert packets(out) == packets(phone_video)
     else:
         assert len(packets(out)) == len(packets(phone_video))
+
+
+@pytest.mark.gui
+@pytest.mark.ffmpeg
+def test_unticked_tags_stay_and_new_tags_are_added(ui, phone_video):
+    ui.reset()
+    tab = ui.open("Metadata Cleaner")
+    tab._clear()
+    tab.load_file(phone_video)
+    found = tab.findings[phone_video]
+    title = next(i for i, f in enumerate(found) if f.label == "title")
+    make = next(i for i, f in enumerate(found) if f.label.endswith(".make"))
+    for i in (title, make):
+        tab.toggle(f"{phone_video}::{i}")
+    assert tab.tree.item(f"{phone_video}::{title}", "text").startswith(mod.KEEP)
+    tab.tags_on.set(True)
+    tab._tags_toggled()
+    tab.tag_vars["artist"].set("Someone Else")
+    tab._clean()
+    ui.wait_idle(120)
+    assert not ui.dialogs.errors(), ui.dialogs.errors()
+    out = phone_video.replace(".mp4", " (clean).mp4")
+    tags = ff.probe(out, use_cache=False).tags
+    assert tags.get("title") == "Holiday with Alice" and tags.get("artist") == "Someone Else"
+    assert tags.get("com.apple.quicktime.make") == "Apple"
+    raw = open(out, "rb").read()
+    assert b"iPhone" not in raw and b"51.5074" not in raw  # the rest is still gone

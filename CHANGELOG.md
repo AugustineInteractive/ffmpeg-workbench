@@ -1,5 +1,29 @@
 # Changelog
 
+## 1.3.4
+
+### New
+
+- **Subtitle Converter.** Turns a subtitle file - or a text subtitle track
+  inside a video - into SRT, WebVTT, ASS or LRC (song lyrics), whatever
+  encoding it was written in. It can move every line earlier or later, and fix
+  subtitles made for another frame rate (23.976 ↔ 25 and the like). Lyrics
+  files with several times per line and an `[offset:]` are understood.
+- **Metadata Cleaner: keep what you choose, and add tags.** Everything it finds
+  is still removed by default; untick a line (click it, or press Space) to keep
+  that one - the title, say, or the date. "Also add or change tags" writes a
+  title, artist, album, date, genre, comment, description or copyright into
+  every cleaned file.
+- **Scene Detector: black and frozen parts, and EDL lists.** "Look for" can now
+  find black stretches or a frozen picture instead of scene changes - a check
+  before delivering a video. Any list can be saved as an EDL, which Resolve,
+  Premiere and other editors import, as well as CSV.
+- **Encode Queue: low priority.** A tickbox runs jobs at low priority, so the
+  computer stays responsive during a long encode.
+- **Audio Dynamics: stereo width.** A new stage (off until you switch it on)
+  makes stereo sound narrower, down to mono, or wider. The limiter is now
+  stage 6.
+
 ## 1.3.3
 
 ### New

@@ -1417,6 +1417,45 @@ def op_burn_subs(ctx: Ctx) -> Result:
     return result(out)
 
 
+def _convert_subs_options(p: argparse.ArgumentParser) -> None:
+    _in(p, 1)
+    p.add_argument("--to", choices=("srt", "vtt", "ass", "lrc"), default="srt")
+    p.add_argument(
+        "--track", type=int, default=0, help="which text subtitle track of a video (0 = first)"
+    )
+    p.add_argument("--shift", type=float, default=0.0, help="seconds; negative = earlier")
+    p.add_argument("--fps-fix", default="none", help="e.g. 23.976_to_25, 25_to_24")
+
+
+@operation(
+    "convert-subs",
+    "Subtitles (a file, or a video's text track) to SRT/VTT/ASS/LRC, optionally re-timed",
+    "Social",
+    options=_convert_subs_options,
+)
+def op_convert_subs(ctx: Ctx) -> Result:
+    from core.ops import subconvert as sc
+
+    src = ctx.args.inputs[0]
+    if ctx.args.fps_fix not in sc.FRAME_RATE_FIXES:
+        raise CliError("--fps-fix is one of: " + ", ".join(sc.FRAME_RATE_FIXES))
+    track: int | None = None
+    if os.path.splitext(src)[1].lower() not in sc.SUBTITLE_FILE_EXTS:
+        info = probe(src)
+        texts = [s for s in info.streams if s.type == "subtitle" and not sc.is_picture(s.codec)]
+        n = int(ctx.args.track)
+        if not 0 <= n < len(texts):
+            raise CliError(f"No text subtitle track {n} (the video has {len(texts)}).")
+        track = texts[n].index
+    out = output_path(ctx, [src], "converted", sc.FORMATS[ctx.args.to][0])
+    part = part_of(out)
+    retime = sc.Retime(ctx.args.shift, sc.FRAME_RATE_FIXES[ctx.args.fps_fix])
+    job = sc.Conversion(src=src, fmt=ctx.args.to, track=track, retime=retime)
+    job.run(ctx.tmp(), ctx.run, part, ctx.log)
+    finish(part, out)
+    return {"ok": True, "output": out}
+
+
 def _gif_options(p: argparse.ArgumentParser) -> None:
     _in(p, 1)
     p.add_argument("--start", default="0")
@@ -2021,10 +2060,12 @@ def op_metadata_clean(ctx: Ctx) -> Result:
         info,
         src,
         part,
-        keep_language=not ctx.args.drop_languages,
-        keep_chapters=ctx.args.keep_chapters,
-        keep_cover=ctx.args.keep_cover,
-        deep=ctx.args.deep,
+        mc.CleanOptions(
+            keep_language=not ctx.args.drop_languages,
+            keep_chapters=ctx.args.keep_chapters,
+            keep_cover=ctx.args.keep_cover,
+            deep=ctx.args.deep,
+        ),
     )
     ctx.run(argv, info.duration)
     finish(part, out)

@@ -624,3 +624,15 @@ def test_blur_text(capsys, outdir):
     assert [b["number"] for b in d["blurred"]] == [handle[0]["number"]]
     code, d = run(capsys, "blur-text", src, "--pick", "99")
     assert code == 1 and "--find" in d["error"]
+
+
+@pytest.mark.ffmpeg
+def test_convert_subs_on_the_command_line(tmp_path):
+    src = tmp_path / "in.srt"
+    src.write_text("1\n00:00:01,000 --> 00:00:02,500\nHi\n", encoding="cp1252")
+    out = tmp_path / "out.ass"
+    assert (
+        cli.main(["convert-subs", str(src), "--to", "ass", "--shift", "0.5", "-o", str(out)]) == 0
+    )
+    assert "Dialogue: 0,0:00:01.50,0:00:03.00" in out.read_text(encoding="utf-8")
+    assert cli.main(["convert-subs", str(src), "--fps-fix", "nonsense", "-o", str(out)]) != 0

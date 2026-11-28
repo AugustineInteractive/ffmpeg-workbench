@@ -2,7 +2,7 @@
 
 [![Found it useful? Buy me a coffee](https://img.shields.io/badge/Found_it_useful%3F-Buy_me_a_coffee-FF5E5B?logo=kofi&logoColor=white)](https://ko-fi.com/wyldveil)
 
-**84 video and audio tools in one free app.** Cut, join, convert, compress,
+**85 video and audio tools in one free app.** Cut, join, convert, compress,
 subtitle, upscale, fix the sound, clean up old footage and get videos ready for
 social media.
 
@@ -119,7 +119,8 @@ ones, and switch between MKV and MP4. Nothing is re-encoded.
 ### Metadata Cleaner
 
 Removes GPS location, phone model, dates and names before you share a video,
-without touching the picture or sound.
+without touching the picture or sound. Everything is removed unless you untick
+it, and you can add your own title, artist and other tags on the way.
 
 ![Metadata Cleaner](screenshots/metadata-cleaner.png)
 
@@ -152,7 +153,7 @@ Every tool has a screenshot in [Every tool, up close](#every-tool-up-close).
 | | |
 |---|---|
 | ✂ **Cutting room** | Quick Trimmer · Crossfader · Splicer · Batch Joiner · Multi-Splitter · Multi-Clip Sequencer · Scene Detector · Beat Sync Cutter · Smart Reframe · Side-by-Side · Manual Crop · Rotate & Flip · Video Reverser · Freeze Frame · Clip Looper |
-| 📱 **Social & format** | Shortifier (Shorts / TikTok / Reels) · Auto-Cropper · GIF Maker · WebM Maker · Watermarks · Auto-Subtitles · Hard-Subber · Animated Titles · Intro/Outro Maker · Slideshow Maker · Frame Extractor · Contact Sheet · Snapshot · Thumbnail Maker · Chapter Markers · Video Collage · Video Downloader |
+| 📱 **Social & format** | Shortifier (Shorts / TikTok / Reels) · Auto-Cropper · GIF Maker · WebM Maker · Watermarks · Auto-Subtitles · Hard-Subber · Subtitle Converter · Animated Titles · Intro/Outro Maker · Slideshow Maker · Frame Extractor · Contact Sheet · Snapshot · Thumbnail Maker · Chapter Markers · Video Collage · Video Downloader |
 | 🔊 **Audio** | Loudness Normalizer · Voice Isolation · Silence Remover · Audio Mixer · Music Ducker · Audio Replacer · Audio Sync Shifter · The Muter · Audio Dynamics · Voice Changer · TTS Voice-Over · Waveform Editor · Laugh Track Remover · Karaoke Generator · Audio Converter · Audio Extractor · MIDIfier |
 | ⚙ **Transcoder** | Universal Downsizer · Codec Cruncher · HDR to SDR · Tracks & Remux · Compare & Quality · Format Converter · Resolution Scaler (with FSR/NIS/AI upscaling) · Framerate Interpolator · Proxy Generator · Encode Queue · Preset Manager |
 | 🎨 **Colour & visuals** | Basic Color Corrector · LUT Applicator · Colour Match · Video Scopes · Special Effects · Speed Ramper · Deshaker · Green Screen Keyer · Denoise · Sharpen · Deinterlace · Picture-in-Picture · Privacy Blur · Text Blurrer · Animated Zoom · Transition Studio · Media Generator |
@@ -255,14 +256,15 @@ Trim and join clips in order - any mix of sizes and formats.
 
 #### Scene Detector
 
-Find every cut in a video, then split it or make chapters.
+Find every cut in a video, then split it, make chapters or save the list (CSV,
+or an EDL for editing programs). It can also find black or frozen stretches.
 
 ![Scene Detector](screenshots/18_scene_detector.png)
 
 </details>
 
 <details open>
-<summary><b>📱 Social & format</b> (18 tools)</summary>
+<summary><b>📱 Social & format</b> (19 tools)</summary>
 
 #### The Shortifier
 
@@ -311,6 +313,13 @@ Burn subtitles from a file into the picture.
 Turn speech into subtitles.
 
 ![Auto-Subtitles](screenshots/26_auto_subtitles.png)
+
+#### Subtitle Converter
+
+Turn subtitles - a file, or a track inside a video - into SRT, WebVTT, ASS or
+LRC lyrics, and move them earlier or later or fix them for another frame rate.
+
+![Subtitle Converter](screenshots/26b_subtitle_converter.png)
 
 #### Animated Titles
 
@@ -416,7 +425,7 @@ Silence or bleep moments, or remove the sound completely.
 
 #### Audio Dynamics
 
-Gate, compressor, EQ and limiter for a polished sound.
+Gate, EQ, compressor, de-esser, stereo width and limiter for a polished sound.
 
 ![Audio Dynamics](screenshots/42_audio_dynamics.png)
 
@@ -541,7 +550,8 @@ Change the frame rate smoothly, or make true slow motion.
 
 #### Encode Queue
 
-See and manage every job that's running or waiting.
+See and manage every job that's running or waiting; run them at low priority
+to keep the computer responsive.
 
 ![Encode Queue](screenshots/62_encode_queue.png)
 
@@ -674,7 +684,8 @@ Everything about a file: codecs, HDR, rotation, tracks.
 
 #### Metadata Cleaner
 
-Remove GPS location, phone model, dates and names before sharing.
+Remove GPS location, phone model, dates and names before sharing - untick
+anything you want to keep, and add your own tags.
 
 ![Metadata Cleaner](screenshots/81_metadata_cleaner.png)
 

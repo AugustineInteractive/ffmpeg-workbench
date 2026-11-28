@@ -8,7 +8,8 @@ Chain (applied in order):
   2. EQ            - 5-band parametric equaliser
   3. Compressor    - controls dynamic range
   4. De-esser      - reduces harsh sibilance (S/SH sounds)
-  5. Limiter       - hard ceiling to prevent clipping
+  5. Stereo width  - narrower (towards mono) or wider stereo; off by default
+  6. Limiter       - hard ceiling to prevent clipping
 
 Each stage can be bypassed independently.
 Preview by exporting a short clip with the chain applied.
@@ -109,6 +110,7 @@ class AudioDynamicsTab(BaseTab):
         self._build_2_eq(inner)
         self._build_3_compressor(inner)
         self._build_4_de_esser(inner)
+        self._build_width(inner)
         self._build_5_limiter(inner)
         self._build_filter_preview(inner)
         self._build_output_render(inner)
@@ -220,7 +222,7 @@ class AudioDynamicsTab(BaseTab):
         label: str,
         attr: str,
         lo: float,
-        hi: int,
+        hi: float,
         default: float,
         res: float,
         unit: str = "",
@@ -314,8 +316,19 @@ class AudioDynamicsTab(BaseTab):
             font=(UI_FONT, 8),
         ).pack(anchor="w")
 
+    def _build_width(self, parent: tk.Misc) -> None:
+        lf = self._stage_frame(parent, t("dynamics.5_stereo_width"), "width_on")
+        self.switches["width_on"].set(False)
+        self._slider_row(lf, t("dynamics.width"), "width", 0, 2.5, 1.0, 0.05, "×")
+        tk.Label(
+            lf,
+            text=t("dynamics.width_hint"),
+            fg=CLR["fgdim"],
+            font=(UI_FONT, 8),
+        ).pack(anchor="w")
+
     def _build_limiter(self, parent: tk.Misc) -> None:
-        lf = self._stage_frame(parent, t("dynamics.5_limiter"), "limit_on")
+        lf = self._stage_frame(parent, t("dynamics.6_limiter"), "limit_on")
         self._slider_row(lf, t("dynamics.ceiling_dbfs"), "limit_thresh", -12, 0, -1, 0.1, " dBFS")
         tk.Label(
             lf,
@@ -370,6 +383,8 @@ class AudioDynamicsTab(BaseTab):
             deesser=(float(c["deess_freq"].get()), float(c["deess_thresh"].get()))
             if on["deess_on"].get()
             else None,
+            width=c["width"].get() if on["width_on"].get() else None,
+            channels=getattr(self, "_channels", 2),
             limit=c["limit_thresh"].get() if on["limit_on"].get() else None,
             sample_rate=getattr(self, "_sample_rate", 0) or 48000,
         )
@@ -410,6 +425,7 @@ class AudioDynamicsTab(BaseTab):
         self._sample_rate = (
             info.require_audio().sample_rate if info is not None and info.audio else 48000
         )
+        self._channels = info.require_audio().channels if info is not None and info.audio else 2
         return info
 
     def _render(self) -> None:

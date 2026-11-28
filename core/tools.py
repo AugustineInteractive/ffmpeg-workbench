@@ -60,6 +60,7 @@ class ToolId(StrEnum):
     IMAGE_WATERMARK = "image_watermark"
     HARD_SUBBER = "hard_subber"
     AUTO_SUBTITLES = "auto_subs"
+    SUBTITLE_CONVERTER = "subtitle_converter"
     ANIMATED_TITLES = "titles"
     FRAME_EXTRACTOR = "frame_extractor"
     CONTACT_SHEET = "contact_sheet"
@@ -273,7 +274,7 @@ SPECS: Final[tuple[ToolSpec, ...]] = (
         Category.CUTTING,
         "🎬",
         "Find every cut in a video, then split it or make chapters.",
-        "scenes shots cuts detect split chapters",
+        "scenes shots cuts detect split chapters black frames frozen freeze check qc edl",
     ),
     _t(
         ToolId.SHORTIFIER,
@@ -338,6 +339,14 @@ SPECS: Final[tuple[ToolSpec, ...]] = (
         "💬",
         "Turn speech into subtitles - runs entirely on this computer.",
         "subtitles captions transcribe transcript speech text whisper cc translate",
+    ),
+    _t(
+        ToolId.SUBTITLE_CONVERTER,
+        "Subtitle Converter",
+        Category.SOCIAL,
+        "🔁",
+        "Turn subtitles into SRT, VTT, ASS or LRC lyrics, and fix their timing.",
+        "subtitles captions convert srt vtt webvtt ass ssa lrc lyrics timing shift sync delay extract",
     ),
     _t(
         ToolId.ANIMATED_TITLES,
@@ -793,7 +802,7 @@ SPECS: Final[tuple[ToolSpec, ...]] = (
         Category.SYSTEM,
         "🧹",
         "Remove GPS location, phone model, dates and names before sharing.",
-        "metadata gps location privacy exif remove clean phone anonymous",
+        "metadata gps location privacy exif remove clean phone anonymous tags tag editor title artist",
     ),
     _t(
         ToolId.SCREEN_RECORDER,

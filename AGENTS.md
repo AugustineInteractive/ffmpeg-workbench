@@ -1,7 +1,7 @@
 # AGENTS.md: FFmpeg Workbench
 
 This is a guide for AI assistants and scripts. **FFmpeg Workbench** is a
-desktop video and audio editing suite with 84 tools. It ships its own FFmpeg 9,
+desktop video and audio editing suite with 85 tools. It ships its own FFmpeg 9,
 yt-dlp, whisper.cpp (offline speech-to-text) and Deno.
 
 Everything below runs from a terminal **without opening the window**. If a
@@ -87,6 +87,7 @@ On Windows the `ffw` part is the `ffw-cli.bat` in the install folder, and the
 | `tts` | Turn text into speech | `--text` or `--text-file`, `--voice en-GB-RyanNeural`, `--offline` | TTS Voice-Over |
 | `subtitles` | Subtitles from speech, offline. Saves an .srt next to the video, or burns them in | `--model tiny\|base\|small\|turbo`, `--language`, `--translate`, `--burn` | Auto-Subtitles |
 | `burn-subs` | Draw an .srt/.ass/.vtt file onto the picture | `--subs FILE` | Hard-Subber |
+| `convert-subs` | Subtitles (a file or a video's text track) to SRT/VTT/ASS/LRC, moved or re-timed | `--to srt\|vtt\|ass\|lrc`, `--track N`, `--shift S`, `--fps-fix 23.976_to_25` | Subtitle Converter |
 | `gif` | Animated GIF or WebP | `--start`, `--duration`, `--fps`, `--width`, `--max-mb`, `--webp` | Pro GIF Maker |
 | `shorts` | Vertical or square version for Shorts, TikTok, Reels... | `--platform shorts\|tiktok\|reels\|story\|ig_square\|ig_portrait\|x\|youtube\|linkedin\|snapchat`, `--background blur\|crop\|mirror\|black\|white` | The Shortifier |
 | `thumbnail` | One frame as an image | `--at 12.5`, `--format jpg\|png\|webp` | Frame Extractor |
@@ -132,7 +133,7 @@ files you created. Never delete the person's own files.
 
 ## 5. Things the command line doesn't cover
 
-- The app has 84 tools. If a request needs one that isn't listed above, tell
+- The app has 85 tools. If a request needs one that isn't listed above, tell
   the person which tool to open from the sidebar. Some examples: Beat Sync
   Cutter, Smart Reframe, Green Screen Keyer, Colour Match, Speed Ramper (with
   speed curves), Deshaker, Animated Titles, Slideshow Maker, Karaoke Generator,

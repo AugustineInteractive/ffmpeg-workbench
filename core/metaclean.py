@@ -19,6 +19,7 @@ whose brightness information lives there too.
 from __future__ import annotations
 
 import os
+from collections.abc import Collection, Mapping
 from dataclasses import dataclass
 
 from core import ffmpeg as ff
@@ -156,6 +157,8 @@ class Finding:
     label: str
     value: str
     where: str = "file"  # "file", "track N", "chapters"
+    stream: int | None = None  # the source track a track tag belongs to
+    tag: bool = False  # a tag that can be kept on its own (the rest go by category)
 
     @property
     def name(self) -> str:
@@ -185,7 +188,7 @@ def inspect(info: ff.MediaInfo) -> list[Finding]:
     for key, value in (info.tags or {}).items():
         if key.lower() in STRUCTURAL_KEYS:
             continue
-        out.append(Finding(_category(key), key, str(value)))
+        out.append(Finding(_category(key), key, str(value), tag=True))
     for s in info.streams:
         where = f"track {s.index} ({s.type})"
         tag = (s.raw.get("codec_tag_string") or "").lower()
@@ -216,7 +219,7 @@ def inspect(info: ff.MediaInfo) -> list[Finding]:
                 continue
             if k == "vendor_id" and str(value).strip("[]0 ") == "":
                 continue
-            out.append(Finding(_category(key), key, str(value), where))
+            out.append(Finding(_category(key), key, str(value), where, s.index, tag=True))
     titled = [str(t) for c in info.chapters if (t := ff.json_object(c.get("tags")).get("title"))]
     if titled:
         names = ", ".join(titled[:4]) + ("…" if len(titled) > 4 else "")
@@ -274,33 +277,41 @@ def _deep(kept: list[ff.Stream]) -> tuple[list[str], list[str]]:
     return args, notes
 
 
+@dataclass(frozen=True, slots=True, kw_only=True)
+class CleanOptions:
+    """What a clean keeps, and the tags it adds."""
+
+    keep_language: bool = True
+    keep_subtitles: bool = True
+    keep_chapters: bool = False
+    keep_cover: bool = False
+    deep: bool = False
+    keep: tuple[Finding, ...] = ()  # tags the person chose to keep
+    tags: tuple[tuple[str, str], ...] = ()  # (tag, value) to add
+
+
 def clean_command(
-    info: ff.MediaInfo,
-    src: str,
-    out: str,
-    *,
-    keep_language: bool = True,
-    keep_subtitles: bool = True,
-    keep_chapters: bool = False,
-    keep_cover: bool = False,
-    deep: bool = False,
+    info: ff.MediaInfo, src: str, out: str, opts: CleanOptions | None = None
 ) -> tuple[list[str], list[str]]:
-    """(argv, notes) for a lossless copy without the metadata."""
+    """(argv, notes) for a lossless copy without the metadata - except what
+    *opts* keeps and adds."""
+    o = opts or CleanOptions()
     ext = os.path.splitext(out)[1].lower()
-    kept = _kept(info, keep_subtitles=keep_subtitles, keep_cover=keep_cover)
+    kept = _kept(info, keep_subtitles=o.keep_subtitles, keep_cover=o.keep_cover)
     argv = [ff.ffmpeg_path(), "-hide_banner", "-nostdin", "-y", "-i", src]
     for s in kept + _fonts(info, kept, ext):
         argv += ["-map", f"0:{s.index}"]
-    argv += ["-c", "copy", "-map_metadata", "-1", "-map_chapters", "0" if keep_chapters else "-1"]
+    argv += ["-c", "copy", "-map_metadata", "-1", "-map_chapters", "0" if o.keep_chapters else "-1"]
     argv += ["-fflags", "+bitexact", "-flags:v", "+bitexact", "-flags:a", "+bitexact"]
-    notes = ["Chapters kept (their titles too)."] if keep_chapters else []
+    notes = ["Chapters kept (their titles too)."] if o.keep_chapters else []
     for n, s in enumerate(kept):
         lang = (s.tags or {}).get("language", "")
-        if keep_language and lang and lang != "und" and s.type in ("audio", "subtitle"):
+        if o.keep_language and lang and lang != "und" and s.type in ("audio", "subtitle"):
             argv += [f"-metadata:s:{n}", f"language={lang}"]
         if s.attached_pic:
             argv += [f"-disposition:{n}", "attached_pic"]
-    if deep:
+    argv += _kept_tags(kept, o.keep, dict(o.tags))
+    if o.deep:
         deep_args, deep_notes = _deep(kept)
         argv += deep_args
         notes += deep_notes
@@ -309,8 +320,40 @@ def clean_command(
             tag = (s.raw.get("codec_tag_string") or "").lower()
             notes.append(f"Removed {TELEMETRY_TAGS.get(tag) or 'a data track'}.")
     if ext in (".mp4", ".mov", ".m4v", ".m4a"):
-        argv += ["-movflags", "+faststart"]
+        custom = any(f.stream is None and f.label.lower() not in MP4_KEYS for f in o.keep if f.tag)
+        argv += ["-movflags", "+faststart+use_metadata_tags" if custom else "+faststart"]
     return [*argv, out], notes
+
+
+# Tags MP4/MOV store in their usual places; any other kept tag needs "use_metadata_tags"
+MP4_KEYS = frozenset(
+    (
+        *("title", "artist", "album_artist", "album", "composer", "date", "year", "comment"),
+        *("genre", "copyright", "description", "synopsis", "show", "episode_id", "network"),
+        *("lyrics", "grouping", "track", "disc", "compilation", "keywords", "location"),
+        *("creation_time", "encoder"),
+    )
+)
+EDITABLE_TAGS = ("title", "artist", "album", "date", "genre", "comment", "description", "copyright")
+
+
+def _kept_tags(
+    kept: list[ff.Stream], keep: Collection[Finding], tags: Mapping[str, str]
+) -> list[str]:
+    """-metadata arguments putting back the tags chosen to keep, then the new ones."""
+    position = {s.index: n for n, s in enumerate(kept)}
+    args: list[str] = []
+    for f in keep:
+        if not f.tag:
+            continue
+        if f.stream is None:
+            args += ["-metadata", f"{f.label}={f.value}"]
+        elif f.stream in position:
+            args += [f"-metadata:s:{position[f.stream]}", f"{f.label}={f.value}"]
+    for key, value in tags.items():
+        if value.strip():
+            args += ["-metadata", f"{key}={value.strip()}"]
+    return args
 
 
 def leftovers(
@@ -319,10 +362,15 @@ def leftovers(
     keep_chapters: bool = False,
     keep_cover: bool = False,
     keep_subtitles: bool = True,
+    allowed: Collection[tuple[str, str]] = (),
 ) -> list[Finding]:
-    """Findings still in the cleaned file that weren't asked to be kept."""
+    """Findings still in the cleaned file that weren't asked to be kept
+    (*allowed*: (tag, value) pairs kept or added on purpose)."""
+    wanted = {(k.lower(), v.strip()) for k, v in allowed}
     out: list[Finding] = []
     for f in after:
+        if f.tag and (f.label.lower(), f.value.strip()) in wanted:
+            continue
         if (f.category == "chapters" and keep_chapters) or (f.category == "cover" and keep_cover):
             continue
         if f.category == "attachments" and keep_subtitles and "font" in (f.value + f.label).lower():

@@ -98,3 +98,87 @@ def split_encode_cmds(
             [*cut, "-map", "0:v:0", *sound, *venc.vf_args(None), *venc.args, *audio, name % i]
         )
     return cmds
+
+
+# ── Black and frozen parts ───────────────────────────────────────────────────
+
+MARKS_FILE = "marks.txt"  # where the black / frozen scan writes what it found
+LOOK_FOR = ("cuts", "black", "frozen")
+
+
+def problem_cmd(src: str, kind: str, min_len: float) -> list[str]:
+    """Scan a small copy of the picture for black (*kind* "black") or frozen
+    ("frozen") stretches at least *min_len* long; run it in a folder: the
+    times go to MARKS_FILE there."""
+    d = max(min_len, 0.05)
+    find = (
+        f"blackdetect=d={d:.2f}:pix_th=0.10"
+        if kind == "black"
+        else f"freezedetect=n=-60dB:d={d:.2f}"
+    )
+    vf = f"scale=320:-2,{find},metadata=print:file={MARKS_FILE}"
+    head = [ff.ffmpeg_path(), "-i", src, "-an", "-sn", "-dn", "-vf", vf]
+    return [*head, "-fps_mode", "passthrough", "-f", "null", "-"]
+
+
+def read_marks(folder: str, duration: float) -> list[tuple[float, float]]:
+    """The (start, end) stretches problem_cmd found; one still going at the end
+    ends with the video."""
+    try:
+        with open(os.path.join(folder, MARKS_FILE), encoding="utf-8", errors="replace") as fh:
+            text = fh.read()
+    except OSError:
+        return []
+    events = re.findall(r"lavfi\.(?:black_|freezedetect\.freeze_)(start|end)=\s*([\d.]+)", text)
+    out: list[tuple[float, float]] = []
+    start: float | None = None
+    for what, value in events:
+        if what == "start":
+            start = float(value) if start is None else start
+        elif start is not None:
+            out.append((start, float(value)))
+            start = None
+    if start is not None and duration - start > 0.01:
+        out.append((start, duration))
+    return [(a, b) for a, b in out if b > a]
+
+
+def find_problems(
+    ctx: TaskContext, src: str, kind: str, min_len: float, duration: float
+) -> list[tuple[float, float]]:
+    """Black or frozen stretches of *src*, each at least *min_len* long."""
+    tmp = ctx.tempdir()
+    ctx.run(problem_cmd(src, kind, min_len), duration=duration, cwd=tmp)
+    return read_marks(tmp, duration)
+
+
+# ── Edit decision list ───────────────────────────────────────────────────────
+
+
+def _tc(seconds: float, fps: int) -> str:
+    frames = round(seconds * fps)
+    s, f = divmod(frames, fps)
+    m, s = divmod(s, 60)
+    h, m = divmod(m, 60)
+    return f"{h:02d}:{m:02d}:{s:02d}:{f:02d}"
+
+
+def edl(
+    ranges: Sequence[tuple[float, float]],
+    fps: float,
+    clip: str,
+    title: str,
+    note: str = "",
+) -> str:
+    """A CMX 3600 edit decision list: one event per range, at the same place in
+    the edit as in the source, so editing programs line it up with the video."""
+    rate = max(1, round(fps or 25))
+    lines = [f"TITLE: {title}", "FCM: NON-DROP FRAME", ""]
+    for i, (a, b) in enumerate(ranges, 1):
+        src_in, src_out = _tc(a, rate), _tc(b, rate)
+        lines.append(f"{i:03d}  AX       V     C        {src_in} {src_out} {src_in} {src_out}")
+        lines.append(f"* FROM CLIP NAME: {clip}")
+        if note:
+            lines.append(f"* COMMENT: {note} {i}")
+        lines.append("")
+    return "\n".join(lines)

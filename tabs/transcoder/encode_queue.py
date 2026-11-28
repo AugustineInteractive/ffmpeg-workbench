@@ -18,6 +18,7 @@ from tkinter import messagebox, scrolledtext, ttk
 from typing import TYPE_CHECKING
 
 from core import ffmpeg as ff
+from core import settings
 from core.i18n import t
 from core.ops import encode_queue as eq
 from core.queue_manager import Hooks
@@ -149,6 +150,13 @@ class EncodeQueueTab(BaseTab):
             font=(UI_FONT, 9),
             command=self._clear_finished,
         ).pack(side="left", padx=px(4))
+        self.low_var = tk.BooleanVar(value=settings.LOW_PRIORITY_JOBS.get())
+        tk.Checkbutton(
+            btn_f,
+            text=t("encode_queue.low_priority"),
+            variable=self.low_var,
+            command=self._low_toggled,
+        ).pack(side="left", padx=px(8))
 
         # Stats label
         self._stats_lbl = tk.Label(parent, text="", fg=CLR["fgdim"], font=(UI_FONT, 9))
@@ -165,6 +173,10 @@ class EncodeQueueTab(BaseTab):
             parent, height=7, bg=CLR["console_bg"], fg="#00FF88", font=(MONO_FONT, 8)
         )
         self.console.pack(fill="both", expand=True, padx=px(4), pady=px(4))
+
+    def _low_toggled(self) -> None:
+        """Jobs started from now on run at low priority (or normally again)."""
+        settings.LOW_PRIORITY_JOBS.set(self.low_var.get())
 
     # ── eq.EncodeJob editor panel ─────────────────────────────────────────────────
     def _build_editor_panel(self, parent: tk.Misc) -> None:

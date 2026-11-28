@@ -99,6 +99,7 @@ GOALS = (
             "Format Converter",
             "Tracks & Remux",
             "Audio Converter",
+            "Subtitle Converter",
             "Codec Cruncher",
             "HDR to SDR",
             "Audio Extractor",
@@ -114,6 +115,7 @@ GOALS = (
         (
             "Auto-Subtitles",
             "Hard-Subber",
+            "Subtitle Converter",
             "Tracks & Remux",
             "Animated Titles",
             "Intro/Outro Maker",

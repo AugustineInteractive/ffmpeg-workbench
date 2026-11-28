@@ -28,7 +28,7 @@ import signal
 import subprocess
 import threading
 import time
-from collections.abc import Callable, Iterator, Mapping, Sequence
+from collections.abc import Callable, Generator, Iterator, Mapping, Sequence
 from dataclasses import dataclass
 from typing import IO, Any, AnyStr, Generic, Literal, overload
 
@@ -53,6 +53,8 @@ __all__ = [
     "kill_tree",
     "lines",
     "list2cmdline",
+    "low_priority",
+    "queue_job",
     "run",
     "spawn",
 ]
@@ -62,6 +64,34 @@ logger = logging.getLogger("crossfader.proc")
 IS_WINDOWS = os.name == "nt"
 _CREATE_NEW_PROCESS_GROUP = 0x00000200 if IS_WINDOWS else 0
 CREATE_NO_WINDOW = 0x08000000 if IS_WINDOWS else 0  # no console window flashing up
+
+_BELOW_NORMAL_PRIORITY_CLASS = 0x00004000
+_NICE = 10  # how much nicer a low-priority job's programs are (POSIX)
+_low = False  # programs started for queue jobs run at low priority
+_job = threading.local()  # .active: this thread is running a queue job
+
+
+def low_priority(on: bool) -> None:
+    """Run the programs queue jobs start from now on at low priority (*on*),
+    so the computer stays responsive during long encodes, or normally."""
+    global _low
+    _low = on
+
+
+@contextlib.contextmanager
+def queue_job() -> Generator[None]:
+    """Mark this thread as running a queue job while inside (see low_priority)."""
+    before = getattr(_job, "active", False)
+    _job.active = True
+    try:
+        yield
+    finally:
+        _job.active = before
+
+
+def _lowered() -> bool:
+    return _low and getattr(_job, "active", False)
+
 
 DEVNULL = subprocess.DEVNULL
 PIPE = subprocess.PIPE
@@ -126,8 +156,11 @@ def spawn(
     }
     if text:
         kwargs.update(text=True, encoding="utf-8", errors="replace")
+    lowered = _lowered()
     if IS_WINDOWS:
         kwargs["creationflags"] = CREATE_NO_WINDOW | _CREATE_NEW_PROCESS_GROUP
+        if lowered:
+            kwargs["creationflags"] |= _BELOW_NORMAL_PRIORITY_CLASS
     else:
         kwargs["start_new_session"] = True  # its own group, so kill() reaches its children too
     try:
@@ -138,6 +171,9 @@ def spawn(
         raise StartError(
             f"couldn't start {os.path.basename(args[0])}: {exc.strerror or exc}"
         ) from exc
+    if lowered and not IS_WINDOWS:
+        with contextlib.suppress(OSError, AttributeError):
+            os.setpriority(os.PRIO_PROCESS, proc.pid, _NICE)  # pyright: ignore[reportAttributeAccessIssue]
     with _LOCK:
         _ACTIVE.add(proc)
     return proc

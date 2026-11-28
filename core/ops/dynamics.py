@@ -1,6 +1,6 @@
 """
 core/ops/dynamics.py - Audio Dynamics (tabs/audio/dynamics.py): gate, EQ,
-compressor, de-esser and limiter, in that order.
+compressor, de-esser, stereo width and limiter, in that order.
 """
 
 from __future__ import annotations
@@ -38,6 +38,8 @@ class Dynamics:
     eq: Sequence[tuple[str, int, float]] = ()  # (lowshelf | peaking | highshelf, Hz, dB)
     compressor: Compressor | None = None
     deesser: tuple[float, float] | None = None  # (Hz, intensity 0..1)
+    width: float | None = None  # stereo width: 0 mono, 1 as it is, 2.5 much wider
+    channels: int = 2  # the width is only changed on stereo sound
     limit: float | None = None  # ceiling, dB
     sample_rate: int = 48000
 
@@ -74,6 +76,8 @@ def dynamics_filter(d: Dynamics) -> str:
         freq, intensity = d.deesser
         f = min(max(freq / (d.sample_rate / 2), 0.01), 0.99)
         parts.append(f"deesser=i={min(max(intensity, 0.0), 1.0):.2f}:m=0.5:f={f:.3f}:s=o")
+    if d.width is not None and d.channels == 2 and abs(d.width - 1.0) > 0.01:
+        parts.append(f"extrastereo=m={min(max(d.width, 0.0), 2.5):.2f}")
     if d.limit is not None:
         parts.append(
             f"alimiter=level_in=1:level_out={_linear(d.limit):.6f}:limit=1:attack=5:release=50"

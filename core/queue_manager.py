@@ -42,7 +42,7 @@ from dataclasses import dataclass, field
 from enum import StrEnum
 
 from core import ffmpeg as ff
-from core import settings, tasks
+from core import proc, settings, tasks
 
 logger = logging.getLogger("crossfader.queue")
 
@@ -410,7 +410,9 @@ class RenderQueueManager:
                             return
                 task.status = ACTIVE
             try:
-                self._execute(task)
+                proc.low_priority(settings.LOW_PRIORITY_JOBS.get())
+                with proc.queue_job():
+                    self._execute(task)
             except Exception:  # pragma: no cover - last-resort guard
                 logger.exception("queue worker crashed on %s", task.name)
                 task.status = FAILED

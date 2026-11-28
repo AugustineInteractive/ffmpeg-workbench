@@ -78,7 +78,7 @@ AUDIO_EXTS = (
     "amr",
 )
 IMAGE_EXTS = ("png", "jpg", "jpeg", "bmp", "webp", "tif", "tiff", "gif", "avif", "heic")
-SUB_EXTS = ("srt", "ass", "ssa", "vtt", "sub", "sbv")
+SUB_EXTS = ("srt", "ass", "ssa", "vtt", "sub", "sbv", "lrc")
 LUT_EXTS = ("cube", "3dl", "dat", "m3d", "csp", "png", "tif", "tiff")
 MIDI_EXTS = ("mid", "midi")
 SOUNDFONT_EXTS = ("sf2", "sf3")
@@ -92,6 +92,7 @@ _KINDS = {
     "image": ("Images", IMAGE_EXTS),
     "visual": ("Videos and images", VIDEO_EXTS + IMAGE_EXTS),
     "subtitle": ("Subtitles", SUB_EXTS),
+    "subtitle_source": ("Subtitles and videos", SUB_EXTS + VIDEO_EXTS),
     "lut": ("LUT files", LUT_EXTS),
     "midi": ("MIDI files", MIDI_EXTS),
     "soundfont": ("SoundFonts", SOUNDFONT_EXTS),
@@ -99,6 +100,7 @@ _KINDS = {
     "preset": ("Presets", PRESET_EXTS),
     "recipe": ("Recipes", ("json",)),
     "text": ("Text files", ("txt",)),
+    "edl": ("Edit decision lists", ("edl",)),
     "any": ("All files", ()),
 }
 

@@ -206,3 +206,66 @@ def test_sequencer_mixed(ui, media, outdir):
     info = ff.probe(out, use_cache=False)
     assert info.duration == pytest.approx(expected, abs=0.2)
     assert (info.width, info.height) == (1280, 720) and info.has_audio
+
+
+@pytest.mark.gui
+@pytest.mark.ffmpeg
+def test_scene_detect_black_and_frozen_parts(ui, tmp_path, monkeypatch):
+    clip = str(tmp_path / "qc.mp4")
+    ff.check(
+        [
+            ff.ffmpeg_path(),
+            "-y",
+            "-f",
+            "lavfi",
+            "-i",
+            "testsrc2=s=320x240:d=2:r=25",
+            "-f",
+            "lavfi",
+            "-i",
+            "color=black:s=320x240:d=1.5:r=25",
+            "-f",
+            "lavfi",
+            "-i",
+            "testsrc2=s=320x240:d=2:r=25",
+            "-filter_complex",
+            "[1]format=yuv420p[b];[2]trim=0:0.04,loop=50:1:0,setpts=N/25/TB[f];[0][b][f]concat=n=3:v=1[v]",
+            "-map",
+            "[v]",
+            "-c:v",
+            "libx264",
+            "-preset",
+            "ultrafast",
+            clip,
+        ]
+    )
+    ui.reset()
+    tab = ui.open("Scene Detector")
+    _src(ui, tab, clip)
+    tab.look_var.set("black")
+    tab._look_changed()
+    assert str(tab.sens_scale.cget("state")) == "disabled"
+    tab._detect()
+    ui.wait_idle(120)
+    _ok(ui)
+    assert tab.found == "black" and len(tab.scenes) == 1
+    a, b = tab.scenes[0]
+    assert a == pytest.approx(2.0, abs=0.1) and b == pytest.approx(3.5, abs=0.1)
+    tab._split()  # only for scene changes
+    assert ui.dialogs.warnings()
+    ui.reset()
+    edl = tmp_path / "qc.edl"
+    from tabs.kit import dialogs
+
+    monkeypatch.setattr(dialogs, "ask_save", lambda *a, **k: str(edl))
+    tab._save_edl()
+    assert "* COMMENT: Black 1" in edl.read_text()
+    tab.look_var.set("frozen")
+    tab._look_changed()
+    tab._detect()
+    ui.wait_idle(120)
+    _ok(ui)
+    assert tab.found == "frozen" and tab.scenes[-1][1] == pytest.approx(5.5, abs=0.1)
+    tab.look_var.set("cuts")
+    tab._look_changed()
+    assert tab.min_var.get() == "1.0"
