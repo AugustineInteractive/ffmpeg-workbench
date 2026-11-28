@@ -154,13 +154,17 @@ def title_argv(ytdlp: str, url: str) -> list[str]:
 
 
 def download_argv(ytdlp: str, url: str, fmt: str, container: str, *, playlist: bool) -> list[str]:
-    """The download (format *fmt*, merged into *container*), without the output and URL."""
+    """The download (format *fmt*, merged into *container*), without the output and URL.
+    A download that comes as one file is remuxed into *container* too, so the
+    file is always what was asked for."""
     return [
         *base_argv(ytdlp, url=url),
         playlist_arg(playlist),
         "-f",
         fmt,
         "--merge-output-format",
+        container,
+        "--remux-video",
         container,
         "--no-overwrites",
     ]

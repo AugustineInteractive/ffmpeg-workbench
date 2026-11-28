@@ -191,6 +191,68 @@ def test_the_link_starts_the_download_with_the_shareable_format(
     assert cmd[cmd.index("-f") + 1] == yto.SHARE
 
 
+@pytest.mark.gui
+def test_one_save_as_choice_decides_video_or_sound(ui, downloader, monkeypatch, tmp_path):
+    """Sound only is one choice - picked in "Save as", the Download Mode, the
+    filter or the Audio page, or typed as song.mp3 - and the rest follows."""
+    tab = downloader
+    tab._url_var.set("https://youtu.be/aqz-KE-bpKQ")
+    tab._on_fetch()
+    ui.wait_for(lambda: len(tab._format_options) > 2)
+    out = str(tmp_path / "Big Buck Bunny.mp4")
+    tab._out_var.set(out)
+    tab._set_save_as("mp3")
+    assert tab._dl_mode.get() == "audio" and tab._audio_fmt_var.get() == "mp3"
+    assert tab._out_var.get().endswith("Big Buck Bunny.mp3")
+    assert str(tab._format_cb.cget("state")) == "disabled"
+    assert "MP3" in tab._quality_note.cget("text")
+    tab._dl_mode.set("copy")  # the Download Mode back to video
+    tab._mode_clicked()
+    assert tab._save_as_code() == "mp4" and tab._out_var.get().endswith(".mp4")
+    tab._filter_var.set("audio")  # the filter's "Sound only"
+    tab._filter_clicked()
+    assert tab._save_as_code() == "mp3" and tab._dl_mode.get() == "audio"
+    tab._filter_var.set("720")  # a picture size: a video after all
+    tab._filter_clicked()
+    assert tab._save_as_code() == "mp4" and tab._format_cb.get().startswith("720p")
+    tab._audio_fmt_var.set("flac")  # the Audio page
+    assert tab._save_as_code() == "flac" and tab._dl_mode.get() == "audio"
+    tab._container_var.set("mkv")  # the Encode page
+    assert tab._save_as_code() == "mkv" and tab._out_var.get().endswith(".mkv")
+
+    ran: list[str] = []
+    monkeypatch.setattr(yto, "check_route", lambda *_a: None)
+    monkeypatch.setattr(tab, "_run_audio_only", lambda *_a: ran.append("audio"))
+    monkeypatch.setattr(tab, "_run_direct_copy", lambda *_a: ran.append("video"))
+    monkeypatch.setattr("core.tasks.submit", lambda fn: fn())
+    tab._out_var.set(str(tmp_path / "song.mp3"))  # typed: sound only
+    tab._download()
+    assert ran == ["audio"] and tab._save_as_code() == "mp3"
+    tab._reset_download_ui()
+    tab._set_save_as("mp4")
+
+
+@pytest.mark.gui
+def test_quality_rows_are_short_and_the_list_opens_wide(ui, downloader):
+    tab = downloader
+    tab._url_var.set("https://youtu.be/aqz-KE-bpKQ")
+    tab._on_fetch()
+    ui.wait_for(lambda: len(tab._format_options) > 2)
+    labels = [label for label, _f in tab._format_options]
+    assert all(len(label) <= 40 for label in labels), labels
+    assert "Plays and posts everywhere" in tab._quality_note.cget("text")
+    tab._format_cb.tk.eval(str(tab._format_cb.cget("postcommand")))
+    style = str(tab._format_cb.cget("style"))
+    assert style.endswith(".TCombobox")
+
+
+def test_a_video_is_remuxed_into_the_container_asked_for(monkeypatch):
+    monkeypatch.setattr(yto, "base_argv", lambda *a, **k: ["yt-dlp"])
+    cmd = yto.download_argv("yt-dlp", "https://youtu.be/x", yto.SHARE, "mkv", playlist=False)
+    assert cmd[cmd.index("--remux-video") + 1] == "mkv"
+    assert cmd[cmd.index("--merge-output-format") + 1] == "mkv"
+
+
 # ── re-encoding after a download (found untested by a mutation pass) ───────
 
 

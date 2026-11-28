@@ -1,5 +1,28 @@
 # Changelog
 
+## 1.3.5
+
+### Fixed
+
+- **Video Downloader: sound only is one choice.** A new "Save as" at the top of
+  the Quality page picks MP4, MKV, WebM or MOV video, or sound only as MP3,
+  M4A, Opus, FLAC or WAV. Picking sound anywhere - "Save as", the Download Mode,
+  the filter, the Audio Only page, or typing a name ending in .mp3 - now
+  switches everything else to match. Before, a sound format chosen in one place
+  could still be saved as an MP4 with no picture. The file name follows the
+  choice, and the batch queue uses it too.
+- **Video Downloader: the Quality list can be read.** Its entries are short
+  ("1080p 60fps · VP9 · ~120 MB"), the list opens as wide as its longest entry,
+  and what the chosen entry means is written under it.
+- **Video Downloader: MKV, WebM and MOV are really what you get.** A download
+  that comes as a single file is now remuxed into the container you chose too,
+  not only one made from separate picture and sound.
+- **Ctrl+A selects everything in any text box** - the link box, file names,
+  every entry in every tool and dialog - so it can be replaced or deleted in
+  one go. On Linux it used to jump to the start of the line.
+- **Command line:** `download --format` also takes `mov`, `mp3`, `m4a`, `opus`,
+  `flac` and `wav` (a sound format means sound only).
+
 ## 1.3.4
 
 ### New

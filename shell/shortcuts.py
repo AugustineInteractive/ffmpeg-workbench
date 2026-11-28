@@ -46,11 +46,25 @@ SHORTCUTS_HELP = (
     "  , / .          One frame back / forward (Shift: one second)\n\n"
     "EDITING\n"
     "  I / O          Set the IN / OUT point at the playhead\n"
-    "  Ctrl+S         Start the render / export\n\n"
+    "  Ctrl+S         Start the render / export\n"
+    "  Ctrl+A         Select everything in a text box\n\n"
     "FILE\n"
     "  Ctrl+O         Open file\n"
     "  Drag & Drop    Drop files onto the window\n"
 )
+
+
+#: every kind of box people type into; Ctrl+A selects all of it in each
+_TEXT_CLASSES = ("Entry", "TEntry", "TCombobox", "Spinbox", "TSpinbox", "Text")
+
+
+def select_all_with_ctrl_a(window: tk.Misc) -> None:
+    """Ctrl+A selects everything in any text box, as on Windows (Tk on Linux
+    makes it "go to the start of the line"), so a link or a name can be
+    replaced or deleted in one go."""
+    for cls in _TEXT_CLASSES:
+        for key in ("<Control-a>", "<Control-A>"):
+            window.bind_class(cls, key, "event generate %W <<SelectAll>>; break")
 
 
 class Shortcuts:
@@ -78,6 +92,7 @@ class Shortcuts:
         for key, action in keys.items():
             window.bind(key, lambda _e, act=action: None if self._typing() else act())
         window.bind("<Control-s>", lambda _e: self.render())
+        select_all_with_ctrl_a(window)
         # , and . step one frame on whatever picks a moment in the open tool (tabs/framestep.py)
         for names, direction, second in (
             (("<comma>",), -1, False),

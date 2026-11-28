@@ -410,3 +410,39 @@ def test_splitter_renumbers_clips(ui, media):
     assert [r.label.cget("text") for r in tab.split_rows] == ["Clip 1:", "Clip 2:"]
     assert [r.suffix.get() for r in tab.split_rows] == ["_clip1", "_clip2"]
     assert tab.split_rows[0].start.get() == "00:00:00.000"
+
+
+@pytest.mark.gui
+def test_ctrl_a_selects_everything_in_any_text_box(ui):
+    """Ctrl+A selects all in every kind of box (Tk on Linux would go to the line's start)."""
+    import tkinter as tk
+    from tkinter import ttk
+
+    ui.reset()
+    tab = ui.open("Video Downloader")
+    url = "https://www.youtube.com/watch?v=aqz-KE-bpKQ"
+    tab._url_var.set(url)
+    box = next(w for w in ui.walk(tab) if isinstance(w, tk.Entry) and w.get() == url)
+    win = tk.Toplevel(ui.app)  # and in a dialog's boxes too
+    others = [ttk.Entry(win), ttk.Combobox(win), tk.Spinbox(win, from_=0, to=99), ttk.Spinbox(win)]
+    for w in others:
+        w.pack()
+        w.insert(0, "12345")
+    text = tk.Text(win)
+    text.pack()
+    text.insert("1.0", "one\ntwo")
+    try:
+        for w in (box, *others):
+            w.focus_force()
+            w.icursor("end")
+            ui.pump(0.1)
+            w.event_generate("<Control-a>")
+            ui.pump(0.1)
+            assert w.selection_present() and w.selection_get() == w.get(), w
+        text.focus_force()
+        ui.pump(0.1)
+        text.event_generate("<Control-a>")
+        ui.pump(0.1)
+        assert text.get("sel.first", "sel.last").rstrip("\n") == "one\ntwo"
+    finally:
+        win.destroy()

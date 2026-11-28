@@ -114,6 +114,46 @@ def test_download_respects_offline_mode(capsys, monkeypatch):
     assert code == 1 and not data["ok"]
 
 
+@pytest.mark.parametrize(
+    "args,want",
+    [
+        ([], ["--merge-output-format", "mp4", "--remux-video", "mp4"]),
+        (["--format", "mkv"], ["--merge-output-format", "mkv", "--remux-video", "mkv"]),
+        (["--format", "mp3"], ["-x", "--audio-format", "mp3"]),  # a sound format: sound only
+        (["--audio-only"], ["-x", "--audio-format", "mp3"]),
+        (["--audio-only", "--format", "flac"], ["-x", "--audio-format", "flac"]),
+    ],
+)
+def test_download_saves_what_the_format_says(capsys, monkeypatch, tmp_path, args, want):
+    from types import SimpleNamespace
+
+    from core import proc, ytdlp
+
+    seen: list[list[str]] = []
+    monkeypatch.setattr(ytdlp, "ytdlp_path", lambda: "yt-dlp")
+    monkeypatch.setattr(ytdlp, "base_argv", lambda **_k: ["yt-dlp"])
+    monkeypatch.setattr(
+        proc,
+        "run",
+        lambda argv, **_k: seen.append(argv) or SimpleNamespace(returncode=0, stdout="", stderr=""),
+    )
+    url = "https://www.youtube.com/watch?v=dQw4w9WgXcQ"
+    code, data = run(capsys, "download", url, *args, "-o", str(tmp_path))
+    assert code == 0 and data["ok"], data
+    cmd = " ".join(seen[-1])
+    assert " ".join(want) in cmd
+    assert ("-x" in seen[-1]) == ("--merge-output-format" not in seen[-1])
+
+
+def test_download_audio_only_refuses_a_video_format(capsys, monkeypatch):
+    from core import ytdlp
+
+    monkeypatch.setattr(ytdlp, "ytdlp_path", lambda: "yt-dlp")
+    monkeypatch.setattr(ytdlp, "base_argv", lambda **_k: ["yt-dlp"])
+    code, data = run(capsys, "download", "https://youtu.be/x", "--audio-only", "--format", "mkv")
+    assert code == 1 and "--audio-only" in data["error"]
+
+
 @pytest.mark.ffmpeg
 def test_entry_point_runs_without_a_window(media):
     env = {k: v for k, v in os.environ.items() if k not in ("DISPLAY", "WAYLAND_DISPLAY")}

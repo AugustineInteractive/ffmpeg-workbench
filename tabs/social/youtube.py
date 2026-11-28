@@ -39,7 +39,7 @@ from core import proc as _proc
 from core import tasks
 from core import ytdlp as ytdlp_core
 from core.errors import ToolError
-from core.i18n import t, t_or
+from core.i18n import Labels, t, t_or
 from core.ops import youtube as yto
 from core.queue_manager import Hooks
 from core.scaling import px
@@ -47,8 +47,8 @@ from core.timecode import Timecode
 from tabs.base_tab import CLR, MONO_FONT, UI_FONT, BaseTab
 from tabs.kit import dialogs
 from tabs.kit.time_fields import RangePicker
-from tabs.kit.tktyped import draw_image, linked_scrollbar, selected_rows
-from tabs.kit.widgets import ChoiceBox
+from tabs.kit.tktyped import draw_image, linked_scrollbar, on_write, selected_rows
+from tabs.kit.widgets import ChoiceBox, fit_dropdown
 from tabs.widgets import SaveRow, scroll_body
 
 logger = logging.getLogger("crossfader.social.youtube")
@@ -75,28 +75,69 @@ _X264_PRESETS = [
 ]
 
 
-#: the first two Quality rows (label, yt-dlp format)
-_TOP_CHOICES = (
-    (
-        "⭐  Best for sharing  (MP4-friendly H.264 + AAC: plays and posts everywhere, X/Twitter too)",
-        yto.SHARE,
-    ),
-    (
-        "Highest quality  (often AV1/VP9 + Opus: some sites, phones and editors refuse it)",
-        yto.BEST,
-    ),
+#: the first two Quality rows (code, yt-dlp format); short names, so the list
+#: can be read - what each one means shows under it once chosen
+_TOP_CHOICES = (("share", yto.SHARE), ("best", yto.BEST))
+_TOP_LABELS = Labels(
+    "youtube.top_quality",
+    {"share": "⭐ Best for sharing (H.264 + AAC)", "best": "Highest quality (AV1 / VP9)"},
 )
+_QUALITY_NOTES = Labels(
+    "youtube.quality_notes",
+    {
+        "share": "Plays and posts everywhere: phones, TVs, editors, X/Twitter.",
+        "best": "The best picture the site has, often AV1 or VP9 with Opus sound. "
+        "Some sites, phones and editors can't play it.",
+        "stream": "This exact picture, with the best sound added.",
+        "audio": "Sound only: the best sound is downloaded and saved as {fmt}. "
+        "Its quality, cover picture and tags are on the Audio Only page.",
+    },
+)
+
+#: what the download is saved as: a video container, or sound only
+_VIDEO_TYPES = ("mp4", "mkv", "webm", "mov")
+_AUDIO_TYPES = ("mp3", "m4a", "opus", "flac", "wav", "aac")
+_SAVE_AS = Labels(
+    "youtube.save_as_types",
+    {
+        "mp4": "MP4 video (plays everywhere)",
+        "mkv": "MKV video",
+        "webm": "WebM video",
+        "mov": "MOV video",
+        "mp3": "MP3 - sound only",
+        "m4a": "M4A - sound only",
+        "opus": "Opus - sound only",
+        "flac": "FLAC - sound only, lossless",
+        "wav": "WAV - sound only, uncompressed",
+        "aac": "AAC - sound only",
+    },
+)
+
+#: yt-dlp's codec names, as people know them
+_CODEC_NAMES = {
+    "avc1": "H.264",
+    "h264": "H.264",
+    "vp9": "VP9",
+    "vp09": "VP9",
+    "av01": "AV1",
+    "hev1": "H.265",
+    "hvc1": "H.265",
+    "hevc": "H.265",
+}
 
 
 #: the format list's filter (radio value -> what it shows); numbers are heights
-_FORMAT_FILTERS = {
-    "all": "All",
-    "2160": "4K",
-    "1080": "1080p",
-    "720": "720p",
-    "480": "480p",
-    "audio": "Audio only",
-}
+_FORMAT_FILTERS = Labels(
+    "youtube.filters",
+    {
+        "all": "All",
+        "2160": "4K",
+        "1080": "1080p",
+        "720": "720p",
+        "480": "480p",
+        "audio": "Sound only",
+    },
+)
 
 
 _DL_PROGRESS_RE = re.compile(
@@ -520,7 +561,68 @@ class YouTubeDownloaderTab(BaseTab):
         self._settings_nb.add(self._tab_auth, text=t("youtube.network_advanced"))
         self._build_auth_tab(self._tab_auth)
 
+        # a format picked on the Encode or Audio page becomes "Save as" too
+        on_write(self._container_var, lambda: self._picked_elsewhere(self._container_var.get()))
+        on_write(self._audio_fmt_var, lambda: self._picked_elsewhere(self._audio_fmt_var.get()))
+        self._show_quality_note()
+
+    def _build_save_as(self, parent: tk.Misc) -> None:
+        # What to save: one choice for video or sound only (it is mirrored by
+        # the Download Mode, the Encode page's container and the Audio page)
+        save_row = tk.Frame(parent, bg=CLR["bg"])
+        save_row.pack(fill="x", pady=px(0, 6))
+        tk.Label(
+            save_row,
+            text=t("youtube.save_as"),
+            font=(UI_FONT, 9, "bold"),
+            bg=CLR["bg"],
+            fg=CLR["fg"],
+        ).pack(side="left")
+        self._save_as_var = tk.StringVar(value=_SAVE_AS["mp4"])
+        save_cb = ttk.Combobox(
+            save_row,
+            textvariable=self._save_as_var,
+            values=list(_SAVE_AS.values()),
+            state="readonly",
+            width=32,
+            font=(UI_FONT, 9),
+        )
+        save_cb.pack(side="left", padx=px(8))
+        save_cb.bind("<<ComboboxSelected>>", lambda _e: self._set_save_as(self._save_as_code()))
+        self._syncing = False
+
+    def _build_quality_row(self, parent: tk.Misc) -> None:
+        # Quality combobox + size estimate, and what the chosen row means
+        q_row = tk.Frame(parent, bg=CLR["bg"])
+        q_row.pack(fill="x")
+        tk.Label(
+            q_row, text=t("common.quality"), font=(UI_FONT, 9), bg=CLR["bg"], fg=CLR["fg"]
+        ).pack(side="left")
+        self._size_var = tk.StringVar(value="")
+        tk.Label(
+            q_row, textvariable=self._size_var, font=(UI_FONT, 9), bg=CLR["bg"], fg=CLR["orange"]
+        ).pack(side="right")
+        self._format_cb = ttk.Combobox(q_row, state="readonly", width=40, font=(UI_FONT, 9))
+        self._format_cb["values"] = [t_or("youtube.fetch_info_first", "(fetch video info first)")]
+        self._format_cb.current(0)
+        self._format_cb.pack(side="left", padx=px(8), fill="x", expand=True)
+        self._format_cb.bind("<<ComboboxSelected>>", self._on_format_selected)
+        fit_dropdown(self._format_cb)
+        self._quality_note = tk.Label(
+            parent,
+            text="",
+            font=(UI_FONT, 9),
+            bg=CLR["bg"],
+            fg=CLR["fgdim"],
+            justify="left",
+            anchor="w",
+            wraplength=px(640),
+        )
+        self._quality_note.pack(fill="x", pady=px(2, 6))
+
     def _build_quality_tab(self, parent: tk.Misc) -> None:
+        self._build_save_as(parent)
+
         # Format filter radios
         filter_row = tk.Frame(parent, bg=CLR["bg"])
         filter_row.pack(fill="x", pady=px(0, 6))
@@ -544,25 +646,10 @@ class YouTubeDownloaderTab(BaseTab):
                 fg=CLR["fg"],
                 activebackground=CLR["bg"],
                 selectcolor=CLR["panel"],
-                command=self._apply_format_filter,
+                command=self._filter_clicked,
             ).pack(side="left", padx=px(4))
 
-        # Quality combobox + size estimate
-        q_row = tk.Frame(parent, bg=CLR["bg"])
-        q_row.pack(fill="x", pady=px(0, 6))
-        tk.Label(
-            q_row, text=t("common.quality"), font=(UI_FONT, 9), bg=CLR["bg"], fg=CLR["fg"]
-        ).pack(side="left")
-        self._format_cb = ttk.Combobox(q_row, state="readonly", width=58, font=(UI_FONT, 9))
-        self._format_cb["values"] = [t_or("youtube.fetch_info_first", "(fetch video info first)")]
-        self._format_cb.current(0)
-        self._format_cb.pack(side="left", padx=px(8))
-        self._format_cb.bind("<<ComboboxSelected>>", self._on_format_selected)
-
-        self._size_var = tk.StringVar(value="")
-        tk.Label(
-            q_row, textvariable=self._size_var, font=(UI_FONT, 9), bg=CLR["bg"], fg=CLR["orange"]
-        ).pack(side="left")
+        self._build_quality_row(parent)
 
         # Download mode radios
         mode_lf = tk.LabelFrame(
@@ -595,6 +682,7 @@ class YouTubeDownloaderTab(BaseTab):
                 fg=CLR["fg"],
                 activebackground=CLR["bg"],
                 selectcolor=CLR["panel"],
+                command=self._mode_clicked,
             ).pack(anchor="w", pady=px(1))
 
     def _build_encode_tab(self, parent: tk.Misc) -> None:
@@ -1473,6 +1561,89 @@ class YouTubeDownloaderTab(BaseTab):
     def _on_format_selected(self, event: object = None) -> None:
         m = re.search(r"~([\d.]+\s*\w+)", self._format_cb.get())
         self._size_var.set(f"~{m.group(1)}" if m else "")
+        self._show_quality_note()
+
+    # ── Save as: video or sound only, one choice wherever it is made ──────────
+
+    def _save_as_code(self) -> str:
+        """What the download is saved as: a _VIDEO_TYPES or _AUDIO_TYPES code."""
+        return _SAVE_AS.code_of(self._save_as_var.get(), "mp4")
+
+    def _audio_wanted(self) -> bool:
+        return self._save_as_code() in _AUDIO_TYPES
+
+    def _set_save_as(self, code: str) -> None:
+        """Save as *code* (a container or a sound format): the Download Mode,
+        the Encode and Audio pages and the file name follow."""
+        self._syncing = True
+        try:
+            self._save_as_var.set(_SAVE_AS[code])
+            if code in _AUDIO_TYPES:
+                self._audio_fmt_var.set(code)
+                self._dl_mode.set("audio")
+                self._filter_var.set("audio")
+            else:
+                self._container_var.set(code)
+                if self._dl_mode.get() == "audio":
+                    self._dl_mode.set("copy")
+                if self._filter_var.get() == "audio":
+                    self._filter_var.set("all")
+                    self._apply_format_filter()
+            self._retype_out(code)
+        finally:
+            self._syncing = False
+        if code in _AUDIO_TYPES:  # the picture list doesn't apply to sound
+            self._format_cb.config(state="normal")
+            self._format_cb.set(t_or("youtube.best_sound", "Best sound the site has"))
+            self._format_cb.config(state="disabled")
+        else:
+            self._format_cb.config(state="readonly")
+            if not self._format_options:
+                self._format_cb.set(t_or("youtube.fetch_info_first", "(fetch video info first)"))
+            elif self._format_cb.get() not in dict(self._format_options):
+                self._apply_format_filter()
+        self._show_quality_note()
+
+    def _picked_elsewhere(self, code: str) -> None:
+        if not self._syncing and code != self._save_as_code():
+            self._set_save_as(code)
+
+    def _mode_clicked(self) -> None:
+        if self._dl_mode.get() == "audio":
+            self._set_save_as(self._audio_fmt_var.get())
+        elif self._audio_wanted():
+            self._set_save_as(self._container_var.get())
+
+    def _filter_clicked(self) -> None:
+        if self._filter_var.get() == "audio":
+            if not self._audio_wanted():
+                self._set_save_as(self._audio_fmt_var.get())
+            return
+        if self._audio_wanted():  # a picture size: a video is wanted after all
+            self._set_save_as(self._container_var.get())
+        self._apply_format_filter()
+
+    def _retype_out(self, ext: str) -> None:
+        """The file to save gets *ext*'s extension (a name pattern stays)."""
+        out = self._out_var.get().strip()
+        if not out or "%(" in out:
+            return
+        new = os.path.splitext(out)[0] + "." + ext
+        if out == self._last_auto_out:
+            self._last_auto_out = new
+        self._out_var.set(new)
+
+    def _show_quality_note(self) -> None:
+        if self._audio_wanted():
+            text = _QUALITY_NOTES["audio"].format(fmt=self._save_as_code().upper())
+        elif not self._format_options:
+            text = ""
+        else:
+            top = dict(_TOP_CHOICES)
+            fmt = self._chosen_format()
+            code = next((c for c, f in top.items() if f == fmt), "stream")
+            text = _QUALITY_NOTES[code]
+        self._quality_note.config(text=text)
 
     def _on_chapter_select(self, event: object = None) -> None:
         sel = selected_rows(self._chapters_lb)
@@ -1544,11 +1715,9 @@ class YouTubeDownloaderTab(BaseTab):
             return
 
         def shown(label: str) -> bool:
-            if flt == "all":
+            if flt in ("all", "audio"):
                 return True
-            if flt == "audio":
-                return "audio" in label.lower() or "(video only" not in label.lower()
-            return f"{flt}p" in label  # yt-dlp's format names say "1080p"
+            return label.startswith(f"{flt}p")
 
         filtered = [label for label, _fmt_str in self._format_options if shown(label)]
         if not filtered:
@@ -1556,6 +1725,7 @@ class YouTubeDownloaderTab(BaseTab):
         self._format_cb["values"] = filtered
         self._format_cb.current(0)
         self._size_var.set("")
+        self._show_quality_note()
 
     # ─────────────────────────────────────────────────────────────────────────
     #  Fetch video info
@@ -1652,7 +1822,7 @@ class YouTubeDownloaderTab(BaseTab):
             if self._playlist_var.get():
                 new_out = os.path.join(dl_dir, "%(title)s.%(ext)s")
             else:
-                new_out = os.path.join(dl_dir, safe.strip("_") + ".mp4")
+                new_out = os.path.join(dl_dir, f"{safe.strip('_')}.{self._save_as_code()}")
             self._out_var.set(new_out)
             self._last_auto_out = new_out
 
@@ -1666,18 +1836,17 @@ class YouTubeDownloaderTab(BaseTab):
             reverse=True,
         )
 
-        self._format_options = list(_TOP_CHOICES)
-        seen: set[tuple[int, int, str, str]] = set()
+        self._format_options = [(_TOP_LABELS[code], fmt) for code, fmt in _TOP_CHOICES]
+        seen: set[tuple[int, int, str]] = set()
         for f in vfmts:
             fid = f.get("format_id", "?")
             h = f.get("height", 0)
             fps = int(f.get("fps") or 0)
-            ext = f.get("ext", "?")
             vc = (f.get("vcodec") or "?").split(".")[0]
             ac = f.get("acodec") or "none"
             fs = f.get("filesize") or f.get("filesize_approx")
 
-            key = (h, fps, ext, vc)
+            key = (h, fps, vc)
             if key in seen:
                 continue
             seen.add(key)
@@ -1685,14 +1854,14 @@ class YouTubeDownloaderTab(BaseTab):
             has_audio = ac and ac != "none"
             fps_s = f"  {fps}fps" if fps else ""
             size_s = f"  ~{fs / 1_000_000:.0f} MB" if fs else ""
-            aud_s = "  +audio" if has_audio else "  (video only, audio auto-added)"
-            label = f"{h}p{fps_s}  ·  {ext}  ·  {vc}{aud_s}{size_s}  [id {fid}]"
+            label = f"{h}p{fps_s}  ·  {_CODEC_NAMES.get(vc, vc)}{size_s}"
             fmt_str = fid if has_audio else yto.with_audio(fid, vc)
             self._format_options.append((label, fmt_str))
 
         self._format_cb["values"] = [o[0] for o in self._format_options]
         self._format_cb.current(0)
         self._size_var.set("")
+        self._show_quality_note()
 
     def _populate_chapters(self, chapters: list[dict[str, Any]]) -> None:
         self._chapters_data = chapters
@@ -2145,17 +2314,20 @@ class YouTubeDownloaderTab(BaseTab):
             return
         out = self._out_var.get().strip()
         if not out:
+            ext = self._save_as_code()
             out = dialogs.asksaveasfilename(
-                defaultextension=".mp4",
+                defaultextension="." + ext,
                 filetypes=[
-                    ("MP4", "*.mp4"),
-                    ("MKV", "*.mkv"),
+                    (ext.upper(), f"*.{ext}"),
                     (t("youtube.all_files"), t("ducker.item_2")),
                 ],
             )
         if not out:
             return
         self._out_var.set(out)
+        typed = os.path.splitext(out)[1].lower().lstrip(".")
+        if typed in _VIDEO_TYPES + _AUDIO_TYPES and typed != self._save_as_code():
+            self._set_save_as(typed)  # "song.mp3" means sound only, whatever was chosen
 
         ytdlp = ytdlp_core.ytdlp_path()
         if not ytdlp:
@@ -2426,7 +2598,20 @@ class YouTubeDownloaderTab(BaseTab):
         self._cancel_requested = False
         self._btn_dl_all.config(state="disabled")
         self._btn_stop_batch.config(state="normal")
-        tasks.submit(partial(self._batch_worker, items, ytdlp))
+        tasks.submit(partial(self._batch_worker, items, ytdlp, self._batch_argv(ytdlp)))
+
+    def _batch_argv(self, ytdlp: str) -> Callable[[str], list[str]]:
+        """The download command for a queued link, as "Save as" says now:
+        a video in its container, or sound only."""
+        if self._audio_wanted():
+            fmt = self._save_as_code()
+            quality = self._audio_quality_var.get().split()[0]
+            thumb, meta = self._embed_thumb_var.get(), self._add_metadata_var.get()
+            return lambda url: yto.audio_argv(
+                ytdlp, url, fmt, quality, playlist=True, thumbnail=thumb, metadata=meta
+            )
+        container = self._save_as_code()
+        return lambda url: yto.download_argv(ytdlp, url, yto.SHARE, container, playlist=True)
 
     def _batch_row(self, item: str, title: str, status: str) -> None:
         """Show *title* and *status* in batch row *item* (its link stays)."""
@@ -2438,7 +2623,9 @@ class YouTubeDownloaderTab(BaseTab):
         url, title = self._batch_tree.item(item, "values")[:2]
         self._batch_tree.item(item, values=(url, title, status))
 
-    def _batch_worker(self, items: Sequence[str], ytdlp: str) -> None:
+    def _batch_worker(
+        self, items: Sequence[str], ytdlp: str, argv: Callable[[str], list[str]]
+    ) -> None:
         for item in items:
             if not self._batch_running:
                 break
@@ -2473,9 +2660,7 @@ class YouTubeDownloaderTab(BaseTab):
             out_path = os.path.join(dl_dir, "%(title)s.%(ext)s")
 
             try:
-                cmd = yto.download_argv(
-                    ytdlp, url, yto.SHARE, self._container_var.get(), playlist=True
-                )
+                cmd = argv(url)
             except OSError as exc:
                 from core import network as _net
 

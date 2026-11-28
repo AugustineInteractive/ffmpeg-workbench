@@ -319,6 +319,7 @@ YTDLP_OPTIONS = frozenset(
         "--password",
         "--proxy",
         "--rate-limit",
+        "--remux-video",
         "--skip-download",
         "--sponsorblock-mark",
         "--sponsorblock-remove",

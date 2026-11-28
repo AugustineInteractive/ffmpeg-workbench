@@ -13,7 +13,9 @@ its value is an enum member, so the code never sees the text.
 
 from __future__ import annotations
 
+import contextlib
 import tkinter as tk
+import tkinter.font as tkfont
 from collections.abc import Callable, Mapping
 from enum import Enum
 from tkinter import ttk
@@ -145,3 +147,22 @@ class ColourButton(tk.Button):
             self.set(chosen)
             if self._on_change is not None:
                 self._on_change(self._colour)
+
+
+def fit_dropdown(box: ttk.Combobox) -> None:
+    """Open *box*'s list as wide as its longest entry (up to the screen's
+    edge), so long entries can be read in full however narrow the box is."""
+    style = f"Fit{id(box)}.TCombobox"
+
+    def widen() -> None:
+        font = tkfont.nametofont("TkDefaultFont")
+        with contextlib.suppress(tk.TclError):
+            font = tkfont.Font(font=box.cget("font"))
+        values: tuple[object, ...] = box.cget("values") or ()
+        values = tuple(str(v) for v in values)
+        need = max((font.measure(v) for v in values), default=0) + font.measure("MMM")
+        room = box.winfo_screenwidth() - box.winfo_rootx() - box.winfo_width()
+        extra = max(0, min(need - box.winfo_width(), room))
+        ttk.Style(box).configure(style, postoffset=(0, 0, extra, 0))
+
+    box.configure(style=style, postcommand=widen)

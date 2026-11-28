@@ -378,7 +378,8 @@ Any number of clips on one screen, laid out automatically.
 #### Video Downloader
 
 Save videos and audio you have the right to download. Videos are saved as
-H.264 with AAC sound by default, so they play anywhere.
+H.264 with AAC sound by default, so they play anywhere. "Save as" picks the
+file: MP4, MKV, WebM or MOV video, or sound only as MP3, M4A, Opus, FLAC or WAV.
 
 ![Video Downloader](screenshots/35_video_downloader.png)
 

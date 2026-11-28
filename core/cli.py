@@ -2119,7 +2119,13 @@ def _download_options(p: argparse.ArgumentParser) -> None:
     p.add_argument("url")
     p.add_argument("--audio-only", action="store_true")
     p.add_argument("--max-height", type=int, default=0)
-    p.add_argument("--format", default="mp4", choices=["mp4", "mkv", "webm"])
+    p.add_argument(
+        "--format",
+        default="",
+        choices=["mp4", "mkv", "webm", "mov", "mp3", "m4a", "opus", "flac", "wav"],
+        help="a video container, or a sound format (that means --audio-only); "
+        "default mp4, or mp3 with --audio-only",
+    )
 
 
 @operation(
@@ -2142,13 +2148,17 @@ def op_download(ctx: Ctx) -> Result:
     except OSError as exc:
         raise CliError(network.explain_error(exc)) from None
     template = os.path.join(folder, "%(title).150B [%(id)s].%(ext)s")
-    if ctx.args.audio_only:
-        argv += ["-x", "--audio-format", "mp3", "--audio-quality", "0"]
+    sound = ("mp3", "m4a", "opus", "flac", "wav")
+    want = ctx.args.format or ("mp3" if ctx.args.audio_only else "mp4")
+    if ctx.args.audio_only and want not in sound:
+        raise CliError(f"--audio-only saves sound: use --format {'|'.join(sound)}.")
+    if want in sound:
+        argv += ["-x", "--audio-format", want, "--audio-quality", "0"]
     else:
         from core.ops.youtube import share_format
 
         fmt = share_format(ctx.args.max_height)
-        argv += ["-f", fmt, "--merge-output-format", ctx.args.format]
+        argv += ["-f", fmt, "--merge-output-format", want, "--remux-video", want]
     argv += [
         "--no-overwrites",
         "--no-playlist",
