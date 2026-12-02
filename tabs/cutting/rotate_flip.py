@@ -15,7 +15,7 @@ from __future__ import annotations
 import tkinter as tk
 
 from core import ffmpeg as ff
-from core.i18n import t
+from core.i18n import t, t_or
 from core.ops.rotate_flip import lossless_cmd, reencode_chain
 from core.ops.shared import RenderJob
 from core.scaling import px
@@ -88,6 +88,7 @@ class RotateFlipTab(BaseTab):
             variable=self.vflip_var,
             command=self._changed,
         ).pack(side="left", padx=px(12))
+        self._build_straighten(opts)
 
         meth = tk.LabelFrame(body, text=t("voice_isolation.method"), padx=px(12), pady=px(8))
         meth.pack(fill="x", padx=px(20), pady=px(4))
@@ -115,6 +116,32 @@ class RotateFlipTab(BaseTab):
         self.btn_render.pack(pady=px(8))
         self.console = self.make_console_block(body, height=5)
 
+    def _build_straighten(self, opts: tk.LabelFrame) -> None:
+        """A few degrees either way, for a tilted horizon."""
+        r2 = tk.Frame(opts)
+        r2.pack(fill="x", pady=px(8, 0))
+        tk.Label(r2, text=t_or("rotate_flip.straighten", "Straighten (°):")).pack(side="left")
+        self.tilt_var = tk.DoubleVar(value=0.0)
+        tk.Scale(
+            r2,
+            variable=self.tilt_var,
+            from_=-10,
+            to=10,
+            resolution=0.1,
+            orient="horizontal",
+            length=px(260),
+            command=lambda _v: self._changed(),
+        ).pack(side="left", padx=px(6))
+        tk.Label(
+            r2,
+            text=t_or(
+                "rotate_flip.straighten_hint",
+                "a tilted horizon: turned a little and zoomed to fill (re-encodes)",
+            ),
+            fg=CLR["fgdim"],
+            font=(UI_FONT, 8),
+        ).pack(side="left")
+
     def _suggest(self, src: str) -> str:
         return self.suggest_output(src, "rotated") if src else ""
 
@@ -136,9 +163,18 @@ class RotateFlipTab(BaseTab):
         else:
             self.encoder.pack(anchor="w", pady=px(6, 0))
 
+    def _straighten(self) -> tuple[float, int, int] | None:
+        """The straightening (degrees, width, height as displayed), or None."""
+        tilt = float(self.tilt_var.get())
+        if abs(tilt) < 0.01 or self._info is None or self._info.video is None:
+            return None
+        return (tilt, *common.even_size(self._info))
+
     def _changed(self) -> None:
         self.compare.set_filter(
-            reencode_chain(self.rot_var.get(), self.hflip_var.get(), self.vflip_var.get())
+            reencode_chain(
+                self.rot_var.get(), self.hflip_var.get(), self.vflip_var.get(), self._straighten()
+            )
         )
 
     def _render(self) -> None:
@@ -150,7 +186,17 @@ class RotateFlipTab(BaseTab):
         out = common.output_for(self, self.out_row, src, "rotated")
         if not out:
             return
-        if self.lossless_var.get():
+        tilt = self._straighten()
+        if self.lossless_var.get() and tilt is not None:
+            self.log_tagged(
+                self.console,
+                t_or(
+                    "rotate_flip.straighten_reencodes",
+                    "Straightening turns the pixels themselves - re-encoding.",
+                ),
+                "warn",
+            )
+        elif self.lossless_var.get():
             if common.container_of(out) not in LOSSLESS_CONTAINERS:
                 self.log_tagged(
                     self.console,
@@ -173,7 +219,11 @@ class RotateFlipTab(BaseTab):
         common.render(
             self,
             RenderJob(
-                src=src, info=info, out=out, chain=reencode_chain(rot, hf, vf), name="Rotate & Flip"
+                src=src,
+                info=info,
+                out=out,
+                chain=reencode_chain(rot, hf, vf, tilt),
+                name="Rotate & Flip",
             ),
             encoder=self.encoder,
             console=self.console,

@@ -280,7 +280,7 @@ def test_gif_maker_frame_steps_then_i_and_o(ui, media):
 @pytest.mark.parametrize(
     "tool,expected",
     [
-        ("Special Effects", 10),
+        ("Special Effects", 14),  # + "from" and "to" on Stylize and Distort & time
         ("Universal Downsizer", 2),
         ("WebM Maker", 4),  # both trims (simple and advanced)
     ],

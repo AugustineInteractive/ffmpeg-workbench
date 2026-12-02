@@ -17,12 +17,14 @@ from tkinter import messagebox, ttk
 
 from core import ass
 from core import ffmpeg as ff
+from core import keyframes as kf
 from core.i18n import Labels, t, t_or
 from core.ops.shared import RenderJob
-from core.ops.text_watermark import PLACES, TextMark, build_script, parse_ranges
+from core.ops.text_watermark import PLACES, TextMark, build_script, centre_of, parse_ranges
 from core.scaling import px
 from tabs import common
 from tabs.base_tab import CLR, UI_FONT, BaseTab
+from tabs.kit.keyframes import KeyframePanel
 from tabs.kit.tktyped import on_write
 from tabs.kit.widgets import ColourButton
 from tabs.widgets import CompareView, FileRow, output_section, scroll_body
@@ -44,6 +46,10 @@ class TextBurnerTab(BaseTab):
     def _build_ui(self) -> None:
         body = self._build_header()
         self._build_position_motion(body)
+        self.motion = KeyframePanel(
+            body, here=lambda: self.compare.position, start=self._start_key, on_change=self._changed
+        )
+        self.motion.pack(fill="x", padx=px(20), pady=px(4))
         self._build_render(body)
 
     def _build_header(self) -> tk.Frame:
@@ -186,6 +192,17 @@ class TextBurnerTab(BaseTab):
         self.btn_render.pack(pady=px(8))
         self.console = self.make_console_block(body, height=5)
 
+    def _start_key(self) -> kf.Key:
+        """The first keyframe: where the watermark sits now."""
+        place = PLACE_LABELS.code_of(self.place_var.get(), "br")
+        try:
+            custom = (float(self.cx_var.get() or 50), float(self.cy_var.get() or 50))
+        except ValueError:
+            custom = (50.0, 50.0)
+        x, y = centre_of(place, custom)
+        angle = float(self.angle_var.get() or 0) if self.angle_var.get().strip() else 0.0
+        return kf.Key(0.0, x, y, 100.0, angle, float(self.opacity_var.get()))
+
     def script(self, w: int, h: int, duration: float) -> ass.Script:
         place = PLACE_LABELS.code_of(self.place_var.get(), "br")
         every = common.number(self.every_var.get() or "3", t("watermark.jump_every_2"), 0.2, 3600)
@@ -209,6 +226,8 @@ class TextBurnerTab(BaseTab):
             random_every=(every, every * 2) if self.rand_var.get() else None,
             ranges=None if self.always_var.get() else parse_ranges(self.ranges_var.get()),
             fade=self.fade_var.get(),
+            keys=tuple(self.motion.key_list) if self.motion.active else (),
+            ease=self.motion.ease,
         )
         return build_script(mark, w, h, duration)
 

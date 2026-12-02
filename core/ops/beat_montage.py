@@ -60,6 +60,18 @@ def assign_sources(
     return out
 
 
+#: what happens on every cut: a short white flash, or a quick zoom that settles back
+ACCENTS = {
+    "none": "",
+    "flash": ",fade=t=in:st=0:d=0.15:color=white",
+    "punch": (
+        ",scale=w='trunc(iw*if(lt(t,0.25),1.12-0.12*t/0.25,1)/2)*2'"
+        ":h='trunc(ih*if(lt(t,0.25),1.12-0.12*t/0.25,1)/2)*2':eval=frame:flags=bicubic"
+        ",crop={w}:{h}"
+    ),
+}
+
+
 @dataclass(frozen=True, slots=True, kw_only=True)
 class MontageJob:
     segments: Sequence[Segment]
@@ -70,12 +82,14 @@ class MontageJob:
     duration: float  # the music's
     venc: enc.VideoEncode
     container: str
+    accent: str = "none"  # on every cut: "none", "flash" (white) or "punch" (a zoom kick)
 
     def _segment_cmd(self, path: str, start: float, frames: int, out: str) -> list[str]:
         """*frames* frames from *path* at *start* (looping a clip that's too short),
         filled to the montage's size and rate."""
         w, h = self.size
-        chain = f"scale={w}:{h}:force_original_aspect_ratio=increase,crop={w}:{h},setsar=1,fps={self.rate},format=yuv420p"
+        chain = f"scale={w}:{h}:force_original_aspect_ratio=increase,crop={w}:{h},setsar=1,fps={self.rate}"
+        chain += ACCENTS.get(self.accent, "").format(w=w, h=h) + ",format=yuv420p"
         v = self.venc
         cut = [
             ff.ffmpeg_path(),

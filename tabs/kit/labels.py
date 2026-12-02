@@ -15,7 +15,7 @@ _SECTION_KEYS: dict[Category, str] = {
     Category.AUDIO: "cat.audio",
     Category.TRANSCODER: "cat.transcoder",
     Category.VISUALS: "cat.visuals",
-    Category.SYSTEM: "cat.system",
+    Category.SETTINGS: "cat.settings",
 }
 
 

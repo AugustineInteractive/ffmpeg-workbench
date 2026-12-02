@@ -16,7 +16,7 @@ from tkinter import messagebox, ttk
 
 from core import concat
 from core import ffmpeg as ff
-from core.i18n import Labels, t
+from core.i18n import Labels, t, t_or
 from core.scaling import px
 from tabs import common, framestep
 from tabs.base_tab import CLR, BaseTab
@@ -143,6 +143,12 @@ class SequencerTab(BaseTab):
             r,
             text=t("sequencer.lossless_identical_clips_only_trims_move_to"),
             variable=self.lossless_var,
+        ).pack(side="left", padx=px(10))
+        self.chapters_var = tk.BooleanVar(value=False)
+        tk.Checkbutton(
+            r,
+            text=t_or("sequencer.chapter_per_clip", "A chapter for each clip"),
+            variable=self.chapters_var,
         ).pack(side="left", padx=px(10))
         self.encoder = EncoderPanel(opt, codecs=("h264", "hevc", "av1", "vp9"))
         self.encoder.pack(anchor="w", pady=px(4))
@@ -274,6 +280,8 @@ class SequencerTab(BaseTab):
                 return
         else:
             cmd, total = self._encoded_command(out, pieces)
+        if self.chapters_var.get():
+            cmd = concat.add_clip_chapters(cmd, pieces)
         self.run_ffmpeg(
             cmd,
             self.console,

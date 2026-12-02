@@ -1,5 +1,167 @@
 # Changelog
 
+## 1.4.0
+
+The biggest release yet: a Timeline Editor, Webcam Studio, AI tools that need
+no green screen, hotkeys for everything, 54 new effects and a tidier Settings.
+
+### 🎬 Timeline Editor (new, pinned at the top)
+
+- Edit a whole video on tracks: a main track of clips and pictures, an overlay
+  track, a titles track and a music track. Drag clips to move them (between
+  tracks too) or by their ends to trim them; they snap to each other and to the
+  playhead.
+- Split at the playhead, delete, undo and redo (100 steps), zoom the tracks.
+- Each clip: in and out points, speed (the sound keeps its pitch), volume,
+  fades, a crossfade from the clip before, any of the 54 Special Effects with its
+  settings, and - for overlays and titles - size, place, opacity and
+  **keyframes** so they move, grow, turn and fade over time.
+- The preview shows any moment exactly as it will render, and **▶ Play** plays
+  it live. One render makes the whole video with your chosen encoder.
+- Projects save as `.ffwtl` files (open one by dropping it on the window).
+
+### 📷 Webcam Studio (new)
+
+- **Two layers**, each a camera, a video (or several in a row, looping) or a
+  picture - so two webcams, you over a video, a video over you, side by side,
+  in a corner or stacked, each with its own size, place, opacity and effects.
+- **Camera controls:** mirror, turn, zoom and pan, *keep my face centred*
+  (auto-framing), brightness, contrast, colour, warmth, tint, exposure,
+  sharpness and a low-light boost.
+- **24 live effects** (cartoon, comic book, neon, thermal, night vision, VHS,
+  time-warp scan, ghost trails, kaleidoscope...).
+- **Face stickers that follow you** - 24 drawn ones (sunglasses, crowns, hats,
+  ears, masks, beards, heart eyes...) that move, grow and tilt with your head,
+  your own PNG stickers, and **reactions**: open your mouth for a rainbow, fire
+  or bubbles; close your eyes for hearts or a sleepy "Zzz".
+- **Beauty**, **background removal** (AI, or a green screen), a blurred
+  background, and **Match the scene**: you are lit and coloured like the video
+  behind you, with its light wrapping round your edges.
+- **Face Replacer:** click a face in a video and it becomes yours, live -
+  warped to its angle, coloured to its light, moving as you talk.
+- A **title strip** and a **logo**; a **teleprompter** and a framing grid that
+  show on the preview only.
+- **Voice changer** on your microphone (with *Try my voice*), and the videos'
+  own sound mixed in, in sync.
+- **Recording:** *editable* (the default) keeps your camera and microphone as
+  they came, so you can change the look, layout, effects and voice afterwards
+  and the result is always smooth; *instant* saves exactly what you see.
+- **🎬 React full screen:** the video plays full screen while you are recorded;
+  it stops when the video ends (or when you press Esc, if it loops), then you
+  finish the look before saving.
+- **Photos** with a timer, bursts, JPEG/PNG/WebP and a photo-booth strip.
+
+### AI tools - no green screen needed (the Vision pack)
+
+- **🪄 Background Remover (new):** cut out the person (or, with the *Anything*
+  model, the main subject) and make the background see-through (.webm, .mov,
+  .mkv) or replace it with a colour, a blurred copy, a picture or a video - with
+  **Match the scene** lighting.
+- **💄 Beauty & Skin (new):** smoother skin that keeps its texture, an even
+  tone, brighter eyes and teeth - only on faces, found and followed
+  automatically.
+- **✨ Auto Highlights (new):** finds the best moments of a long video - laughs,
+  cheering, shouting, loud moments, fast cuts, faces on screen - lists them with
+  the reasons, lets you watch them, and saves them as clips, makes a short of
+  one, or puts them on the Timeline Editor. Clips start and end between
+  sentences when a speech model is installed.
+- **🎯 Motion tracking** in Privacy Blur: draw a box round a face, number plate
+  or screen and press *Follow it* - the blur follows it through the video.
+- The **Vision pack** (OpenCV, NumPy, ONNX Runtime and the models: YuNet,
+  MediaPipe Face Mesh, MODNet, IS-Net, VitTrack, YAMNet - all MIT or Apache
+  licensed) comes with the app. Installed versions have it ready; portable
+  copies unpack it once, the first time a tool needs it, and then delete the
+  archive. Everything runs on this computer.
+
+### ⌨ Hotkeys
+
+- **Settings > Hotkeys:** every shortcut can be changed - press the new key -
+  and each action can have two. 142 actions: everywhere (open, Settings, find a
+  tool, back and forward between tools, full screen, quit...), a key to jump to
+  every tool, keys for every tool with a player (play, frame steps, ±1 and ±10
+  seconds, in and out points, render) and keys of each tool's own (the Timeline
+  Editor's split, delete, undo, add title...).
+- A tool's own keys only work while it is open, so they may repeat another
+  tool's. The defaults never use the number pad or the Insert/Home/End/Page
+  keys, which compact keyboards lack. **F1** lists the keys of the tool on show.
+
+### Settings
+
+- **Behaviour (new tab):** the size of everything, hardware encoding, what to do
+  when the output file exists, jobs at once, low priority, notifications, the
+  startup sound, the system's own file dialogs and update checks - settings the
+  app had but no page showed.
+- **Storage (new tab):** what the app keeps on this computer and how big it is -
+  temporary files, the cache, logs, downloaded models and add-ons - emptied or
+  removed safely.
+
+- **One Settings page.** Advanced Settings and Quick Settings are now a single
+  **Settings** page with tabs: FFmpeg, Defaults, Network, Skins, Language, System
+  Info and Developer. "Start the app on" moved into Defaults. The sidebar section
+  and the menu bar's "System" are now called **Settings**, and the Edit menu has
+  one Settings entry. Favourites and recent tools saved as Advanced Settings
+  still open it.
+- **Tools moved to where they belong.** Media Inspector, Metadata Cleaner and
+  Batch Processor are now in **Transcoder**; Screen Recorder is in **Social &
+  format**, next to the Video Downloader.
+
+### Special Effects: 54 new effects
+
+- Two new pages, **🎨 Stylize** and **🌀 Distort & time**, in sections:
+  - Colour looks: Noir, Sepia, Duotone, Film looks (vintage, cross-processed,
+    bleach bypass, lomo...), Teal & orange, Colour splash, Infrared, Solarize,
+    Negative, Thermal camera, Rainbow colour cycle.
+  - Cameras & screens: Old film, Old TV (CRT), Night vision, Security camera,
+    Hologram, Underwater.
+  - Art: Posterize, Cartoon, Pencil sketch, Watercolour, Halftone dots, Pop art,
+    Neon edges, Emboss, LED screen, Pixelate.
+  - Light & focus: Glow, Dreamy soft focus, Spotlight, Miniature (tilt-shift).
+  - Mirrors & patterns: Kaleidoscope, Kaleido tiles (a kaleidoscope made of a
+    part of the picture), Mirror, Video wall, Shuffled tiles, Droste.
+  - Warps & moves: Swirl, Ripple, Fisheye / pinch, Frosted glass, Pixel smear,
+    Spin, Zoom blur.
+  - Time: Light trails, Ghosting, Time echo, Motion X-ray, Strobe, Step-print.
+  - Glitch & weather: Digital glitch, TV static, Rain, Snow.
+- Every effect has its own settings - colours, speed, centre, style, pulse,
+  colour cycling and more - with the same look as before as the default.
+- **Where:** the whole video, or only between two times, fading the effect in
+  and out. A **strength** slider mixes it with the original.
+- **▶ Play** in the preview plays the effect live, as video, before you render.
+  Every tool with a before/after preview can now play it live.
+
+### More in the tools
+
+- **Quick Trimmer:** cut the selection *out* and keep the rest; fade in and out
+  (or dip to black where the cut is joined).
+- **Manual Multi-Splitter:** fill the list with equal parts or a part every N
+  seconds; up to 50 clips instead of 10.
+- **Batch Joiner:** sort by name or date; a chapter for each clip, named after
+  its file. **Multi-Clip Sequencer:** a chapter for each clip too. Joins that
+  re-encode fade the sound for a few milliseconds at each join, so a cut never
+  clicks.
+- **Rotate & Flip:** straighten a tilted horizon by up to 10°, zoomed just enough
+  that no corners show.
+- **Freeze Frame:** a slow zoom in while the picture is frozen.
+- **Beat Sync Cutter:** a white flash or a zoom punch on every cut.
+- **Pro GIF Maker:** speed, boomerang (forwards then backwards) and a meme
+  caption.
+- **The Shortifier:** a video that's too long for the platform can be sped up to
+  fit (up to 4×) instead of trimmed.
+- **Thumbnail Maker:** *Suggest frames* finds good moments across the video.
+- **Batch Processor:** run any saved preset on every file, or fit every file
+  under a size limit (the Universal Downsizer's engine).
+- **Denoise:** a *Flicker* method for time-lapses and flickering lights (also
+  `denoise --method flicker` on the command line).
+- **Open folder** now opens the folder with the saved file selected (Video
+  Downloader, File > Open output folder, and after a render) - on Windows,
+  KDE, GNOME, Cinnamon, MATE and Xfce.
+- **Auto-Subtitles:** animated word-by-word captions burned into the video -
+  highlight, pop, karaoke sweep or one big word at a time (also
+  `subtitles --words STYLE`).
+- **Picture-in-Picture:** a round or soft-edged picture, blend modes, and
+  keyframed movement. **Image Watermark** and **Text Watermarker** can move along
+  keyframes too.
+
 ## 1.3.5
 
 ### Fixed

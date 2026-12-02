@@ -36,7 +36,7 @@ def _wait(root, ready, seconds: float = 10.0) -> None:
 @pytest.mark.gui
 @pytest.mark.ffmpeg
 def test_inspector_shows_streams_and_preview(tkroot, media):
-    from tabs.system.media_inspector import MediaInspectorTab
+    from tabs.transcoder.media_inspector import MediaInspectorTab
 
     tab = MediaInspectorTab(tkroot)
     tab.pack(fill="both", expand=True)
@@ -60,7 +60,7 @@ def test_inspector_shows_streams_and_preview(tkroot, media):
 def test_inspector_diagnostics(tkroot, media, tmp_path):
     from core import ffmpeg as ff
     from core.media_notes import diagnose
-    from tabs.system.media_inspector import MediaInspectorTab
+    from tabs.transcoder.media_inspector import MediaInspectorTab
 
     notes = dict((m, lvl) for lvl, m in diagnose(ff.probe(media["vertical_noaudio"])))
     assert any("No audio" in m for m in notes)

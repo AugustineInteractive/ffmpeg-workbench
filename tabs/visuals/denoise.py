@@ -33,6 +33,7 @@ METHODS = Labels(
         "nlm": "Best quality - non-local means",
         "temporal": "Temporal - static / tripod shots (atadenoise)",
         "grain": "Film grain - frequency domain",
+        "flicker": "Flicker - time-lapses, flickering lights (deflicker)",
     },
 )
 PRESETS = Choices(

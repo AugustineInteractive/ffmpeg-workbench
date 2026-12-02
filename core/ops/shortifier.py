@@ -59,3 +59,40 @@ def reframe_graph(
     return (
         f"[0:v]{sq},{fit},pad={tw}:{th}:(ow-iw)/2:(oh-ih)/2:color={col},setsar=1,format=yuv420p[v]"
     )
+
+
+#: the most a video is sped up to fit a platform's limit (more looks silly)
+MAX_SPEED_UP = 4.0
+
+
+def fit_speed(duration: float, limit: float) -> float:
+    """How much faster *duration* seconds must play to fit *limit* (1: it fits);
+    at most MAX_SPEED_UP - the rest is then trimmed."""
+    if limit <= 0 or duration <= limit:
+        return 1.0
+    return min(MAX_SPEED_UP, duration / limit * 1.002)
+
+
+def faster(graph: str, factor: float) -> str:
+    """Reframe *graph* (from [0:v]) playing *factor* times as fast."""
+    if abs(factor - 1.0) < 1e-6:
+        return graph
+    return graph.replace("[0:v]", f"[0:v]setpts=PTS/{factor:.5f},", 1)
+
+
+def faster_audio(factor: float) -> str:
+    """atempo for *factor* (each atempo step takes at most 2x for clean sound)."""
+    steps: list[str] = []
+    left = factor
+    while left > 2.0:
+        steps.append("atempo=2.0")
+        left /= 2.0
+    steps.append(f"atempo={left:.5f}")
+    return ",".join(steps)
+
+
+def faster_audio_args(factor: float, container: str) -> list[str]:
+    """The first sound track played *factor* times as fast, encoded for *container*."""
+    from core import encoders as enc
+
+    return ["-map", "0:a:0", "-af", faster_audio(factor), *enc.default_audio(container)]

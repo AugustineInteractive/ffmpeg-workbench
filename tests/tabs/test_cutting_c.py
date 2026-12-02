@@ -78,13 +78,16 @@ def test_freeze(ui, media, outdir, mode):
     tab.hold_var.set("1.5")
     tab.flash_var.set(True)
     tab.caption_var.set("Yep, that's me {x} 100%")
+    tab.zoom_var.set(20)  # pushing in while frozen keeps the size
     out = str(outdir / f"freeze_{mode}.mp4")
     tab.out_row.set(out)
     tab._render()
     ui.wait_idle(240)
+    tab.zoom_var.set(0)
     _ok(ui)
     dur = ff.duration_of(media["h264"])
     info = ff.probe(out, use_cache=False)
+    assert (info.width, info.height) == ff.probe(media["h264"]).require_video().display_size
     expected = {"insert": dur + 1.5, "end": dur + 1.5, "only": 1.5}[mode]
     assert info.require_video().duration == pytest.approx(expected, abs=0.1)
     if mode != "only":
@@ -199,13 +202,17 @@ def test_sequencer_mixed(ui, media, outdir):
     tab._apply_trim()
     out = str(outdir / "sequence.mp4")
     tab.out_row.set(out)
+    tab.chapters_var.set(True)  # a chapter per clip, after the silent-sound inputs too
     tab._render()
     ui.wait_idle(240)
+    tab.chapters_var.set(False)
     _ok(ui)
     expected = 2 + ff.duration_of(media["vertical_noaudio"]) + ff.duration_of(media["hevc10"])
     info = ff.probe(out, use_cache=False)
     assert info.duration == pytest.approx(expected, abs=0.2)
     assert (info.width, info.height) == (1280, 720) and info.has_audio
+    assert len(info.chapters) == 3
+    assert float(info.chapters[1]["start_time"]) == pytest.approx(2.0, abs=0.05)
 
 
 @pytest.mark.gui

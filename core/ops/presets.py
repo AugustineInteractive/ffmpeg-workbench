@@ -15,7 +15,7 @@ from typing import Any, cast
 
 from core import ffmpeg as ff
 from core import filters as fl
-from core.i18n import t
+from core.i18n import t, t_or
 from core.paths import config_dir
 
 Preset = dict[str, Any]  # {"name", "category", "desc", "cmd", "ext"}
@@ -72,7 +72,7 @@ BUILT_IN: list[Preset] = [
         "ext": ".m4a",
     },
     {
-        "name": "WebM for the web (VP9, constant quality)",
+        "name": t_or("presets.webm_for_the_web_vp9", "WebM for the web (VP9, constant quality)"),
         "category": "Web",
         "description": t("presets.efficient_vp9_webm_for_web_embedding"),
         "cmd": "-i {INPUT} -c:v libvpx-vp9 -crf 32 -b:v 0 -row-mt 1 -deadline good -cpu-used 2 -c:a libopus -b:a 128k {OUTPUT}",

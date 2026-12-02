@@ -14,6 +14,7 @@ import contextlib
 import os
 import time
 import tkinter as tk
+from collections.abc import Callable
 from tkinter import messagebox, scrolledtext, ttk
 from typing import TYPE_CHECKING
 
@@ -333,6 +334,14 @@ class EncodeQueueTab(BaseTab):
                     self.console.delete("1.0", tk.END)
                     self.console.insert(tk.END, f"[{task.name}]\n{task.progress}\n")
                 break
+
+    def hotkey_actions(self) -> dict[str, Callable[[], object]]:
+        """This tool's own hotkeys (core/hotkeys.py; tabs/kit/contracts.py HasHotkeys)."""
+        return {
+            "add": self._add_to_queue,
+            "cancel": self._cancel_selected,
+            "clear_finished": self._clear_finished,
+        }
 
     def _cancel_selected(self) -> None:
         sel = self.tree.selection()

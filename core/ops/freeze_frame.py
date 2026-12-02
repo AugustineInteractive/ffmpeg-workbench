@@ -16,7 +16,8 @@ class Freeze:
     """A freeze: *mode* "insert" (pause at *at* s), "end" (hold the last frame)
     or "only" (just the frozen moment), for *hold* s.  *audio_mode*: "pause",
     "continue" or "mute"; *flash* fades in from white; *mono* greys the frozen
-    picture; *caption_ass* is a subtitle file burned over it."""
+    picture; *caption_ass* is a subtitle file burned over it; *zoom* pushes in
+    slowly while the picture is held (0.15: 15% closer by the end of the hold)."""
 
     mode: str
     at: float
@@ -25,6 +26,7 @@ class Freeze:
     flash: bool = False
     mono: bool = False
     caption_ass: str | None = None
+    zoom: float = 0.0
 
 
 def _held_frame(freeze: Freeze, look: list[str]) -> tuple[list[str], float]:
@@ -74,7 +76,19 @@ def _freeze_audio(freeze: Freeze) -> list[str]:
     ]
 
 
-def freeze_graph(freeze: Freeze, dur: float, *, has_audio: bool) -> tuple[str, float, bool]:
+def push_in(zoom: float, start: float, hold: float, size: tuple[int, int]) -> str:
+    """A slow zoom towards the middle from *start* for *hold* seconds (the size
+    stays *size*); the picture is back to normal afterwards."""
+    w, h = size
+    k = f"if(between(t,{start:.4f},{start + hold:.4f}),1+{zoom:.4f}*(t-{start:.4f})/{hold:.4f},1)"
+    return (
+        f"scale=w='trunc(iw*{k}/2)*2':h='trunc(ih*{k}/2)*2':eval=frame:flags=bicubic,crop={w}:{h}"
+    )
+
+
+def freeze_graph(
+    freeze: Freeze, dur: float, *, has_audio: bool, size: tuple[int, int] = (0, 0)
+) -> tuple[str, float, bool]:
     """(filter_complex, output seconds, audio_out) for a *dur* s video."""
     look = ["hue=s=0"] if freeze.mono else []
     if freeze.mode == "only":
@@ -86,6 +100,9 @@ def freeze_graph(freeze: Freeze, dur: float, *, has_audio: bool) -> tuple[str, f
     else:
         parts, vlast = _held_inside(freeze, look)
         start, total = freeze.at, dur + freeze.hold
+    if freeze.zoom > 0 and size[0] > 0:
+        parts.append(f"{vlast}{push_in(freeze.zoom, start, freeze.hold, size)}[fzz]")
+        vlast = "[fzz]"
     if freeze.flash:
         parts.append(f"{vlast}fade=t=in:st={start:.4f}:d=0.35:color=white[fx]")
         vlast = "[fx]"

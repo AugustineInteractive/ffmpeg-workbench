@@ -79,6 +79,11 @@ def _reload_pages() -> None:
 
     from tabs.registry import PAGES
 
+    # the built-in presets are named when their module loads (the app sets its
+    # language before that: a new language needs a restart), so it loads again too
+    presets = sys.modules.get("core.ops.presets")
+    if presets is not None:
+        importlib.reload(presets)
     for lazy in PAGES.values():
         module = sys.modules.get(lazy.module)
         if module is not None:

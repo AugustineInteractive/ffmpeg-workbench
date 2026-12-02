@@ -13,7 +13,7 @@ import threading
 import tkinter as tk
 from tkinter import messagebox, ttk
 
-from core.i18n import t
+from core.i18n import t, t_or
 from core.ops import batch as batch_ops
 from core.scaling import px
 from tabs.base_tab import CLR, MONO_FONT, UI_FONT, BaseTab, make_header
@@ -32,6 +32,8 @@ OPERATION_LIST = [
     ("resize", t("batch.resize_video")),
     ("loudness", t("batch.normalise_loudness")),
     ("strip_meta", t("webm_maker.strip_metadata_checkbox")),
+    ("preset", t_or("batch.run_a_preset", "Run a saved preset (Preset Manager)")),
+    ("downsize", t_or("batch.fit_a_size", "Fit a size limit (Universal Downsizer)")),
 ]
 OPERATIONS = {label: key for key, label in OPERATION_LIST}  # kept for older callers
 AUDIO_EXTS = (".mp3", ".wav", ".flac", ".m4a", ".aac", ".ogg", ".opus", ".wma", ".aiff")
@@ -65,6 +67,7 @@ class BatchTab(BaseTab):
         make_header(self, t("tab.batch_processor"), t("batch.desc_subtitle"), icon="🗂")
         self._build_input_files()
         self._build_operation()
+        self._build_preset_and_size()
         self._build_output_folder()
         self._build_controls()
 
@@ -166,6 +169,29 @@ class BatchTab(BaseTab):
             font=(UI_FONT, 8),
         ).pack(side="left")
 
+    def _build_preset_and_size(self) -> None:
+        """A saved preset's name, and a size limit."""
+        from core.ops import presets as pr
+
+        self._preset_row = tk.Frame(self._op_opts)
+        tk.Label(self._preset_row, text=t_or("batch.preset", "Preset:")).pack(side="left")
+        names = [str(p["name"]) for p in pr.load_presets()[0]]
+        self._preset_name_var = tk.StringVar(value=names[0] if names else "")
+        self._preset_box = ttk.Combobox(
+            self._preset_row,
+            textvariable=self._preset_name_var,
+            values=names,
+            state="readonly",
+            width=40,
+        )
+        self._preset_box.pack(side="left", padx=px(4))
+        self._size_row = tk.Frame(self._op_opts)
+        tk.Label(self._size_row, text=t_or("batch.size_limit_mb", "Size limit (MB):")).pack(
+            side="left"
+        )
+        self._mb_var = tk.StringVar(value="10")
+        tk.Entry(self._size_row, textvariable=self._mb_var, width=6).pack(side="left", padx=px(4))
+
     def _build_output_folder(self) -> None:
         """Output folder."""
         out_lf = output_box(self)
@@ -265,7 +291,16 @@ class BatchTab(BaseTab):
         op = self._op()
         self._enc_row.pack_forget()
         self._res_row.pack_forget()
-        if op in ("reencode", "to_mp4"):
+        self._preset_row.pack_forget()
+        self._size_row.pack_forget()
+        if op == "preset":
+            from core.ops import presets as pr
+
+            self._preset_box.config(values=[str(p["name"]) for p in pr.load_presets()[0]])
+            self._preset_row.pack(fill="x", pady=px(2))
+        elif op == "downsize":
+            self._size_row.pack(fill="x", pady=px(2))
+        elif op in ("reencode", "to_mp4"):
             self._enc_row.pack(fill="x", pady=px(2))
         elif op == "resize":
             self._res_row.pack(fill="x", pady=px(2))
@@ -289,11 +324,20 @@ class BatchTab(BaseTab):
         try:
             os.makedirs(out_dir, exist_ok=True)
             crf = int(common.number(self._crf_var.get(), t("webm_maker.crf_section"), 0, 51))
+            mb = common.number(
+                self._mb_var.get(), t_or("batch.size_limit", "Size limit"), 0.1, 100000
+            )
         except (OSError, ValueError) as exc:
             messagebox.showwarning(t("common.warning"), str(exc), parent=self)
             return
         op = self._op()
-        opts = {"crf": crf, "preset": self._preset_var.get(), "res": self._res_var.get()}
+        opts = {
+            "crf": crf,
+            "preset": self._preset_var.get(),
+            "res": self._res_var.get(),
+            "preset_name": self._preset_name_var.get(),
+            "mb": mb,
+        }
         files = self.input_files[:]
         taken = {os.path.normcase(os.path.abspath(f)) for f in files}
 

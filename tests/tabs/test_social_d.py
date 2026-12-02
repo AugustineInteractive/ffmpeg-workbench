@@ -91,6 +91,22 @@ def test_thumbnail_end_and_text(ui, media, outdir, fmt):
 
 @pytest.mark.gui
 @pytest.mark.ffmpeg
+def test_thumbnail_suggests_frames_across_the_video(ui, media):
+    ui.reset()
+    tab = ui.open("Thumbnail Maker")
+    tab._src_var.set(media["h264"])
+    ui.pump(0.8)
+    tab.suggest_frames()
+    ui.wait_for(lambda: bool(tab.suggestions), 60)
+    times = tab.suggestions
+    assert 3 <= len(times) <= 6 and times == sorted(times)
+    assert times[-1] - times[0] > 2  # spread over the video, not bunched up
+    tab.go_to(times[2])
+    assert tab._scrub_var.get() == pytest.approx(times[2])
+
+
+@pytest.mark.gui
+@pytest.mark.ffmpeg
 @pytest.mark.parametrize("layout,mode", [("2x2", "longest"), ("pip", "shortest")])
 def test_collage(ui, media, outdir, layout, mode):
     ui.reset()

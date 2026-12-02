@@ -24,7 +24,7 @@ from core import ffmpeg as ff
 from core import logs, outputs, proc, settings, ui
 from core.hardware import open_in_explorer, reveal_file
 from core.i18n import t
-from core.queue_manager import Hooks, RenderQueueManager, RenderTask, Work
+from core.queue_manager import Hooks, RenderQueueManager, RenderTask, TaskContext, Work
 from core.scaling import px
 from core.skins import MONO_FONT, UI_FONT
 from core.timecode import Timecode
@@ -1055,6 +1055,45 @@ class BaseTab(ttk.Frame):
                 last if last not in ("-", "pipe:", "pipe:1") and not last.startswith("-") else ""
             )
         self.log_debug("Queuing: " + " | ".join(ff.format_cmd(c) for c in cmds))
+        return self._send_job(
+            cmds, console, on_done, btn, duration=duration, output=output, inputs=inputs, name=name
+        )
+
+    def run_worker(
+        self,
+        work: Callable[[TaskContext], object],
+        console: tk.Text | None = None,
+        on_done: Callable[[int], object] | None = None,
+        btn: tk.Button | None = None,
+        *,
+        output: str = "",
+        inputs: Sequence[str] = (),
+        name: str | None = None,
+    ) -> str | None:
+        """Queue Python work - *work(ctx)* runs in the queue's worker thread,
+        reporting with ctx.log / ctx.progress and stopping when
+        ctx.cancelled() - shown and cancelled like an FFmpeg job."""
+
+        def worker(_progress: object, _cancel: object, ctx: TaskContext) -> int:
+            work(ctx)
+            return -1 if ctx.cancelled() else 0
+
+        return self._send_job(
+            worker, console, on_done, btn, output=output, inputs=inputs, name=name
+        )
+
+    def _send_job(
+        self,
+        work: Work,
+        console: tk.Text | None,
+        on_done: Callable[[int], object] | None,
+        btn: tk.Button | None,
+        *,
+        duration: float | None = None,
+        output: str | None = None,
+        inputs: Sequence[str] = (),
+        name: str | None = None,
+    ) -> str | None:
         shell = self.shell()
         task: dict[str, str] = {}
         started = [time.time()]
@@ -1090,7 +1129,7 @@ class BaseTab(ttk.Frame):
         task["id"] = self.enqueue_render(
             name or getattr(self, "TOOL_NAME", "") or "Render",
             output or "",
-            work=cmds,
+            work=work,
             hooks=Hooks(on_start=_on_start, on_progress=_on_progress, on_complete=_on_complete),
             expected_duration=duration,
             inputs=inputs,

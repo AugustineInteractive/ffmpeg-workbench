@@ -169,3 +169,24 @@ def fresh_folder(parent: str, base: str) -> str:
         n += 1
     os.makedirs(path, exist_ok=True)
     return path
+
+
+def saved_file(path: str) -> str:
+    """The file a tool saved at *path* - or, when the tool picked the
+    extension itself (a download saved as .mkv, not the .mp4 asked for), the
+    newest file in that folder with the same name; "" when there is none."""
+    if os.path.isfile(path):
+        return path
+    folder, name = os.path.split(path)
+    stem = os.path.splitext(name)[0]
+    if not stem or not os.path.isdir(folder or "."):
+        return ""
+    try:
+        same = [
+            e.path
+            for e in os.scandir(folder or ".")
+            if e.is_file() and os.path.splitext(e.name)[0] == stem
+        ]
+    except OSError:
+        return ""
+    return max(same, key=os.path.getmtime, default="")

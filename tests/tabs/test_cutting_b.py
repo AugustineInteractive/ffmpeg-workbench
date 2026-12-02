@@ -1,5 +1,7 @@
 """Rotate & Flip, Manual Crop, Side-by-Side, Smart Reframe and Beat Sync."""
 
+import subprocess
+
 import pytest
 
 from core import beats as beats_core
@@ -86,6 +88,39 @@ def test_rotate(ui, media, outdir, lossless):
 
 @pytest.mark.gui
 @pytest.mark.ffmpeg
+def test_straighten_keeps_the_size_and_fills_the_corners(ui, media, outdir):
+    from core.ops.rotate_flip import straighten_zoom
+
+    assert straighten_zoom(0, 1280, 720) == pytest.approx(1.0)
+    assert 1.0 < straighten_zoom(3, 1280, 720) < straighten_zoom(6, 1280, 720)
+    ui.reset()
+    tab = ui.open("Rotate & Flip")
+    tab.src_var.set(media["h264"])
+    ui.pump(0.6)
+    tab.rot_var.set(0)
+    tab.tilt_var.set(4.5)
+    tab.lossless_var.set(True)  # straightening re-encodes anyway
+    tab._method_changed()
+    out = str(outdir / "straight.mp4")
+    tab.out_row.set(out)
+    tab._render()
+    ui.wait_idle(120)
+    _ok(ui)
+    info = ff.probe(out, use_cache=False)
+    assert info.require_video().display_size == (1280, 720)
+    # the corners are picture, not black fill
+    grab = [ff.ffmpeg_path(), "-v", "error", "-ss", "1", "-i", out, "-frames:v", "1"]
+    r = subprocess.run(
+        [*grab, "-vf", "crop=8:8:0:0,format=gray", "-f", "rawvideo", "-"],
+        capture_output=True,
+        timeout=60,
+    )
+    assert sum(r.stdout) / len(r.stdout) > 12
+    tab.tilt_var.set(0)
+
+
+@pytest.mark.gui
+@pytest.mark.ffmpeg
 def test_crop_detect_and_render(ui, media, outdir):
     boxed = str(outdir / "letterboxed.mp4")
     ff.check(
@@ -160,7 +195,8 @@ def test_smart_reframe(ui, media, outdir):
 
 @pytest.mark.gui
 @pytest.mark.ffmpeg
-def test_beat_montage(ui, media, outdir, tmp_path):
+@pytest.mark.parametrize("accent", ["none", "punch", "flash"])
+def test_beat_montage(ui, media, outdir, tmp_path, accent):
     song = str(tmp_path / "song.m4a")
     ff.check(
         [
@@ -182,10 +218,14 @@ def test_beat_montage(ui, media, outdir, tmp_path):
     ui.wait_for(lambda: len(tab.beats) > 10, 60)
     for key in ("h264", "hevc10", "vertical_noaudio"):
         assert tab.load_file(media[key])
-    out = str(outdir / "montage.mp4")
+    from tabs.cutting.beat_sync import ACCENTS
+
+    tab.accent_var.set(ACCENTS[accent])  # a flash or zoom kick on each cut keeps size and length
+    out = str(outdir / f"montage_{accent}.mp4")
     tab.out_row.set(out)
     tab._render()
     ui.wait_idle(300)
+    tab.accent_var.set(ACCENTS["none"])
     _ok(ui)
     info = ff.probe(out, use_cache=False)
     assert info.duration == pytest.approx(8.0, abs=0.1)

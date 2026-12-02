@@ -194,7 +194,11 @@ def _piece_audio(i: int, p: Piece, silent_input: int | None) -> str:
     else:
         src, atrim = f"[{i}:a]", f"atrim=start={p.start:.6f}:duration={p.length:.6f},"
     alike = "aresample=48000,aformat=sample_fmts=fltp:channel_layouts=stereo"
-    return f"{src}{atrim}asetpts=PTS-STARTPTS,{alike},apad,atrim=duration={p.length:.6f}[a{i}]"
+    # 8 ms in and out: a cut in the middle of a sound then never clicks at the join
+    edge = min(0.008, p.length / 4)
+    soft = f"afade=t=in:d={edge:.3f},afade=t=out:st={max(0.0, p.length - edge):.6f}:d={edge:.3f}"
+    exact = f"apad,atrim=duration={p.length:.6f}"
+    return f"{src}{atrim}asetpts=PTS-STARTPTS,{alike},{exact},{soft}[a{i}]"
 
 
 def _join_graph(
@@ -275,3 +279,42 @@ def copy_problems(pieces: Sequence[Piece], out: str) -> list[str]:
     ):
         problems.append(f"{first.require_audio().codec} audio can't be stored in .{container}")
     return problems
+
+
+def clip_chapters(pieces: Sequence[Piece], names: Sequence[str]) -> list[tuple[float, float, str]]:
+    """(start, end, title) of each joined clip, one after another."""
+    out: list[tuple[float, float, str]] = []
+    t = 0.0
+    for piece, name in zip(pieces, names, strict=True):
+        out.append((t, t + piece.length, name))
+        t += piece.length
+    return out
+
+
+def with_chapters(argv: Sequence[str], chapters_file: str) -> list[str]:
+    """Join command *argv* (its output last) with the chapters in ffmetadata
+    file *chapters_file* added: read as one more input, after the others, so
+    the stream numbers the command already uses stay the same."""
+    argv = list(argv)
+    inputs = sum(1 for a in argv if a == "-i")
+    last_input = max(i for i, a in enumerate(argv) if a == "-i") + 2
+    argv[last_input:last_input] = ["-f", "ffmetadata", "-i", chapters_file]
+    return [*argv[:-1], "-map_chapters", str(inputs), argv[-1]]
+
+
+def chapter_name(path: str) -> str:
+    """A clip's chapter title: its file name without folder or extension."""
+    return os.path.splitext(os.path.basename(path))[0]
+
+
+def add_clip_chapters(argv: Sequence[str], pieces: Sequence[Piece]) -> list[str]:
+    """Join command *argv* with a chapter per piece, each named after its file."""
+    from core.filters import write_ffmetadata
+    from core.paths import temp_dir
+
+    names = [chapter_name(p.path) for p in pieces]
+    meta = write_ffmetadata(
+        os.path.join(temp_dir("chapters_"), "chapters.txt"),
+        chapters=clip_chapters(pieces, names),
+    )
+    return with_chapters(argv, meta)

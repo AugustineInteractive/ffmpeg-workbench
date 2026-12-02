@@ -14,12 +14,14 @@ from tkinter import messagebox, ttk
 
 from core import ffmpeg as ff
 from core import filters as fl
+from core import keyframes as kf
 from core.i18n import Labels, t
-from core.ops.image_watermark import POSITIONS, Logo, logo_graph
+from core.ops.image_watermark import POSITIONS, Logo, centre, logo_graph
 from core.ops.shared import RenderJob, image_input_args
 from core.scaling import px
 from tabs import common
 from tabs.base_tab import BaseTab
+from tabs.kit.keyframes import KeyframePanel
 from tabs.kit.time_fields import RangePicker
 from tabs.kit.tktyped import on_write
 from tabs.widgets import CompareView, FileRow, output_section, scroll_body
@@ -58,6 +60,10 @@ class ImageWatermarkTab(BaseTab):
         self.compare = CompareView(body, 400, 225, after_label="With logo")
         self.compare.pack(pady=px(4))
         self._build_placement(body)
+        self.motion = KeyframePanel(
+            body, here=lambda: self.compare.position, start=self._start_key, on_change=self._changed
+        )
+        self.motion.pack(fill="x", padx=px(20), pady=px(4))
         self._build_output(body)
 
     def _build_placement(self, body: tk.Frame) -> None:
@@ -144,17 +150,26 @@ class ImageWatermarkTab(BaseTab):
         self.btn_render.pack(pady=px(8))
         self.console = self.make_console_block(body, height=5)
 
-    def graph(self, info: ff.MediaInfo, logo_input: str = "[1:v]") -> str:
-        w, h = common.even_size(info)
-        place = POSITION_LABELS.code_of(self.place_var.get(), "br")
-        window = None
-        if self.window_var.get():
-            a, b = self.window.span(info.duration)
-            window = (a, b if b is not None else info.duration)
-        spec = Logo(
+    def _logo_aspect(self) -> float:
+        info = ff.try_probe(self.logo_row.path) if self.logo_row.path else None
+        if info is None or not info.has_video:
+            return 1.0
+        lw, lh = info.require_video().display_size
+        return lh / max(1, lw)
+
+    def _start_key(self) -> kf.Key:
+        """The first keyframe: where the logo sits now."""
+        if self._info is None:
+            return kf.Key(0.0, opacity=float(self.opacity_var.get()))
+        w, h = common.even_size(self._info)
+        x, y = centre(w, h, self._spec(None))
+        return kf.Key(0.0, x, y, 100.0, 0.0, float(self.opacity_var.get()))
+
+    def _spec(self, window: tuple[float, float] | None) -> Logo:
+        return Logo(
             pct=float(self.size_var.get()),
             opacity=float(self.opacity_var.get()),
-            place=place,
+            place=POSITION_LABELS.code_of(self.place_var.get(), "br"),
             margin_pct=float(self.margin_var.get()),
             custom=(
                 common.number(self.cx_var.get() or "50", "X %", 0, 100),
@@ -162,8 +177,18 @@ class ImageWatermarkTab(BaseTab):
             ),
             window=window,
             fade=common.number(self.fade_var.get() or "0", t("muter.fade"), 0, 10),
+            keys=tuple(self.motion.key_list) if self.motion.active else (),
+            ease=self.motion.ease,
+            aspect=self._logo_aspect(),
         )
-        return logo_graph(w, h, spec, logo_input)
+
+    def graph(self, info: ff.MediaInfo, logo_input: str = "[1:v]") -> str:
+        w, h = common.even_size(info)
+        window = None
+        if self.window_var.get():
+            a, b = self.window.span(info.duration)
+            window = (a, b if b is not None else info.duration)
+        return logo_graph(w, h, self._spec(window), logo_input)
 
     def _source_changed(self, path: str) -> None:
         self._info = ff.try_probe(path)

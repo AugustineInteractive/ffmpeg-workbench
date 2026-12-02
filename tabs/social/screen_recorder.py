@@ -950,6 +950,12 @@ class ScreenRecorderTab(BaseTab):
         if was_active:
             self.log(self.console, t("log.screen_recorder.global_hotkey_unregistered"))
 
+    def hotkey_actions(self) -> dict[str, Callable[[], object]]:
+        """This tool's own hotkeys (core/hotkeys.py; tabs/kit/contracts.py HasHotkeys)."""
+        return {
+            "start_stop": self._hotkey_triggered,
+        }
+
     def _hotkey_triggered(self) -> None:
         if self._recording:
             self._stop()

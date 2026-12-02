@@ -1,5 +1,5 @@
 """
-tabs/system/metadata_cleaner.py  -  Metadata Cleaner
+tabs/transcoder/metadata_cleaner.py  -  Metadata Cleaner
 
 Remove what a video or audio file says about you before sharing it: GPS
 location, phone/camera model, dates, names and comments, software, chapter

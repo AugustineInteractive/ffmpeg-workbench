@@ -16,14 +16,14 @@ from core import ffmpeg as ff
 from core import outputs
 from core.hardware import get_video_duration
 from core.i18n import t, t_or
-from core.ops.splitter import clip_command
+from core.ops.splitter import MAX_CLIPS, clip_command, equal_parts, every
 from core.queue_manager import Hooks, TaskContext
 from core.scaling import px
 from core.timecode import Timecode
-from tabs import framestep
+from tabs import common, framestep
 from tabs.base_tab import CLR, MONO_FONT, UI_FONT, BaseTab, VideoTimeline, add_tooltip
 from tabs.kit.contracts import Transport
-from tabs.widgets import FileRow
+from tabs.widgets import FileRow, scroll_body
 
 
 def _ts(seconds: float) -> str:
@@ -141,7 +141,7 @@ class MultiSplitterTab(BaseTab):
         # Splits Container
         self.splits_container = tk.LabelFrame(
             self,
-            text=t("splitter.split_regions_section"),
+            text=t_or("splitter.clips_up_to_n", "Clips (up to {n})").format(n=MAX_CLIPS),
             bg=CLR["bg"],
             fg=CLR["fgdim"],
             padx=px(10),
@@ -158,12 +158,78 @@ class MultiSplitterTab(BaseTab):
             bg=CLR["panel"],
             fg=CLR["fg"],
         ).pack(side="left")
+        self._build_fill(btn_f)
 
-        self.rows_frame = tk.Frame(self.splits_container, bg=CLR["bg"])
-        self.rows_frame.pack(fill="both", expand=True)
+        self.rows_frame = scroll_body(self.splits_container, height=230)
 
         # Add first row by default
         self._add_row()
+
+    def _build_fill(self, bar: tk.Frame) -> None:
+        """Fill the list in one go: equal parts, or a part every N seconds."""
+        tk.Label(
+            bar, text=t_or("splitter.fill_with", "Fill with:"), bg=CLR["bg"], fg=CLR["fg"]
+        ).pack(side="left", padx=px(16, 4))
+        self.parts_var = tk.StringVar(value="4")
+        tk.Entry(bar, textvariable=self.parts_var, width=4).pack(side="left")
+        tk.Button(
+            bar,
+            text=t_or("splitter.equal_parts", "equal parts"),
+            command=self._fill_equal,
+            bg=CLR["panel"],
+            fg=CLR["fg"],
+        ).pack(side="left", padx=px(4))
+        tk.Label(
+            bar, text=t_or("splitter.or_every", "or one every"), bg=CLR["bg"], fg=CLR["fg"]
+        ).pack(side="left", padx=px(8, 4))
+        self.every_var = tk.StringVar(value="60")
+        tk.Entry(bar, textvariable=self.every_var, width=5).pack(side="left")
+        tk.Button(
+            bar,
+            text=t_or("splitter.seconds_fill", "seconds"),
+            command=self._fill_every,
+            bg=CLR["panel"],
+            fg=CLR["fg"],
+        ).pack(side="left", padx=px(4))
+
+    def hotkey_actions(self) -> dict[str, Callable[[], object]]:
+        """This tool's own hotkeys (core/hotkeys.py; tabs/kit/contracts.py HasHotkeys)."""
+        return {
+            "add_clip": self._add_row,
+            "equal_parts": self._fill_equal,
+        }
+
+    def _fill_equal(self) -> None:
+        try:
+            parts = int(
+                common.number(self.parts_var.get(), t_or("splitter.parts", "Parts"), 1, MAX_CLIPS)
+            )
+        except ValueError as exc:
+            messagebox.showwarning(t("common.warning"), str(exc), parent=self)
+            return
+        self._fill(equal_parts(self.duration, parts))
+
+    def _fill_every(self) -> None:
+        try:
+            seconds = common.number(
+                self.every_var.get(), t_or("splitter.seconds", "Seconds"), 0.1, 1e6
+            )
+            ranges = every(self.duration, seconds)
+        except ValueError as exc:
+            messagebox.showwarning(t("common.warning"), str(exc), parent=self)
+            return
+        self._fill(ranges)
+
+    def _fill(self, ranges: list[tuple[float, float]]) -> None:
+        """Replace the list with *ranges* (start, end)."""
+        if self.duration <= 0:
+            messagebox.showwarning(t("common.warning"), t("common.no_input"), parent=self)
+            return
+        for r in list(self.split_rows):
+            r.frame.destroy()
+        self.split_rows = []
+        for a, b in ranges:
+            self._add_row(a, b)
 
     def _build_output(self) -> None:
         """The button and the log."""
@@ -203,15 +269,19 @@ class MultiSplitterTab(BaseTab):
             )
         )
 
-    def _add_row(self) -> None:
-        if len(self.split_rows) >= 10:
+    def _add_row(self, start: float | None = None, end: float | None = None) -> None:
+        if len(self.split_rows) >= MAX_CLIPS:
             messagebox.showwarning(
-                t("splitter.limit_reached_title"), t("splitter.limit_reached_message")
+                t("splitter.limit_reached_title"),
+                t_or("splitter.at_most_n_clips", "At most {n} clips at a time.").format(
+                    n=MAX_CLIPS
+                ),
             )
             return
 
         idx = len(self.split_rows) + 1
-        start, end = self._timeline.get_range() if self.duration > 0 else (0.0, 10.0)
+        if start is None or end is None:
+            start, end = self._timeline.get_range() if self.duration > 0 else (0.0, 10.0)
         row = tk.Frame(self.rows_frame, bg=CLR["bg"])
         row.pack(fill="x", pady=px(4))
 

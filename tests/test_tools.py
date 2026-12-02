@@ -36,6 +36,17 @@ def test_old_names_are_understood():
 def test_the_name_keyed_views_agree_with_the_specs():
     assert sum(len(v) for v in registry.TOOLS.values()) == sum(s.in_sidebar for s in tools.SPECS)
     assert registry.PINNED[0] == catalog.AIO
-    assert set(registry.HIDDEN) == {"Settings", "Home", "Start"}
+    assert set(registry.HIDDEN) == {"Home", "Start"}
     for goal in catalog.GOALS:
         assert all(name in catalog.TOOLS for name in goal.tools), goal.key
+
+
+def test_advanced_settings_saved_in_old_settings_opens_settings():
+    """Advanced Settings became Settings (1.4.0): favourites and recent tools
+    stored under its old id or name still lead there."""
+    from core.tools import ToolId
+
+    assert tools.parse("advanced_settings") is ToolId.SETTINGS
+    assert tools.parse("Advanced Settings") is ToolId.SETTINGS
+    assert tools.parse_all(["advanced_settings", "settings"]) == [ToolId.SETTINGS]
+    assert tools.spec(ToolId.SETTINGS).in_sidebar

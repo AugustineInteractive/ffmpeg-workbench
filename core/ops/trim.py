@@ -73,14 +73,91 @@ def copy_cmd(src: str, keyframe: float, end: float, out: str, container: str) ->
     return [*cmd, out]
 
 
-def encode_cmd(
-    src: str, start: float, end: float, out: str, container: str, crf: str, *, has_audio: bool
-) -> list[str]:
-    """Frame-exact: H.264 at *crf* (the encoder's default if *crf* isn't a number)."""
+def _h264(container: str, crf: str) -> enc.VideoEncode:
     venc = enc.video("h264", "high", speed="balanced", hw="off", container=container or "mp4")
     if crf.replace(".", "", 1).isdigit():
         venc.set_option("-crf", crf)
+    return venc
+
+
+def fades(length: float, fade: float) -> tuple[str, str]:
+    """(video, audio) filters fading *length* seconds in from and out to black /
+    silence over *fade* seconds ("" for none)."""
+    if fade <= 0:
+        return "", ""
+    f = min(fade, length / 2)
+    out_at = max(0.0, length - f)
+    return (
+        f"fade=t=in:st=0:d={f:.3f},fade=t=out:st={out_at:.3f}:d={f:.3f}",
+        f"afade=t=in:st=0:d={f:.3f},afade=t=out:st={out_at:.3f}:d={f:.3f}",
+    )
+
+
+def encode_cmd(
+    src: str,
+    start: float,
+    end: float,
+    out: str,
+    container: str,
+    crf: str,
+    *,
+    has_audio: bool,
+    fade: float = 0.0,
+) -> list[str]:
+    """Frame-exact: H.264 at *crf* (the encoder's default if *crf* isn't a
+    number), fading in and out over *fade* seconds when asked."""
+    venc = _h264(container, crf)
     audio = enc.audio("aac", "192k", container=container or "mp4") if has_audio else []
     cut = [ff.ffmpeg_path(), "-y", "-ss", ff.ts(start), "-i", src, "-t", ff.ts(end - start)]
     streams = ["-map", "0:v:0", "-map", "0:a?", "-sn", "-dn"]
-    return [*cut, *streams, *venc.args, *audio, "-map_metadata", "0", "-map_chapters", "-1", out]
+    vf, af = fades(end - start, fade)
+    filters = (["-vf", vf] if vf else []) + (["-af", af] if af and has_audio else [])
+    tail = [*venc.args, *audio, "-map_metadata", "0", "-map_chapters", "-1", out]
+    return [*cut, *streams, *filters, *tail]
+
+
+def cut_out_cmd(
+    src: str,
+    cut: tuple[float, float],
+    total: float,
+    out: str,
+    container: str,
+    crf: str,
+    *,
+    has_audio: bool,
+    fade: float = 0.0,
+) -> tuple[list[str], float]:
+    """Everything except the *cut* (start, end), frame-exact in H.264: the parts before
+    and after joined, with a dip to black (and silence) of *fade* seconds at
+    the join - or just a few milliseconds of sound fade, so it never clicks.
+    Returns the command and the new length."""
+    start, end = cut
+    parts = [(0.0, start)] if start > 0.04 else []
+    parts += [(end, total)] if total - end > 0.04 else []
+    if not parts:
+        raise ValueError("Cutting that out would leave nothing.")
+    graph: list[str] = []
+    joined = ""
+    for i, (a, b) in enumerate(parts):
+        f = min(fade, (b - a) / 2)
+        click = max(0.0, b - a - 0.01)
+        vfade, afade = "", f",afade=t=in:d=0.01,afade=t=out:st={click:.3f}:d=0.01"
+        if f > 0 and len(parts) == 2:  # dip to black at the join only
+            vfade = (
+                f",fade=t=out:st={b - a - f:.3f}:d={f:.3f}" if i == 0 else f",fade=t=in:d={f:.3f}"
+            )
+            afade = (
+                f",afade=t=out:st={b - a - f:.3f}:d={f:.3f}" if i == 0 else f",afade=t=in:d={f:.3f}"
+            )
+        graph.append(f"[0:v:0]trim={a:.3f}:{b:.3f},setpts=PTS-STARTPTS{vfade}[v{i}]")
+        if has_audio:
+            graph.append(f"[0:a:0]atrim={a:.3f}:{b:.3f},asetpts=PTS-STARTPTS{afade}[a{i}]")
+        joined += f"[v{i}]" + (f"[a{i}]" if has_audio else "")
+    n = len(parts)
+    graph.append(f"{joined}concat=n={n}:v=1:a={int(has_audio)}[v]" + ("[a]" if has_audio else ""))
+    venc = _h264(container, crf)
+    audio = enc.audio("aac", "192k", container=container or "mp4") if has_audio else []
+    maps = ["-map", "[v]"] + (["-map", "[a]"] if has_audio else [])
+    cmd = [ff.ffmpeg_path(), "-y", "-i", src, "-filter_complex", ";".join(graph), *maps]
+    cmd += [*venc.args, *audio, "-map_metadata", "0", "-map_chapters", "-1", out]
+    return cmd, sum(b - a for a, b in parts)

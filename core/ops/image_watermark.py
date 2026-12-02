@@ -6,7 +6,10 @@ Pure functions: values in, FFmpeg arguments out - no widgets, no Tk.
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from dataclasses import dataclass
+
+from core import keyframes as kf
 
 POSITIONS = {
     "tl": ("Top left", "M", "M"),
@@ -35,6 +38,25 @@ class Logo:
     custom: tuple[float, float] = (50.0, 50.0)
     window: tuple[float, float] | None = None
     fade: float = 0.0
+    keys: Sequence[kf.Key] = ()  # when given, the logo moves by these (place is ignored)
+    ease: str = "smooth"
+    aspect: float = 1.0  # the logo's height / width
+
+
+def centre(video_w: int, video_h: int, logo: Logo) -> tuple[float, float]:
+    """Where *logo*'s middle is placed, in % of the video (a first keyframe)."""
+    lw = max(2, int(video_w * logo.pct / 100) // 2 * 2)
+    lh = lw * logo.aspect
+    m = int(min(video_w, video_h) * logo.margin_pct / 100)
+    if logo.place == "custom":
+        x = (video_w - lw) * logo.custom[0] / 100
+        y = (video_h - lh) * logo.custom[1] / 100
+    else:
+        col = {"l": m, "c": (video_w - lw) / 2, "r": video_w - lw - m}
+        row = {"t": m, "m": (video_h - lh) / 2, "b": video_h - lh - m}
+        key = {"c": "mc"}.get(logo.place, logo.place)
+        x, y = col[key[1]], row[key[0]]
+    return round((x + lw / 2) / video_w * 100, 1), round((y + lh / 2) / video_h * 100, 1)
 
 
 def logo_graph(video_w: int, video_h: int, logo_spec: Logo, logo_input: str = "[1:v]") -> str:
@@ -50,7 +72,12 @@ def logo_graph(video_w: int, video_h: int, logo_spec: Logo, logo_input: str = "[
         y = f"(H-h)*{custom[1] / 100:.4f}"
     x, y = x.replace("M", str(m)), y.replace("M", str(m))
     logo = f"{logo_input}scale={lw}:-1:flags=lanczos,format=rgba"
-    if opacity < 0.999:
+    if logo_spec.keys:
+        lh = max(2, int(lw * logo_spec.aspect) // 2 * 2)
+        layer = kf.layer(logo_spec.keys, (lw, lh), logo_spec.ease)
+        logo = f"{logo_input}scale={lw}:{lh}:flags=lanczos,{layer.filters}"
+        x, y = layer.x, layer.y
+    elif opacity < 0.999:
         logo += f",colorchannelmixer=aa={opacity:.3f}"
     if window and fade > 0:
         a, b = window
@@ -59,7 +86,8 @@ def logo_graph(video_w: int, video_h: int, logo_spec: Logo, logo_input: str = "[
             f"fade=t=out:st={max(a, b - fade):.3f}:d={fade:.2f}:alpha=1"
         )
     enable = f":enable='between(t,{window[0]:.3f},{window[1]:.3f})'" if window else ""
+    every = ":eval=frame" if logo_spec.keys else ""
     return (
-        f"{logo}[logo];[0:v][logo]overlay=x='{x}':y='{y}':shortest=1:format=auto{enable},"
+        f"{logo}[logo];[0:v][logo]overlay=x='{x}':y='{y}':shortest=1:format=auto{every}{enable},"
         f"format=yuv420p[v]"
     )

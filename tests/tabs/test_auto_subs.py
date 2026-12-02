@@ -146,3 +146,63 @@ def test_karaoke_word_grouping(tmp_path):
     segs = segments_from_whispercpp(str(p))
     assert [w.word for w in segs[0].words] == [" Hello", " world"]
     assert segs[0].words[0].end == 0.5
+
+
+def _lines():
+    from core.ops.karaoke import Line, Word
+
+    words = [Word(" hello", 0.0, 0.4), Word(" big", 0.5, 0.8), Word(" world", 0.9, 1.3)]
+    words += [Word(" again", 2.5, 2.9)]  # after a pause: its own caption
+    return [Line(0.0, 3.0, "hello big world again", words)]
+
+
+@pytest.mark.parametrize("style", ["highlight", "pop", "karaoke", "single"])
+def test_word_caption_styles(style):
+    from core.ops import word_captions as wc
+
+    sc = wc.script(_lines(), (1080, 1920), wc.CaptionStyle(style=style, words=3, caps=True))
+    text = sc.render()
+    assert "HELLO" in text and "WORLD" in text  # all caps
+    starts = [e[1] for e in sc.events]
+    assert min(starts) == 0.0 and max(e[2] for e in sc.events) < 4.0
+    if style == "karaoke":
+        assert "\\kf" in text
+    if style == "highlight":
+        assert len(sc.events) == 4  # one event per word, the caption re-drawn each time
+    groups = wc.groups(_lines(), 3)
+    assert [len(g) for g in groups] == [3, 1]
+
+
+@needs_assets
+@pytest.mark.gui
+@pytest.mark.ffmpeg
+def test_animated_word_captions_are_burned_in(ui, outdir):
+    shutil.copyfile(os.path.join(ASSETS, "ggml-base-q5_1.bin"), whisper.model_path("base"))
+    with open(whisper.model_path("base") + ".ok", "w") as fh:
+        fh.write("test\n")
+    video = str(outdir / "jfk words.mp4")
+    picture = ["-f", "lavfi", "-i", "color=c=0x334455:s=640x360:d=11"]
+    sound = ["-i", os.path.join(ASSETS, "jfk.wav"), "-shortest"]
+    ff.check(
+        [ff.ffmpeg_path(), "-y", *picture, *sound, "-c:v", "libx264", "-pix_fmt", "yuv420p", video]
+    )
+    from tabs.social.auto_subs import FORMATS, WORD_STYLES
+
+    ui.reset()
+    tab = ui.open("Auto-Subtitles")
+    tab.src_var.set(video)
+    ui.pump(0.6)
+    tab._fill_models("base")
+    tab.fmt_var.set(FORMATS["words"])
+    tab._fmt_changed()
+    tab.word_style_var.set(WORD_STYLES["pop"])
+    tab._run()
+    ui.wait_idle(300)
+    tab.fmt_var.set(FORMATS["srt"])
+    tab._fmt_changed()
+    assert not ui.dialogs.errors(), ui.dialogs.errors()
+    out = str(outdir / "jfk words_captions.mp4")
+    info = ff.probe(out, use_cache=False)
+    assert info.has_video and info.has_audio and info.duration > 10
+    script = open(str(outdir / "jfk words_captions.ass"), encoding="utf-8").read()
+    assert "COUNTRY" in script and "\\fscx118" in script  # popping, in capitals

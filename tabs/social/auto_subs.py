@@ -15,14 +15,16 @@ import re
 import shutil
 import tkinter as tk
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from functools import partial
 from tkinter import messagebox, ttk
 
+from core import ass, tasks, whisper
 from core import ffmpeg as ff
-from core import tasks, whisper
-from core.i18n import Labels, t
+from core.encoders import VideoEncode
+from core.i18n import Labels, t, t_or
 from core.ops import subtitles as subs_ops
+from core.ops import word_captions as wc
 from core.queue_manager import Hooks, TaskContext
 from core.scaling import px
 from core.tools import ToolId
@@ -38,7 +40,20 @@ FORMATS = Labels(
         "vtt": "WebVTT (.vtt) - web players",
         "both": "Both .srt and .vtt",
         "txt": "Plain transcript (.txt)",
+        "words": "Animated word captions - burned into the video (TikTok style)",
     },
+)
+WORD_STYLES = Labels(
+    "auto_subs.word_styles",
+    {
+        "highlight": "Highlight the word being said",
+        "pop": "Words pop in as they're said",
+        "karaoke": "Karaoke colour sweep",
+        "single": "One big word at a time",
+    },
+)
+WORD_POSITIONS = Labels(
+    "auto_subs.word_positions", {"bottom": "Bottom", "middle": "Middle", "top": "Top"}
 )
 
 
@@ -63,11 +78,22 @@ class _Transcription:
     outputs: list[str]
     opts: _Options
     detected: str = ""
+    share: float = 1.0  # how much of the progress bar the speech recognition fills
 
     def __post_init__(self) -> None:
         self.detected = self.opts.language if self.opts.language != "auto" else ""
 
     def run(self, _p: object, cancelled: Callable[[], bool], ctx: TaskContext) -> int:
+        out_base = self.transcribe(ctx, cancelled)
+        for fmt_, final in zip(self.formats, self.outputs, strict=False):
+            produced = f"{out_base}.{fmt_}"
+            if not os.path.isfile(produced) or os.path.getsize(produced) == 0:
+                raise RuntimeError("No speech was recognised in this file.")
+            shutil.copyfile(produced, ctx.output(final))
+        return 0
+
+    def transcribe(self, ctx: TaskContext, cancelled: Callable[[], bool]) -> str:
+        """Run whisper; returns the base path its files (base.srt, base.json...) are at."""
         if not whisper.is_installed(self.model):
             ctx.log(
                 t(
@@ -100,12 +126,7 @@ class _Transcription:
         if res.returncode != 0:
             ctx.task.log_tail = res.log_tail[-40:]
             raise RuntimeError("Speech recognition failed:\n" + "\n".join(res.log_tail[-6:]))
-        for fmt_, final in zip(self.formats, self.outputs, strict=False):
-            produced = f"{out_base}.{fmt_}"
-            if not os.path.isfile(produced) or os.path.getsize(produced) == 0:
-                raise RuntimeError("No speech was recognised in this file.")
-            shutil.copyfile(produced, ctx.output(final))
-        return 0
+        return out_base
 
     def _line(self, ctx: TaskContext, line: str) -> None:
         m = re.search(r"auto-detected language:\s*([a-z]{2,3})", line)
@@ -113,9 +134,45 @@ class _Transcription:
             self.detected = m.group(1)
         frac = whisper.parse_progress(line)
         if frac is not None:
-            ctx.progress(0.3 + 0.7 * frac)
+            ctx.progress(0.3 + (self.share - 0.3) * frac)
         elif line.startswith("[") or "auto-detected language" in line:
             ctx.log(line)
+
+
+@dataclass
+class _WordCaptions(_Transcription):
+    """Speech to animated word captions burned into the video: whisper's word
+    times (JSON), an ASS script in the chosen style (kept next to the video,
+    to edit or reuse), then one encode."""
+
+    style: wc.CaptionStyle = field(default_factory=wc.CaptionStyle)
+    venc: VideoEncode | None = None
+    info: ff.MediaInfo | None = None
+
+    def run(self, _p: object, cancelled: Callable[[], bool], ctx: TaskContext) -> int:
+        from core.ops.karaoke import segments_from_whispercpp
+        from core.ops.shared import RenderJob
+
+        base = self.transcribe(ctx, cancelled)
+        if not os.path.isfile(base + ".json"):
+            raise RuntimeError("No speech was recognised in this file.")
+        lines = segments_from_whispercpp(base + ".json")
+        if not lines:
+            raise RuntimeError("No speech was recognised in this file.")
+        assert self.info is not None and self.venc is not None
+        final = self.outputs[0]
+        script = wc.script(lines, common.even_size(self.info), self.style)
+        ass_path = script.write(os.path.splitext(final)[0] + ".ass")
+        ctx.log(t_or("auto_subs.captions_file", "Captions: {path}").format(path=ass_path))
+        job = RenderJob(
+            src=self.src,
+            info=self.info,
+            out=ctx.output(final),
+            chain=ass.subtitles_filter(ass_path),
+            name="Word captions",
+        )
+        ctx.span(0.6, 1.0).run(job.command(self.venc), duration=self.duration)
+        return 0
 
 
 class AutoSubsTab(BaseTab):
@@ -226,9 +283,14 @@ class AutoSubsTab(BaseTab):
         fr = tk.Frame(out)
         fr.pack(fill="x")
         tk.Label(fr, text=t("common.format"), width=10, anchor="w").pack(side="left")
-        ttk.Combobox(
-            fr, textvariable=self.fmt_var, values=list(FORMATS.values()), state="readonly", width=34
-        ).pack(side="left")
+        fmt_box = ttk.Combobox(
+            fr, textvariable=self.fmt_var, values=list(FORMATS.values()), state="readonly", width=52
+        )
+        fmt_box.pack(side="left")
+        fmt_box.bind("<<ComboboxSelected>>", lambda _e: self._fmt_changed())
+        self._words_anchor = tk.Frame(out)
+        self._words_anchor.pack(fill="x")
+        self._build_word_style(self._words_anchor)
         self.out_row = SaveRow(out, "Save as:", kind="subtitle", ext=".srt", suggest=self._suggest)
         self.out_row.pack(fill="x", pady=px(6, 0))
 
@@ -263,6 +325,117 @@ class AutoSubsTab(BaseTab):
                 t("auto_subs.the_whisper_cli_engine_is_missing_from"),
                 "error",
             )
+
+    def _build_word_style(self, anchor: tk.Frame) -> None:
+        """How the animated word captions look (shown for that format only)."""
+
+        box = self.words_box = tk.LabelFrame(
+            anchor, text=f"  {t_or('auto_subs.caption_style', 'Caption style')}  ", padx=px(10)
+        )
+        self.word_style_var = tk.StringVar(value=WORD_STYLES["highlight"])
+        self.form_row(
+            box,
+            0,
+            t_or("auto_subs.style", "Style:"),
+            ttk.Combobox(
+                box,
+                textvariable=self.word_style_var,
+                values=list(WORD_STYLES.values()),
+                state="readonly",
+                width=32,
+            ),
+            label_width=16,
+        )
+        self.word_font_var = tk.StringVar(value="Montserrat")
+        self.word_size_var = tk.IntVar(value=72)
+        self.form_row(
+            box,
+            1,
+            t_or("auto_subs.font", "Font:"),
+            ttk.Combobox(
+                box,
+                textvariable=self.word_font_var,
+                values=ass.families(),
+                state="readonly",
+                width=20,
+            ),
+            tk.Scale(
+                box,
+                variable=self.word_size_var,
+                from_=32,
+                to=140,
+                orient="horizontal",
+                length=px(160),
+            ),
+            label_width=16,
+        )
+        self._build_word_look(box)
+
+    def _build_word_look(self, box: tk.LabelFrame) -> None:
+        """Colours, position, words per caption, capitals and the encoder."""
+        from tabs.kit.widgets import ColourButton
+        from tabs.widgets import EncoderPanel
+
+        self.word_colour = ColourButton(box, "#FFFFFF", show_hex=True, width=9)
+        self.word_highlight = ColourButton(box, "#FFE033", show_hex=True, width=9)
+        self.form_row(
+            box,
+            2,
+            t_or("auto_subs.colours", "Colours:"),
+            self.word_colour,
+            self.word_highlight,
+            tk.Label(
+                box,
+                text=t_or("auto_subs.text_and_highlight", "text, highlight"),
+                fg=CLR["fgdim"],
+                font=(UI_FONT, 8),
+            ),
+            label_width=16,
+        )
+        self.word_pos_var = tk.StringVar(value=WORD_POSITIONS["bottom"])
+        self.word_count_var = tk.IntVar(value=3)
+        self.word_caps_var = tk.BooleanVar(value=True)
+        self.form_row(
+            box,
+            3,
+            t_or("auto_subs.position", "Position:"),
+            ttk.Combobox(
+                box,
+                textvariable=self.word_pos_var,
+                values=list(WORD_POSITIONS.values()),
+                state="readonly",
+                width=10,
+            ),
+            tk.Label(box, text=t_or("auto_subs.words_per_caption", "Words per caption:")),
+            tk.Scale(
+                box, variable=self.word_count_var, from_=1, to=6, orient="horizontal", length=px(90)
+            ),
+            tk.Checkbutton(
+                box, text=t_or("auto_subs.all_caps", "ALL CAPS"), variable=self.word_caps_var
+            ),
+            label_width=16,
+        )
+        self.word_encoder = EncoderPanel(box, codecs=("h264", "hevc", "av1", "vp9"))
+        self.word_encoder.grid(row=4, column=0, columnspan=5, sticky="w", pady=px(4))
+
+    def _fmt_changed(self) -> None:
+        if self._fmt() == "words":
+            self.words_box.pack(fill="x", pady=px(6, 0))
+        else:
+            self.words_box.pack_forget()
+        self.out_row.set(self._suggest())
+
+    def caption_style(self) -> wc.CaptionStyle:
+        return wc.CaptionStyle(
+            style=WORD_STYLES.code_of(self.word_style_var.get(), "highlight"),
+            font=self.word_font_var.get() or "Montserrat",
+            size=int(self.word_size_var.get()),
+            colour=self.word_colour.colour,
+            highlight=self.word_highlight.colour,
+            position=WORD_POSITIONS.code_of(self.word_pos_var.get(), "bottom"),
+            words=int(self.word_count_var.get()),
+            caps=bool(self.word_caps_var.get()),
+        )
 
     # ── models ───────────────────────────────────────────────────────────────
 
@@ -360,6 +533,8 @@ class AutoSubsTab(BaseTab):
         src = self.src_row.path
         if not src:
             return ""
+        if self._fmt() == "words":
+            return self.suggest_output(src, "captions", ".mp4")
         ext = {"vtt": ".vtt", "txt": ".txt"}.get(self._fmt(), ".srt")
         return os.path.splitext(src)[0] + ext
 
@@ -400,9 +575,32 @@ class AutoSubsTab(BaseTab):
         opts = _Options(
             lang, self.translate_var.get(), int(self.maxlen_var.get()), self.prompt_var.get()
         )
-        formats = {"both": ("srt", "vtt")}.get(fmt, (fmt,))
+        formats = {"both": ("srt", "vtt"), "words": ("json",)}.get(fmt, (fmt,))
         duration = info.duration or None
-        job = _Transcription(src, key, stream, duration, formats, outputs, opts)
+        if fmt == "words":
+            if not info.has_video:
+                messagebox.showwarning(
+                    t("common.warning"),
+                    t_or("auto_subs.words_need_a_video", "Animated captions need a video."),
+                    parent=self,
+                )
+                return
+            container = common.container_of(outputs[0])
+            job: _Transcription = _WordCaptions(
+                src,
+                key,
+                stream,
+                duration,
+                formats,
+                outputs,
+                opts,
+                share=0.6,
+                style=self.caption_style(),
+                venc=self.word_encoder.video_encode(container),
+                info=info,
+            )
+        else:
+            job = _Transcription(src, key, stream, duration, formats, outputs, opts)
         tid = self.enqueue_render(
             "Auto-Subtitles",
             outputs[0],
@@ -426,7 +624,13 @@ class AutoSubsTab(BaseTab):
 
     def _outputs(self, src: str, fmt: str) -> list[str] | None:
         """The subtitle files to write (two for SRT + VTT); None if the user backs out."""
-        exts = {"srt": [".srt"], "vtt": [".vtt"], "both": [".srt", ".vtt"], "txt": [".txt"]}[fmt]
+        exts = {
+            "srt": [".srt"],
+            "vtt": [".vtt"],
+            "both": [".srt", ".vtt"],
+            "txt": [".txt"],
+            "words": [".mp4"],
+        }[fmt]
         base = os.path.splitext(self.out_row.path or self._suggest())[0]
         first = self.confirm_output(base + exts[0], [src], default_ext=exts[0])
         if not first:

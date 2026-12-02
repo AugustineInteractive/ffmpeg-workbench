@@ -88,7 +88,7 @@ def test_settings_pages_do_not_revert_other_changes(ui):
     from core import settings
 
     ui.reset()
-    page = ui.open("Advanced Settings")
+    page = ui.open("Settings")
     settings.update({"favourites": ["Audio Mixer"], "test_marker": "kept"})
     page._save_settings()
     assert settings.load_settings().get("test_marker") == "kept"
@@ -107,7 +107,7 @@ def test_system_info_has_no_addresses(ui, monkeypatch):
         lambda *a, **k: calls.append(a) or (_ for _ in ()).throw(OSError()),
     )
     ui.reset()
-    page = ui.open("Advanced Settings")
+    page = ui.open("Settings")
     area = tk.Text(page)
     page._load_sysinfo(area)  # in the background, then shown
     ui.wait_for(lambda: "PYTHON" in area.get("1.0", "end").upper(), timeout=60)
@@ -125,11 +125,8 @@ def ui():
 
 
 @pytest.mark.gui
-@pytest.mark.ffmpeg
-@pytest.mark.parametrize("op", ["to_mp4", "loudness", "strip_meta", "resize", "audio_mp3"])
-def test_batch_operations(ui, media, tmp_path, op):
-    from tabs.system.batch import OPERATION_LIST
-
+def _two_clips(media, tmp_path):
+    """The same clip (with a title and an audio language) in two folders."""
     a = tmp_path / "a" / "clip.mkv"
     b = tmp_path / "b" / "clip.mkv"
     for f in (a, b):
@@ -153,6 +150,17 @@ def test_batch_operations(ui, media, tmp_path, op):
         check=True,
     )
     shutil.copyfile(a, b)
+    return a, b
+
+
+@pytest.mark.ffmpeg
+@pytest.mark.parametrize(
+    "op", ["to_mp4", "loudness", "strip_meta", "resize", "audio_mp3", "preset", "downsize"]
+)
+def test_batch_operations(ui, media, tmp_path, op):
+    from tabs.transcoder.batch import OPERATION_LIST
+
+    a, b = _two_clips(media, tmp_path)
     out = tmp_path / "out"
     ui.reset()
     tab = ui.open("Batch Processor")
@@ -160,7 +168,13 @@ def test_batch_operations(ui, media, tmp_path, op):
     tab.load_file(str(a))
     tab.load_file(str(b))
     tab._op_var.set(dict(OPERATION_LIST)[op])
+    tab._on_op_change()
     tab._res_var.set("1280x720")
+    from core.ops import presets as pr
+
+    proxy = next(p for p in pr.load_presets()[0] if "trunc(iw/8)" in p["cmd"])
+    tab._preset_name_var.set(proxy["name"])
+    tab._mb_var.set("0.12")  # the clips are 0.2 MB
     tab._out_var.set(str(out))
     tab._run()
     ui.wait_idle(300)
@@ -174,6 +188,10 @@ def test_batch_operations(ui, media, tmp_path, op):
         assert first.require_video().height == 720
     if op == "to_mp4":
         assert first.require_video().codec == "h264" and made[0].endswith(".mp4")
+    if op == "preset":  # the built-in proxy preset: a quarter of the size
+        assert first.require_video().width == 480
+    if op == "downsize":
+        assert all(os.path.getsize(out / m) <= 0.12e6 for m in made)
 
 
 @pytest.mark.gui
@@ -181,7 +199,7 @@ def test_network_page_situations(ui):
     from core import network as net
 
     ui.reset()
-    page = ui.open("Advanced Settings")
+    page = ui.open("Settings")
     clash = next(t for t, sid in page._net_app_labels.items() if sid == "clash")
     page._net_app_var.set(clash)
     page._net_situation_var.set("app")

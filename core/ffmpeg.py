@@ -445,7 +445,7 @@ def _run_ffprobe(path: str, timeout: float) -> dict[str, Any]:
         r = proc.run(cmd, timeout=timeout)
     except errors.ProgramNotFound as exc:
         raise ProbeError(
-            "ffprobe was not found - install FFmpeg or set its location in Advanced Settings"
+            "ffprobe was not found - install FFmpeg or set its location in Settings › FFmpeg"
         ) from exc
     except errors.ProcessTimeout as exc:
         raise ProbeError(f"ffprobe timed out on {os.path.basename(path)}") from exc
@@ -975,6 +975,55 @@ def capture(
     if text:
         return proc.run(cmd, timeout=timeout)
     return proc.run(cmd, timeout=timeout, text=False)
+
+
+def fit_even(width: int, height: int, box_w: int, box_h: int) -> tuple[int, int]:
+    """*width* x *height* shrunk (never grown) to fit *box_w* x *box_h*, aspect
+    kept, both even."""
+    scale = min(box_w / max(1, width), box_h / max(1, height), 1.0)
+    return max(2, int(width * scale) // 2 * 2), max(2, int(height * scale) // 2 * 2)
+
+
+def live_frames_cmd(
+    path: str,
+    at: float,
+    size: tuple[int, int],
+    *,
+    seconds: float = 5.0,
+    fps: int = 20,
+    vf: str = "",
+) -> list[str]:
+    """*seconds* of *path* from *at*, through filter chain *vf*, as raw RGB
+    frames of *size* on stdout at the pace they play (``-readrate 1``) - a live
+    preview.  The source's own times are kept, so time-based effects move."""
+    w, h = size
+    chain = ",".join(x for x in (vf, f"scale={w}:{h}", f"fps={fps}", "format=rgb24") if x)
+    gpu = "libplacebo" in chain or "_vulkan" in chain
+    return [
+        ffmpeg_path(),
+        "-hide_banner",
+        "-nostdin",
+        "-loglevel",
+        "error",
+        "-copyts",
+        *(VULKAN_DEVICE if gpu else ()),
+        "-readrate",
+        "1",
+        "-ss",
+        ts(max(0.0, at)),
+        "-t",
+        ts(seconds),
+        "-i",
+        path,
+        "-an",
+        "-sn",
+        "-dn",
+        "-vf",
+        chain,
+        "-f",
+        "rawvideo",
+        "-",
+    ]
 
 
 def grab_frame_png(

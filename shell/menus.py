@@ -8,6 +8,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 
 from core import APP_NAME
+from core import hotkeys as hk
 from core.i18n import t
 from core.skins import SKINS, Skin
 from core.tools import Category, ToolId, sidebar
@@ -58,29 +59,44 @@ def _file_menu(bar: tk.Menu, skin: Skin, actions: MenuActions) -> tk.Menu:
     file = _menu(bar, skin)
     bar.add_cascade(label=t("menu.file"), menu=file)
     file.add_command(
-        label=t("menu.start_what_do_you_want_to_do"), command=lambda: actions.show(ToolId.START)
+        label=t("menu.start_what_do_you_want_to_do"),
+        command=lambda: actions.show(ToolId.START),
+        accelerator=hk.label("global.start_page"),
     )
-    file.add_command(label=t("menu.home_all_tools"), command=lambda: actions.show(ToolId.HOME))
+    file.add_command(
+        label=t("menu.home_all_tools"),
+        command=lambda: actions.show(ToolId.HOME),
+        accelerator=hk.label("global.home_page"),
+    )
     file.add_separator()
     file.add_command(
-        label=t("menu.open_video_file"), command=actions.open_files, accelerator="Ctrl+O"
+        label=t("menu.open_video_file"),
+        command=actions.open_files,
+        accelerator=hk.label("global.open_file"),
     )
     file.add_separator()
     recent = _menu(file, skin)
     file.add_cascade(label=t("menu.recent_files"), menu=recent)
     file.add_separator()
-    file.add_command(label=t("menu.open_output_folder"), command=actions.open_output_folder)
+    file.add_command(
+        label=t("menu.open_output_folder"),
+        command=actions.open_output_folder,
+        accelerator=hk.label("global.output_folder"),
+    )
     file.add_separator()
-    file.add_command(label=t("menu.exit"), command=actions.quit, accelerator="Alt+F4")
+    file.add_command(
+        label=t("menu.exit"), command=actions.quit, accelerator=hk.label("global.quit")
+    )
     return recent
 
 
 def _edit_menu(bar: tk.Menu, skin: Skin, actions: MenuActions, debug_mode: tk.BooleanVar) -> None:
     edit = _menu(bar, skin)
     bar.add_cascade(label=t("menu.edit"), menu=edit)
-    edit.add_command(label=t("menu.quick_settings"), command=lambda: actions.show(ToolId.SETTINGS))
     edit.add_command(
-        label=t("tab.advanced_settings"), command=lambda: actions.show(ToolId.ADVANCED_SETTINGS)
+        label=t("tab.settings"),
+        command=lambda: actions.show(ToolId.SETTINGS),
+        accelerator=hk.label("global.settings"),
     )
     edit.add_separator()
     edit.add_checkbutton(label=t("menu.debug_mode"), variable=debug_mode)
@@ -94,7 +110,13 @@ def _tool_menus(bar: tk.Menu, skin: Skin, actions: MenuActions) -> None:
         tools = _menu(bar, skin)
         bar.add_cascade(label=labels.menu_section(category), menu=tools)
         for spec in sidebar(category):
-            tools.add_command(label=labels.tool(spec.id), command=lambda t=spec.id: actions.show(t))
+            tools.add_command(
+                label=labels.tool(spec.id),
+                command=lambda t=spec.id: actions.show(t),
+                accelerator=hk.label(f"go.{spec.id.value}")
+                if f"go.{spec.id.value}" in hk.BY_ID
+                else "",
+            )
 
 
 def _view_menu(
@@ -124,7 +146,11 @@ def _view_menu(
 def _help_menu(bar: tk.Menu, skin: Skin, actions: MenuActions) -> None:
     help_ = _menu(bar, skin)
     bar.add_cascade(label=t("menu.help"), menu=help_)
-    help_.add_command(label=t("shell_app.keyboard_shortcuts"), command=actions.shortcuts)
+    help_.add_command(
+        label=t("shell_app.keyboard_shortcuts"),
+        command=actions.shortcuts,
+        accelerator=hk.label("global.help"),
+    )
     help_.add_command(label=t("adv.tab.system"), command=actions.system_info)
     help_.add_command(label=t("menu.check_for_tool_updates"), command=actions.check_updates)
     help_.add_command(label=t("crash.open_log_folder"), command=actions.open_logs)

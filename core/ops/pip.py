@@ -5,7 +5,10 @@ place, its look and entrance, and the sound (either video's, or both mixed).
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from collections.abc import Sequence
+from dataclasses import dataclass, field
+
+from core import keyframes as kf
 
 
 @dataclass
@@ -27,6 +30,19 @@ class PipSpec:
     end: float | None = None
     anim: str = "none"
     anim_dur: float = 0.5
+    shape: str = "rect"  # or "circle" (an ellipse filling the inset)
+    feather: float = 0.0  # soft edge, % of the inset's size
+    blend: str = "normal"  # how the inset mixes with the background (FFmpeg blend modes)
+    keys: Sequence[kf.Key] = field(default_factory=tuple)  # it moves by these (place ignored)
+    ease: str = "smooth"
+
+    def centre(self) -> tuple[float, float]:
+        """Where the inset's middle is placed, in % of the background (a first keyframe)."""
+        bw, bh = self.bg_size
+        w, h = self.inset_size()
+        x, y = self.target_xy()
+        b = self.border
+        return round((x + w / 2 + b) / bw * 100, 1), round((y + h / 2 + b) / bh * 100, 1)
 
     def inset_size(self) -> tuple[int, int]:
         bw, _bh = self.bg_size
@@ -48,26 +64,65 @@ class PipSpec:
         return col[key[1]], row[key[0]]
 
 
+def _shape(spec: PipSpec, w: int, h: int) -> list[str]:
+    """The inset's outline as its alpha: a soft-edged ellipse, or rounded corners."""
+    fgc: list[str] = []
+    if spec.shape == "circle":
+        f = max(0.01, spec.feather / 100)
+        fgc.append(
+            "geq=lum='p(X,Y)':cb='p(X,Y)':cr='p(X,Y)':"
+            f"a='255*clip((1-hypot(X/W*2-1,Y/H*2-1))/{f:.3f},0,1)'"
+        )
+    elif spec.radius > 0:
+        r = min(spec.radius, w // 2, h // 2)
+        fgc.append(
+            f"geq=lum='p(X,Y)':cb='p(X,Y)':cr='p(X,Y)':"
+            f"a='255*lte(hypot(max(0,abs(X-W/2)-(W/2-{r})),max(0,abs(Y-H/2)-(H/2-{r}))),{r})'"
+        )
+    return fgc
+
+
+def _slide(spec: PipSpec, at: tuple[int, int], size: tuple[int, int], d: float) -> tuple[str, str]:
+    """The overlay's x / y: still at *at*, or sliding in from an edge (ease-out)."""
+    x, y = at
+    w, h = size
+    bw, bh = spec.bg_size
+    xe, ye = str(x), str(y)
+    if spec.anim not in ("left", "right", "top", "bottom"):
+        return xe, ye
+    ow, oh = w + 2 * spec.border, h + 2 * spec.border
+    p = f"min(1,max(0,(t-{spec.start:.3f})/{d:.3f}))"
+    ease = f"(1-pow(1-{p},3))"  # ease-out cubic
+    if spec.anim == "left":
+        xe = f"{-ow}+({x}+{ow})*{ease}"
+    elif spec.anim == "right":
+        xe = f"{bw}-({bw}-{x})*{ease}"
+    elif spec.anim == "top":
+        ye = f"{-oh}+({y}+{oh})*{ease}"
+    else:
+        ye = f"{bh}-({bh}-{y})*{ease}"
+    return xe, ye
+
+
 def pip_graph(spec: PipSpec, bg: str = "[0:v]", fg: str = "[1:v]", out: str = "[v]") -> str:
     w, h = spec.inset_size()
     x, y = spec.target_xy()
-    bw, bh = spec.bg_size
     fgc = [
         f"setpts=PTS-STARTPTS+{spec.start:.3f}/TB",
         f"scale={w}:{h}:flags=lanczos",
         "setsar=1",
         "format=yuva420p",
     ]
-    if spec.radius > 0:
-        r = min(spec.radius, w // 2, h // 2)
-        fgc.append(
-            f"geq=lum='p(X,Y)':cb='p(X,Y)':cr='p(X,Y)':"
-            f"a='255*lte(hypot(max(0,abs(X-W/2)-(W/2-{r})),max(0,abs(Y-H/2)-(H/2-{r}))),{r})'"
-        )
+    fgc += _shape(spec, w, h)
     if spec.border > 0:
         b = spec.border
         fgc.append(f"pad={w + 2 * b}:{h + 2 * b}:{b}:{b}:color=0x{spec.border_colour}")
-    if spec.opacity < 0.999:
+    moving = None
+    if spec.keys:
+        b2 = 2 * spec.border
+        moving = kf.layer(spec.keys, (w + b2, h + b2), spec.ease)
+        fgc.append(moving.filters)
+    elif spec.opacity < 0.999:
         fgc.append(f"colorchannelmixer=aa={spec.opacity:.3f}")
     end = spec.end
     d = max(0.05, spec.anim_dur)
@@ -75,22 +130,14 @@ def pip_graph(spec: PipSpec, bg: str = "[0:v]", fg: str = "[1:v]", out: str = "[
         fgc.append(f"fade=t=in:st={spec.start:.3f}:d={d:.2f}:alpha=1")
         if end is not None:
             fgc.append(f"fade=t=out:st={max(spec.start, end - d):.3f}:d={d:.2f}:alpha=1")
-    xe, ye = str(x), str(y)
-    if spec.anim in ("left", "right", "top", "bottom"):
-        ow, oh = w + 2 * spec.border, h + 2 * spec.border
-        p = f"min(1,max(0,(t-{spec.start:.3f})/{d:.3f}))"
-        ease = f"(1-pow(1-{p},3))"  # ease-out cubic
-        if spec.anim == "left":
-            xe = f"{-ow}+({x}+{ow})*{ease}"
-        elif spec.anim == "right":
-            xe = f"{bw}-({bw}-{x})*{ease}"
-        elif spec.anim == "top":
-            ye = f"{-oh}+({y}+{oh})*{ease}"
-        else:
-            ye = f"{bh}-({bh}-{y})*{ease}"
+    xe, ye = _slide(spec, (x, y), (w, h), d)
+    if moving is not None:
+        xe, ye = moving.x, moving.y
     enable = (
         f"between(t,{spec.start:.3f},{end:.3f})" if end is not None else f"gte(t,{spec.start:.3f})"
     )
+    if spec.blend != "normal":
+        return _blended(spec, (bg, fg, out), fgc, (xe, ye), enable)
     return (
         f"{fg}{','.join(fgc)}[pipfg];{bg}[pipfg]overlay=x='{xe}':y='{ye}':eof_action=pass:format=auto:"
         f"enable='{enable}',format=yuv420p{out}"
@@ -115,3 +162,29 @@ def pip_audio(
     if mode == "none" or not bg_audio:
         return "", ["-an"]
     return "", None
+
+
+def _blended(
+    spec: PipSpec,
+    pads: tuple[str, str, str],
+    fgc: list[str],
+    pos: tuple[str, str],
+    enable: str,
+) -> str:
+    """The inset mixed with the background in *spec.blend* mode, only where
+    the inset is: the background with the inset on top is blended with the
+    background, then kept inside the inset's own shape (its alpha, put in
+    place - sliding with it - as a mask)."""
+    bg, fg, out = pads
+    xe, ye = pos
+    place = f"x='{xe}':y='{ye}':eof_action=pass:enable='{enable}'"
+    return (
+        f"{fg}{','.join(fgc)},split[pfa][pfb];"
+        "[pfb]format=yuva420p,alphaextract,format=gray[pfm];"
+        f"{bg}format=gbrp,split=4[pb1][pb2][pb3][pb4];"
+        "[pb4]format=gray,geq=lum=0[pblk];"
+        f"[pblk][pfm]overlay={place}:format=auto,format=gbrp[pmask];"
+        f"[pb1][pfa]overlay={place}:format=auto,format=gbrp[pcomp];"
+        f"[pb2][pcomp]blend=all_mode={spec.blend}[pmix];"
+        f"[pb3][pmix][pmask]maskedmerge,format=yuv420p{out}"
+    )

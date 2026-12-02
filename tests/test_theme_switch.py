@@ -49,7 +49,7 @@ def test_a_colour_follows_its_palette_entry():
 @pytest.mark.gui
 def test_switching_theme_leaves_no_old_colour(ui):
     app = ui.app
-    pages = ("Start", "Video Downloader", "Encode Queue", "Preset Manager", "Advanced Settings")
+    pages = ("Start", "Video Downloader", "Encode Queue", "Preset Manager", "Settings")
     for name in pages:
         ui.open(name)  # build some pages in the current theme first
     try:

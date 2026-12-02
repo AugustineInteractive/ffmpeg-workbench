@@ -1,5 +1,5 @@
 """
-core/ops/batch.py - what the Batch Processor (tabs/system/batch.py) does to each file.
+core/ops/batch.py - what the Batch Processor (tabs/transcoder/batch.py) does to each file.
 
 Pure functions: values in, FFmpeg arguments out - no widgets, no Tk.  Each
 operation is one planner; a plan is (output path, steps) or the reason the
@@ -25,7 +25,16 @@ if TYPE_CHECKING:
 
 logger = logging.getLogger(__name__)
 
-Step = list[str] | Callable[["TaskContext"], list[str]]
+
+@dataclass(frozen=True)
+class SelfRun:
+    """A step that does its own running: *fn(ctx, part)* makes the output *part*
+    (for work of several FFmpeg runs, such as fitting a size limit)."""
+
+    fn: Callable[[TaskContext, str], object]
+
+
+Step = list[str] | Callable[["TaskContext"], list[str]] | SelfRun
 Plan = tuple[str, list[Step]] | str
 
 
@@ -159,13 +168,66 @@ def _reencode(f: _File) -> Plan:
     return _h264(f, None, "_h264")
 
 
+def _preset(f: _File) -> Plan:
+    """A saved Preset Manager recipe, {INPUT} and {OUTPUT} filled in."""
+    from core.ops import presets as pr
+
+    chosen = next(
+        (p for p in pr.load_presets()[0] if p.get("name") == f.opts.get("preset_name")), None
+    )
+    if chosen is None:
+        return "the chosen preset no longer exists"
+    ext = str(chosen.get("ext") or f.ext or ".mp4")
+    out = f.name("_" + "".join(c for c in str(chosen["name"]).lower() if c.isalnum())[:20], ext)
+    return out, [pr.build_command(str(chosen["cmd"]), f.src, "{OUT}")]
+
+
+def _downsize(f: _File) -> Plan:
+    """Under a size limit, at the best quality that fits (the Universal Downsizer)."""
+    from core.ops import downsizer as ds
+    from core.ops.shared import Steps
+
+    target = int(float(f.opts.get("mb", 10)) * 1_000_000)
+    info = f.info
+    current = os.path.getsize(f.src) if os.path.exists(f.src) else 0
+    if 0 < current <= target:
+        return "already smaller than that"
+    w, h = info.require_video().display_size
+    try:
+        plan = ds.plan(
+            ds.Goal(target),
+            info.duration,
+            (w // 2 * 2, h // 2 * 2),
+            info.require_video().fps,
+            has_audio=info.has_audio,
+            audio_src_kbps=int((info.require_audio().bit_rate or 0) / 1000)
+            if info.has_audio
+            else 0,
+        )
+    except ValueError as exc:
+        return str(exc)
+
+    def make(ctx: TaskContext, part: str) -> None:
+        def runner(cmd: list[str], duration: float, _lo: float, _hi: float) -> None:
+            ctx.run(cmd, duration=duration)
+
+        ds.encode_to_size(f.src, part, info, plan, Steps(runner, ctx.log, ctx.tempdir()))
+
+    return f.name("_small", ".mp4"), [SelfRun(make)]
+
+
 _ANY_FILE: dict[str, Callable[[_File], Plan]] = {
     "audio_mp3": _mp3,
     "audio_aac": _aac,
     "loudness": _loudness,
     "strip_meta": _strip_meta,
+    "preset": _preset,
 }
-_VIDEO: dict[str, Callable[[_File], Plan]] = {"to_mp4": _to_mp4, "resize": _resize}
+_VIDEO: dict[str, Callable[[_File], Plan]] = {
+    "to_mp4": _to_mp4,
+    "resize": _resize,
+    "downsize": _downsize,
+}
 
 
 def plan(
@@ -208,6 +270,9 @@ class Batch:
         part = f"{os.path.splitext(out)[0]}.part{os.path.splitext(out)[1]}"
         try:
             for step in steps:
+                if isinstance(step, SelfRun):
+                    step.fn(ctx, part)
+                    continue
                 argv = step(ctx) if callable(step) else step
                 ctx.run(
                     [a if a != "{OUT}" else part for a in argv],

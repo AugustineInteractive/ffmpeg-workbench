@@ -6,8 +6,9 @@ Pure functions: values in, FFmpeg arguments out - no widgets, no Tk.
 
 from __future__ import annotations
 
+import itertools
 from collections.abc import Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 from core import ffmpeg as ff
 
@@ -24,13 +25,50 @@ class Region:
     strength: float = 0.6
     start: float = 0.0
     end: float | None = None
+    #: followed by motion tracking: [seconds, centre x, centre y, width, height]
+    #: (shares of the frame), in time order; empty = it stays put
+    track: list[list[float]] = field(default_factory=list[list[float]])
 
     def pixels(self, width: int, height: int) -> tuple[int, int, int, int]:
+        """The box in pixels; for a followed region its size is the biggest
+        it gets (so it always covers), and its place is :meth:`moving`."""
+        if self.track:
+            bw = max(p[3] for p in self.track)
+            bh = max(p[4] for p in self.track)
+            w = max(4, min(width, round(bw * width / 2) * 2))
+            h = max(4, min(height, round(bh * height / 2) * 2))
+            return 0, 0, w, h
         x = min(max(0, int(self.x * width) // 2 * 2), width - 4)
         y = min(max(0, int(self.y * height) // 2 * 2), height - 4)
         w = max(4, min(width - x, round(self.w * width / 2) * 2))
         h = max(4, min(height - y, round(self.h * height / 2) * 2))
         return x, y, w, h
+
+    def place(self, width: int, height: int) -> tuple[str, str, int, int]:
+        """The box's left and top as FFmpeg expressions of time ``t`` (plain
+        numbers when it stays put), and its size."""
+        x, y, w, h = self.pixels(width, height)
+        if not self.track:
+            return str(x), str(y), w, h
+        cx = _path([(p[0], p[1] * width - w / 2) for p in self.track])
+        cy = _path([(p[0], p[2] * height - h / 2) for p in self.track])
+        return f"clip({cx},0,{width - w})", f"clip({cy},0,{height - h})", w, h
+
+    def at(self, t: float) -> tuple[float, float, float, float]:
+        """Where the box is at *t* seconds (x, y, w, h as shares), for drawing."""
+        if not self.track:
+            return self.x, self.y, self.w, self.h
+        pts = self.track
+        if t <= pts[0][0]:
+            p = pts[0]
+        elif t >= pts[-1][0]:
+            p = pts[-1]
+        else:
+            k = next(i for i in range(1, len(pts)) if pts[i][0] >= t)
+            a, b = pts[k - 1], pts[k]
+            f = (t - a[0]) / (b[0] - a[0]) if b[0] > a[0] else 0.0
+            p = [a[i] + (b[i] - a[i]) * f for i in range(5)]
+        return p[1] - p[3] / 2, p[2] - p[4] / 2, p[3], p[4]
 
     def enable(self) -> str:
         return (
@@ -43,7 +81,7 @@ class Region:
         span = f"{ff.format_time(self.start)} → {ff.format_time(self.end) if self.end is not None else 'end'}"
         return (
             f"{KINDS[self.kind]:<16} {span}   at {self.x * 100:.0f}%,{self.y * 100:.0f}%  "
-            f"{self.w * 100:.0f}×{self.h * 100:.0f}%"
+            f"{self.w * 100:.0f}×{self.h * 100:.0f}%" + ("  🎯" if self.track else "")
         )
 
 
@@ -60,19 +98,19 @@ def blur_graph(
         )
         cur = "[base]"
     for i, r in enumerate(soft):
-        x, y, w, h = r.pixels(width, height)
+        x, y, w, h = r.place(width, height)
         if r.kind == "pixelate":
             block = max(4, int(min(w, h) * (0.04 + r.strength * 0.16)))
             fx = f"scale={max(1, w // block)}:{max(1, h // block)}:flags=area,scale={w}:{h}:flags=neighbor"
         else:
             fx = f"gblur=sigma={max(2.0, r.strength * min(w, h) / 5):.1f}:steps=3"
-        parts.append(f"[c{i}]crop={w}:{h}:{x}:{y},{fx}[e{i}]")
-        parts.append(f"{cur}[e{i}]overlay={x}:{y}:enable='{r.enable()}'[o{i}]")
+        parts.append(f"[c{i}]crop={w}:{h}:x='{x}':y='{y}',{fx}[e{i}]")
+        parts.append(f"{cur}[e{i}]overlay=x='{x}':y='{y}':enable='{r.enable()}'[o{i}]")
         cur = f"[o{i}]"
     for j, r in enumerate(x for x in regions if x.kind == "box"):
-        x, y, w, h = r.pixels(width, height)
+        x, y, w, h = r.place(width, height)
         parts.append(
-            f"{cur}drawbox=x={x}:y={y}:w={w}:h={h}:color=black@1:t=fill:enable='{r.enable()}'[d{j}]"
+            f"{cur}drawbox=x='{x}':y='{y}':w={w}:h={h}:color=black@1:t=fill:enable='{r.enable()}'[d{j}]"
         )
         cur = f"[d{j}]"
     parts.append(f"{cur}null{out}")
@@ -113,12 +151,13 @@ def cover_graph(
             f"{fl.preview_movie(cover.image)}format=rgba,{fade}split={len(regions)}{labels}"
         )
     for i, r in enumerate(regions):
-        x, y, w, h = r.pixels(width, height)
+        px_, py_, w, h = r.place(width, height)
+        x, y = f"({px_})", f"({py_})"
         if cover.image:
             bw, bh = max(2, int(w * fill)), max(2, int(h * fill))
             parts.append(f"[k{i}]scale={bw}:{bh}:force_original_aspect_ratio=decrease[s{i}]")
             parts.append(
-                f"{cur}[s{i}]overlay=x={x}+({w}-overlay_w)/2:y={y}+({h}-overlay_h)/2"
+                f"{cur}[s{i}]overlay=x='{x}+({w}-overlay_w)/2':y='{y}+({h}-overlay_h)/2'"
                 f":shortest=1:enable='{r.enable()}'[w{i}]"
             )
         else:
@@ -133,3 +172,17 @@ def cover_graph(
         cur = f"[w{i}]"
     parts.append(f"{cur}null{out}")
     return ";".join(parts)
+
+
+def _path(points: Sequence[tuple[float, float]]) -> str:
+    """An FFmpeg expression of ``t``: straight lines between (seconds, value)
+    points, holding the first and last values outside them."""
+    if not points:
+        return "0"
+    expr = f"{points[-1][1]:.2f}"
+    for (t0, v0), (t1, v1) in reversed(list(itertools.pairwise(points))):
+        if t1 - t0 < 1e-6:
+            continue
+        slope = (v1 - v0) / (t1 - t0)
+        expr = f"if(lt(t,{t1:.3f}),{v0:.2f}+{slope:.4f}*(t-{t0:.3f}),{expr})"
+    return f"if(lt(t,{points[0][0]:.3f}),{points[0][1]:.2f},{expr})"

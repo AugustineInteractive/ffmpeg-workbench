@@ -1,23 +1,37 @@
 """
 shell/shortcuts.py - the window's keyboard shortcuts.
 
-Each key asks the open page for one ability from tabs/kit/contracts.py
+Which key does what is core/hotkeys.py (and Settings > Hotkeys).  A
+tool-wide key asks the open page for one ability from tabs/kit/contracts.py
 (a playhead, in/out marks, a main action) and does nothing when the page
-doesn't have it.  Keys never fire while a person types into a box or has
-focus on a button (Space presses a button).
+doesn't have it; a tool's own keys come from its hotkey_actions().  Plain
+keys never fire while a person types into a box, nor Space / Enter while a
+button has the focus (they press it).
 """
 
 from __future__ import annotations
 
 import os
 import tkinter as tk
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from tkinter import ttk
 
+from core import hotkeys
 from core.hardware import launch_preview
+from core.tools import ToolId
 from tabs import framestep
-from tabs.kit.contracts import HasTransport, MarksIn, MarksOut, Previewing, Renderable, Transport
+from tabs.kit.contracts import (
+    HasHotkeys,
+    HasTransport,
+    MarksIn,
+    MarksOut,
+    Previewing,
+    Renderable,
+    Transport,
+)
 
+#: Boxes people type into: plain keys (and the text-editing Ctrl keys) are theirs.
+_TEXT_BOXES = (tk.Entry, tk.Text, tk.Spinbox, ttk.Entry, ttk.Combobox, ttk.Spinbox)
 #: Focus on one of these means the person is typing or pressing: leave the keys alone.
 _TYPING = (
     tk.Entry,
@@ -36,24 +50,6 @@ _TYPING = (
 )  # a slider is fine
 NUDGE_SECONDS = 1.0
 
-SHORTCUTS_HELP = (
-    "PLAYBACK\n"
-    "  Space          Play / stop a preview\n"
-    "  Escape         Stop preview\n\n"
-    "NAVIGATION\n"
-    "  Home / End     Go to the start / end\n"
-    "  Left / Right   Nudge the playhead ±1 sec\n"
-    "  , / .          One frame back / forward (Shift: one second)\n\n"
-    "EDITING\n"
-    "  I / O          Set the IN / OUT point at the playhead\n"
-    "  Ctrl+S         Start the render / export\n"
-    "  Ctrl+A         Select everything in a text box\n\n"
-    "FILE\n"
-    "  Ctrl+O         Open file\n"
-    "  Drag & Drop    Drop files onto the window\n"
-)
-
-
 #: every kind of box people type into; Ctrl+A selects all of it in each
 _TEXT_CLASSES = ("Entry", "TEntry", "TCombobox", "Spinbox", "TSpinbox", "Text")
 
@@ -68,48 +64,90 @@ def select_all_with_ctrl_a(window: tk.Misc) -> None:
 
 
 class Shortcuts:
-    """Binds the keys on *window*; *current()* is the page on show."""
+    """Every hotkey (core/hotkeys.py) on *window*: one key handler looks the
+    press up for the page on show (*current()* / *current_tool()*) and runs
+    the page's own action, the tool-wide one or the global one from *globals*."""
 
     def __init__(
         self,
         window: tk.Tk,
         current: Callable[[], tk.Misc | None],
         stop_previews: Callable[[], object],
+        *,
+        current_tool: Callable[[], ToolId | None] = lambda: None,
+        globals_: Mapping[str, Callable[[], object]] | None = None,
     ) -> None:
         self._window = window
         self._current = current
+        self._current_tool = current_tool
         self._stop_previews = stop_previews
-        keys: dict[str, Callable[[], object]] = {
-            "<space>": self.play_pause,
-            "i": self.mark_in,
-            "o": self.mark_out,
-            "<Home>": self.go_start,
-            "<End>": self.go_end,
-            "<Left>": lambda: self.nudge(-NUDGE_SECONDS),
-            "<Right>": lambda: self.nudge(NUDGE_SECONDS),
-            "<Escape>": stop_previews,
+        self.globals: dict[str, Callable[[], object]] = dict(globals_ or {})
+        self.tool_wide: dict[str, Callable[[], object]] = {
+            "play": self.play_pause,
+            "stop": stop_previews,
+            "go_start": self.go_start,
+            "go_end": self.go_end,
+            "back": lambda: self.nudge(-NUDGE_SECONDS),
+            "forward": lambda: self.nudge(NUDGE_SECONDS),
+            "back_10": lambda: self.nudge(-10 * NUDGE_SECONDS),
+            "forward_10": lambda: self.nudge(10 * NUDGE_SECONDS),
+            "frame_back": lambda: framestep.on_key(window, None, -1),
+            "frame_forward": lambda: framestep.on_key(window, None, 1),
+            "second_back": lambda: framestep.on_key(window, None, -1, True),
+            "second_forward": lambda: framestep.on_key(window, None, 1, True),
+            "mark_in": self.mark_in,
+            "mark_out": self.mark_out,
+            "render": self.render,
         }
-        for key, action in keys.items():
-            window.bind(key, lambda _e, act=action: None if self._typing() else act())
-        window.bind("<Control-s>", lambda _e: self.render())
+        window.bind("<KeyPress>", self.on_key)
         select_all_with_ctrl_a(window)
-        # , and . step one frame on whatever picks a moment in the open tool (tabs/framestep.py)
-        for names, direction, second in (
-            (("<comma>",), -1, False),
-            (("<period>",), 1, False),
-            (("<less>", "<semicolon>"), -1, True),
-            (("<greater>", "<colon>"), 1, True),
-        ):
-            for name in names:
-                window.bind(
-                    name, lambda e, d=direction, s=second: framestep.on_key(window, e, d, s)
-                )
 
-    def _typing(self) -> bool:
+    def on_key(self, event: tk.Event[tk.Misc]) -> str | None:
+        key = hotkeys.from_event(str(event.keysym), int(event.state))
+        if not key or self._leave_to_widget(key):
+            return None
+        return "break" if self.press(key) else None
+
+    def press(self, key: str) -> bool:
+        """Do what *key* does on the page on show; False when it does nothing here."""
+        tool = self._current_tool()
+        page = self._current()
+        for aid in hotkeys.lookup(key, tool):
+            action = self._action(aid, page)
+            if action is not None:
+                action()
+                return True
+        return False
+
+    def _action(self, aid: str, page: tk.Misc | None) -> Callable[[], object] | None:
+        scope, name = aid.split(".", 1)
+        if aid in self.globals:
+            return self.globals[aid]
+        if scope == "go":
+            return None
+        if scope == hotkeys.TOOLS:
+            return self.tool_wide.get(name) if page is not None else None
+        if isinstance(page, HasHotkeys):
+            return page.hotkey_actions().get(name)
+        return None
+
+    def _leave_to_widget(self, key: str) -> bool:
+        """Typing in a box, or a button that Space / Enter presses: the key is theirs."""
         try:
-            return isinstance(self._window.focus_get(), _TYPING)
+            focus = self._window.focus_get()
         except (KeyError, tk.TclError):  # focus is in one of Tk's own windows
             return False
+        if focus is None:
+            return False
+        if focus.winfo_toplevel() is not self._window:
+            return True  # a dialog has the keyboard
+        if isinstance(focus, _TEXT_BOXES):
+            return hotkeys.is_plain(key) or key in hotkeys.TEXT_KEYS
+        if isinstance(focus, _TYPING):
+            return key in ("Space", "Enter") or (
+                isinstance(focus, tk.Listbox) and key in ("Up", "Down")
+            )
+        return False
 
     def _transport(self) -> Transport | None:
         page = self._current()
@@ -154,9 +192,7 @@ class Shortcuts:
         if (t := self._transport()) is not None:
             t.seek(min(max(0.0, t.position + seconds), t.duration or t.position + seconds))
 
-    def render(self) -> str | None:
+    def render(self) -> None:
         page = self._current()
         if isinstance(page, Renderable):
             page.render()
-            return "break"
-        return None

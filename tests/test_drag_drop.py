@@ -20,7 +20,6 @@ from tabs.kit import dialogs
 NO_FILE_INPUT = {
     "Home",
     "Settings",
-    "Advanced Settings",
     "Video Downloader",
     "Preset Manager",
     "Media Generator",

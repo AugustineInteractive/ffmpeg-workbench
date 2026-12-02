@@ -521,12 +521,14 @@ def test_shorts_logo_collage_blur(capsys, media, outdir):
     "argv",
     [
         ["denoise", "--method", "fast"],
+        ["denoise", "--method", "flicker"],
         ["sharpen", "--amount", "0.6"],
         ["deinterlace", "--mode", "all"],
     ],
 )
 def test_filters(capsys, media, outdir, argv):
-    d = ok(capsys, argv[0], media["vp9"], *argv[1:], "-o", str(outdir / f"{argv[0]}.mp4"))
+    name = "_".join(argv).replace("-", "")
+    d = ok(capsys, argv[0], media["vp9"], *argv[1:], "-o", str(outdir / f"{name}.mp4"))
     assert d["duration"] == pytest.approx(5.0, abs=0.15)
 
 
@@ -633,6 +635,11 @@ def test_subtitles_from_speech(capsys, outdir):
         str(outdir / "b.mp4"),
     )
     assert d["duration"] == pytest.approx(11.0, abs=0.2)
+    d = ok(
+        capsys, "subtitles", video, "--model", "base", "--words", "pop", "-o", str(outdir / "w.mp4")
+    )
+    assert d["duration"] == pytest.approx(11.0, abs=0.2)
+    assert "COUNTRY" in open(d["captions"], encoding="utf-8").read()
 
 
 @pytest.mark.ffmpeg
@@ -676,3 +683,29 @@ def test_convert_subs_on_the_command_line(tmp_path):
     )
     assert "Dialogue: 0,0:00:01.50,0:00:03.00" in out.read_text(encoding="utf-8")
     assert cli.main(["convert-subs", str(src), "--fps-fix", "nonsense", "-o", str(out)]) != 0
+
+
+# ── AI operations (the Vision pack) ──────────────────────────────────────────
+
+
+@pytest.mark.ffmpeg
+def test_ai_operations(capsys, outdir):
+    from core import packs
+
+    if not packs.available():
+        pytest.skip("the Vision pack is not installed")
+    face = os.path.join(ROOT, "tests", "data", "face_a.jpg")
+    clip = str(outdir / "face.mp4")
+    ff.check([ff.ffmpeg_path(), "-y", "-loop", "1", "-i", face, "-f", "lavfi", "-i", "sine=d=2",
+              "-t", "2", "-vf", "scale=360:400,format=yuv420p", "-c:v", "libx264", "-preset", "ultrafast",
+              "-shortest", clip])  # fmt: skip
+    d = ok(
+        capsys, "remove-background", clip, "--background", "colour", "-o", str(outdir / "cut.mp4")
+    )
+    assert d["duration"] == pytest.approx(2.0, abs=0.2)
+    d = ok(capsys, "remove-background", clip, "-o", str(outdir / "cut.webm"))
+    assert d["output"].endswith(".webm")
+    d = ok(capsys, "beauty", clip, "--smooth", "0.7", "-o", str(outdir / "soft.mp4"))
+    assert d["duration"] == pytest.approx(2.0, abs=0.2)
+    d = ok(capsys, "highlights", clip, "--length", "1", "--count", "1", "--save", "-o", str(outdir))
+    assert len(d["highlights"]) == 1 and len(d["clips"]) == 1

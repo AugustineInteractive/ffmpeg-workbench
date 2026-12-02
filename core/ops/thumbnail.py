@@ -100,3 +100,38 @@ def batch_cmd(
     """A picture every *interval* seconds, named by *pattern* (%04d)."""
     vf = ",".join([f"fps=1/{interval:g}", *filters])
     return [ff.ffmpeg_path(), "-y", "-i", src, "-an", "-vf", vf, *fmt_args, pattern]
+
+
+#: how many moments "Suggest frames" offers
+SUGGESTIONS = 6
+
+
+def suggest_cmd(src: str, duration: float, count: int = SUGGESTIONS) -> list[str]:
+    """Find *count* good thumbnail moments: the video split into *count*
+    stretches, and in each FFmpeg's ``thumbnail`` filter picks the frame most
+    like the stretch as a whole (not a blur, a flash or a fade); ``showinfo``
+    says when each one is.  Frames are looked at 4 a second, small."""
+    rate = 4
+    per = max(2, int(duration * rate / max(1, count)))
+    chain = f"fps={rate},scale=160:-2,thumbnail=n={per},showinfo"
+    return [
+        ff.ffmpeg_path(),
+        "-hide_banner",
+        "-nostdin",
+        "-i",
+        src,
+        "-an",
+        "-vf",
+        chain,
+        "-f",
+        "null",
+        "-",
+    ]
+
+
+def suggested_times(log: str) -> list[float]:
+    """The moments in ``showinfo``'s log (stderr of :func:`suggest_cmd`)."""
+    import re
+
+    times = [float(m) for m in re.findall(r"pts_time:\s*([0-9.]+)", log)]
+    return sorted(set(round(x, 2) for x in times))

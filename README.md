@@ -2,9 +2,10 @@
 
 [![Found it useful? Buy me a coffee](https://img.shields.io/badge/Found_it_useful%3F-Buy_me_a_coffee-FF5E5B?logo=kofi&logoColor=white)](https://ko-fi.com/wyldveil)
 
-**85 video and audio tools in one free app.** Cut, join, convert, compress,
-subtitle, upscale, fix the sound, clean up old footage and get videos ready for
-social media.
+**89 video and audio tools in one free app.** Edit on a timeline, record
+yourself with live effects, remove backgrounds without a green screen, find
+the best moments of a long video, cut, join, convert, compress, subtitle,
+upscale, fix the sound and get videos ready for social media.
 
 ![The Start page: what do you want to do?](screenshots/start.png)
 
@@ -21,8 +22,8 @@ stick...) and run it. No administrator password needed.
 
 | System | Download | Run |
 |---|---|---|
-| **Windows 10 / 11** (64-bit) | `FFmpeg-Workbench_1.3.3_Windows_Portable.zip` | Unzip it, then double-click **Start FFmpeg Workbench** in the folder. |
-| **Linux** (any distribution from 2018 on, 64-bit) | `ffmpeg-workbench-1.3.3-linux-x86_64-portable.tar.gz` | Extract it, then run `./ffmpeg-workbench` in the folder. `./add-to-menu.sh` adds it to your applications menu. |
+| **Windows 10 / 11** (64-bit) | `FFmpeg-Workbench_1.4.0_Windows_Portable.zip` | Unzip it, then double-click **Start FFmpeg Workbench** in the folder. |
+| **Linux** (any distribution from 2018 on, 64-bit) | `ffmpeg-workbench-1.4.0-linux-x86_64-portable.tar.gz` | Extract it, then run `./ffmpeg-workbench` in the folder. `./add-to-menu.sh` adds it to your applications menu. |
 
 Everything is included: FFmpeg, the downloader, offline speech recognition, the
 upscalers and the app's own Python. Nothing else needs to be set up. The portable
@@ -34,13 +35,63 @@ between computers.
 
 | System | Download | Install |
 |---|---|---|
-| **Windows 10 / 11** (64-bit) | `FFmpeg-Workbench_1.3.3_Windows_Setup.exe` | Run it. An earlier version is upgraded in place. |
-| **Ubuntu** | `ffmpeg-workbench_1.3.3_ubuntu_amd64.deb` | `sudo apt install ./ffmpeg-workbench_1.3.3_ubuntu_amd64.deb` |
-| **Debian** | `ffmpeg-workbench_1.3.3_debian_amd64.deb` | `sudo apt install ./ffmpeg-workbench_1.3.3_debian_amd64.deb` |
-| **Fedora** | `ffmpeg-workbench-1.3.3-fedora.tar.gz` | Extract it, then run `./install.sh` |
-| **Arch** | `ffmpeg-workbench-1.3.3-arch.tar.gz` | Extract it, then run `makepkg -si` (or `./install.sh`) |
+| **Windows 10 / 11** (64-bit) | `FFmpeg-Workbench_1.4.0_Windows_Setup.exe` | Run it. An earlier version is upgraded in place. |
+| **Ubuntu** | `ffmpeg-workbench_1.4.0_ubuntu_amd64.deb` | `sudo apt install ./ffmpeg-workbench_1.4.0_ubuntu_amd64.deb` |
+| **Debian** | `ffmpeg-workbench_1.4.0_debian_amd64.deb` | `sudo apt install ./ffmpeg-workbench_1.4.0_debian_amd64.deb` |
+| **Fedora** | `ffmpeg-workbench-1.4.0-fedora.tar.gz` | Extract it, then run `./install.sh` |
+| **Arch** | `ffmpeg-workbench-1.4.0-arch.tar.gz` | Extract it, then run `makepkg -si` (or `./install.sh`) |
 
 </details>
+
+## New in 1.4.0
+
+### 🎬 Timeline Editor
+
+A whole video on tracks: clips and pictures, an overlay track, titles and
+music. Drag to move and trim (everything snaps), split at the playhead, undo
+anything. Each clip has its own speed, volume, fades, crossfade and any of the
+Special Effects; overlays and titles move, grow, turn and fade with keyframes.
+The preview shows any moment exactly as it will be rendered - or plays it live.
+
+![Timeline Editor](screenshots/00_timeline_editor.png)
+
+### 📷 Webcam Studio
+
+Record yourself - or two cameras, or yourself over a video - with live effects,
+face stickers that follow your head (and react: open your mouth for a rainbow),
+beauty, background removal with no green screen, lighting that matches the
+video behind you, a voice changer, a title, a logo and a teleprompter. Take
+photos, bursts and photo-booth strips. **React full screen** plays a video while
+it records you watching. Recordings stay editable: change the look, layout,
+effects or voice afterwards, then save.
+
+![Webcam Studio](screenshots/87_webcam_studio.png)
+
+### AI on your own computer
+
+- **Background Remover** - cut out a person or the main subject from any video;
+  make the background see-through, blurred, or replace it, lit to match.
+- **Auto Highlights** - the liveliest moments of a long video (laughs, cheers,
+  action, lively talk), ready as clips, shorts or timeline edits.
+- **Beauty & Skin** - smoother skin that keeps its texture, brighter eyes and
+  teeth, only on faces.
+- **Motion tracking** - a Privacy Blur box follows a face or number plate.
+
+The models (YuNet, MediaPipe Face Mesh, MODNet, IS-Net, VitTrack and YAMNet) come
+with the app and run offline. The portable versions unpack them the first time
+they're needed.
+
+![Background Remover](screenshots/88_background_remover.png)
+
+### Hotkeys for everything
+
+Settings › Hotkeys lists 142 actions - jump to any tool, play, step, mark,
+render, and each tool's own (split, undo, add a title...). Change any key by
+pressing the new one. The defaults avoid the number pad and the
+Insert/Home/End keys, so they work on compact keyboards. F1 shows the keys for
+the tool you're in.
+
+![Settings - Hotkeys](screenshots/84b_settings_hotkeys.png)
 
 ## Highlights
 
@@ -152,12 +203,13 @@ Every tool has a screenshot in [Every tool, up close](#every-tool-up-close).
 
 | | |
 |---|---|
+| 🎬 **At the top** | Timeline Editor · All-in-One Builder |
 | ✂ **Cutting room** | Quick Trimmer · Crossfader · Splicer · Batch Joiner · Multi-Splitter · Multi-Clip Sequencer · Scene Detector · Beat Sync Cutter · Smart Reframe · Side-by-Side · Manual Crop · Rotate & Flip · Video Reverser · Freeze Frame · Clip Looper |
-| 📱 **Social & format** | Shortifier (Shorts / TikTok / Reels) · Auto-Cropper · GIF Maker · WebM Maker · Watermarks · Auto-Subtitles · Hard-Subber · Subtitle Converter · Animated Titles · Intro/Outro Maker · Slideshow Maker · Frame Extractor · Contact Sheet · Snapshot · Thumbnail Maker · Chapter Markers · Video Collage · Video Downloader |
+| 📱 **Social & format** | Shortifier (Shorts / TikTok / Reels) · Auto-Cropper · GIF Maker · WebM Maker · Watermarks · Auto-Subtitles · Hard-Subber · Subtitle Converter · Animated Titles · Intro/Outro Maker · Slideshow Maker · Frame Extractor · Contact Sheet · Snapshot · Thumbnail Maker · Chapter Markers · Video Collage · Video Downloader · Webcam Studio · Auto Highlights · Screen Recorder |
 | 🔊 **Audio** | Loudness Normalizer · Voice Isolation · Silence Remover · Audio Mixer · Music Ducker · Audio Replacer · Audio Sync Shifter · The Muter · Audio Dynamics · Voice Changer · TTS Voice-Over · Waveform Editor · Laugh Track Remover · Karaoke Generator · Audio Converter · Audio Extractor · MIDIfier |
-| ⚙ **Transcoder** | Universal Downsizer · Codec Cruncher · HDR to SDR · Tracks & Remux · Compare & Quality · Format Converter · Resolution Scaler (with FSR/NIS/AI upscaling) · Framerate Interpolator · Proxy Generator · Encode Queue · Preset Manager |
-| 🎨 **Colour & visuals** | Basic Color Corrector · LUT Applicator · Colour Match · Video Scopes · Special Effects · Speed Ramper · Deshaker · Green Screen Keyer · Denoise · Sharpen · Deinterlace · Picture-in-Picture · Privacy Blur · Text Blurrer · Animated Zoom · Transition Studio · Media Generator |
-| 🛠 **System** | Media Inspector · Metadata Cleaner · Screen Recorder · Batch Processor · All-in-One Builder |
+| ⚙ **Transcoder** | Universal Downsizer · Codec Cruncher · HDR to SDR · Tracks & Remux · Compare & Quality · Format Converter · Resolution Scaler (with FSR/NIS/AI upscaling) · Framerate Interpolator · Proxy Generator · Encode Queue · Preset Manager · Media Inspector · Metadata Cleaner · Batch Processor |
+| 🎨 **Colour & visuals** | Basic Color Corrector · LUT Applicator · Colour Match · Video Scopes · Special Effects · Background Remover · Beauty & Skin · Speed Ramper · Deshaker · Green Screen Keyer · Denoise · Sharpen · Deinterlace · Picture-in-Picture · Privacy Blur · Text Blurrer · Animated Zoom · Transition Studio · Media Generator |
+| ⚙ **Settings** | FFmpeg · Defaults · Behaviour · Hotkeys · Network · Skins · Language · Storage · System Info · Developer |
 
 ![Home: every tool at a glance](screenshots/home.png)
 
@@ -178,13 +230,15 @@ Join clips with smooth transitions - fades, wipes, slides.
 
 #### Quick Trimmer
 
-Cut the start and end off a video - instantly or to the exact frame.
+Cut the start and end off a video - instantly or to the exact frame - or cut a
+part out of the middle and keep the rest, with optional fades.
 
 ![Quick Trimmer](screenshots/05_quick_trimmer.png)
 
 #### Manual Multi-Splitter
 
-Save several parts of one video as separate files.
+Save several parts of one video as separate files (up to 50), or split it into
+equal parts or a part every few seconds in one click.
 
 ![Manual Multi-Splitter](screenshots/06_manual_multi_splitter.png)
 
@@ -196,13 +250,15 @@ Pick the good bits from several videos and stitch them into one.
 
 #### Batch Joiner
 
-Join many clips end to end into one video.
+Join many clips end to end into one video - sorted by name or date, with a
+chapter for each clip if you like.
 
 ![Batch Joiner](screenshots/08_batch_joiner.png)
 
 #### Rotate & Flip
 
-Fix sideways or upside-down video, or mirror it.
+Fix sideways or upside-down video, mirror it, or straighten a tilted horizon by
+a few degrees.
 
 ![Rotate & Flip](screenshots/09_rotate_flip.png)
 
@@ -214,7 +270,8 @@ Comparison, reaction and before/after layouts with 2-4 clips.
 
 #### Beat Sync Cutter
 
-Music montages that cut on the beat.
+Music montages that cut on the beat - with a flash or a zoom punch on every cut
+if you like.
 
 ![Beat Sync Cutter](screenshots/11_beat_sync_cutter.png)
 
@@ -238,7 +295,7 @@ Play backwards, boomerangs and ping-pong loops.
 
 #### Freeze Frame
 
-Pause the picture on a moment, with an optional flash and caption.
+Pause the picture on a moment, with an optional flash, caption and slow zoom.
 
 ![Freeze Frame](screenshots/15_freeze_frame.png)
 
@@ -250,7 +307,8 @@ Repeat, stutter or echo a moment.
 
 #### Multi-Clip Sequencer
 
-Trim and join clips in order - any mix of sizes and formats.
+Trim and join clips in order - any mix of sizes and formats, with a chapter for
+each clip if you like.
 
 ![Multi-Clip Sequencer](screenshots/17_multi_clip_sequencer.png)
 
@@ -264,11 +322,12 @@ or an EDL for editing programs). It can also find black or frozen stretches.
 </details>
 
 <details open>
-<summary><b>📱 Social & format</b> (19 tools)</summary>
+<summary><b>📱 Social & format</b> (22 tools)</summary>
 
 #### The Shortifier
 
-Make a vertical or square version for Shorts, TikTok, Reels and more.
+Make a vertical or square version for Shorts, TikTok, Reels and more - trimmed
+or sped up to fit the platform's length limit.
 
 ![The Shortifier](screenshots/19_the_shortifier.png)
 
@@ -280,7 +339,8 @@ Find and remove black bars automatically.
 
 #### Pro GIF Maker
 
-High-quality animated GIFs, optionally under a size limit.
+High-quality animated GIFs, optionally under a size limit - faster or slower,
+as a boomerang, with a meme caption.
 
 ![Pro GIF Maker](screenshots/21_pro_gif_maker.png)
 
@@ -365,7 +425,7 @@ Chapter timestamps for YouTube, or chapters inside the file.
 
 #### Thumbnail Maker
 
-Pick the perfect frame and make a thumbnail with text.
+Pick the perfect frame (or let it suggest a few) and make a thumbnail with text.
 
 ![Thumbnail Maker](screenshots/33_thumbnail_maker.png)
 
@@ -383,6 +443,31 @@ file: MP4, MKV, WebM or MOV video, or sound only as MP3, M4A, Opus, FLAC or WAV.
 
 ![Video Downloader](screenshots/35_video_downloader.png)
 
+
+#### Webcam Studio
+
+Record yourself from one or two cameras, a video or a picture - with live
+effects, face stickers that follow you, reactions, beauty, background removal,
+scene-matched lighting, the Face Replacer, a title and logo, a teleprompter and a
+voice changer. Photos with a timer, bursts and strips; *React full screen* plays
+a video while it records you. Recordings stay editable until you save.
+
+![Webcam Studio](screenshots/87_webcam_studio.png)
+
+#### Auto Highlights
+
+The liveliest moments of a long video - laughter, cheering, shouting, loud
+moments, fast cuts, faces on screen - listed with why they were picked. Watch
+them, save them as clips, make a short of one, or put them on the Timeline
+Editor.
+
+![Auto Highlights](screenshots/90_auto_highlights.png)
+
+#### Screen Recorder
+
+Record your screen, with sound.
+
+![Screen Recorder](screenshots/82_screen_recorder.png)
 </details>
 
 <details open>
@@ -493,7 +578,7 @@ Turn a recording into MIDI notes and play them back with instruments.
 </details>
 
 <details open>
-<summary><b>⚙ Transcoder</b> (11 tools)</summary>
+<summary><b>⚙ Transcoder</b> (14 tools)</summary>
 
 #### Universal Downsizer
 
@@ -562,10 +647,30 @@ Save your own FFmpeg recipes and run them on files.
 
 ![Preset Manager](screenshots/63_preset_manager.png)
 
+
+#### Media Inspector
+
+Everything about a file: codecs, HDR, rotation, tracks.
+
+![Media Inspector](screenshots/80_media_inspector.png)
+
+#### Metadata Cleaner
+
+Remove GPS location, phone model, dates and names before sharing - untick
+anything you want to keep, and add your own tags.
+
+![Metadata Cleaner](screenshots/81_metadata_cleaner.png)
+
+#### Batch Processor
+
+Do the same thing to a whole folder of videos - including any saved preset, or
+fitting every file under a size limit.
+
+![Batch Processor](screenshots/83_batch_processor.png)
 </details>
 
 <details open>
-<summary><b>🎨 Colour & visuals</b> (16 tools)</summary>
+<summary><b>🎨 Colour & visuals</b> (19 tools)</summary>
 
 #### Media Generator
 
@@ -573,11 +678,32 @@ Colour bars, test patterns, countdowns and tones.
 
 ![Media Generator](screenshots/64_media_generator.png)
 
+#### Background Remover
+
+Cut out the person (or the main subject) of a video with AI - no green screen
+needed - and make the background see-through, blurred, or a colour, picture or
+video, with the person lit and coloured to match it.
+
+![Background Remover](screenshots/88_background_remover.png)
+
+#### Beauty & Skin
+
+Smoother skin that keeps its texture, an even tone, brighter eyes and teeth -
+only on faces, found and followed automatically. Natural, Soft and Glam presets.
+
 #### Special Effects
 
-Intros, outros, glitch, VHS, shake, zoom punch and more.
+Intros, outros, glitch, VHS, shake and zoom punch - and 54 more effects on the
+*Stylize* and *Distort & time* pages: kaleidoscopes (from the middle, or made of
+tiles of the picture), pop art, halftone, cartoon, night vision, security camera,
+hologram, rain, snow, light trails, time echo, motion X-ray and many more. Every
+one has its own settings (colours, speed, centre, style...), works on the whole
+video or just between two times with fades, has a strength slider, and plays live
+in the preview before you render.
 
 ![Special Effects](screenshots/65_special_effects.png)
+
+![Special Effects - Distort & time](screenshots/65b_effects_distort.png)
 
 #### LUT Applicator
 
@@ -623,7 +749,7 @@ Remove a green or blue background and replace it.
 
 #### Denoise
 
-Clean up noisy, grainy or blocky video.
+Clean up noisy, grainy or blocky video, or flickering time-lapses and lights.
 
 ![Denoise](screenshots/73_denoise.png)
 
@@ -647,7 +773,8 @@ Put one video in a corner of another.
 
 #### Privacy Blur
 
-Blur or pixelate faces, number plates, names or screens.
+Blur or pixelate faces, number plates, names or screens - and with *Follow it*,
+the blur follows a moving face or car through the video (motion tracking).
 
 ![Privacy Blur](screenshots/77_privacy_blur.png)
 
@@ -675,38 +802,19 @@ One polished transition between two clips.
 </details>
 
 <details open>
-<summary><b>🛠 System</b> (5 tools)</summary>
+<summary><b>⚙ Settings</b></summary>
 
-#### Media Inspector
+#### Settings
 
-Everything about a file: codecs, HDR, rotation, tracks.
+Everything in one place, on tabs: FFmpeg, Defaults (encoding, output folder,
+the page the app starts on), Behaviour (the size of everything, hardware
+encoding, existing files, jobs at once, notifications), Hotkeys, Network and
+proxy, Skins, Language, Storage (what the app keeps on disk, and emptying it),
+System Info and Developer.
 
-![Media Inspector](screenshots/80_media_inspector.png)
+![Settings](screenshots/84_settings.png)
 
-#### Metadata Cleaner
-
-Remove GPS location, phone model, dates and names before sharing - untick
-anything you want to keep, and add your own tags.
-
-![Metadata Cleaner](screenshots/81_metadata_cleaner.png)
-
-#### Screen Recorder
-
-Record your screen, with sound.
-
-![Screen Recorder](screenshots/82_screen_recorder.png)
-
-#### Batch Processor
-
-Do the same thing to a whole folder of videos.
-
-![Batch Processor](screenshots/83_batch_processor.png)
-
-#### Advanced Settings
-
-Network, proxy, skins, updates and system information.
-
-![Advanced Settings](screenshots/84_advanced_settings.png)
+![Settings - Hotkeys](screenshots/84b_settings_hotkeys.png)
 
 </details>
 
@@ -714,13 +822,15 @@ Network, proxy, skins, updates and system information.
 ## Private by design
 
 - Your files never leave your computer. Every tool works locally.
+- The AI tools (background removal, faces, tracking, highlights) run on your
+  computer too, with models that come with the app.
 - The network is used only when you ask for something that needs it: the Video
   Downloader, the optional online voices in TTS Voice-Over, downloading a speech
   model for Auto-Subtitles or Karaoke the first time you use one, installing the
   MIDIfier's extras, and checking for FFmpeg and yt-dlp updates. All of it can be
   switched off.
 - It works behind company proxies, VPNs and filtered networks. If you need to
-  set those up, the network settings are under *Advanced Settings*.
+  set those up, the network settings are under *Settings › Network*.
 - Results never replace your files unless you say so, and a failed or cancelled
   job never leaves a half-written file.
 
@@ -743,7 +853,7 @@ assistant to do something to your videos, point it at that file.
 ## 🌍 Multilingual
 
 The interface is available in 32 languages. You can switch at any time in
-*Advanced Settings*. On first start the app picks your system's language if
+*Settings › Language*. On first start the app picks your system's language if
 it has it.
 
 | | | |

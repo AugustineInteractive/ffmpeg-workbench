@@ -29,13 +29,18 @@ class Category(StrEnum):
     AUDIO = "🔊  AUDIO ENGINEERING"
     TRANSCODER = "⚙  TRANSCODER"
     VISUALS = "🎨  COLOR & VISUALS"
-    SYSTEM = "🛠  SYSTEM"
-    HIDDEN = "hidden"  # pages reached from elsewhere (Start, Home, Settings)
+    SETTINGS = "⚙  SETTINGS"
+    HIDDEN = "hidden"  # pages reached from elsewhere (Start, Home)
 
 
 class ToolId(StrEnum):
     """Stable ids: stored in settings, so never rename a value."""
 
+    TIMELINE_EDITOR = "timeline"
+    BACKGROUND_REMOVER = "bg_remove"
+    BEAUTY = "beauty"
+    AUTO_HIGHLIGHTS = "highlights"
+    WEBCAM_STUDIO = "webcam"
     ALL_IN_ONE_BUILDER = "all_in_one"
     CROSSFADER = "crossfader"
     QUICK_TRIMMER = "trimmer"
@@ -120,7 +125,6 @@ class ToolId(StrEnum):
     METADATA_CLEANER = "metadata_cleaner"
     SCREEN_RECORDER = "screen_recorder"
     BATCH_PROCESSOR = "batch"
-    ADVANCED_SETTINGS = "advanced_settings"
     SETTINGS = "settings"
     HOME = "home"
     START = "start"
@@ -148,6 +152,14 @@ def _t(
 
 #: Every tool, in sidebar order.
 SPECS: Final[tuple[ToolSpec, ...]] = (
+    _t(
+        ToolId.TIMELINE_EDITOR,
+        "Timeline Editor",
+        Category.PINNED,
+        "🎬",
+        "Edit a whole video on tracks: clips, pictures, titles, music, effects and transitions.",
+        "timeline editor edit tracks clips layers multitrack capcut premiere project montage video editor",
+    ),
     _t(
         ToolId.ALL_IN_ONE_BUILDER,
         "All-in-One Builder",
@@ -429,6 +441,30 @@ SPECS: Final[tuple[ToolSpec, ...]] = (
         "download youtube save url link online tiktok twitter music mp3",
     ),
     _t(
+        ToolId.WEBCAM_STUDIO,
+        "Webcam Studio",
+        Category.SOCIAL,
+        "📷",
+        "Record yourself from the webcam with live effects, face stickers that follow you, green screen, a voice changer and videos to play along with.",
+        "webcam camera record selfie face filter sticker mask effects photo snapshot voice changer green screen vlog react reaction overlay",
+    ),
+    _t(
+        ToolId.AUTO_HIGHLIGHTS,
+        "Auto Highlights",
+        Category.SOCIAL,
+        "✨",
+        "Find the best moments of a long video - laughs, cheers, lively talk, action - and turn them into shorts.",
+        "highlights best moments auto clips shorts reels tiktok find funny laugh cheer viral podcast stream vod",
+    ),
+    _t(
+        ToolId.SCREEN_RECORDER,
+        "Screen Recorder",
+        Category.SOCIAL,
+        "⏺",
+        "Record your screen, with sound.",
+        "record screen capture desktop game tutorial",
+    ),
+    _t(
         ToolId.SILENCE_REMOVER,
         "Silence Remover",
         Category.AUDIO,
@@ -653,6 +689,30 @@ SPECS: Final[tuple[ToolSpec, ...]] = (
         "preset recipe custom ffmpeg command template",
     ),
     _t(
+        ToolId.MEDIA_INSPECTOR,
+        "Media Inspector",
+        Category.TRANSCODER,
+        "ℹ",
+        "Everything about a file: codecs, HDR, rotation, tracks.",
+        "info information inspect details codec properties what is",
+    ),
+    _t(
+        ToolId.METADATA_CLEANER,
+        "Metadata Cleaner",
+        Category.TRANSCODER,
+        "🧹",
+        "Remove GPS location, phone model, dates and names before sharing.",
+        "metadata gps location privacy exif remove clean phone anonymous tags tag editor title artist",
+    ),
+    _t(
+        ToolId.BATCH_PROCESSOR,
+        "Batch Processor",
+        Category.TRANSCODER,
+        "📦",
+        "Do the same thing to a whole folder of videos.",
+        "batch folder many files bulk all",
+    ),
+    _t(
         ToolId.MEDIA_GENERATOR,
         "Media Generator",
         Category.VISUALS,
@@ -715,6 +775,22 @@ SPECS: Final[tuple[ToolSpec, ...]] = (
         "🤳",
         "Steady shaky footage.",
         "shaky shake stabilise stabilize steady wobbly handheld",
+    ),
+    _t(
+        ToolId.BACKGROUND_REMOVER,
+        "Background Remover",
+        Category.VISUALS,
+        "🪄",
+        "Cut out a person or the main subject - no green screen needed - and make the background see-through or replace it.",
+        "background remove remover cut out cutout transparent alpha replace blur backdrop person subject ai matting rotoscope",
+    ),
+    _t(
+        ToolId.BEAUTY,
+        "Beauty & Skin",
+        Category.VISUALS,
+        "💄",
+        "Smooth skin, even the tone, brighten eyes and teeth - only on faces, found and followed automatically.",
+        "beauty skin smooth smoothing retouch face soften blemish wrinkles teeth whiten eyes brighten filter glow",
     ),
     _t(
         ToolId.GREEN_SCREEN_KEYER,
@@ -789,46 +865,13 @@ SPECS: Final[tuple[ToolSpec, ...]] = (
         "transition wipe fade slide two clips",
     ),
     _t(
-        ToolId.MEDIA_INSPECTOR,
-        "Media Inspector",
-        Category.SYSTEM,
-        "ℹ",
-        "Everything about a file: codecs, HDR, rotation, tracks.",
-        "info information inspect details codec properties what is",
-    ),
-    _t(
-        ToolId.METADATA_CLEANER,
-        "Metadata Cleaner",
-        Category.SYSTEM,
-        "🧹",
-        "Remove GPS location, phone model, dates and names before sharing.",
-        "metadata gps location privacy exif remove clean phone anonymous tags tag editor title artist",
-    ),
-    _t(
-        ToolId.SCREEN_RECORDER,
-        "Screen Recorder",
-        Category.SYSTEM,
-        "⏺",
-        "Record your screen, with sound.",
-        "record screen capture desktop game tutorial",
-    ),
-    _t(
-        ToolId.BATCH_PROCESSOR,
-        "Batch Processor",
-        Category.SYSTEM,
-        "📦",
-        "Do the same thing to a whole folder of videos.",
-        "batch folder many files bulk all",
-    ),
-    _t(
-        ToolId.ADVANCED_SETTINGS,
-        "Advanced Settings",
-        Category.SYSTEM,
+        ToolId.SETTINGS,
+        "Settings",
+        Category.SETTINGS,
         "⚙",
-        "Network, proxy, skins, updates and system information.",
-        "settings preferences network proxy skin theme update",
+        "FFmpeg, defaults, network and proxy, skins, language and system information.",
+        "settings preferences options network proxy skin theme language update defaults",
     ),
-    _t(ToolId.SETTINGS, "Settings", Category.HIDDEN),
     _t(ToolId.HOME, "Home", Category.HIDDEN),
     _t(ToolId.START, "Start", Category.HIDDEN),
 )
@@ -846,9 +889,18 @@ def by_name(name: str) -> ToolSpec | None:
     return _BY_NAME.get(name)
 
 
+#: ids and names of pages that were merged into another (stored in old settings)
+_RENAMED: Final[Mapping[str, ToolId]] = {
+    "advanced_settings": ToolId.SETTINGS,
+    "Advanced Settings": ToolId.SETTINGS,
+}
+
+
 def parse(value: str) -> ToolId | None:
     """A stored value as a ToolId: an id, or - from before ids existed - a
     display name.  None for anything else (a tool that no longer exists)."""
+    if value in _RENAMED:
+        return _RENAMED[value]
     try:
         return ToolId(value)
     except ValueError:

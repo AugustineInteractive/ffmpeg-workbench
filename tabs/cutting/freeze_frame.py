@@ -15,7 +15,7 @@ import tkinter as tk
 from tkinter import messagebox, ttk
 
 from core import ffmpeg as ff
-from core.i18n import Labels, t
+from core.i18n import Labels, t, t_or
 from core.ops.freeze_frame import Freeze, caption_script, freeze_graph
 from core.ops.shared import RenderJob, encoded_audio
 from core.scaling import px
@@ -119,6 +119,21 @@ class FreezeFrameTab(BaseTab):
         tk.Label(r3, text=t("freeze_frame.caption_while_frozen")).pack(side="left")
         self.caption_var = tk.StringVar()
         tk.Entry(r3, textvariable=self.caption_var, width=40).pack(side="left", padx=px(4))
+        r4 = tk.Frame(opt)
+        r4.pack(fill="x", pady=px(2))
+        tk.Label(r4, text=t_or("freeze_frame.push_in", "Slow zoom in while frozen (%):")).pack(
+            side="left"
+        )
+        self.zoom_var = tk.DoubleVar(value=0.0)
+        tk.Scale(
+            r4,
+            variable=self.zoom_var,
+            from_=0,
+            to=50,
+            resolution=1,
+            orient="horizontal",
+            length=px(200),
+        ).pack(side="left", padx=px(6))
 
         self.encoder, self.out_row = output_section(
             body,
@@ -187,8 +202,11 @@ class FreezeFrameTab(BaseTab):
             flash=self.flash_var.get(),
             mono=self.mono_var.get(),
             caption_ass=caption_ass,
+            zoom=float(self.zoom_var.get()) / 100,
         )
-        graph, total, audio_out = freeze_graph(freeze, dur, has_audio=info.has_audio)
+        graph, total, audio_out = freeze_graph(
+            freeze, dur, has_audio=info.has_audio, size=common.even_size(info)
+        )
         container = common.container_of(out)
         audio = encoded_audio(container, audio_out)
 

@@ -1,6 +1,7 @@
 """Shortifier, Auto-Cropper, GIF Maker, Watermarker and Image Watermark."""
 
 import os
+import subprocess
 
 import pytest
 
@@ -58,6 +59,39 @@ def test_shortifier(ui, media, outdir, layout):
     _ok(ui)
     info = ff.probe(out, use_cache=False)
     assert info.require_video().display_size == (1080, 1920) and info.has_audio
+
+
+@pytest.mark.gui
+@pytest.mark.ffmpeg
+@pytest.mark.parametrize("how,length", [("speed", 4.0), ("trim", 4.0), ("keep", 6.0)])
+def test_shortifier_too_long(ui, media, outdir, monkeypatch, how, length):
+    from core.ops import shortifier as ops
+
+    monkeypatch.setitem(ops.PLATFORMS, "story", ("Story", 1080, 1920, 4))  # a 4 s limit
+    ui.reset()
+    tab = ui.open("The Shortifier")
+    _src(ui, tab, media["h264"])  # 6 s
+    tab.platform_var.set(shortifier.platform_label("story"))
+    tab.too_long_var.set(shortifier.TOO_LONG[how])
+    out = str(outdir / f"short_{how}.mp4")
+    tab.out_row.set(out)
+    tab._render()
+    ui.wait_idle(240)
+    tab.too_long_var.set(shortifier.TOO_LONG["trim"])
+    tab.platform_var.set(shortifier.platform_label("shorts"))
+    _ok(ui)
+    info = ff.probe(out, use_cache=False)
+    assert info.duration == pytest.approx(length, abs=0.15) and info.has_audio
+    assert info.require_audio().duration == pytest.approx(length, abs=0.15)  # sound kept in step
+
+
+def test_fit_speed_is_capped():
+    from core.ops import shortifier as ops
+
+    assert ops.fit_speed(30, 60) == 1.0
+    assert ops.fit_speed(90, 60) == pytest.approx(1.5, abs=0.01)
+    assert ops.fit_speed(600, 60) == ops.MAX_SPEED_UP
+    assert ops.faster_audio(3.0) == "atempo=2.0,atempo=1.50000"
 
 
 @pytest.mark.gui
@@ -128,6 +162,29 @@ def test_gif(ui, media, outdir, fmt, limit):
 
 @pytest.mark.gui
 @pytest.mark.ffmpeg
+def test_gif_boomerang_speed_and_caption(ui, media, outdir):
+    ui.reset()
+    tab = ui.open("Pro GIF Maker")
+    _src(ui, tab, media["h264"])
+    tab.format.value = gif_page.AnimFormat.GIF
+    tab.limit_var.set("")
+    tab.dur_var.set("2")
+    tab.speed_var.set("2×")
+    tab.boomerang_var.set(True)
+    tab.caption_var.set("It's 100% {fine}")
+    out = str(outdir / "meme.gif")
+    tab.out_row.set(out)
+    tab._render()
+    ui.wait_idle(240)
+    tab.speed_var.set("1×")
+    tab.boomerang_var.set(False)
+    tab.caption_var.set("")
+    _ok(ui)
+    assert ff.probe(out, use_cache=False).duration == pytest.approx(2.0, abs=0.2)  # 2 s ÷ 2 × 2
+
+
+@pytest.mark.gui
+@pytest.mark.ffmpeg
 @pytest.mark.parametrize("place", ["br", "bounce", "jump"])
 def test_text_watermark(ui, media, outdir, place):
     ui.reset()
@@ -175,3 +232,57 @@ def test_logo_watermark(ui, media, outdir, tmp_path):
     _ok(ui)
     info = ff.probe(out, use_cache=False)
     assert info.duration == pytest.approx(ff.duration_of(media["h264"]), abs=0.1)
+
+
+@pytest.mark.gui
+@pytest.mark.ffmpeg
+def test_logo_moves_by_keyframes(ui, media, outdir):
+    from core import keyframes as kf
+
+    logo = str(outdir / "kf_logo.png")
+    ff.check(
+        [
+            ff.ffmpeg_path(),
+            "-y",
+            "-f",
+            "lavfi",
+            "-i",
+            "color=c=red:s=300x120",
+            "-frames:v",
+            "1",
+            logo,
+        ]
+    )
+    ui.reset()
+    tab = ui.open("Image Watermark")
+    _src(ui, tab, media["h264"])
+    tab.logo_row.set(logo)
+    tab.window_var.set(False)  # shown all the time (an earlier test limits it)
+    ui.pump(0.4)
+    tab.motion.on_var.set(True)
+    tab.motion._toggled()  # the first key: where the logo sits now
+    assert len(tab.motion.key_list) == 1 and tab.motion.key_list[0].x > 50  # bottom right
+    tab.motion.set_keys([kf.Key(0, 20, 20, 80, 0, 1.0), kf.Key(3, 80, 70, 150, 30, 0.6)])
+    g = tab.graph(ff.probe(media["h264"]))
+    assert "rotate=" in g and "eval=frame" in g
+    out = str(outdir / "logo_kf.mp4")
+    tab.out_row.set(out)
+    tab._render()
+    ui.wait_idle(240)
+    tab.motion.on_var.set(False)
+    tab.motion._toggled()
+    _ok(ui)
+
+    def red_in(at: float, crop: str) -> float:
+        head = [ff.ffmpeg_path(), "-v", "error", "-ss", str(at), "-i", out, "-frames:v", "1"]
+        r = subprocess.run(
+            [*head, "-vf", f"{crop},scale=8:8,format=rgb24", "-f", "rawvideo", "-"],
+            capture_output=True,
+            timeout=60,
+        )
+        px_ = r.stdout
+        return sum(px_[i] - px_[i + 1] for i in range(0, len(px_), 3)) / (len(px_) / 3)
+
+    # the logo starts top left and ends bottom right
+    assert red_in(0.0, "crop=200:120:156:94") > red_in(0.0, "crop=200:120:924:454")
+    assert red_in(4.5, "crop=200:120:924:454") > red_in(4.5, "crop=200:120:156:94")

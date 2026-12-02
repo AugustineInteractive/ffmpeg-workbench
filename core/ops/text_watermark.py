@@ -14,6 +14,7 @@ from dataclasses import dataclass
 
 from core import ass
 from core import ffmpeg as ff
+from core import keyframes as kf
 
 Segment = tuple[float, float, float, float, float, float]  # t0, t1, x0, y0, x1, y1
 
@@ -119,6 +120,16 @@ class TextMark:
     fade: bool = True
     speed: float = 180.0
     seed: int = 7
+    keys: Sequence[kf.Key] = ()  # when given, it moves by these keyframes instead
+    ease: str = "smooth"
+
+
+def centre_of(place: str, custom: tuple[float, float]) -> tuple[float, float]:
+    """Roughly where a mark at *place* sits, as % of the picture (a first keyframe)."""
+    if place == "custom":
+        return custom
+    _an, fx, fy = _ANCHOR.get(place, _ANCHOR["center"])
+    return 12 + 76 * fx, 7 + 86 * fy
 
 
 Placement = tuple[float, float, str]  # (from, to, ASS position/motion tags)
@@ -186,6 +197,16 @@ def build_script(mark: TextMark, w: int, h: int, duration: float) -> ass.Script:
     alpha = f"\\alpha{ass.alpha_tag(1 - mark.opacity)}"
     windows = mark.ranges or [(0.0, duration)]
     fade_tag = "\\fad(300,300)" if mark.fade else ""
+    if mark.keys:  # moving by keyframes: libass's \move and \t between them
+        kf.ass_events(
+            mark.keys,
+            (w, h),
+            body,
+            duration,
+            lambda a, b, txt: sc.add(a, b, txt, "WM"),
+            mark.ease,
+        )
+        return sc
     text_size = ass.text_width(mark.text, px, bold=mark.bold), px * 1.2
     for a, b, tags in _placements(mark, w, h, duration, text_size):
         for ra, rb in windows:  # shown only inside the chosen time ranges

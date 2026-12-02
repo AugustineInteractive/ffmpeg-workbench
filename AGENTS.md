@@ -1,7 +1,7 @@
 # AGENTS.md: FFmpeg Workbench
 
 This is a guide for AI assistants and scripts. **FFmpeg Workbench** is a
-desktop video and audio editing suite with 85 tools. It ships its own FFmpeg 9,
+desktop video and audio editing suite with 89 tools. It ships its own FFmpeg 9,
 yt-dlp, whisper.cpp (offline speech-to-text) and Deno.
 
 Everything below runs from a terminal **without opening the window**. If a
@@ -49,7 +49,8 @@ On Windows the `ffw` part is the `ffw-cli.bat` in the install folder, and the
 6. **Check your work.** After an operation, run `info --json` on the result and
    make sure the length, size and resolution are what the person asked for.
    Then tell them where the file is.
-7. **Privacy.** Files are processed on this computer. Only two operations use
+7. **Privacy.** Files are processed on this computer (the AI operations too:
+   their models come with the app). Only two operations use
    the network: `download`, and `tts` without `--offline` (which uses
    Microsoft's online voices). Both follow the proxy settings made in the app.
 8. **Be patient.** Encoding video can take minutes. Progress lines on stderr
@@ -85,7 +86,7 @@ On Windows the `ffw` part is the `ffw-cli.bat` in the install folder, and the
 | `normalize` | Make loudness even, to a standard | `--target streaming\|youtube\|ebu\|atsc\|film` | Loudness Normalizer |
 | `clean-voice` | Remove background noise from speech | `--method neural\|fft` | Voice Isolation |
 | `tts` | Turn text into speech | `--text` or `--text-file`, `--voice en-GB-RyanNeural`, `--offline` | TTS Voice-Over |
-| `subtitles` | Subtitles from speech, offline. Saves an .srt next to the video, or burns them in | `--model tiny\|base\|small\|turbo`, `--language`, `--translate`, `--burn` | Auto-Subtitles |
+| `subtitles` | Subtitles from speech, offline. Saves an .srt next to the video, burns them in, or burns in animated word-by-word captions | `--model tiny\|base\|small\|turbo`, `--language`, `--translate`, `--burn`, `--words highlight\|pop\|karaoke\|single` | Auto-Subtitles |
 | `burn-subs` | Draw an .srt/.ass/.vtt file onto the picture | `--subs FILE` | Hard-Subber |
 | `convert-subs` | Subtitles (a file or a video's text track) to SRT/VTT/ASS/LRC, moved or re-timed | `--to srt\|vtt\|ass\|lrc`, `--track N`, `--shift S`, `--fps-fix 23.976_to_25` | Subtitle Converter |
 | `gif` | Animated GIF or WebP | `--start`, `--duration`, `--fps`, `--width`, `--max-mb`, `--webp` | Pro GIF Maker |
@@ -97,7 +98,10 @@ On Windows the `ffw` part is the `ffw-cli.bat` in the install folder, and the
 | `collage` | Any number of clips on one screen, laid out automatically | `--size 1920x1080`, `--fill`, `--gap`, `--length longest\|shortest\|SECONDS`, `--no-loop`, `--end hold\|background\|reflow`, `--audio first\|mix\|none` | Video Collage |
 | `blur-region` | Blur, pixelate or black out part of the frame | `--region X,Y,W,H` (percentages, repeatable), `--type blur\|pixelate\|box`, `--from/--to` | Privacy Blur |
 | `blur-text` | Find the text laid over a video (names, handles, captions, logos) and blur it | `--find` (list it, numbered), `--pick 1,3`, `--include-uncertain`, `--type blur\|pixelate\|box`, `--margin` | Text Blurrer |
-| `denoise` | Reduce video noise or grain | `--method fast\|nlm\|temporal\|grain`, `--strength 1-10` | Denoise |
+| `remove-background` | Cut out the person (or main subject) with AI - no green screen - and make the background see-through or replace it | `--model people\|anything`, `--background transparent\|colour\|blur\|image\|video`, `--colour`, `--picture FILE`, `--match 0-1` (light the subject like what's behind). See-through needs `.webm`, `.mov` or `.mkv` | Background Remover |
+| `beauty` | Retouch faces: smoother skin (texture kept), even tone, brighter eyes and teeth | `--smooth`, `--tone`, `--eyes`, `--teeth`, `--glow` (each 0-1) | Beauty & Skin |
+| `highlights` | Find the liveliest moments of a long video (laughter, cheering, loud moments, fast cuts, faces) | `--length 30`, `--count 5`, `--save` (also save each as a clip). The JSON lists `highlights` with start, end and why | Auto Highlights |
+| `denoise` | Reduce video noise or grain, or flicker (time-lapses, lights) | `--method fast\|nlm\|temporal\|grain\|flicker`, `--strength 1-10` | Denoise |
 | `sharpen` | Sharpen | `--method cas\|unsharp\|clarity`, `--amount 0-1` | Sharpen |
 | `deinterlace` | Remove comb lines from old or broadcast video | `--mode smart\|all\|double\|ivtc` | Deinterlace |
 | `lut` | Apply a colour look (.cube LUT) | `--lut FILE`, `--intensity 0-1` | LUT Applicator |
@@ -133,8 +137,9 @@ files you created. Never delete the person's own files.
 
 ## 5. Things the command line doesn't cover
 
-- The app has 85 tools. If a request needs one that isn't listed above, tell
-  the person which tool to open from the sidebar. Some examples: Beat Sync
+- The app has 89 tools. If a request needs one that isn't listed above, tell
+  the person which tool to open from the sidebar. Some examples: Timeline
+  Editor (multi-track editing), Webcam Studio (recording yourself), Beat Sync
   Cutter, Smart Reframe, Green Screen Keyer, Colour Match, Speed Ramper (with
   speed curves), Deshaker, Animated Titles, Slideshow Maker, Karaoke Generator,
   Music Ducker, Audio Mixer, Waveform Editor, MIDIfier, Screen Recorder, Batch

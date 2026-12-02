@@ -30,3 +30,30 @@ def clip_command(
     if ext.lower() in (".mp4", ".mov", ".m4v") and "-movflags" not in cmd:
         cmd += ["-movflags", "+faststart"]
     return cmd, end - begin
+
+
+#: the most clips one split can make
+MAX_CLIPS = 50
+
+
+def equal_parts(total: float, parts: int) -> list[tuple[float, float]]:
+    """*total* seconds in *parts* pieces of the same length."""
+    parts = max(1, min(MAX_CLIPS, parts))
+    step = total / parts
+    return [(i * step, total if i == parts - 1 else (i + 1) * step) for i in range(parts)]
+
+
+def every(total: float, seconds: float) -> list[tuple[float, float]]:
+    """A piece every *seconds* (the last one shorter); at most MAX_CLIPS -
+    raises ValueError when that would need more."""
+    if seconds <= 0:
+        raise ValueError("The length of each part must be more than 0 seconds.")
+    count = -(-total // seconds)  # ceiling
+    if count > MAX_CLIPS:
+        raise ValueError(f"That would make {int(count)} clips - at most {MAX_CLIPS} at a time.")
+    out: list[tuple[float, float]] = []
+    t = 0.0
+    while t < total - 0.01:
+        out.append((t, min(total, t + seconds)))
+        t += seconds
+    return out

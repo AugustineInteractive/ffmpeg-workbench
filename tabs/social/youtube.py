@@ -1521,16 +1521,41 @@ class YouTubeDownloaderTab(BaseTab):
             self._cookies_var.set(p)
 
     def _open_output_folder(self) -> None:
-        p = self._out_var.get().strip()
-        if p:
-            folder = os.path.dirname(p) if not os.path.isdir(p) else p
-            if os.path.isdir(folder):
-                from core.hardware import open_in_explorer
+        """The folder, with the download selected in it when there is one."""
+        from core.hardware import open_in_explorer, reveal_file
+        from core.outputs import saved_file
 
-                open_in_explorer(folder)
+        p = self._out_var.get().strip()
+        if not p:
+            return
+        saved = saved_file(p)
+        if saved:
+            reveal_file(saved)
+            return
+        folder = p if os.path.isdir(p) else os.path.dirname(p)
+        if os.path.isdir(folder):
+            open_in_explorer(folder)
 
     def _on_paste(self, event: object) -> None:
         self.after(200, self._auto_fetch_after_paste)
+
+    def hotkey_actions(self) -> dict[str, Callable[[], object]]:
+        """This tool's own hotkeys (core/hotkeys.py; tabs/kit/contracts.py HasHotkeys)."""
+        return {
+            "paste_fetch": self.paste_and_fetch,
+            "batch": self._toggle_batch,
+            "history": self._toggle_history,
+        }
+
+    def paste_and_fetch(self) -> None:
+        """Ctrl+Shift+V: the link on the clipboard into the box, then fetch it."""
+        try:
+            text = str(self.clipboard_get()).strip()
+        except tk.TclError:
+            return
+        if text:
+            self._url_var.set(text)
+            self._on_fetch()
 
     def _auto_fetch_after_paste(self) -> None:
         if yto.site_link(self._url_var.get()):

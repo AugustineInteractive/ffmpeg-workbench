@@ -15,7 +15,14 @@ from tkinter import messagebox, ttk
 from core import ffmpeg as ff
 from core.i18n import Labels, t, t_or
 from core.ops.shared import RenderJob
-from core.ops.shortifier import ANCHORS, PLATFORMS, reframe_graph
+from core.ops.shortifier import (
+    ANCHORS,
+    PLATFORMS,
+    faster,
+    faster_audio_args,
+    fit_speed,
+    reframe_graph,
+)
 from core.scaling import px
 from tabs import common
 from tabs.base_tab import CLR, UI_FONT, BaseTab
@@ -47,6 +54,16 @@ def platform_label(key: str) -> str:
 
 #: how ANCHORS is shown (in the current language)
 ANCHOR_LABELS = Labels("shortifier.anchors", {k: v[0] for k, v in ANCHORS.items()})
+
+
+TOO_LONG = Labels(
+    "shortifier.too_long",
+    {
+        "trim": "Trim it to the limit",
+        "speed": "Speed it up to fit (up to 4×)",
+        "keep": "Leave it as it is",
+    },
+)
 
 
 class ShortifierTab(BaseTab):
@@ -138,21 +155,35 @@ class ShortifierTab(BaseTab):
             label_width=12,
             pady=2,
         )
-        self.trim_var = tk.BooleanVar(value=True)
+        self._build_length(opt)
+        for var in (self.cw_var, self.ch_var):
+            on_write(var, lambda: self._changed())
+
+    def _build_length(self, opt: tk.LabelFrame) -> None:
+        """What to do with a video longer than the platform allows."""
+        self.too_long_var = tk.StringVar(value=TOO_LONG["trim"])
         self.form_row(
             opt,
             3,
             t("collage.length"),
-            tk.Checkbutton(
+            ttk.Combobox(
                 opt,
-                text=t("shortifier.trim_to_the_platform_s_maximum_length"),
-                variable=self.trim_var,
+                textvariable=self.too_long_var,
+                values=list(TOO_LONG.values()),
+                state="readonly",
+                width=34,
+            ),
+            tk.Label(
+                opt,
+                text=t_or(
+                    "shortifier.when_too_long", "(when it's longer than the platform allows)"
+                ),
+                fg=CLR["fgdim"],
+                font=(UI_FONT, 8),
             ),
             label_width=12,
             pady=2,
         )
-        for var in (self.cw_var, self.ch_var):
-            on_write(var, lambda: self._changed())
 
     def _build_output(self, body: tk.Frame) -> None:
         """Encoder, where the result goes, the button and the log."""
@@ -228,10 +259,25 @@ class ShortifierTab(BaseTab):
         if not out:
             return
         limit = PLATFORMS[self._key()][3]
-        cut_at, dur = None, info.duration
-        if self.trim_var.get() and limit and info.duration > limit:
-            cut_at, dur = float(limit), float(limit)
-            self.log(self.console, t("shortifier.trimming_to_the_limit_s_limit", limit=limit))
+        cut_at, dur, audio = None, info.duration, None
+        how = TOO_LONG.code_of(self.too_long_var.get(), "trim")
+        if how != "keep" and limit and info.duration > limit:
+            speed = fit_speed(info.duration, limit) if how == "speed" else 1.0
+            if speed > 1.0:
+                graph = faster(graph, speed)
+                dur = info.duration / speed
+                self.log(
+                    self.console,
+                    t_or(
+                        "shortifier.speeding_up", "Playing {x:.2f}× as fast to fit {limit} s."
+                    ).format(x=speed, limit=limit),
+                )
+                if info.has_audio:
+                    container = common.container_of(out)
+                    audio = faster_audio_args(speed, container)
+            if dur > limit:
+                cut_at, dur = float(limit), float(limit)
+                self.log(self.console, t("shortifier.trimming_to_the_limit_s_limit", limit=limit))
         tw, th = self.size()
         self.log(self.console, f"{PLATFORMS[self._key()][0]} · {tw}×{th}")
         common.render(
@@ -244,6 +290,7 @@ class ShortifierTab(BaseTab):
                 name="Shortifier",
                 limit=cut_at,
                 duration=dur,
+                audio=audio,
             ),
             encoder=self.encoder,
             console=self.console,

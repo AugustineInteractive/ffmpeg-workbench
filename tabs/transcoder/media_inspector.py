@@ -1,5 +1,5 @@
 """
-tabs/system/media_inspector.py - Media Inspector
+tabs/transcoder/media_inspector.py - Media Inspector
 
 A MediaInfo-style view of any media file: container, every stream (codec,
 profile, resolution, frame rate, colour/HDR, bit depth, rotation, audio

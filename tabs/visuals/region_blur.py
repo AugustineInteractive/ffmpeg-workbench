@@ -19,12 +19,14 @@ from core import ffmpeg as ff
 from core.i18n import Choices, Labels, t, t_or
 from core.ops.region_blur import KINDS, Region, blur_graph
 from core.ops.shared import RenderJob
+from core.queue_manager import TaskContext
 from core.scaling import px
 from tabs import common, framestep
 from tabs.base_tab import CLR, MONO_FONT, UI_FONT, BaseTab
 from tabs.kit import boxedit
 from tabs.kit.time_fields import RangePicker
 from tabs.kit.tktyped import selected_rows
+from tabs.kit.vision_gate import with_vision
 from tabs.widgets import FileRow, FramePreview, output_section, scroll_body
 
 PRESETS = Choices(
@@ -59,6 +61,14 @@ class _Drag:
     index: int | None = None
     part: str = ""
     before: boxedit.Rect = (0.0, 0.0, 0.0, 0.0)
+
+
+@dataclass
+class _Box:
+    x: float
+    y: float
+    w: float
+    h: float
 
 
 class RegionBlurTab(BaseTab):
@@ -191,6 +201,21 @@ class RegionBlurTab(BaseTab):
         tk.Button(here, text=t("region_blur.to_here"), relief="flat", command=self.mark_out).pack(
             side="left", padx=px(4, 0)
         )
+        track = tk.Frame(ed)
+        track.grid(row=3, column=0, columnspan=2, sticky="w", pady=px(2))
+        self.btn_follow = tk.Button(
+            track,
+            text=t_or("region_blur.follow", "🎯 Follow it (motion tracking)"),
+            relief="flat",
+            command=self.follow,
+        )
+        self.btn_follow.pack(side="left")
+        tk.Button(
+            track,
+            text=t_or("region_blur.unfollow", "Keep it still"),
+            relief="flat",
+            command=self.unfollow,
+        ).pack(side="left", padx=px(4, 0))
 
         self.encoder, self.out_row = output_section(
             body,
@@ -235,7 +260,9 @@ class RegionBlurTab(BaseTab):
             return
         x0, y0, bw, bh = box
         sel = self._selected()
-        for i, r in enumerate(self.regions):
+        now = float(self.pos_var.get())
+        for i, region in enumerate(self.regions):
+            r = _Box(*region.at(now))
             colour = CLR["accent"] if i == sel else CLR["orange"]
             c.create_rectangle(
                 x0 + r.x * bw,
@@ -250,7 +277,7 @@ class RegionBlurTab(BaseTab):
             c.create_text(
                 x0 + r.x * bw + px(4),
                 y0 + r.y * bh + px(2),
-                text=str(i + 1),
+                text=f"{i + 1}{' 🎯' if region.track else ''}",
                 anchor="nw",
                 fill=colour,
                 font=(UI_FONT, 9, "bold"),
@@ -280,12 +307,13 @@ class RegionBlurTab(BaseTab):
         x0, y0, bw, bh = box
         return min(1.0, max(0.0, (ex - x0) / bw)), min(1.0, max(0.0, (ey - y0) / bh))
 
-    def _on_canvas(self, r: Region) -> boxedit.Rect | None:
+    def _on_canvas(self, region: Region) -> boxedit.Rect | None:
         box = self.preview.image_box()
         if box is None:
             return None
         x0, y0, bw, bh = box
-        return (x0 + r.x * bw, y0 + r.y * bh, r.w * bw, r.h * bh)
+        rx, ry, rw, rh = region.at(float(self.pos_var.get()))
+        return (x0 + rx * bw, y0 + ry * bh, rw * bw, rh * bh)
 
     def _grabbed(self, ex: int, ey: int) -> tuple[int, str] | None:
         """The region and part of it under the pointer: the selected region's
@@ -320,7 +348,8 @@ class RegionBlurTab(BaseTab):
             self.listbox.selection_set(index)
             self._select()
         r = self.regions[index]
-        self._drag = _Drag((ev.x, ev.y), index=index, part=part, before=(r.x, r.y, r.w, r.h))
+        before = r.at(float(self.pos_var.get()))
+        self._drag = _Drag((ev.x, ev.y), index=index, part=part, before=before)
 
     def _move(self, ev: tk.Event[tk.Misc]) -> None:
         drag, box = self._drag, self.preview.image_box()
@@ -340,6 +369,7 @@ class RegionBlurTab(BaseTab):
     def _release(self, ev: tk.Event[tk.Misc]) -> None:
         drag, self._drag = self._drag, None
         if drag and drag.index is not None:  # moved or resized: relabel and redraw the blur
+            self._shift_track(self.regions[drag.index], drag.before)
             self._relist(drag.index)
             return
         if not drag or not drag.rect:
@@ -349,6 +379,77 @@ class RegionBlurTab(BaseTab):
         if a and b and (b[0] - a[0]) > 0.01 and (b[1] - a[1]) > 0.01:
             self._add(Region(a[0], a[1], b[0] - a[0], b[1] - a[1]))
         self._draw_regions()
+
+    @staticmethod
+    def _shift_track(r: Region, before: boxedit.Rect) -> None:
+        """A followed box moved or resized by hand: its whole path moves and
+        grows with it."""
+        if not r.track:
+            return
+        ox, oy, ow, oh = before
+        dx = (r.x + r.w / 2) - (ox + ow / 2)
+        dy = (r.y + r.h / 2) - (oy + oh / 2)
+        sw, sh = r.w / max(ow, 1e-4), r.h / max(oh, 1e-4)
+        for p in r.track:
+            p[1], p[2], p[3], p[4] = p[1] + dx, p[2] + dy, p[3] * sw, p[4] * sh
+
+    # ── Motion tracking ───────────────────────────────────────────────
+    def follow(self) -> None:
+        """Follow the selected region from the frame shown to its end."""
+        i = self._selected()
+        if i is None or not self.src_row.path:
+            messagebox.showinfo(
+                t("tab.privacy_blur"),
+                t_or(
+                    "region_blur.follow_how",
+                    "Draw a box round the face, plate or screen on a frame where it is clearly "
+                    "visible, keep it selected, then press Follow it.",
+                ),
+                parent=self,
+            )
+            return
+        with_vision(self, lambda: self._follow_ready(i))
+
+    def _follow_ready(self, i: int) -> None:
+        from core.vision import tracking
+
+        src, r = self.src_row.path, self.regions[i]
+        start = float(self.pos_var.get())
+        box = r.at(start)
+        end = r.end or 0.0
+        path: list[list[float]] = []
+
+        def work(ctx: TaskContext) -> None:
+            ctx.log(t_or("region_blur.following", "Following it through the video…"))
+            spots = tracking.follow(
+                src, start, box, end=end, progress=ctx.progress, cancelled=ctx.cancelled
+            )
+            path.extend([s.t, s.x, s.y, s.w, s.h] for s in tracking.thin(spots))
+
+        self.run_worker(
+            work,
+            self.console,
+            on_done=lambda rc: self._followed(rc, i, start, path),
+            btn=self.btn_follow,
+            inputs=[src],
+            name="Privacy Blur",
+        )
+
+    def _followed(self, rc: int, i: int, start: float, path: list[list[float]]) -> None:
+        if rc != 0 or not path or i >= len(self.regions):
+            return
+        r = self.regions[i]
+        r.track = path
+        r.start = min(r.start, start)
+        self._relist(i)
+
+    def unfollow(self) -> None:
+        i = self._selected()
+        if i is not None and self.regions[i].track:
+            r = self.regions[i]
+            r.x, r.y, r.w, r.h = r.at(float(self.pos_var.get()))
+            r.track = []
+            self._relist(i)
 
     # ── Regions ───────────────────────────────────────────────────────
     def _selected(self) -> int | None:

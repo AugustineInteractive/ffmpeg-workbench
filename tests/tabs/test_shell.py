@@ -199,6 +199,9 @@ def test_every_tool_takes_a_file_without_errors(ui, media):
             failed.append(f"{name}: load_file raised {exc!r}")
             continue
         ui.pump(1.5)
+        studio = getattr(page, "studio", None)
+        if studio is not None:  # Webcam Studio's live preview runs while it shows: never idle
+            studio.stop()
         ui.wait_idle(60)
         if ui.callback_errors:
             failed.append(f"{name}: " + ui.callback_errors[0].splitlines()[-1])

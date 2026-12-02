@@ -16,12 +16,15 @@ from tkinter import messagebox, ttk
 
 from core import ffmpeg as ff
 from core import filters as fl
+from core import keyframes as kf
 from core.i18n import Labels, t, t_or
 from core.ops import pip as pip_ops
 from core.ops.shared import RenderJob
 from core.scaling import px
 from tabs import common
 from tabs.base_tab import BaseTab
+from tabs.kit.effect_lab import BLEND_LABELS
+from tabs.kit.keyframes import KeyframePanel
 from tabs.kit.time_fields import RangePicker
 from tabs.kit.widgets import ColourButton
 from tabs.widgets import CompareView, FileRow, output_section, scroll_body
@@ -41,6 +44,7 @@ POSITIONS = Labels(
         "custom": "Custom (%)",
     },
 )
+PIP_SHAPES = Labels("pip.shapes", {"rect": "Rectangle", "circle": "Circle / oval"})
 ANIMS = Labels(
     "pip.anims",
     {
@@ -75,6 +79,10 @@ class PIPTab(BaseTab):
 
     def _build_ui(self) -> None:
         body, ch, opt, pb, pr = self._build_header()
+        self.motion = KeyframePanel(
+            body, here=lambda: self.compare.position, start=self._start_key, on_change=self._changed
+        )
+        self.motion.pack(fill="x", padx=px(20), pady=px(4))
         self._build_output(body, ch, opt, pb, pr)
         self._build_console(body)
 
@@ -183,6 +191,7 @@ class PIPTab(BaseTab):
         tk.Entry(br, textvariable=self.radius_var, width=4).pack(side="left", padx=px(4))
         for v in (self.border_var, self.radius_var):
             v.trace_add("write", ch)
+        self._build_look(opt, ch)
         tr = tk.Frame(opt)
         tr.grid(row=3, column=0, columnspan=3, sticky="w", pady=px(3))
         tk.Label(tr, text=t("pip.show_from")).pack(side="left")
@@ -234,7 +243,47 @@ class PIPTab(BaseTab):
         self._fg = ff.try_probe(path)
         self._changed()
 
-    def spec(self) -> pip_ops.PipSpec:
+    def _build_look(self, opt: tk.LabelFrame, ch: Callable[..., object]) -> None:
+        """The inset's shape (and soft edge), and how it blends with the background."""
+        lr = tk.Frame(opt)
+        lr.grid(row=5, column=0, columnspan=3, sticky="w", pady=px(3))
+        tk.Label(lr, text=t_or("pip.shape", "Shape:")).pack(side="left")
+        self.shape_var = tk.StringVar(value=PIP_SHAPES["rect"])
+        box = ttk.Combobox(
+            lr,
+            textvariable=self.shape_var,
+            values=list(PIP_SHAPES.values()),
+            state="readonly",
+            width=12,
+        )
+        box.pack(side="left", padx=px(4))
+        box.bind("<<ComboboxSelected>>", ch)
+        tk.Label(lr, text=t_or("pip.soft_edge", "Soft edge (%):")).pack(side="left", padx=px(8, 0))
+        self.feather_var = tk.StringVar(value="0")
+        tk.Entry(lr, textvariable=self.feather_var, width=4).pack(side="left", padx=px(4))
+        self.feather_var.trace_add("write", ch)
+        tk.Label(lr, text=t_or("pip.blend", "Blend:")).pack(side="left", padx=px(8, 0))
+        self.blend_var = tk.StringVar(value=BLEND_LABELS["normal"])
+        blend = ttk.Combobox(
+            lr,
+            textvariable=self.blend_var,
+            values=list(BLEND_LABELS.values()),
+            state="readonly",
+            width=18,
+        )
+        blend.pack(side="left", padx=px(4))
+        blend.bind("<<ComboboxSelected>>", ch)
+
+    def _start_key(self) -> kf.Key:
+        """The first keyframe: where the inset sits now."""
+        try:
+            spec = self.spec(still=True)
+        except ValueError:
+            return kf.Key(0.0)
+        x, y = spec.centre()
+        return kf.Key(spec.start, x, y, 100.0, 0.0, spec.opacity)
+
+    def spec(self, still: bool = False) -> pip_ops.PipSpec:
         if self._bg is None or not self._bg.has_video or self._fg is None or not self._fg.has_video:
             raise ValueError("Choose a background video and an inset video.")
         start, end = self.window.span()
@@ -262,6 +311,13 @@ class PIPTab(BaseTab):
             anim_dur=common.number(
                 self.anim_dur_var.get() or "0.5", t("pip.animation_length"), 0.05, 10
             ),
+            shape=PIP_SHAPES.code_of(self.shape_var.get(), "rect"),
+            feather=common.number(
+                self.feather_var.get() or "0", t_or("pip.soft", "Soft edge"), 0, 100
+            ),
+            blend=BLEND_LABELS.code_of(self.blend_var.get(), "normal"),
+            keys=() if still or not self.motion.active else tuple(self.motion.key_list),
+            ease=self.motion.ease,
         )
 
     def _changed(self, *_a: object) -> None:

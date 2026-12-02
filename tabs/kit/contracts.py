@@ -15,7 +15,7 @@ runtime-checkable) and then calls the methods - never private names.
 from __future__ import annotations
 
 import tkinter as tk
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from typing import Protocol, runtime_checkable
 
 from core.tools import ToolId
@@ -59,6 +59,14 @@ class Renderable(Protocol):
 
 
 @runtime_checkable
+class HasHotkeys(Protocol):
+    """A tool's own hotkeys (core/hotkeys.py lists them and their keys):
+    the part of each action's id after the tool's, mapped to what it does."""
+
+    def hotkey_actions(self) -> Mapping[str, Callable[[], object]]: ...
+
+
+@runtime_checkable
 class AcceptsFiles(Protocol):
     """Files dropped on the window, opened from the menu or Recent Files."""
 
@@ -70,6 +78,14 @@ class TakesLink(Protocol):
     """Can be handed a web link to a video (pasted on the Start page)."""
 
     def take_link(self, url: str) -> None: ...
+
+
+@runtime_checkable
+class TakesClips(Protocol):
+    """Can be handed parts of a video, (start, end) seconds each
+    (Auto Highlights -> Timeline Editor)."""
+
+    def take_clips(self, src: str, ranges: list[tuple[float, float]]) -> None: ...
 
 
 @runtime_checkable

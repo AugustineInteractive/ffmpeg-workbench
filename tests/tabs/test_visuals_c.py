@@ -178,6 +178,41 @@ def test_pip_keeps_background_length(ui, media, outdir):
 
 @pytest.mark.gui
 @pytest.mark.ffmpeg
+def test_pip_circle_with_a_blend_mode(ui, media, outdir):
+    from tabs.kit.effect_lab import BLEND_LABELS
+    from tabs.visuals.pip import ANIMS, PIP_SHAPES
+
+    ui.reset()
+    tab = ui.open("Picture-in-Picture")
+    tab.bg_row.set(media["h264_1080p25"])
+    tab.fg_row.set(media["vp9"])
+    ui.pump(0.4)
+    tab.shape_var.set(PIP_SHAPES["circle"])
+    tab.feather_var.set("20")
+    tab.blend_var.set(BLEND_LABELS["screen"])
+    tab.anim_var.set(ANIMS["left"])  # the mask slides in with the inset
+    from core import keyframes as kf
+
+    tab.motion.set_keys([kf.Key(0, 25, 25, 60, 0, 1), kf.Key(3, 75, 70, 120, 20, 0.7)])
+    spec = tab.spec()
+    assert spec.shape == "circle" and spec.blend == "screen" and len(spec.keys) == 2
+    out = str(outdir / "pip_blend.mp4")
+    tab.out_row.set(out)
+    tab._render()
+    ui.wait_idle(240)
+    tab.shape_var.set(PIP_SHAPES["rect"])
+    tab.blend_var.set(BLEND_LABELS["normal"])
+    tab.feather_var.set("0")
+    tab.anim_var.set(ANIMS["none"])
+    tab.motion.on_var.set(False)
+    tab.motion._toggled()
+    _ok(ui)
+    info = ff.probe(out, use_cache=False)
+    assert info.duration == pytest.approx(ff.duration_of(media["h264_1080p25"]), abs=0.15)
+
+
+@pytest.mark.gui
+@pytest.mark.ffmpeg
 @pytest.mark.parametrize("gpu", [False, True])
 def test_animated_zoom_keeps_length(ui, media, outdir, monkeypatch, gpu):
     from core import filters as fl

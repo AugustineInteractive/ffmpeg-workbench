@@ -49,6 +49,11 @@ def _user_libs_dir() -> str:
     return os.path.join(base, "python-libs", "py{}.{}".format(*sys.version_info[:2]))
 
 
+def addon_dir() -> str:
+    """Where optional add-ons (Python packages) are installed."""
+    return _install_dir()
+
+
 def _install_dir() -> str:
     """libs/ next to the app when it can be written to, else the per-user folder."""
     try:

@@ -16,7 +16,7 @@ from tkinter import messagebox, ttk
 from typing import TYPE_CHECKING
 
 from core import ffmpeg as ff
-from core.i18n import Labels, t
+from core.i18n import Labels, t, t_or
 from core.ops.gif_maker import Animation, make_animation
 from core.ops.shared import Steps
 from core.scaling import px
@@ -189,6 +189,7 @@ class GIFMakerTab(BaseTab):
         )
         self.format = ChoiceBox(opt, ANIM_FORMATS, AnimFormat.GIF, width=16)
         self.form_row(opt, 4, t("common.format"), self.format, label_width=12, pady=2)
+        self._build_fun(opt)
 
         self.out_row = save_section(
             body, t("common.output_file"), kind="image", ext=".gif", suggest=self._suggest
@@ -196,6 +197,43 @@ class GIFMakerTab(BaseTab):
         out_lf = self.out_row.master
         self.size_lbl = tk.Label(out_lf, text="", fg=CLR["accent"])
         self.size_lbl.pack(anchor="w")
+
+    def _build_fun(self, opt: tk.LabelFrame) -> None:
+        """Speed, boomerang and a meme caption."""
+        self.speed_var = tk.StringVar(value="1×")
+        self.boomerang_var = tk.BooleanVar(value=False)
+        self.form_row(
+            opt,
+            5,
+            t_or("gif_maker.speed", "Speed:"),
+            ttk.Combobox(
+                opt,
+                textvariable=self.speed_var,
+                values=["0.5×", "0.75×", "1×", "1.5×", "2×", "3×"],
+                state="readonly",
+                width=6,
+            ),
+            tk.Checkbutton(
+                opt,
+                text=t_or("gif_maker.boomerang", "Boomerang (forwards, then backwards)"),
+                variable=self.boomerang_var,
+            ),
+            label_width=12,
+            pady=2,
+        )
+        self.caption_var = tk.StringVar()
+        self.caption_top_var = tk.BooleanVar(value=False)
+        self.form_row(
+            opt,
+            6,
+            t_or("gif_maker.caption", "Caption:"),
+            tk.Entry(opt, textvariable=self.caption_var, width=30),
+            tk.Checkbutton(
+                opt, text=t_or("gif_maker.caption_top", "at the top"), variable=self.caption_top_var
+            ),
+            label_width=12,
+            pady=2,
+        )
 
     def _build_render(self, body: tk.Frame) -> None:
         self.btn_render = self.make_render_btn(
@@ -255,12 +293,27 @@ class GIFMakerTab(BaseTab):
         colours = int(self.colours_var.get())
         loops = {"forever": 0, "once": -1, "twice": 1, "3 times": 2}[self.loop_var.get()]
         cap = int(limit * 1024 * 1024) if limit else 0
+        speed_text = self.speed_var.get() or "1×"
+        boomerang, caption = self.boomerang_var.get(), self.caption_var.get()
+        caption_top = self.caption_top_var.get()
 
         def work(_p: object, _c: object, ctx: TaskContext) -> int:
             def runner(cmd: list[str], duration: float, lo: float, hi: float) -> None:
                 ctx.span(lo, hi).run(cmd, duration=duration)
 
-            look = Animation(fps, width, colours, dither, loops, cap, webp)
+            look = Animation(
+                fps,
+                width,
+                colours,
+                dither,
+                loops,
+                cap,
+                webp,
+                speed=float(speed_text.rstrip("×")),
+                boomerang=boomerang,
+                caption=caption,
+                caption_top=caption_top,
+            )
             return make_animation(
                 src, ctx.output(), look, Steps(runner, ctx.log), start=start, dur=dur
             )

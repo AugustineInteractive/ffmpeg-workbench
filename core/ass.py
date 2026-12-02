@@ -142,6 +142,7 @@ class Script:
     height: int
     styles: list[Style] = field(default_factory=list[Style])
     events: list[Event] = field(default_factory=list[Event])
+    wrap_style: int = 2  # 2: lines never wrap; 0: long lines wrap, top line wider
 
     def style(self, style: Style) -> Style:
         self.styles = [s for s in self.styles if s.name != style.name] + [style]
@@ -160,7 +161,7 @@ class Script:
             "ScriptType: v4.00+",
             f"PlayResX: {self.width}",
             f"PlayResY: {self.height}",
-            "WrapStyle: 2",
+            f"WrapStyle: {self.wrap_style}",
             "ScaledBorderAndShadow: yes",
             "YCbCr Matrix: None",
             "",

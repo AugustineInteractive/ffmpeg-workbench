@@ -32,9 +32,11 @@ import threading
 import tkinter as tk
 from collections.abc import Callable
 from tkinter import ttk
+from typing import Any
 
 from core import encoders, tasks
 from core import ffmpeg as ff
+from core import proc as _proc
 from core.i18n import Labels, t, t_or
 from core.scaling import px
 from core.skins import MONO_FONT, UI_FONT
@@ -80,7 +82,13 @@ class FramePreview(tk.Frame):
         self._vf = ""  # optional preview filter
         self._keep_time = False
         self._gen = 0  # bumps on every load()
+        self._play_gen = 0  # bumps when live playback starts or stops
+        self._player: Any = None  # the FFmpeg process feeding live playback
+        self.on_play_end: Callable[[], None] | None = None
         self.after_draw: Callable[[], None] | None = None  # called after each new frame
+        #: makes the shown frame instead of FFmpeg: (path, seconds, width, height) -> PNG
+        #: bytes (a tool that changes frames in Python, such as Background Remover)
+        self.make_frame: Callable[[str, float, int, int], bytes | None] | None = None
         self.canvas = tk.Canvas(
             self,
             width=self._pw,
@@ -100,11 +108,15 @@ class FramePreview(tk.Frame):
         if on_click:
             self.canvas.bind("<Button-1>", lambda _e: on_click())
         self._placeholder(t_or("preview.no_file", "No video loaded"))
+        # hidden (another page shown) or closed: live playback stops
+        self.bind("<Unmap>", lambda e: self.stop() if e.widget is self else None)
+        self.bind("<Destroy>", lambda e: self.stop() if e.widget is self else None)
 
     # ── public ───────────────────────────────────────────────────────────────
 
     def load(self, path: str | None, duration: float | None = None, at: float = 0.0) -> None:
         """Set the source file and show the frame at *at* seconds."""
+        self.stop()
         self._gen += 1
         self._path = path or None
         self._shown_t = None
@@ -139,14 +151,115 @@ class FramePreview(tk.Frame):
     def clear(self) -> None:
         self.load(None)
 
+    def refresh(self) -> None:
+        """Make the shown frame again (its settings changed)."""
+        self._gen += 1
+        self.show(self._last_at)
+
+    # ── live playback ────────────────────────────────────────────────────────
+
+    @property
+    def playing(self) -> bool:
+        return self._player is not None
+
+    def play(self, seconds: float = 5.0, fps: int = 20, *, loop: bool = True) -> None:
+        """Play *seconds* from the shown moment, live, through the preview
+        filter - over and over while *loop*, until :meth:`stop`."""
+        self.stop()
+        if not self._path:
+            return
+        info = ff.try_probe(self._path)
+        if info is None or not info.has_video:
+            return
+        size = ff.fit_even(*info.require_video().display_size, self._pw, self._ph)
+        at = self._last_at
+        if self._duration:
+            at = min(at, max(0.0, self._duration - 0.5))
+        self._play_gen += 1
+        gen, path, vf = self._play_gen, self._path, self._vf
+        self._player = True  # playing from now on; the process follows
+        # its own thread: a stream runs for as long as it plays, and must not
+        # hold up the still-frame previews' small pool
+        tasks.start_service(
+            lambda: self._stream(gen, path, at, size, (seconds, fps, loop), vf),
+            name="LivePreview",
+        )
+
+    def stop(self) -> None:
+        """Stop live playback (the last frame stays on show)."""
+        self._play_gen += 1
+        player, self._player = self._player, None
+        if player is not None and player is not True:
+            tasks.submit(lambda: _proc.kill_tree(player, grace=0.5), name="LivePreviewStop")
+
+    def _stream(
+        self,
+        gen: int,
+        path: str,
+        at: float,
+        size: tuple[int, int],
+        timing: tuple[float, int, bool],
+        vf: str,
+    ) -> None:
+        from core import ui
+
+        seconds, fps, loop = timing
+        w, h = size
+        frame_bytes = w * h * 3
+        header = f"P6 {w} {h} 255 ".encode("ascii")
+        while gen == self._play_gen:
+            cmd = ff.live_frames_cmd(path, at, size, seconds=seconds, fps=fps, vf=vf)
+            proc = _proc.spawn(cmd, stdout=_proc.PIPE, stderr=_proc.DEVNULL)
+            if gen != self._play_gen:
+                _proc.kill_tree(proc, grace=0.5)
+                return
+            self._player = proc
+            stdout = proc.stdout
+            shown = 0
+            while gen == self._play_gen and stdout is not None:
+                buf = stdout.read(frame_bytes)
+                if len(buf) < frame_bytes:
+                    break
+                shown += 1
+                ui.call_soon(self._apply_raw, gen, header + buf, at)
+            _proc.kill_tree(proc, grace=0.5)
+            if not loop or shown == 0:
+                break
+        if gen == self._play_gen:
+            ui.call_soon(self._play_ended, gen)
+
+    def _apply_raw(self, gen: int, ppm: bytes, at: float) -> None:
+        if gen != self._play_gen or not self.winfo_exists():
+            return
+        try:
+            photo = tk.PhotoImage(master=self, data=ppm, format="ppm")  # raw: no base64 step
+        except tk.TclError:
+            return
+        self._photo = photo
+        self.canvas.delete("all")
+        draw_image(self.canvas, self._pw // 2, self._ph // 2, photo)
+        self._shown_t = at
+        if self.after_draw is not None:
+            self.after_draw()
+
+    def _play_ended(self, gen: int) -> None:
+        if gen != self._play_gen:
+            return
+        self._player = None
+        if self.on_play_end is not None:
+            self.on_play_end()
+
     def set_filter(self, vf: str, keep_time: bool = False) -> None:
         """Show frames through FFmpeg filter chain *vf* ("" = untouched).
-        *keep_time* is needed for time-based filters such as subtitles."""
+        *keep_time* is needed for time-based filters such as subtitles.
+        Live playback restarts with the new filter."""
         if (vf or "") == self._vf and keep_time == self._keep_time:
             return
         self._vf = vf or ""
         self._keep_time = keep_time
-        if self._path:
+        if self.playing:
+            self.play()
+        elif self._path:
             self.show(self._last_at)
 
     @property
@@ -181,9 +294,16 @@ class FramePreview(tk.Frame):
                     self._busy = False
                     return
                 gen, path, vf, keep = self._gen, self._path, self._vf, self._keep_time
-            png = ff.grab_frame_png(
-                path or "", at, width=self._pw, height=self._ph, vf=vf, keep_time=keep
-            )
+            if self.make_frame is not None:
+                try:
+                    png = self.make_frame(path or "", at, self._pw, self._ph)
+                except Exception:  # a preview must never take the page down
+                    logger.warning("make_frame failed", exc_info=True)
+                    png = None
+            else:
+                png = ff.grab_frame_png(
+                    path or "", at, width=self._pw, height=self._ph, vf=vf, keep_time=keep
+                )
             self._deliver(gen, at, png)
 
     def _deliver(self, gen: int, at: float, png: bytes | None) -> None:
@@ -255,6 +375,18 @@ class CompareView(tk.Frame):
         self.view_before, self.view_after = self.views[0], self.views[1]
         bar = tk.Frame(self, bg=clr["bg"])
         bar.pack(fill="x", pady=px(4, 0))
+        self._play_text = (
+            t_or("preview.play_live", "▶ Play"),
+            t_or("preview.stop_live", "⏹ Stop"),
+        )
+        self.play_btn = tk.Button(
+            bar,
+            text=self._play_text[0],
+            relief="flat",
+            cursor="hand2",
+            command=self.toggle_play,
+        )
+        self.play_btn.pack(side="left", padx=px(4, 0))
         self._pos = tk.DoubleVar(value=0.0)
         self._scale = ttk.Scale(
             bar, from_=0.0, to=1.0, variable=self._pos, command=lambda _v: self._moved()
@@ -266,8 +398,38 @@ class CompareView(tk.Frame):
         )
         self._time.pack(side="right")
         self._duration = 0.0
+        self.views[1].on_play_end = self._play_ended
+
+    # live playback: a few seconds from the slider, both sides at once, looping
+    @property
+    def playing(self) -> bool:
+        return self.view_after.playing
+
+    def toggle_play(self) -> None:
+        if self.playing:
+            self.stop()
+        else:
+            self.play()
+
+    def play(self) -> None:
+        for view in self.views:
+            view.play()
+        if self.view_after.playing:
+            self.play_btn.config(text=self._play_text[1])
+
+    def stop(self) -> None:
+        for view in self.views:
+            view.stop()
+        self.play_btn.config(text=self._play_text[0])
+        if self.view_after.path:
+            for view in self.views:
+                view.show(self.position)
+
+    def _play_ended(self) -> None:
+        self.play_btn.config(text=self._play_text[0])
 
     def load(self, path: str | None, at: float | None = None) -> None:
+        self.stop()
         info = ff.try_probe(path) if path else None
         self._duration = info.duration if info else 0.0
         pos = at if at is not None else self._duration * 0.25
@@ -289,6 +451,8 @@ class CompareView(tk.Frame):
         self._time.config(text=ff.format_time(pos))
         for view in self.views:
             view.show(pos)
+        if self.playing:  # play on from the new place
+            self.play()
 
 
 # ─────────────────────────────────────────────────────────────────────────────

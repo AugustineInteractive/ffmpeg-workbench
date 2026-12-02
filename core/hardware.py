@@ -314,37 +314,143 @@ def open_in_explorer(path: str) -> bool:
         return False
 
 
+#: file managers that can open a folder with one file selected:
+#: desktop file -> the command, the file's path added last
+_SELECTORS: dict[str, list[str]] = {
+    "org.kde.dolphin": ["dolphin", "--select"],
+    "dolphin": ["dolphin", "--select"],
+    "org.gnome.nautilus": ["nautilus", "--select"],
+    "nautilus": ["nautilus", "--select"],
+    "nemo": ["nemo"],
+    "caja": ["caja", "--select"],
+    "caja-folder-handler": ["caja", "--select"],
+    "thunar": ["thunar"],
+    "org.xfce.thunar": ["thunar"],
+    "pcmanfm-qt": ["pcmanfm-qt", "--show-item"],
+}
+
+
 def reveal_file(path: str) -> bool:
-    """Show *path* selected in the file manager (falls back to its folder)."""
+    """Open *path*'s folder in the file manager with *path* selected (the
+    folder alone when that can't be done, or *path* is a folder or gone)."""
     if not path:
         return False
+    path = os.path.abspath(path)
     if not os.path.exists(path):
         return open_in_explorer(os.path.dirname(path))
-    path = os.path.abspath(path)
     if os.path.isdir(path):
         return open_in_explorer(path)
-    if _IS_WIN:
-        return _spawn(["explorer", "/select,", path])
     if _IS_MAC:
         return _spawn(["open", "-R", path])
-    if shutil.which("gdbus"):
-        from urllib.parse import quote
+    # Asking the file manager can take a moment (it may be starting up): off the UI thread.
+    from core import tasks
 
-        uri = "file://" + quote(path)
-        if _spawn(
-            [
-                "gdbus",
-                "call",
-                "--session",
-                "--dest",
-                "org.freedesktop.FileManager1",
-                "--object-path",
-                "/org/freedesktop/FileManager1",
-                "--method",
-                "org.freedesktop.FileManager1.ShowItems",
-                f"['{uri}']",
-                "",
+    reveal = _reveal_windows if _IS_WIN else _reveal_linux
+    tasks.submit(lambda: reveal(path), name="RevealFile")
+    return True
+
+
+def _reveal_windows(path: str) -> None:
+    """The shell's own "open the folder, select the file" (what browsers'
+    "Show in folder" uses); ``explorer /select,`` when that fails."""
+    path = os.path.normpath(path)
+    if sys.platform == "win32":
+        import ctypes
+        from ctypes import wintypes
+
+        shell32, ole32 = ctypes.windll.shell32, ctypes.windll.ole32
+        ole32.CoInitializeEx(None, 2)  # COINIT_APARTMENTTHREADED, for this thread
+        try:
+            shell32.ILCreateFromPathW.restype = ctypes.c_void_p
+            shell32.ILCreateFromPathW.argtypes = [wintypes.LPCWSTR]
+            shell32.SHOpenFolderAndSelectItems.argtypes = [
+                ctypes.c_void_p,
+                wintypes.UINT,
+                ctypes.c_void_p,
+                wintypes.DWORD,
             ]
-        ):
-            return True
-    return open_in_explorer(os.path.dirname(path))
+            shell32.ILFree.argtypes = [ctypes.c_void_p]
+            pidl = shell32.ILCreateFromPathW(path)
+            if pidl:
+                try:
+                    if shell32.SHOpenFolderAndSelectItems(pidl, 0, None, 0) == 0:  # S_OK
+                        return
+                finally:
+                    shell32.ILFree(pidl)
+        except (OSError, AttributeError):
+            logger.debug("SHOpenFolderAndSelectItems failed", exc_info=True)
+        finally:
+            ole32.CoUninitialize()
+    if not _spawn(["explorer", f"/select,{path}"]):
+        open_in_explorer(os.path.dirname(path))
+
+
+def _reveal_linux(path: str) -> None:
+    """The freedesktop "show items" call that most file managers answer;
+    else the default file manager's own select option; else the folder."""
+    if _show_items_dbus(path):
+        return
+    cmd = _selector_command()
+    if cmd is not None and _spawn([*cmd, path]):
+        return
+    open_in_explorer(os.path.dirname(path))
+
+
+def _show_items_dbus(path: str) -> bool:
+    from urllib.parse import quote
+
+    from core.procenv import child_env
+
+    uri = "file://" + quote(path)  # quote() also escapes ' so the GVariant stays valid
+    for cmd in (
+        [
+            "gdbus",
+            "call",
+            "--session",
+            "--dest",
+            "org.freedesktop.FileManager1",
+            "--object-path",
+            "/org/freedesktop/FileManager1",
+            "--method",
+            "org.freedesktop.FileManager1.ShowItems",
+            f"['{uri}']",
+            "",
+        ],
+        [
+            "dbus-send",
+            "--session",
+            "--print-reply",
+            "--dest=org.freedesktop.FileManager1",
+            "/org/freedesktop/FileManager1",
+            "org.freedesktop.FileManager1.ShowItems",
+            f"array:string:{uri}",
+            "string:",
+        ],
+    ):
+        if not shutil.which(cmd[0]):
+            continue
+        try:
+            r = _proc.run(cmd, timeout=10, env=child_env())
+        except (_proc.ProcessError, OSError):
+            continue
+        return r.returncode == 0
+    return False
+
+
+def _selector_command() -> list[str] | None:
+    """The default file manager's "open with this file selected" command."""
+    from core.procenv import child_env
+
+    desktop = ""
+    if shutil.which("xdg-mime"):
+        try:
+            r = _proc.run(
+                ["xdg-mime", "query", "default", "inode/directory"], timeout=5, env=child_env()
+            )
+            desktop = r.stdout.strip().lower().removesuffix(".desktop")
+        except (_proc.ProcessError, OSError):
+            desktop = ""
+    cmd = _SELECTORS.get(desktop)
+    if cmd is not None and shutil.which(cmd[0]):
+        return cmd
+    return None

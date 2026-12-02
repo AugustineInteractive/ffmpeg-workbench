@@ -15,6 +15,7 @@ import os
 import platform
 import sys
 import tkinter as tk
+from collections.abc import Callable
 from tkinter import filedialog, messagebox, ttk
 
 from core import (
@@ -32,7 +33,7 @@ from core import (
 )
 from core import scaling as _scaling
 from core.ffmpeg import version_of
-from core.hardware import open_in_explorer
+from core.hardware import open_in_explorer, reveal_file
 from core.i18n import t
 from core.paths import log_dir, resource_path
 from core.queue_manager import RenderQueueManager
@@ -42,7 +43,7 @@ from core.tools import Category, ToolId
 from shell import chime, menus
 from shell.files import FileOpener
 from shell.pages import PageHost
-from shell.shortcuts import SHORTCUTS_HELP, Shortcuts
+from shell.shortcuts import Shortcuts
 from shell.sidebar import Sidebar
 from shell.statusbar import StatusBar
 from shell.versions import ToolVersions
@@ -50,6 +51,7 @@ from shell.wheel import WheelRouter
 from tabs.kit import labels
 from tabs.kit.contracts import ClosingAware, Previewing
 from tabs.kit.crash import show_crash
+from tabs.kit.hotkey_names import shortcuts_help
 from tabs.kit.theme import apply_default_options, apply_skin, apply_ttk_styles
 
 logger = logging.getLogger("crossfader.shell")
@@ -81,6 +83,9 @@ class App(tk.Tk):
         self._size_window()
         self._recent: list[ToolId] = tools.parse_all(settings.RECENT_TOOLS.get())
         self._recent_job: str | None = None
+        self._history: list[ToolId] = []  # tools opened, for Alt+Left / Alt+Right
+        self._history_at = -1
+        self._walking = False
         self.debug_mode = tk.BooleanVar(master=self, value=False)
         self.skin = get_skin(load_skin_name())
         apply_default_options(self, self.skin)  # before any page widget exists
@@ -144,8 +149,13 @@ class App(tk.Tk):
             show=self.show_page,
             loaded=self._file_loaded,
         )
-        self.bind("<Control-o>", lambda _e: self.files.ask())
-        self.shortcuts = Shortcuts(self, self.current, self.stop_previews)
+        self.shortcuts = Shortcuts(
+            self,
+            self.current,
+            self.stop_previews,
+            current_tool=lambda: self.pages.current,
+            globals_=self._global_keys(),
+        )
         self.wheel = WheelRouter(self, lambda: (self.sidebar, self.sidebar.canvas))
 
     def _open(self, area: tk.Frame) -> None:
@@ -221,6 +231,7 @@ class App(tk.Tk):
         self.statusbar.show_ytdlp(tid is ToolId.VIDEO_DOWNLOADER)
         self.sidebar.set_active(tid)
         self._remember_tool(tid)
+        self._note_history(tid)
         label = labels.tool(tid)
         self.title(f"{APP_NAME}  ·  {label}")
         self.statusbar.set_tool(label)
@@ -307,6 +318,8 @@ class App(tk.Tk):
     def _open_output_folder(self) -> None:
         folder = ""
         page = self.current()
+        from core.outputs import saved_file
+
         for attr in (
             "_out_var",
             "out_var",
@@ -315,6 +328,10 @@ class App(tk.Tk):
             var = getattr(page, attr, None)
             if isinstance(var, tk.StringVar):
                 value = var.get().strip()
+                saved = saved_file(value) if value else ""
+                if saved:  # what the tool saved, selected in its folder
+                    reveal_file(saved)
+                    return
                 candidate = value if os.path.isdir(value) else os.path.dirname(value)
                 if value and os.path.exists(candidate):
                     folder = candidate
@@ -327,11 +344,63 @@ class App(tk.Tk):
         if folder and os.path.exists(folder):
             open_in_explorer(folder)
 
+    def _global_keys(self) -> dict[str, Callable[[], object]]:
+        """What the window-wide hotkeys do (core/hotkeys.py)."""
+        keys: dict[str, Callable[[], object]] = {
+            "global.open_file": lambda: self.files.ask(),
+            "global.settings": lambda: self.show_page(ToolId.SETTINGS),
+            "global.hotkeys": self.show_hotkeys,
+            "global.find_tool": self.sidebar.focus_search,
+            "global.help": self._show_shortcuts,
+            "global.start_page": lambda: self.show_page(ToolId.START),
+            "global.home_page": lambda: self.show_page(ToolId.HOME),
+            "global.back": lambda: self.step_history(-1),
+            "global.forward": lambda: self.step_history(1),
+            "global.output_folder": self._open_output_folder,
+            "global.full_screen": self.toggle_full_screen,
+            "global.quit": self.quit_app,
+        }
+        for spec in tools.SPECS:
+            keys[f"go.{spec.id.value}"] = lambda tid=spec.id: self.show_page(tid)
+        return keys
+
+    def show_hotkeys(self) -> None:
+        page = self.show_page(ToolId.SETTINGS)
+        show = getattr(page, "show_hotkeys", None)
+        if callable(show):
+            show()
+
+    def step_history(self, step: int) -> None:
+        """Alt+Left / Alt+Right: the tool opened before (or after) this one."""
+        at = self._history_at + step
+        if 0 <= at < len(self._history):
+            self._history_at = at
+            self._walking = True
+            try:
+                self.show_page(self._history[at])
+            finally:
+                self._walking = False
+
+    def _note_history(self, tool: ToolId) -> None:
+        if self._walking:
+            return
+        if self._history and self._history[self._history_at] is tool:
+            return
+        del self._history[self._history_at + 1 :]
+        self._history.append(tool)
+        del self._history[:-50]
+        self._history_at = len(self._history) - 1
+
+    def toggle_full_screen(self) -> None:
+        full = bool(int(self.tk.call("wm", "attributes", str(self), "-fullscreen")))
+        self.tk.call("wm", "attributes", str(self), "-fullscreen", int(not full))
+
     def _show_shortcuts(self) -> None:
-        messagebox.showinfo(t("shell_app.keyboard_shortcuts"), SHORTCUTS_HELP, parent=self)
+        tool = self.pages.current
+        messagebox.showinfo(t("shell_app.keyboard_shortcuts"), shortcuts_help(tool), parent=self)
 
     def _show_system_info(self) -> None:
-        page = self.show_page(ToolId.ADVANCED_SETTINGS)
+        page = self.show_page(ToolId.SETTINGS)
         show = getattr(page, "show_system_info", None)
         if callable(show):
             show()

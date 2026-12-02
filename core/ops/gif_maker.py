@@ -13,14 +13,15 @@ from core import ffmpeg as ff
 from core.ops.shared import Steps
 
 
-def gif_graph(fps: float, width: int, colours: int, dither: str) -> str:
-    """One-pass palette graph from [0:v] to [v]."""
+def gif_graph(fps: float, width: int, colours: int, dither: str, look: str = "") -> str:
+    """One-pass palette graph from [0:v] to [v]; *look* (speed, boomerang,
+    caption - see :func:`look_filters`) goes in first."""
     if dither.startswith("bayer"):
         use = f"paletteuse=dither=bayer:bayer_scale={dither[-1]}:diff_mode=rectangle"
     else:
         use = f"paletteuse=dither={dither}:diff_mode=rectangle"
     return (
-        f"[0:v]fps={fps:g},scale={width}:-2:flags=lanczos,split[a][b];"
+        f"[0:v]{look}fps={fps:g},scale={width}:-2:flags=lanczos,split[a][b];"
         f"[a]palettegen=max_colors={colours}:stats_mode=diff[p];[b][p]{use}[v]"
     )
 
@@ -37,6 +38,39 @@ class Animation:
     loops: int = 0
     cap: int = 0
     webp: bool = False
+    speed: float = 1.0  # 2: twice as fast
+    boomerang: bool = False  # forwards, then backwards
+    caption: str = ""  # meme-style text
+    caption_top: bool = False  # at the top (else the bottom)
+
+    def length(self, dur: float) -> float:
+        """How long the animation of *dur* seconds of video lasts."""
+        return dur / self.speed * (2 if self.boomerang else 1)
+
+
+def look_filters(look: Animation, width: int) -> str:
+    """Speed, boomerang and caption, as filters ending in "," ("" for none);
+    the caption is sized for a *width*-wide animation."""
+    parts: list[str] = []
+    if abs(look.speed - 1.0) > 1e-3:
+        parts.append(f"setpts=PTS/{look.speed:.4f}")
+    if look.boomerang:
+        parts.append("split[bf][bb];[bb]reverse[br];[bf][br]concat=n=2:v=1:a=0")
+    if look.caption.strip():
+        from core.filters import DrawText, drawtext_text_file
+
+        text = DrawText(
+            textfile=drawtext_text_file(look.caption.strip()),
+            font="Anton",
+            fontsize="w/9",
+            fontcolor="white",
+            borderw=3,
+            bordercolor="black",
+            x="(w-text_w)/2",
+            y="h*0.04" if look.caption_top else "h-text_h-h*0.05",
+        ).filter()
+        parts.append(text)
+    return "".join(p + "," for p in parts)
 
 
 def make_animation(
@@ -54,7 +88,7 @@ def make_animation(
             cmd = [
                 *inp,
                 "-vf",
-                f"fps={fps_now:g},scale={w_now}:-2:flags=lanczos",
+                f"{look_filters(look, w_now)}fps={fps_now:g},scale={w_now}:-2:flags=lanczos",
                 "-an",
                 "-c:v",
                 "libwebp",
@@ -72,7 +106,7 @@ def make_animation(
             cmd = [
                 *inp,
                 "-filter_complex",
-                gif_graph(fps_now, w_now, colours, dither),
+                gif_graph(fps_now, w_now, colours, dither, look_filters(look, w_now)),
                 "-map",
                 "[v]",
                 "-an",

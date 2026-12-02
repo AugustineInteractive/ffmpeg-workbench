@@ -36,8 +36,9 @@ logger = logging.getLogger("crossfader.system.home")
 
 #: Shown at the top, one click from the launch screen: (tool, card text).
 _QUICK: tuple[tuple[ToolId, str], ...] = (
+    (ToolId.TIMELINE_EDITOR, "🎬 " + tools.spec(ToolId.TIMELINE_EDITOR).name),
     (ToolId.ALL_IN_ONE_BUILDER, "⚡ " + tools.spec(ToolId.ALL_IN_ONE_BUILDER).name),
-    (ToolId.ADVANCED_SETTINGS, "⚙  Advanced Settings"),
+    (ToolId.SETTINGS, "⚙  " + tools.spec(ToolId.SETTINGS).name),
 )
 Card = ToolId | tuple[ToolId, str]
 
@@ -136,7 +137,7 @@ class HomeTab(BaseTab):
             self._render_grid(body, favs)
             tk.Frame(body, bg=CLR["bg"], height=px(10)).pack(fill="x")
 
-        # 2. Quick tools: the All-in-One Builder and Advanced Settings
+        # 2. Quick tools: the All-in-One Builder and Settings
         self._render_section_header(body, "⚡  Quick Tools", accent=CLR["accent"])
         self._render_grid(body, list(_QUICK))
         tk.Frame(body, bg=CLR["bg"], height=px(10)).pack(fill="x")

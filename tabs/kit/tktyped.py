@@ -58,10 +58,11 @@ def draw_image(
     x: float,
     y: float,
     image: tk.PhotoImage,
-    anchor: Literal["center", "nw"] = "center",
+    anchor: Literal["center", "nw", "se"] = "center",
+    tags: str = "",
 ) -> int:
     """Put *image* on *canvas* at (*x*, *y*); returns the item id."""
-    return canvas.create_image(x, y, image=image, anchor=anchor)  # pyright: ignore[reportUnknownMemberType] - stub gap
+    return canvas.create_image(x, y, image=image, anchor=anchor, tags=tags)  # pyright: ignore[reportUnknownMemberType] - stub gap
 
 
 def on_write(var: tk.Variable, callback: Callable[[], object]) -> str:
@@ -84,6 +85,12 @@ def current_tab(notebook: ttk.Notebook) -> int:
     return int(notebook.index(notebook.select()))  # pyright: ignore[reportUnknownMemberType, reportUnknownArgumentType] - stub gap
 
 
+def shown_tab(notebook: ttk.Notebook) -> tk.Misc | None:
+    """The page *notebook* shows (None when it has none)."""
+    name = str(notebook.select())  # pyright: ignore[reportUnknownMemberType, reportUnknownArgumentType] - stub gap
+    return notebook.nametowidget(name) if name else None
+
+
 def overlay(window: tk.Toplevel, alpha: float) -> None:
     """Make *window* a see-through layer over the whole screen, on top of everything."""
     window.attributes("-alpha", alpha, "-fullscreen", True, "-topmost", True)  # pyright: ignore[reportUnknownMemberType] - stub gap
@@ -98,3 +105,8 @@ def raw_value(widget: tk.Misc, var: tk.Variable) -> object:
     """*var*'s value as Tcl holds it (no conversion, so an empty number box
     reads "" instead of raising)."""
     return cast("object", widget.getvar(str(var)))  # pyright: ignore[reportUnknownMemberType] - stub gap
+
+
+def colour_row(listbox: tk.Listbox, index: int | str, **colours: str) -> None:
+    """Colour one row of *listbox* (fg, bg, selectforeground, selectbackground)."""
+    listbox.itemconfig(index, **colours)  # pyright: ignore[reportUnknownMemberType] - stub gap

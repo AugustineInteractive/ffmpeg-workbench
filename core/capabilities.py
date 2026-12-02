@@ -264,7 +264,7 @@ def warm() -> None:
 
 
 def forget() -> None:
-    """After the FFmpeg in use changes (Advanced Settings): learn again."""
+    """After the FFmpeg in use changes (Settings › FFmpeg): learn again."""
     for name in NAMES:
         with _locks[name]:
             _values.pop(name, None)

@@ -36,12 +36,15 @@ from core.encoders import VideoEncode
 from core.i18n import Choices, Labels, t, t_or
 from core.ops import effects as fx
 from core.ops.effects import first_visible_time
+from core.ops.fxlab import GROUPS as fl_groups
 from core.ops.shared import RenderJob
 from core.scaling import px
 from tabs import common
 from tabs.base_tab import CLR, UI_FONT, BaseTab, make_header
 from tabs.kit import dialogs
+from tabs.kit.effect_lab import GROUP_TITLES, EffectLab
 from tabs.kit.time_fields import Source, frame_button, seconds_text
+from tabs.kit.tktyped import shown_tab
 from tabs.widgets import FileRow, SaveRow, scroll_body
 
 logger = logging.getLogger("crossfader.visuals.effects")
@@ -278,6 +281,7 @@ class SpecialEffectsTab(BaseTab):
         # ── Category notebook ─────────────────────────────────────────────
         nb = ttk.Notebook(self)
         nb.pack(fill="both", expand=True, padx=px(12), pady=px(8))
+        self.notebook = nb
 
         self._build_intros_tab(nb)
         self._build_outros_tab(nb)
@@ -285,6 +289,12 @@ class SpecialEffectsTab(BaseTab):
         self._build_glitch_tab(nb)
         self._build_motion_tab(nb)
         self._build_branding_tab(nb)
+        self.labs: dict[str, EffectLab] = {}
+        for group in fl_groups:
+            lab = EffectLab(nb, self, group)
+            nb.add(lab, text=GROUP_TITLES[group])
+            self.labs[group] = lab
+            self._sources.append(lab.src_var)
 
     # ═════════════════════════════════════════════════════════════════════
     #  TAB 1 - INTROS
@@ -2220,6 +2230,20 @@ class SpecialEffectsTab(BaseTab):
     # ═════════════════════════════════════════════════════════════════════
     #  Shared helpers used by all render methods
     # ═════════════════════════════════════════════════════════════════════
+
+    def hotkey_actions(self) -> dict[str, Callable[[], object]]:
+        """This tool's own hotkeys (core/hotkeys.py; tabs/kit/contracts.py HasHotkeys)."""
+        return {
+            "play": lambda: self._lab_do(EffectLab.toggle_play),
+            "next": lambda: self._lab_do(EffectLab.next_effect),
+            "previous": lambda: self._lab_do(EffectLab.previous_effect),
+        }
+
+    def _lab_do(self, what: Callable[[EffectLab], object]) -> None:
+        """Run *what* on the effects page on show (not on the older tabs)."""
+        page = shown_tab(self.notebook)
+        if isinstance(page, EffectLab):
+            what(page)
 
     def load_file(self, path: str) -> bool:
         """A dropped video becomes the source on every effect's page."""

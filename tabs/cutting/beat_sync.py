@@ -25,7 +25,7 @@ from tkinter import messagebox, ttk
 from core import ffmpeg as ff
 from core import tasks
 from core.beats import ENV_RATE, beat_grid, envelope, estimate_tempo, onset_peaks, onset_strength
-from core.i18n import Choices, Labels, t
+from core.i18n import Choices, Labels, t, t_or
 from core.ops import beat_montage as bm
 from core.ops.shared import frame_rate
 from core.scaling import px
@@ -40,6 +40,10 @@ ORDERS = Labels(
         "sequential": "In order, continuing through each clip",
         "shuffle": "Shuffle clips and positions",
     },
+)
+ACCENTS = Labels(
+    "beat_sync.accents",
+    {"none": "Nothing", "flash": "A white flash", "punch": "A zoom punch"},
 )
 SIZES = Choices(
     "beat_sync.sizes",
@@ -167,6 +171,17 @@ class BeatSyncCutterTab(BaseTab):
         ttk.Combobox(
             r2, textvariable=self.size_var, values=list(SIZES), state="readonly", width=22
         ).pack(side="left")
+        r3 = tk.Frame(cl)
+        r3.pack(fill="x", pady=px(4, 0))
+        tk.Label(r3, text=t_or("beat_sync.on_each_cut", "On each cut:")).pack(side="left")
+        self.accent_var = tk.StringVar(value=ACCENTS["none"])
+        ttk.Combobox(
+            r3,
+            textvariable=self.accent_var,
+            values=list(ACCENTS.values()),
+            state="readonly",
+            width=20,
+        ).pack(side="left", padx=px(4))
 
         self.encoder, self.out_row = output_section(
             body,
@@ -341,6 +356,7 @@ class BeatSyncCutterTab(BaseTab):
             duration=total,
             venc=self.encoder.video_encode(container),
             container=container,
+            accent=ACCENTS.code_of(self.accent_var.get(), "none"),
         )
 
         self.log(

@@ -12,7 +12,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 
 from core import APP_VERSION
-from core.i18n import t
+from core.i18n import t, t_or
 from core.paths import resource_path
 from core.scaling import px
 from core.skins import UI_FONT, Skin
@@ -31,6 +31,9 @@ class _Section:
     items: tk.Frame
     arrow: tk.Label
     expanded: bool = True
+
+
+PINNED_TOOLS = (ToolId.TIMELINE_EDITOR, ToolId.ALL_IN_ONE_BUILDER)
 
 
 class Sidebar(tk.Frame):
@@ -95,20 +98,21 @@ class Sidebar(tk.Frame):
         tk.Frame(top, bg=border, height=px(1)).pack(fill="x", padx=px(14), pady=px(16, 0))
 
     def _build_pinned(self, top: tk.Frame) -> None:
-        """The All-in-One button, above everything."""
+        """The two flagship tools, above everything: Timeline Editor, All-in-One."""
         skin = self.skin
         bg = self.skin["sb_bg"]
         border = self.skin.get("border", "#2C2C2C")
         pinned = tk.Frame(top, bg=bg)
         pinned.pack(fill="x", padx=px(6), pady=px(8, 5))
-        self._add_button(
-            pinned,
-            ToolId.ALL_IN_ONE_BUILDER,
-            f"   ⚡  {t('tab.all_in_one')}",
-            font=(UI_FONT, 10, "bold"),
-            fg=skin["accent"],
-            pady=px(5),
-        )
+        for tool, text in (
+            (ToolId.TIMELINE_EDITOR, f"   🎬  {t_or('tab.timeline_editor', 'Timeline Editor')}"),
+            (ToolId.ALL_IN_ONE_BUILDER, f"   ⚡  {t('tab.all_in_one')}"),
+        ):
+            row = tk.Frame(pinned, bg=bg)
+            row.pack(fill="x")
+            self._add_button(
+                row, tool, text, font=(UI_FONT, 10, "bold"), fg=skin["accent"], pady=px(5)
+            )
         tk.Frame(top, bg=border, height=px(1)).pack(fill="x", padx=px(14), pady=px(4, 0))
 
     def _build_search(self, top: tk.Frame) -> None:
@@ -286,7 +290,12 @@ class Sidebar(tk.Frame):
         skin = self.skin
         previous = self._active
         if previous is not None and previous in self.buttons:
-            self.buttons[previous].config(bg=skin["sb_bg"], fg=skin["sb_btn"], font=(UI_FONT, 9))
+            pinned = previous in PINNED_TOOLS  # keep their own look when left
+            self.buttons[previous].config(
+                bg=skin["sb_bg"],
+                fg=skin["accent"] if pinned else skin["sb_btn"],
+                font=(UI_FONT, 10, "bold") if pinned else (UI_FONT, 9),
+            )
             self.indicators[previous].config(bg=skin["sb_bg"])
         self._active = tool
         if tool is not None and tool in self.buttons:
@@ -345,6 +354,11 @@ class Sidebar(tk.Frame):
             self._search.config(fg="#808080")
             self._clear.pack_forget()
 
+    def focus_search(self) -> None:
+        """Ctrl+F: into the search box, ready to type."""
+        self._search.focus_set()
+        self._search.select_range(0, tk.END)
+
     def clear_search(self) -> None:
         self._search.delete(0, tk.END)
         self._search_blur(None)
@@ -392,7 +406,7 @@ class Sidebar(tk.Frame):
         for tool, btn in self.buttons.items():
             btn.config(
                 bg=skin["sb_bg"],
-                fg=skin["accent"] if tool is ToolId.ALL_IN_ONE_BUILDER else skin["sb_btn"],
+                fg=skin["accent"] if tool in PINNED_TOOLS else skin["sb_btn"],
                 activebackground=skin["sb_hover"],
                 activeforeground="#FFFFFF",
             )

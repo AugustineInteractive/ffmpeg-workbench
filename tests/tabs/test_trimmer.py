@@ -62,3 +62,37 @@ def test_invalid_time_is_rejected_not_zeroed(ui, media):
     tab._start_var.set("abc")
     tab._apply_typed_times()
     assert tab._start_var.get() == "00:02.000"
+
+
+@pytest.mark.gui
+@pytest.mark.ffmpeg
+def test_cut_out_keeps_the_rest_and_dips_at_the_join(ui, media, outdir):
+    tab = ui.open("Quick Trimmer")
+    assert tab.load_file(media["h264"])
+    tab._cut_out.set(True)
+    tab._mode_changed()
+    assert not tab._copy_mode.get()  # cutting out always re-encodes
+    tab._fade_var.set("0.3")
+    out = str(outdir / "cut_out.mp4")
+    tab._out_var.set(out)
+    tab._start_var.set("00:02.000")
+    tab._end_var.set("00:04.000")
+    tab._run_trim()
+    ui.wait_idle(120)
+    assert not ui.dialogs.errors(), ui.dialogs.errors()
+    ui.assert_media(out, video=True, audio=True, min_duration=3.9, max_duration=4.1)  # 6 s - 2 s
+    tab._cut_out.set(False)
+    tab._mode_changed()
+
+
+@pytest.mark.ffmpeg
+def test_cut_out_at_the_start_or_end_and_fades(media):
+    cmd, left = trim.cut_out_cmd(
+        media["h264"], (0.0, 2.0), 6.0, "x.mp4", "mp4", "18", has_audio=True
+    )
+    assert left == pytest.approx(4.0) and "concat=n=1" in " ".join(cmd)
+    with pytest.raises(ValueError):
+        trim.cut_out_cmd(media["h264"], (0.0, 6.0), 6.0, "x.mp4", "mp4", "18", has_audio=True)
+    vf, af = trim.fades(4.0, 0.5)
+    assert "fade=t=out:st=3.500" in vf and "afade=t=in" in af
+    assert trim.fades(4.0, 0) == ("", "")

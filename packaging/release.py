@@ -48,7 +48,7 @@ from core import APP_VERSION, MAINTAINER  # noqa: E402
 PKG = "ffmpeg-workbench"
 APP_ID = _APP_ID
 OUT = os.path.join(ROOT, "dist", "release")
-SUMMARY = "Video and audio editing suite - 85 tools, all on your computer"
+SUMMARY = "Video and audio editing suite - 89 tools, all on your computer"
 DESCRIPTION = (
     "A free video and audio toolkit: cut, join, convert, compress, subtitle (offline speech\n"
     "recognition), upscale, colour-grade, stabilise, clean up sound, download, record the\n"
@@ -107,9 +107,43 @@ FALLBACK_LIBS = ("libXft.so.2", "libXrender.so.1", "libXcursor.so.1", "libXfixes
 TAR_FORMAT = tarfile.GNU_FORMAT
 
 
-def app_tree(plat: str) -> list:
-    """[(source path, path inside the app folder)] for every file to ship."""
+def vision_tree(plat: str, packed: bool) -> list:
+    """The Vision pack (core/packs.py, packaging/vision.py) for *plat*:
+    unpacked for installed versions, packed (with its SHA-256) for portable
+    ones, which unpack it on first use.  Built once into build/vision/."""
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import vision
+
+    which = "windows" if plat.startswith("windows") else "linux"
+    base = os.path.join(ROOT, "build", "vision", which)
+    folder = os.path.join(base, vision.VISION)
+    want = vision.VERSIONS[vision.VISION]
+    try:
+        with open(os.path.join(folder, "VERSION"), encoding="utf-8") as fh:
+            ready = fh.read().strip() == want and os.path.isfile(folder + ".tar.xz.sha256")
+    except OSError:
+        ready = False
+    if not ready:
+        print(f"  building the Vision pack for {which}")
+        vision.build(which, base)
+        vision.archive(folder)
+    if packed:
+        return [
+            (folder + ".tar.xz", "packs/vision.tar.xz"),
+            (folder + ".tar.xz.sha256", "packs/vision.tar.xz.sha256"),
+        ]
     out = []
+    for dirpath, dirs, files in os.walk(folder):
+        dirs.sort()
+        for f in sorted(files):
+            full = os.path.join(dirpath, f)
+            out.append((full, "packs/vision/" + os.path.relpath(full, folder).replace(os.sep, "/")))
+    return out
+
+
+def app_tree(plat: str, *, packed_vision: bool = False) -> list:
+    """[(source path, path inside the app folder)] for every file to ship."""
+    out = vision_tree(plat, packed_vision)
     for item in APP_FILES:
         src = os.path.join(ROOT, item)
         if os.path.isfile(src):
@@ -671,11 +705,13 @@ def build_windows(python_embed: str, iscc: str) -> str:
     return os.path.join(OUT, f"FFmpeg-Workbench_{APP_VERSION}_Windows_Setup.exe")
 
 
-def _stage_windows(python_embed: str, python_dir: str, app_dir: str) -> None:
+def _stage_windows(
+    python_embed: str, python_dir: str, app_dir: str, *, portable: bool = False
+) -> None:
     """Copy the embeddable Python, the app with its tools, and the Python add-ons (online
     voices, system certificates, SOCKS proxies, drag and drop) as Windows wheels."""
     shutil.copytree(python_embed, python_dir, ignore=shutil.ignore_patterns("__pycache__", "*.pyc"))
-    for src, rel in app_tree("windows-x64"):
+    for src, rel in app_tree("windows-x64", packed_vision=portable):
         dst = os.path.join(app_dir, *rel.split("/"))
         os.makedirs(os.path.dirname(dst), exist_ok=True)
         shutil.copy2(src, dst)
@@ -792,7 +828,7 @@ def build_portable_linux() -> str:
     out = os.path.join(OUT, f"{PKG}-{APP_VERSION}-linux-x86_64-portable.tar.gz")
     raw = out[:-3]
     with tarfile.open(raw, "w", format=TAR_FORMAT) as tf:
-        for src, rel in app_tree("linux-x64"):
+        for src, rel in app_tree("linux-x64", packed_vision=True):
             _add_file(tf, src, f"{top}/{rel}")
         _add_bytes(
             tf,
@@ -815,7 +851,7 @@ def build_portable_windows(python_embed: str) -> str:
     shutil.rmtree(stage, ignore_errors=True)
     folder = os.path.join(stage, top)
     # Same layout as Linux: the app at the top, Python in python\ (its ._pth finds ..\libs and ..)
-    _stage_windows(python_embed, os.path.join(folder, "python"), folder)
+    _stage_windows(python_embed, os.path.join(folder, "python"), folder, portable=True)
     for name, text in (
         ("Start FFmpeg Workbench.bat", WINDOWS_START),
         ("ffw-cli.bat", WINDOWS_CLI),

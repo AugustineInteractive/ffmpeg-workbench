@@ -89,7 +89,7 @@ class ToolVersions:
         else:
             msg = (
                 f"A different FFmpeg ({found.version or 'unknown version'}) is in use:\n{path}\n\n"
-                "Tools are tested with the bundled FFmpeg; choose 'Bundled' under Advanced Settings › FFmpeg "
+                "Tools are tested with the bundled FFmpeg; choose 'Bundled' under Settings › FFmpeg "
                 "if something doesn't work."
             )
         messagebox.showinfo(t("adv.tab.ffmpeg"), msg, parent=self._window)

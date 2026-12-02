@@ -953,7 +953,7 @@ class AudioExporterTab(BaseTab):
 
         def opened(_tid: str, rc: int) -> None:
             if rc == 0 and self.open_folder_var.get():
-                self.open_path(os.path.dirname(out))
+                self.reveal(out)
 
         self.log_tagged(
             self.console,

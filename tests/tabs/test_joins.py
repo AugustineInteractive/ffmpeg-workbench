@@ -136,3 +136,47 @@ def test_multi_splitter_reports_and_names(ui, media, tmp_path):
     tab.split_rows[1].suffix.set(tab.split_rows[0].suffix.get())
     ui.click_text(tab, "EXTRACT")
     assert "different suffixes" in ui.dialogs.warnings()[-1][2]
+
+
+def test_splitter_parts_cover_the_whole_video():
+    from core.ops import splitter as sp
+
+    parts = sp.equal_parts(10.0, 4)
+    assert parts[0] == (0.0, 2.5) and parts[-1] == (7.5, 10.0) and len(parts) == 4
+    assert sp.every(10.0, 3) == [(0.0, 3.0), (3.0, 6.0), (6.0, 9.0), (9.0, 10.0)]
+    with pytest.raises(ValueError):
+        sp.every(3600.0, 10)  # 360 clips: more than MAX_CLIPS
+
+
+@pytest.mark.gui
+def test_splitter_fills_its_list(ui, media):
+    tab = ui.open("Manual Multi-Splitter")
+    tab.on_source_loaded(media["h264"])
+    tab.parts_var.set("12")
+    tab._fill_equal()
+    assert len(tab.split_rows) == 12  # past the old limit of 10
+    tab.every_var.set("2")
+    tab._fill_every()
+    assert len(tab.split_rows) == 3  # a 6 s video
+    assert tab.split_rows[-1].end.get().startswith("00:00:06")
+
+
+@pytest.mark.gui
+@pytest.mark.ffmpeg
+def test_batch_joiner_sorts_and_adds_a_chapter_per_clip(ui, media, outdir):
+    tab = ui.open("Batch Joiner")
+    tab._clear()
+    tab.file_paths[:] = [media["nasty"], media["h264"]]
+    tab.sort_by_name()
+    assert tab.file_paths == sorted(tab.file_paths, key=lambda p: os.path.basename(p).lower())
+    tab.chapters_var.set(True)
+    tab.reencode_var.set(False)
+    out = str(outdir / "chaptered.mp4")
+    tab.out_var.set(out)
+    tab._render()
+    ui.wait_idle(120)
+    assert not ui.dialogs.errors(), ui.dialogs.errors()
+    chapters = ff.probe(out, use_cache=False).chapters
+    names = [(c.get("tags") or {}).get("title") for c in chapters]
+    assert names == [os.path.splitext(os.path.basename(p))[0] for p in tab.file_paths]
+    tab.chapters_var.set(False)

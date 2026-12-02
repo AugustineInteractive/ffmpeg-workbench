@@ -51,6 +51,7 @@ GOALS = (
         "Cut, trim & join",
         "Shorten clips, split them, or put several together",
         (
+            "Timeline Editor",
             "Quick Trimmer",
             "Batch Joiner",
             "Crossfader",
@@ -82,6 +83,7 @@ GOALS = (
         "Vertical versions, GIFs, thumbnails, chapters",
         (
             "The Shortifier",
+            "Auto Highlights",
             "Smart Reframe",
             "Pro GIF Maker",
             "Thumbnail Maker",
@@ -167,6 +169,8 @@ GOALS = (
             "LUT Applicator",
             "Colour Match",
             "Special Effects",
+            "Background Remover",
+            "Beauty & Skin",
             "Green Screen Keyer",
             "Video Scopes",
         ),
@@ -212,6 +216,7 @@ GOALS = (
         "Collages, picture-in-picture, slideshows, intros",
         (
             "Video Collage",
+            "Background Remover",
             "Side-by-Side",
             "Picture-in-Picture",
             "Slideshow Maker",
@@ -231,8 +236,8 @@ GOALS = (
         "get",
         "⬇",
         "Download & record",
-        "Videos you have the right to save, or your screen",
-        ("Video Downloader", "Screen Recorder", "Snapshot", "Frame Extractor"),
+        "Videos you have the right to save, your screen or yourself",
+        ("Video Downloader", "Webcam Studio", "Screen Recorder", "Snapshot", "Frame Extractor"),
     ),
     Goal(
         "manage",
@@ -246,7 +251,7 @@ GOALS = (
             "Batch Processor",
             "Encode Queue",
             "Preset Manager",
-            "Advanced Settings",
+            "Settings",
         ),
     ),
 )

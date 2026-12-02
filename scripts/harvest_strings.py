@@ -12,10 +12,33 @@ from __future__ import annotations
 import ast
 import json
 import os
+import re
 import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DIRS = ("core", "tabs", "shell")
+
+
+_KEY = re.compile(r"^[a-z0-9_]+(\.[a-z0-9_]+)+$")
+
+
+def _key_pair(node: ast.AST) -> tuple[str, str] | None:
+    """A ("key.name", "English") tuple (the form passed on as ``t_or(*pair)``)."""
+    if not isinstance(node, ast.Tuple) or len(node.elts) != 2:
+        return None
+    a, b = node.elts
+    if not (isinstance(a, ast.Constant) and isinstance(b, ast.Constant)):
+        return None
+    if not (isinstance(a.value, str) and isinstance(b.value, str)):
+        return None
+    if (
+        not _KEY.match(a.value)
+        or _KEY.match(b.value)
+        or not b.value.strip()
+        or a.value.count(".") > 3
+    ):
+        return None
+    return a.value, b.value
 
 
 def found() -> dict[str, str]:
@@ -28,6 +51,9 @@ def found() -> dict[str, str]:
                 with open(os.path.join(dp, f), encoding="utf-8") as fh:
                     tree = ast.parse(fh.read())
                 for node in ast.walk(tree):
+                    pair = _key_pair(node)
+                    if pair is not None:  # ("key.name", "English"), used as t_or(*pair)
+                        out.setdefault(*pair)
                     if not isinstance(node, ast.Call):
                         continue
                     name = getattr(node.func, "id", None) or getattr(node.func, "attr", None)

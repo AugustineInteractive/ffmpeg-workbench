@@ -10,6 +10,7 @@ import contextlib
 import logging
 import os
 import tkinter as tk
+from collections.abc import Callable
 from functools import partial
 from tkinter import messagebox
 
@@ -19,7 +20,7 @@ from core import ui as _ui
 from core.hardware import (
     launch_preview,
 )
-from core.i18n import t
+from core.i18n import t, t_or
 from core.ops import trim
 from core.scaling import px
 from tabs import framestep
@@ -56,6 +57,8 @@ class TrimmerTab(BaseTab):
 
         self._copy_mode = tk.BooleanVar(value=True)
         self._crf_var = tk.StringVar(value="18")
+        self._cut_out = tk.BooleanVar(value=False)  # remove the selection instead of keeping it
+        self._fade_var = tk.StringVar(value="0")
         self._dragging = None
         self._build_ui()
 
@@ -215,26 +218,7 @@ class TrimmerTab(BaseTab):
         # , and . step a frame (then [ Set to Preview Time ] or i / o for frame-exact cuts)
         framestep.slider(self._scrub_sc, lambda: framestep.fps_of(self.file_path))
 
-        # Encode options
-        enc = tk.LabelFrame(self, text=t("section.export_options"), padx=px(14), pady=px(6))
-        enc.pack(fill="x", padx=px(20), pady=px(4))
-        er = tk.Frame(enc)
-        er.pack(fill="x")
-        tk.Checkbutton(
-            er,
-            text=t("trimmer.stream_copy_checkbox"),
-            variable=self._copy_mode,
-            font=(UI_FONT, 10),
-            command=self._toggle_enc,
-        ).pack(side="left")
-        self._enc_row = tk.Frame(enc)
-        tk.Label(self._enc_row, text=t("common.crf")).pack(side="left")
-        tk.Entry(self._enc_row, textvariable=self._crf_var, width=4, relief="flat").pack(
-            side="left", padx=px(4)
-        )
-        tk.Label(
-            self._enc_row, text=t("trimmer.crf_hint"), fg=CLR["fgdim"], font=(UI_FONT, 8)
-        ).pack(side="left")
+        self._build_export_options()
 
         # Output + action buttons
         self._out_var = tk.StringVar()
@@ -253,6 +237,54 @@ class TrimmerTab(BaseTab):
             command=self._preview_selection,
         )
         return bf, prev_btn
+
+    def _build_export_options(self) -> None:
+        """Keep or cut out the selection; lossless copy or re-encode, with fades."""
+        # Encode options
+        enc = tk.LabelFrame(self, text=t("section.export_options"), padx=px(14), pady=px(6))
+        enc.pack(fill="x", padx=px(20), pady=px(4))
+        mode = tk.Frame(enc)
+        mode.pack(fill="x", pady=px(0, 4))
+        for value, text in (
+            (False, t_or("trimmer.keep_selection", "Keep the selection")),
+            (True, t_or("trimmer.cut_selection_out", "Cut the selection out (keep the rest)")),
+        ):
+            tk.Radiobutton(
+                mode, text=text, variable=self._cut_out, value=value, command=self._mode_changed
+            ).pack(side="left", padx=px(0, 12))
+        er = tk.Frame(enc)
+        er.pack(fill="x")
+        self._copy_box = tk.Checkbutton(
+            er,
+            text=t("trimmer.stream_copy_checkbox"),
+            variable=self._copy_mode,
+            font=(UI_FONT, 10),
+            command=self._toggle_enc,
+        )
+        self._copy_box.pack(side="left")
+        self._enc_row = tk.Frame(enc)
+        tk.Label(self._enc_row, text=t("common.crf")).pack(side="left")
+        tk.Entry(self._enc_row, textvariable=self._crf_var, width=4, relief="flat").pack(
+            side="left", padx=px(4)
+        )
+        tk.Label(
+            self._enc_row, text=t("trimmer.crf_hint"), fg=CLR["fgdim"], font=(UI_FONT, 8)
+        ).pack(side="left")
+        tk.Label(
+            self._enc_row,
+            text=t_or("trimmer.fade_s", "Fade (s):"),
+        ).pack(side="left", padx=px(16, 4))
+        tk.Entry(self._enc_row, textvariable=self._fade_var, width=5, relief="flat").pack(
+            side="left"
+        )
+        tk.Label(
+            self._enc_row,
+            text=t_or(
+                "trimmer.fade_hint", "(in and out - or a dip to black where the cut is joined)"
+            ),
+            fg=CLR["fgdim"],
+            font=(UI_FONT, 8),
+        ).pack(side="left", padx=px(4, 0))
 
     def _build_render(self, bf: tk.Frame, prev_btn: tk.Button) -> None:
         prev_btn.pack(side="left", padx=px(8))
@@ -523,6 +555,26 @@ class TrimmerTab(BaseTab):
             self._scrub_lbl.config(text=fmt_time(float(val)))
         self._draw()
 
+    def hotkey_actions(self) -> dict[str, Callable[[], object]]:
+        """This tool's own hotkeys (core/hotkeys.py; tabs/kit/contracts.py HasHotkeys)."""
+        return {
+            "preview_selection": self._preview_selection,
+            "cut_mode": self._flip_cut_out,
+        }
+
+    def _flip_cut_out(self) -> None:
+        self._cut_out.set(not self._cut_out.get())
+        self._mode_changed()
+
+    def _mode_changed(self) -> None:
+        """Cutting out always re-encodes (a lossless cut could only start on a keyframe)."""
+        if self._cut_out.get():
+            self._copy_mode.set(False)
+            self._copy_box.config(state="disabled")
+        else:
+            self._copy_box.config(state="normal")
+        self._toggle_enc()
+
     def _toggle_enc(self) -> None:
         if self._copy_mode.get():
             self._enc_row.pack_forget()
@@ -604,7 +656,14 @@ class TrimmerTab(BaseTab):
         crf = (self._crf_var.get() or "18").strip()
         info = ff.try_probe(self.file_path)
         cmd = trim.encode_cmd(
-            self.file_path, ss, end, out, container, crf, has_audio=bool(info and info.has_audio)
+            self.file_path,
+            ss,
+            end,
+            out,
+            container,
+            crf,
+            has_audio=bool(info and info.has_audio),
+            fade=self._fade(),
         )
         self.log(
             self.console,
@@ -616,6 +675,44 @@ class TrimmerTab(BaseTab):
             ),
         )
         return cmd, end - ss
+
+    def _fade(self) -> float:
+        try:
+            return max(0.0, float(self._fade_var.get().strip().replace(",", ".") or 0))
+        except ValueError:
+            return 0.0
+
+    def _cut_out_cmd(
+        self, ss: float, end: float, out: str, container: str
+    ) -> tuple[list[str], float] | None:
+        """Everything but the selection, joined (frame-exact, re-encoded)."""
+        info = ff.try_probe(self.file_path)
+        total = info.duration if info else self.duration
+        try:
+            cmd, dur = trim.cut_out_cmd(
+                self.file_path,
+                (ss, end),
+                total,
+                out,
+                container,
+                (self._crf_var.get() or "18").strip(),
+                has_audio=bool(info and info.has_audio),
+                fade=self._fade(),
+            )
+        except ValueError:
+            messagebox.showwarning(
+                t("common.warning"),
+                t_or("trimmer.nothing_left", "Cutting that out would leave nothing."),
+                parent=self,
+            )
+            return None
+        self.log(
+            self.console,
+            t_or("trimmer.cutting_out", "Cutting out {ss} – {end}: {left} left").format(
+                ss=fmt_time(ss), end=fmt_time(end), left=fmt_time(dur)
+            ),
+        )
+        return cmd, dur
 
     def _run_trim(self) -> None:
         if not self.file_path:
@@ -640,8 +737,14 @@ class TrimmerTab(BaseTab):
             self.console.delete("1.0", tk.END)
 
         container = os.path.splitext(out)[1].lstrip(".").lower()
-        build = self._copy_cmd if self._copy_mode.get() else self._encode_cmd
-        cmd, dur = build(ss, end, out, container)
+        if self._cut_out.get():
+            built = self._cut_out_cmd(ss, end, out, container)
+            if built is None:
+                return
+            cmd, dur = built
+        else:
+            build = self._copy_cmd if self._copy_mode.get() else self._encode_cmd
+            cmd, dur = build(ss, end, out, container)
         self.run_ffmpeg(
             cmd,
             self.console,

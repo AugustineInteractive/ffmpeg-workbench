@@ -14,9 +14,13 @@ from core.tools import ToolId
 
 
 def test_every_tool_is_described_and_reachable_from_a_goal():
+    from core import tools
+    from core.tools import Category
     from tabs.registry import PINNED, TOOLS
 
-    names = {n for items in TOOLS.values() for n, _c in items} | {PINNED[0]}
+    pinned = {s.name for s in tools.SPECS if s.category is Category.PINNED}
+    assert PINNED[0] in pinned
+    names = {n for items in TOOLS.values() for n, _c in items} | pinned
     assert set(catalog.TOOLS) == names
     in_goals = {t for g in catalog.GOALS for t in g.tools}
     assert names <= in_goals, names - in_goals
@@ -221,10 +225,10 @@ def test_recent_tools_and_home_link(ui):
 def test_settings_choice_is_saved(ui):
     page = ui.open("Settings")
     page.start_box.value = StartPage.LAST
-    page._save()
+    page._save_settings()
     assert settings.get("start_page") == "last"
     page.start_box.value = StartPage.START
-    page._save()
+    page._save_settings()
     assert settings.get("start_page") == "start"
 
 

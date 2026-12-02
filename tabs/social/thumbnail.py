@@ -16,12 +16,15 @@ from __future__ import annotations
 import logging
 import os
 import tkinter as tk
+from collections.abc import Callable
 from tkinter import messagebox, ttk
 
+from core import proc as _proc
+from core import tasks
 from core.hardware import (
     launch_preview,
 )
-from core.i18n import t
+from core.i18n import t, t_or
 from core.ops import thumbnail as th
 from core.scaling import px
 from core.timecode import Timecode
@@ -202,6 +205,71 @@ class ThumbnailMakerTab(BaseTab):
             cursor="hand2",
             command=lambda: self._nudge(1.0),
         ).pack(side="left", padx=px(2))
+        self._build_suggestions(frame_lf)
+
+    def _build_suggestions(self, frame_lf: tk.LabelFrame) -> None:
+        """✨ Suggest frames: good moments found by FFmpeg, one click away."""
+        row = tk.Frame(frame_lf)
+        row.pack(fill="x", pady=px(3))
+        tk.Label(row, text="", width=14).pack(side="left")
+        self._suggest_btn = tk.Button(
+            row,
+            text=t_or("thumbnail.suggest_frames", "✨ Suggest frames"),
+            bg=CLR["panel"],
+            fg=CLR["fg"],
+            font=(UI_FONT, 9),
+            cursor="hand2",
+            command=self.suggest_frames,
+        )
+        self._suggest_btn.pack(side="left", padx=px(4))
+        self._suggested = tk.Frame(row)
+        self._suggested.pack(side="left", padx=px(4))
+        self.suggestions: list[float] = []
+
+    def hotkey_actions(self) -> dict[str, Callable[[], object]]:
+        """This tool's own hotkeys (core/hotkeys.py; tabs/kit/contracts.py HasHotkeys)."""
+        return {
+            "suggest": self.suggest_frames,
+        }
+
+    def suggest_frames(self) -> None:
+        """Look for good moments in the background; show each as a button."""
+        path, duration = self.file_path, self.duration
+        if not path or duration <= 0:
+            messagebox.showwarning(t("common.warning"), t("common.no_input"), parent=self)
+            return
+        self._suggest_btn.config(state="disabled", text=t_or("thumbnail.looking", "Looking…"))
+
+        def work() -> list[float]:
+            r = _proc.run(th.suggest_cmd(path, duration), timeout=600)
+            return th.suggested_times(r.stderr or "")
+
+        def done(times: list[float]) -> None:
+            self._suggest_btn.config(
+                state="normal", text=t_or("thumbnail.suggest_frames", "✨ Suggest frames")
+            )
+            self._show_suggestions(times)
+
+        tasks.submit(work, on_done=done, on_error=lambda _e: done([]), name="SuggestFrames")
+
+    def _show_suggestions(self, times: list[float]) -> None:
+        for child in self._suggested.winfo_children():
+            child.destroy()
+        self.suggestions = times
+        for at in times:
+            tk.Button(
+                self._suggested,
+                text=_fmt(at),
+                relief="flat",
+                cursor="hand2",
+                font=(UI_FONT, 9),
+                command=lambda a=at: self.go_to(a),
+            ).pack(side="left", padx=px(1))
+
+    def go_to(self, at: float) -> None:
+        """Show the frame at *at* seconds."""
+        self._scrub_var.set(max(0.0, min(at, self.duration)))
+        self._on_scrub(str(self._scrub_var.get()))
 
     def _build_size_preset(self) -> None:
         """Size preset."""

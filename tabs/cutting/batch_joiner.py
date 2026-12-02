@@ -7,7 +7,9 @@ spec, then concatenate them all in order into a single output file.
 from __future__ import annotations
 
 import os
+import re
 import tkinter as tk
+from collections.abc import Callable
 from tkinter import messagebox, ttk
 
 from core import concat
@@ -66,6 +68,8 @@ class BatchJoinerTab(BaseTab):
             (t("batch_joiner.btn_move_down"), self._move_down, "#3A3A3A"),
             (t("batch_joiner.btn_remove"), self._remove_sel, "#3A3A3A"),
             (t("batch_joiner.btn_clear_all"), self._clear, "#3A3A3A"),
+            (t_or("batch_joiner.sort_by_name", "⇅ Sort by name"), self.sort_by_name, "#3A3A3A"),
+            (t_or("batch_joiner.sort_by_date", "⇅ Sort by date"), self.sort_by_date, "#3A3A3A"),
         ]:
             tk.Button(btn_f, text=txt, bg=bg, fg=CLR["fg"], width=13, command=cmd).pack(
                 side="left", padx=px(4)
@@ -87,6 +91,14 @@ class BatchJoinerTab(BaseTab):
             variable=self.reencode_var,
             command=self._toggle_encode_opts,
         ).pack(side="left")
+        self.chapters_var = tk.BooleanVar(value=False)
+        tk.Checkbutton(
+            r1,
+            text=t_or(
+                "batch_joiner.chapter_per_clip", "A chapter for each clip (named after its file)"
+            ),
+            variable=self.chapters_var,
+        ).pack(side="left", padx=px(16, 0))
 
         # Row 2 - encode options (shown/hidden)
         self.enc_frame = tk.Frame(opt_lf)
@@ -218,6 +230,26 @@ class BatchJoinerTab(BaseTab):
             self.file_paths.pop(i)
             self.listbox.delete(i)
 
+    def _sort(self, key: Callable[[str], str]) -> None:
+        self.file_paths.sort(key=key)
+        self.listbox.delete(0, tk.END)
+        for p in self.file_paths:
+            self.listbox.insert(tk.END, f"  {os.path.basename(p)}")
+
+    def sort_by_name(self) -> None:
+        """Natural order: clip2 before clip10."""
+        self._sort(
+            lambda p: re.sub(r"\d+", lambda m: m.group().zfill(12), os.path.basename(p).lower())
+        )
+
+    def sort_by_date(self) -> None:
+        """Oldest first (when each file was last changed - for camera files, when it was shot)."""
+        self._sort(lambda p: f"{os.path.getmtime(p) if os.path.exists(p) else 0.0:020.6f}")
+
+    def _chaptered(self, cmd: list[str], pieces: list[concat.Piece]) -> list[str]:
+        """*cmd* with a chapter per clip, when asked for."""
+        return concat.add_clip_chapters(cmd, pieces) if self.chapters_var.get() else cmd
+
     def _clear(self) -> None:
         self.file_paths.clear()
         self.listbox.delete(0, tk.END)
@@ -287,7 +319,7 @@ class BatchJoinerTab(BaseTab):
         from core.paths import temp_dir
 
         list_path = os.path.join(temp_dir("join_"), "list.txt")
-        cmd = concat.copy_join_command(self.file_paths, out, list_path)
+        cmd = self._chaptered(concat.copy_join_command(self.file_paths, out, list_path), pieces)
         self.log(
             self.console,
             t(
@@ -334,6 +366,7 @@ class BatchJoinerTab(BaseTab):
             audio_codec="opus" if container == "webm" else "aac",
             audio_bitrate=self.audio_var.get() or "192k",
         )
+        cmd = self._chaptered(cmd, pieces)
         self.log(
             self.console,
             t(

@@ -6,7 +6,7 @@ import pytest
 
 from core import ffmpeg as ff
 from core import metaclean as mc
-from tabs.system import metadata_cleaner as mod
+from tabs.transcoder import metadata_cleaner as mod
 
 
 @pytest.fixture(scope="module")
