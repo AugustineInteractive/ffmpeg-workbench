@@ -123,12 +123,12 @@ def _linux(home: str) -> list[Browser]:
     found: list[Browser] = []
     for name, rels, _win in _FIREFOX:
         for rel in rels:
-            root = os.path.join(home, rel)
+            root = os.path.join(home, *rel.split("/"))
             if _has(root, "cookies.sqlite"):
                 found.append(Browser(_label(name, rel), f"firefox:{root}"))
     for key, name, rels, _win, _base in _CHROMIUM:
         for rel in rels:
-            root = os.path.join(home, rel)
+            root = os.path.join(home, *rel.split("/"))
             if _has(root, "Cookies"):
                 found.append(Browser(_label(name, rel), f"{key}:{root}"))
     return found

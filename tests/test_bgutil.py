@@ -3,6 +3,7 @@ core/ytdlp.login_args) and the Video Downloader's "Sign-in & bot checks" page.""
 
 from __future__ import annotations
 
+import contextlib
 import io
 import json
 import os
@@ -157,9 +158,7 @@ def test_the_plugin_and_the_script_come_out_of_the_release(tmp_path):
     )
     bgutil.extract_plugin(plugin, str(root))
     bgutil.extract_server(source, str(root))
-    found = sorted(
-        os.path.relpath(os.path.join(d, f), root) for d, _s, fs in os.walk(root) for f in fs
-    )
+    found = sorted(_rel(os.path.join(d, f), root) for d, _s, fs in os.walk(root) for f in fs)
     assert found == sorted(
         [
             "plugins/bgutil-ytdlp-pot-provider/yt_dlp_plugins/extractor/getpot_bgutil_script.py",
@@ -172,6 +171,10 @@ def test_the_plugin_and_the_script_come_out_of_the_release(tmp_path):
     assert not (tmp_path / "evil.py").exists() and not (tmp_path / "escape").exists()
 
 
+def _rel(path, root) -> str:
+    return os.path.relpath(path, root).replace(os.sep, "/")
+
+
 def test_finishing_the_packages_leaves_no_links_or_extras(tmp_path):
     server = tmp_path / "server"
     modules = server / "node_modules"
@@ -179,7 +182,8 @@ def test_finishing_the_packages_leaves_no_links_or_extras(tmp_path):
     _touch(modules / "axios" / "index.js.map")
     _touch(modules / "axios" / "index.d.ts")
     _touch(modules / ".bin" / "tool")
-    os.symlink(modules / "axios", modules / "linked")
+    with contextlib.suppress(OSError):  # Windows allows links only in Developer Mode
+        os.symlink(modules / "axios", modules / "linked")
     _touch(
         modules / "canvas" / "package.json", json.dumps({"binary": {"napi_versions": [7]}}).encode()
     )
@@ -188,9 +192,7 @@ def test_finishing_the_packages_leaves_no_links_or_extras(tmp_path):
         {"build/Release/canvas.node": b"lib", "build/Release/libcairo.so.2": b"lib", "../x": b"no"},
     )
     bgutil.finish_server(str(server), canvas)
-    left = sorted(
-        os.path.relpath(os.path.join(d, f), server) for d, _s, fs in os.walk(server) for f in fs
-    )
+    left = sorted(_rel(os.path.join(d, f), server) for d, _s, fs in os.walk(server) for f in fs)
     assert left == [
         "deno.json",
         "node_modules/axios/index.js",
@@ -415,7 +417,12 @@ def test_the_downloader_page_sets_the_login_for_every_run(ui, tmp_path, monkeypa
 
     home = tmp_path / "home"
     _touch(home / ".mozilla/firefox/p.default/cookies.sqlite")
-    monkeypatch.setenv("HOME", str(home))
+    real_find = browsers.find
+
+    def find_in_fake_home() -> list[browsers.Browser]:  # the Linux layout, on any system
+        return real_find({"HOME": str(home)}, windows=False)
+
+    monkeypatch.setattr(browsers, "find", find_in_fake_home)
     tab = ui.open(spec(ToolId.VIDEO_DOWNLOADER).name)
     panel = tab._login
     panel.find_browsers(announce=False)  # the page may have looked before HOME was changed
