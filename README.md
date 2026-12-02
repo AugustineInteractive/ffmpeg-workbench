@@ -49,8 +49,8 @@ between computers.
   gathers the sign-in settings in one place, and downloads get past more "are
   you a bot?" checks on their own.
 - **Your own login, optional:** pick a browser you're signed in to (🔍 **Find
-  my browsers** lists them) or drop a cookies.txt file on the page. It's used
-  for everything the downloader does - fetching info as well as downloading.
+  my browsers** lists them) or drop a cookies.txt file on the page. If enabled,
+  the downloader will use it.
 - **Updates itself:** the downloader's engine updates in the background when a
   new version is out (with "Check for updates" on, as it is by default).
 - [DISCLAIMER.md](DISCLAIMER.md): FFmpeg Workbench is a tool - only download

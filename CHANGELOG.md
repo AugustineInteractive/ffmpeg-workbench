@@ -11,8 +11,8 @@ A more streamlined Video Downloader, and tools that keep themselves up to date.
 - **Your own login, optional:** choose a browser you're signed in to (**Find my
   browsers** looks for Firefox, LibreWolf, Zen, Floorp, Waterfox, Chrome,
   Chromium, Brave, Edge, Vivaldi and Opera, Snap and Flatpak too), or give a
-  cookies.txt file - Browse, or drop it on the page. Saved, and used by
-  everything the downloader does, the command line included.
+  cookies.txt file - Browse, or drop it on the page. If enabled, the
+  downloader will use it.
 - Fixed: **Fetch info** ignored the cookies.txt file (only the download used
   it), so a sign-in check stopped it even with a login given.
 - **Updates itself:** when the Video Downloader opens and a newer version of
