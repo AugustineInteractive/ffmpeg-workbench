@@ -23,9 +23,8 @@
   <releases>
     <release version="1.4.1" date="2026-12-02">
       <description>
-        <p>The Video Downloader answers YouTube's bot check with proof-of-origin tokens made on your
-          computer, can use your own login from a browser or a cookies.txt file, and keeps yt-dlp up to
-          date by itself.</p>
+        <p>A more streamlined Video Downloader: it gets past more "are you a bot?" checks on its own,
+          can use your own login from a browser or a cookies.txt file, and keeps itself up to date.</p>
       </description>
     </release>
     <release version="1.4.0" date="2026-12-02">

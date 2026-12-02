@@ -45,16 +45,14 @@ between computers.
 
 ## New in 1.4.1
 
-- **Fewer "Sign in to confirm you're not a bot" walls.** The Video Downloader
-  now answers YouTube's bot check by itself with proof-of-origin tokens, made
-  on your computer by the bundled
-  [bgutil](https://github.com/Brainicism/bgutil-ytdlp-pot-provider) plugin (on
-  by default; switch it off under **Sign-in & bot checks**).
+- **A more streamlined Video Downloader.** The new **Sign-in & bot checks** tab
+  gathers the sign-in settings in one place, and downloads get past more "are
+  you a bot?" checks on their own.
 - **Your own login, optional:** pick a browser you're signed in to (🔍 **Find
   my browsers** lists them) or drop a cookies.txt file on the page. It's used
   for everything the downloader does - fetching info as well as downloading.
-- **yt-dlp and bgutil update themselves** in the background when a new version
-  is out (with "Check for updates" on, as it is by default).
+- **Updates itself:** the downloader's engine updates in the background when a
+  new version is out (with "Check for updates" on, as it is by default).
 - [DISCLAIMER.md](DISCLAIMER.md): FFmpeg Workbench is a tool - only download
   what you own or have permission to save.
 
@@ -456,9 +454,9 @@ Save videos and audio you have the right to download (see
 [DISCLAIMER.md](DISCLAIMER.md)). Videos are saved as H.264 with AAC sound by
 default, so they play anywhere. "Save as" picks the file: MP4, MKV, WebM or MOV
 video, or sound only as MP3, M4A, Opus, FLAC or WAV. **Sign-in & bot checks**
-answers YouTube's "confirm you're not a bot" check with proof-of-origin tokens
-made on your computer, and can use your own login - from a browser you're
-signed in to, or a cookies.txt file. yt-dlp keeps itself up to date.
+gets past most "are you a bot?" checks on its own, and can use your own login -
+from a browser you're signed in to, or a cookies.txt file. The downloader keeps
+itself up to date.
 
 ![Video Downloader](screenshots/35_video_downloader.png)
 
@@ -912,7 +910,7 @@ copies of:
 | [FFmpeg](https://ffmpeg.org/) | 9.0.2 | All video and audio processing, with libplacebo, libvmaf, rubberband and more |
 | [yt-dlp](https://github.com/yt-dlp/yt-dlp) | 2026.11.23 | Video Downloader |
 | [Deno](https://deno.com/) | 2.9.8 | A JavaScript runtime yt-dlp uses for some sites |
-| [bgutil-ytdlp-pot-provider](https://github.com/Brainicism/bgutil-ytdlp-pot-provider) | 2.0.2 | YouTube's proof-of-origin tokens for yt-dlp (run by Deno) |
+| [bgutil-ytdlp-pot-provider](https://github.com/Brainicism/bgutil-ytdlp-pot-provider) | 2.0.2 | The Video Downloader's bot checks (run by Deno) |
 | [whisper.cpp](https://github.com/ggml-org/whisper.cpp) | b5907 | Offline speech-to-text (Auto-Subtitles, Karaoke) |
 | [FluidSynth](https://www.fluidsynth.org/) + GeneralUser GS SoundFont | 2.6.3 on Windows (Linux uses the system's copy) | MIDIfier playback |
 | FSR, NIS, ArtCNN, Anime4K shaders | | Upscaling in the Resolution Scaler |

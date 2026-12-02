@@ -2,31 +2,33 @@
 
 ## 1.4.1
 
-### Video Downloader: sign-in walls
+A more streamlined Video Downloader, and tools that keep themselves up to date.
 
-- **YouTube's bot check answered automatically.** yt-dlp now gets the
-  proof-of-origin ("PO") tokens a browser sends, from the bundled
-  [bgutil-ytdlp-pot-provider](https://github.com/Brainicism/bgutil-ytdlp-pot-provider)
-  2.0.2 run by the bundled Deno: fewer "Sign in to confirm you're not a bot"
-  stops. On by default; a switch on the new **Sign-in & bot checks** page turns
-  it off. A bgutil server you run yourself (port 4416) is used when there is one.
+### Video Downloader
+
+- **Sign-in & bot checks** (new tab): downloads get past more "are you a bot?"
+  checks on their own (on by default; the tab can switch it off).
 - **Your own login, optional:** choose a browser you're signed in to (**Find my
   browsers** looks for Firefox, LibreWolf, Zen, Floorp, Waterfox, Chrome,
   Chromium, Brave, Edge, Vivaldi and Opera, Snap and Flatpak too), or give a
-  cookies.txt file - Browse, or drop it on the page. Saved, and used by every
-  yt-dlp run in the app, the command line included.
+  cookies.txt file - Browse, or drop it on the page. Saved, and used by
+  everything the downloader does, the command line included.
 - Fixed: **Fetch info** ignored the cookies.txt file (only the download used
-  it), so a sign-in wall stopped it even with a login given.
-- **yt-dlp updates itself** in the background when the Video Downloader opens
-  and a newer release is out (only a yt-dlp the app installed, and only with
-  "Check for updates" on - the default). bgutil updates with it, or by itself.
-  Clicking the yt-dlp version in the status bar still updates at once.
+  it), so a sign-in check stopped it even with a login given.
+- **Updates itself:** when the Video Downloader opens and a newer version of
+  its engine is out, it's installed in the background, checked before it's
+  swapped in (only copies the app installed, and only with "Check for
+  updates" on - the default). Clicking the version in the status bar still
+  updates at once.
 
-### Responsible use
+### Also
 
 - New **DISCLAIMER.md**, in every package and shown by the Windows installer:
   FFmpeg Workbench is a tool, and what it's used for is the user's
   responsibility - only download what you own or have permission to save.
+- Fixed: some pop-up windows could fail to open on KDE and a few other
+  desktops ("grab failed: window not viewable").
+- The new text is in all 32 languages.
 
 ## 1.4.0
 
