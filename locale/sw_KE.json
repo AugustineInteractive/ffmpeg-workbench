@@ -4146,5 +4146,21 @@
   "webcam.motion_label": "Mwendo:",
   "webcam.motion_speed": "Kasi:",
   "webcam.motion_hint": "Punguza ukubwa wa safu (Upana) ili iwe na nafasi ya kusogea.",
-  "auto_subs.captions_file": "Manukuu: {path}"
+  "auto_subs.captions_file": "Manukuu: {path}",
+  "youtube.login.none": "Usitumie",
+  "youtube.login.locked": "{name} (huenda imefungwa)",
+  "youtube.login.responsible": "Pakua tu video unazomiliki au ulizo na ruhusa ya kuhifadhi: tazama DISCLAIMER.md.",
+  "youtube.login.no_bgutil": "bgutil haipo katika nakala hii",
+  "youtube.login.po_hint": "Husaidia YouTube inaposema \"Ingia ili kuthibitisha kuwa wewe si roboti\". Tokeni hutengenezwa kwenye kompyuta hii (bgutil, inayoendeshwa na Deno iliyojumuishwa); hakuna kuingia kunakofanywa.",
+  "youtube.login.hint": "Kwanza ingia kwenye YouTube katika kivinjari hicho; yt-dlp husoma kuingia kila inapoendeshwa. Firefox hufanya kazi vizuri zaidi: kwenye Windows, Chrome, Edge na Brave hufunga vidakuzi vyao. Au tumia faili ya cookies.txt (iachilie kwenye ukurasa huu). YouTube inaweza kuzuia akaunti zinazotumiwa na zana za kupakua, kwa hivyo akaunti ya ziada ndiyo salama zaidi. Kuingia kwako hutumwa tu kwa tovuti unazopakua kutoka.",
+  "youtube.login.none_found": "Hakuna kuingia kwa vivinjari kulikopatikana.",
+  "youtube.login.found": "Vimepatikana: {names}",
+  "youtube.login.looking": "Inatafuta…",
+  "youtube.login.po_tokens": "Jibu ukaguzi wa roboti wa YouTube kiotomatiki (tokeni za PO)",
+  "youtube.login.title": "Kuingia kwako mwenyewe kwenye YouTube (si lazima)",
+  "youtube.login.browser": "Kivinjari",
+  "youtube.login.find": "Tafuta vivinjari vyangu",
+  "youtube.login.tab": "Kuingia na ukaguzi wa roboti",
+  "youtube.login.using": "Inatumia kuingia kutoka {name}",
+  "versions.bgutil_updated": "Programu-jalizi ya tokeni za PO imesasishwa (bgutil {version})"
 }

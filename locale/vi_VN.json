@@ -4146,5 +4146,21 @@
   "webcam.motion_label": "Chuyển động:",
   "webcam.motion_speed": "Tốc độ:",
   "webcam.motion_hint": "Thu nhỏ lớp (Chiều rộng) để nó có chỗ di chuyển.",
-  "auto_subs.captions_file": "Phụ đề: {path}"
+  "auto_subs.captions_file": "Phụ đề: {path}",
+  "youtube.login.none": "Không dùng",
+  "youtube.login.locked": "{name} (có thể bị khóa)",
+  "youtube.login.responsible": "Chỉ tải video bạn sở hữu hoặc được phép lưu: xem DISCLAIMER.md.",
+  "youtube.login.no_bgutil": "Bản này không có bgutil",
+  "youtube.login.po_hint": "Hữu ích khi YouTube báo \"Đăng nhập để xác nhận bạn không phải là bot\". Mã thông báo được tạo trên máy tính này (bgutil, chạy bằng Deno đi kèm); không đăng nhập vào đâu cả.",
+  "youtube.login.hint": "Trước tiên hãy đăng nhập YouTube trong trình duyệt đó; yt-dlp đọc thông tin đăng nhập mỗi lần chạy. Firefox hoạt động tốt nhất: trên Windows, Chrome, Edge và Brave khóa cookie của chúng. Hoặc dùng tệp cookies.txt (thả vào trang này). YouTube có thể hạn chế tài khoản được công cụ tải xuống sử dụng, nên tài khoản phụ là an toàn nhất. Thông tin đăng nhập của bạn chỉ được gửi tới các trang bạn tải xuống.",
+  "youtube.login.none_found": "Không tìm thấy đăng nhập trình duyệt nào.",
+  "youtube.login.found": "Đã tìm thấy: {names}",
+  "youtube.login.looking": "Đang tìm…",
+  "youtube.login.po_tokens": "Tự động vượt qua kiểm tra bot của YouTube (mã PO)",
+  "youtube.login.title": "Đăng nhập YouTube của riêng bạn (tùy chọn)",
+  "youtube.login.browser": "Trình duyệt",
+  "youtube.login.find": "Tìm trình duyệt của tôi",
+  "youtube.login.tab": "Đăng nhập & kiểm tra bot",
+  "youtube.login.using": "Đang dùng thông tin đăng nhập từ {name}",
+  "versions.bgutil_updated": "Đã cập nhật plugin mã PO (bgutil {version})"
 }

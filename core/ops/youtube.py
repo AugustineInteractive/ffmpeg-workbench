@@ -217,7 +217,6 @@ def section_args(start: float, end: float) -> list[str]:
 class Options:
     """The tab's own yt-dlp options (empty: not used)."""
 
-    cookies: str = ""
     username: str = ""
     password: str = ""
     rate_limit: str = ""
@@ -234,8 +233,6 @@ def common_args(o: Options) -> list[str]:
     import shlex
 
     args: list[str] = []
-    if o.cookies and os.path.isfile(o.cookies):
-        args += ["--cookies", o.cookies]
     args += ["--username", o.username] if o.username else []
     args += ["--password", o.password] if o.password else []
     args += ["--rate-limit", o.rate_limit] if o.rate_limit else []

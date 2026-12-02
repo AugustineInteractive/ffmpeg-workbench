@@ -4146,5 +4146,21 @@
   "webcam.motion_label": "Pohyb:",
   "webcam.motion_speed": "Rychlost:",
   "webcam.motion_hint": "Zmenšete vrstvu (Šířka), aby měla místo k pohybu.",
-  "auto_subs.captions_file": "Titulky: {path}"
+  "auto_subs.captions_file": "Titulky: {path}",
+  "youtube.login.none": "Nepoužívat",
+  "youtube.login.locked": "{name} (může být zamčený)",
+  "youtube.login.responsible": "Stahujte jen videa, která vlastníte nebo máte svolení uložit: viz DISCLAIMER.md.",
+  "youtube.login.no_bgutil": "bgutil v této kopii není",
+  "youtube.login.po_hint": "Pomáhá, když YouTube hlásí „Přihlaste se a potvrďte, že nejste robot“. Tokeny vznikají na tomto počítači (bgutil spuštěný přibaleným Deno); nic se nepřihlašuje.",
+  "youtube.login.hint": "Nejdřív se v tom prohlížeči přihlaste k YouTube; yt-dlp čte přihlášení při každém spuštění. Nejlépe funguje Firefox: ve Windows Chrome, Edge a Brave zamykají své soubory cookie. Nebo použijte soubor cookies.txt (přetáhněte ho na tuto stránku). YouTube může omezit účty používané stahovacími nástroji, nejbezpečnější je proto vedlejší účet. Vaše přihlášení se posílá jen webům, ze kterých stahujete.",
+  "youtube.login.none_found": "Nebyla nalezena žádná přihlášení v prohlížečích.",
+  "youtube.login.found": "Nalezeno: {names}",
+  "youtube.login.looking": "Hledání…",
+  "youtube.login.po_tokens": "Automaticky odpovídat na kontrolu robotů YouTube (tokeny PO)",
+  "youtube.login.title": "Vaše vlastní přihlášení k YouTube (volitelné)",
+  "youtube.login.browser": "Prohlížeč",
+  "youtube.login.find": "Najít mé prohlížeče",
+  "youtube.login.tab": "Přihlášení a kontrola robotů",
+  "youtube.login.using": "Používá se přihlášení z {name}",
+  "versions.bgutil_updated": "Zásuvný modul tokenů PO aktualizován (bgutil {version})"
 }

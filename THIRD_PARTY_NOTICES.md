@@ -15,13 +15,21 @@ The exact versions and download checksums for each release are recorded in
 | FFmpeg (`ffmpeg`, `ffprobe`, `ffplay`), BtbN "gpl-shared" build | 9.0.2 (release/9.0 branch, `n9.0.2-39-g7adfbe40dc`) | GPL-3.0-or-later | https://ffmpeg.org · builds: https://github.com/FFmpeg-Builds/FFmpeg-Builds |
 | yt-dlp (stand-alone executable) | 2026.11.23 | Unlicense; the stand-alone executable is a GPL-3.0-or-later combined work (see `THIRD_PARTY_LICENSES.txt`) | https://github.com/yt-dlp/yt-dlp |
 | Deno (JavaScript runtime that yt-dlp needs for YouTube) | 2.9.8 | MIT | https://deno.com |
+| bgutil-ytdlp-pot-provider (`bgutil/`: yt-dlp plugin and token script for YouTube's PO tokens) | 2.0.2 | GPL-3.0-only (`licenses/bgutil`) | https://github.com/Brainicism/bgutil-ytdlp-pot-provider |
+| The token script's npm packages (`bgutil/server/node_modules`: jsdom, youtubei.js, bgutils-js, axios and their dependencies, 186 in all) | as pinned by bgutil's `package-lock.json` | MIT, ISC, BSD-2/3-Clause, Apache-2.0 and similar permissive licences; each package's licence file is in its folder | https://www.npmjs.com |
+| canvas (`node_modules/canvas`) with its prebuilt native libraries | 3.2.3 | canvas: MIT; libraries: cairo, pango, GLib, gdk-pixbuf, librsvg, FriBidi (and on Windows libthai, libdatrie, libiconv, libintl): LGPL-2.1-or-later (cairo also MPL-1.1); FreeType: FTL; HarfBuzz, Fontconfig, pixman, libxml2, Expat, libffi, giflib: MIT-style; libpng, zlib, libjpeg, PCRE, libtiff, libwebp, Brotli, zstd, bzip2, xz: permissive; libstdc++/libgcc: GPL-3.0 with the GCC Runtime Library Exception | https://github.com/Automattic/node-canvas |
 | FluidSynth (Windows build only; Linux uses the system package) | 2.6.3 | LGPL-2.1-or-later; bundled SDL3 (zlib) and libsndfile (LGPL-2.1-or-later) | https://www.fluidsynth.org |
 | whisper.cpp (`whisper-cli` and its ggml libraries, speech-to-text) | build b5907 (1.9.6) | MIT | https://github.com/ggml-org/whisper.cpp |
 | GCC OpenMP runtime `libgomp.so.1` (Linux builds, used by whisper.cpp) | from the build system | GPL-3.0 with the GCC Runtime Library Exception | https://gcc.gnu.org |
 | GeneralUser GS SoundFont (`soundfonts/GeneralUser-GS.sf2`, instruments for the MIDIfier) | 2.0.3 | GeneralUser GS License v2.0 (free use in software projects; see `licenses/generaluser-gs`) | https://www.schristiancollins.com/generaluser.php |
 
 The editor starts these as separate processes. It does not link against
-them.
+them. bgutil runs inside Deno when yt-dlp asks it for a token; its npm
+packages and canvas's libraries are used only by it, and the LGPL libraries
+are separate shared files that can be replaced. Their sources: the upstream
+projects above, and canvas's build scripts at
+https://github.com/Automattic/node-canvas (tag `v3.2.3`). bgutil's source is at
+https://github.com/Brainicism/bgutil-ytdlp-pot-provider/tree/2.0.2.
 
 ### FFmpeg source code (GPL)
 

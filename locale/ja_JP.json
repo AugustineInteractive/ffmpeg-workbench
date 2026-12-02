@@ -4146,5 +4146,21 @@
   "webcam.motion_label": "動き:",
   "webcam.motion_speed": "速さ:",
   "webcam.motion_hint": "動く余地ができるよう、レイヤーを小さく（幅）してください。",
-  "auto_subs.captions_file": "字幕: {path}"
+  "auto_subs.captions_file": "字幕: {path}",
+  "youtube.login.none": "使わない",
+  "youtube.login.locked": "{name} (ロックされている可能性あり)",
+  "youtube.login.responsible": "自分が所有している動画、または保存の許可がある動画だけをダウンロードしてください。詳しくは DISCLAIMER.md を参照。",
+  "youtube.login.no_bgutil": "このコピーには bgutil がありません",
+  "youtube.login.po_hint": "YouTube に「ボットではないことを確認するためにログインしてください」と表示されるときに役立ちます。トークンはこのコンピューターで作られます (同梱の Deno で動く bgutil)。どこにもログインしません。",
+  "youtube.login.hint": "まずそのブラウザーで YouTube にログインしてください。yt-dlp は実行のたびにログイン情報を読み取ります。Firefox がいちばん確実です。Windows では Chrome、Edge、Brave が Cookie をロックします。または cookies.txt ファイルを使えます (このページにドロップ)。YouTube はダウンロードツールで使われるアカウントを制限することがあるため、予備のアカウントが安全です。ログイン情報はダウンロード元のサイトにだけ送られます。",
+  "youtube.login.none_found": "ブラウザーのログインが見つかりませんでした。",
+  "youtube.login.found": "見つかりました: {names}",
+  "youtube.login.looking": "検索中…",
+  "youtube.login.po_tokens": "YouTube のボット確認に自動で応答する (PO トークン)",
+  "youtube.login.title": "自分の YouTube ログイン (任意)",
+  "youtube.login.browser": "ブラウザー",
+  "youtube.login.find": "ブラウザーを探す",
+  "youtube.login.tab": "ログインとボット確認",
+  "youtube.login.using": "{name} のログインを使用中",
+  "versions.bgutil_updated": "PO トークンのプラグインを更新しました (bgutil {version})"
 }

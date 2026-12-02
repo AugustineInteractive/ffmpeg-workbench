@@ -4146,5 +4146,21 @@
   "webcam.motion_label": "حرکت:",
   "webcam.motion_speed": "رفتار:",
   "webcam.motion_hint": "لیئر کو چھوٹا کریں (چوڑائی) تاکہ اسے حرکت کی جگہ ملے۔",
-  "auto_subs.captions_file": "کیپشن: {path}"
+  "auto_subs.captions_file": "کیپشن: {path}",
+  "youtube.login.none": "استعمال نہ کریں",
+  "youtube.login.locked": "{name} (شاید مقفل ہو)",
+  "youtube.login.responsible": "صرف وہ ویڈیوز ڈاؤن لوڈ کریں جو آپ کی ہیں یا جنہیں محفوظ کرنے کی آپ کو اجازت ہے: DISCLAIMER.md دیکھیں۔",
+  "youtube.login.no_bgutil": "bgutil اس کاپی میں نہیں ہے",
+  "youtube.login.po_hint": "اس وقت مدد کرتا ہے جب YouTube کہے \"تصدیق کے لیے سائن ان کریں کہ آپ بوٹ نہیں ہیں\"۔ ٹوکن اسی کمپیوٹر پر بنتے ہیں (bgutil، ساتھ آنے والے Deno سے چلتا ہے)؛ کسی چیز میں سائن ان نہیں ہوتا۔",
+  "youtube.login.hint": "پہلے اسی براؤزر میں YouTube میں سائن ان کریں؛ yt-dlp ہر بار چلنے پر سائن ان پڑھتا ہے۔ Firefox سب سے بہتر چلتا ہے: Windows پر Chrome، Edge اور Brave اپنی کوکیز مقفل کر دیتے ہیں۔ یا cookies.txt فائل استعمال کریں (اسے اس صفحے پر چھوڑیں)۔ YouTube ڈاؤن لوڈ ٹولز کے استعمال والے اکاؤنٹس محدود کر سکتا ہے، اس لیے فالتو اکاؤنٹ سب سے محفوظ ہے۔ آپ کا سائن ان صرف انہی سائٹس کو بھیجا جاتا ہے جہاں سے آپ ڈاؤن لوڈ کرتے ہیں۔",
+  "youtube.login.none_found": "براؤزرز میں کوئی سائن ان نہیں ملا۔",
+  "youtube.login.found": "ملے: {names}",
+  "youtube.login.looking": "تلاش جاری ہے…",
+  "youtube.login.po_tokens": "YouTube کی بوٹ جانچ کا خودکار جواب دیں (PO ٹوکن)",
+  "youtube.login.title": "آپ کا اپنا YouTube سائن ان (اختیاری)",
+  "youtube.login.browser": "براؤزر",
+  "youtube.login.find": "میرے براؤزر تلاش کریں",
+  "youtube.login.tab": "سائن ان اور بوٹ جانچ",
+  "youtube.login.using": "{name} کا سائن ان استعمال ہو رہا ہے",
+  "versions.bgutil_updated": "PO ٹوکن پلگ ان اپ ڈیٹ ہو گیا (bgutil {version})"
 }

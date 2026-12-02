@@ -4146,5 +4146,21 @@
   "webcam.motion_label": "การเคลื่อนที่:",
   "webcam.motion_speed": "ความเร็ว:",
   "webcam.motion_hint": "ย่อเลเยอร์ให้เล็กลง (ความกว้าง) เพื่อให้มีที่ว่างให้เคลื่อนที่",
-  "auto_subs.captions_file": "คำบรรยาย: {path}"
+  "auto_subs.captions_file": "คำบรรยาย: {path}",
+  "youtube.login.none": "ไม่ใช้",
+  "youtube.login.locked": "{name} (อาจถูกล็อก)",
+  "youtube.login.responsible": "ดาวน์โหลดเฉพาะวิดีโอที่คุณเป็นเจ้าของหรือได้รับอนุญาตให้บันทึก: ดู DISCLAIMER.md",
+  "youtube.login.no_bgutil": "สำเนานี้ไม่มี bgutil",
+  "youtube.login.po_hint": "ช่วยได้เมื่อ YouTube แจ้งว่า \"ลงชื่อเข้าใช้เพื่อยืนยันว่าคุณไม่ใช่บอท\" โทเค็นสร้างขึ้นบนคอมพิวเตอร์เครื่องนี้ (bgutil ทำงานด้วย Deno ที่มาพร้อมกัน) โดยไม่มีการลงชื่อเข้าใช้ใด ๆ",
+  "youtube.login.hint": "ลงชื่อเข้าใช้ YouTube ในเบราว์เซอร์นั้นก่อน yt-dlp จะอ่านการลงชื่อเข้าใช้ทุกครั้งที่ทำงาน Firefox ใช้ได้ดีที่สุด: บน Windows นั้น Chrome, Edge และ Brave จะล็อกคุกกี้ของตน หรือใช้ไฟล์ cookies.txt (ลากมาวางบนหน้านี้) YouTube อาจจำกัดบัญชีที่ใช้กับเครื่องมือดาวน์โหลด จึงควรใช้บัญชีสำรองเพื่อความปลอดภัย การลงชื่อเข้าใช้ของคุณจะส่งไปยังเว็บไซต์ที่คุณดาวน์โหลดเท่านั้น",
+  "youtube.login.none_found": "ไม่พบการลงชื่อเข้าใช้ในเบราว์เซอร์",
+  "youtube.login.found": "พบ: {names}",
+  "youtube.login.looking": "กำลังค้นหา…",
+  "youtube.login.po_tokens": "ตอบการตรวจสอบบอทของ YouTube โดยอัตโนมัติ (โทเค็น PO)",
+  "youtube.login.title": "การลงชื่อเข้าใช้ YouTube ของคุณเอง (ไม่บังคับ)",
+  "youtube.login.browser": "เบราว์เซอร์",
+  "youtube.login.find": "ค้นหาเบราว์เซอร์ของฉัน",
+  "youtube.login.tab": "ลงชื่อเข้าใช้และตรวจสอบบอท",
+  "youtube.login.using": "กำลังใช้การลงชื่อเข้าใช้จาก {name}",
+  "versions.bgutil_updated": "อัปเดตปลั๊กอินโทเค็น PO แล้ว (bgutil {version})"
 }

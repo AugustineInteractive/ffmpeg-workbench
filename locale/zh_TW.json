@@ -4146,5 +4146,21 @@
   "webcam.motion_label": "移動：",
   "webcam.motion_speed": "速度：",
   "webcam.motion_hint": "把圖層調小一些（寬度），讓它有地方移動。",
-  "auto_subs.captions_file": "字幕：{path}"
+  "auto_subs.captions_file": "字幕：{path}",
+  "youtube.login.none": "不使用",
+  "youtube.login.locked": "{name}（可能已鎖定）",
+  "youtube.login.responsible": "只下載您擁有或獲准儲存的影片：請參閱 DISCLAIMER.md。",
+  "youtube.login.no_bgutil": "此副本中沒有 bgutil",
+  "youtube.login.po_hint": "當 YouTube 顯示「請登入以確認您不是機器人」時有幫助。權杖在這台電腦上產生（bgutil，由隨附的 Deno 執行）；不會登入任何帳戶。",
+  "youtube.login.hint": "請先在該瀏覽器中登入 YouTube；yt-dlp 每次執行時都會讀取登入資訊。Firefox 效果最好：在 Windows 上，Chrome、Edge 和 Brave 會鎖定它們的 Cookie。也可以使用 cookies.txt 檔案（拖放到此頁面）。YouTube 可能會限制被下載工具使用的帳戶，因此備用帳戶最安全。您的登入資訊只會傳送給您下載的網站。",
+  "youtube.login.none_found": "找不到瀏覽器登入。",
+  "youtube.login.found": "找到：{names}",
+  "youtube.login.looking": "正在尋找…",
+  "youtube.login.po_tokens": "自動通過 YouTube 的機器人檢查（PO 權杖）",
+  "youtube.login.title": "您自己的 YouTube 登入（選用）",
+  "youtube.login.browser": "瀏覽器",
+  "youtube.login.find": "尋找我的瀏覽器",
+  "youtube.login.tab": "登入與機器人檢查",
+  "youtube.login.using": "正在使用 {name} 中的登入",
+  "versions.bgutil_updated": "PO 權杖外掛程式已更新（bgutil {version}）"
 }

@@ -4146,5 +4146,21 @@
   "webcam.motion_label": "Moves:",
   "webcam.motion_speed": "Speed:",
   "webcam.motion_hint": "Make the layer smaller (Width) so it has room to move.",
-  "auto_subs.captions_file": "Captions: {path}"
+  "auto_subs.captions_file": "Captions: {path}",
+  "youtube.login.none": "Don't use",
+  "youtube.login.locked": "{name} (may be locked)",
+  "youtube.login.responsible": "Only download videos you own or have permission to save: see DISCLAIMER.md.",
+  "youtube.login.no_bgutil": "bgutil isn't in this copy",
+  "youtube.login.po_hint": "Helps when YouTube says \"Sign in to confirm you're not a bot\". The tokens are made on this computer (bgutil, run by the bundled Deno); nothing is signed in.",
+  "youtube.login.hint": "Sign in to YouTube in that browser first; yt-dlp reads its login each time it runs. Firefox works best: on Windows, Chrome, Edge and Brave lock their cookies. Or use a cookies.txt file (drop one on this page). YouTube may limit accounts used by download tools, so a spare account is safest. Your login is only sent to the sites you download from.",
+  "youtube.login.none_found": "No browser logins were found.",
+  "youtube.login.found": "Found: {names}",
+  "youtube.login.looking": "Looking…",
+  "youtube.login.po_tokens": "Answer YouTube's bot check automatically (PO tokens)",
+  "youtube.login.title": "Your own YouTube login (optional)",
+  "youtube.login.browser": "Browser",
+  "youtube.login.find": "Find my browsers",
+  "youtube.login.tab": "Sign-in & bot checks",
+  "youtube.login.using": "Using the login in {name}",
+  "versions.bgutil_updated": "PO-token plugin updated (bgutil {version})"
 }

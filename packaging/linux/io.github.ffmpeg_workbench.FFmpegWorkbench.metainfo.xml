@@ -21,6 +21,19 @@
   <url type="bugtracker">@REPO_URL@/issues</url>
   <content_rating type="oars-1.1"/>
   <releases>
+    <release version="1.4.1" date="2026-12-02">
+      <description>
+        <p>The Video Downloader answers YouTube's bot check with proof-of-origin tokens made on your
+          computer, can use your own login from a browser or a cookies.txt file, and keeps yt-dlp up to
+          date by itself.</p>
+      </description>
+    </release>
+    <release version="1.4.0" date="2026-12-02">
+      <description>
+        <p>A Timeline Editor, Webcam Studio, AI tools that need no green screen, hotkeys for everything
+          and 54 new effects. Open source under the MIT licence.</p>
+      </description>
+    </release>
     <release version="1.3.0" date="2026-11-25">
       <description>
         <p>Much more of the app can be translated; the Mystical theme's stars fall over the window on

@@ -42,6 +42,8 @@ ArchitecturesInstallIn64BitMode=x64compatible
 MinVersion=10.0
 PrivilegesRequired=admin
 PrivilegesRequiredOverridesAllowed=dialog
+; shown before installing: the app is a tool, and what it's used for is the user's responsibility
+InfoBeforeFile={#StageDir}\app\DISCLAIMER.md
 
 [Languages]
 Name: "english"; MessagesFile: "compiler:Default.isl"

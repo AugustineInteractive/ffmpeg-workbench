@@ -4146,5 +4146,21 @@
   "webcam.motion_label": "Рух:",
   "webcam.motion_speed": "Швидкість:",
   "webcam.motion_hint": "Зменште шар (Ширина), щоб йому було де рухатися.",
-  "auto_subs.captions_file": "Субтитри: {path}"
+  "auto_subs.captions_file": "Субтитри: {path}",
+  "youtube.login.none": "Не використовувати",
+  "youtube.login.locked": "{name} (може бути заблоковано)",
+  "youtube.login.responsible": "Завантажуйте лише відео, які належать вам або які вам дозволено зберігати: див. DISCLAIMER.md.",
+  "youtube.login.no_bgutil": "У цій копії немає bgutil",
+  "youtube.login.po_hint": "Допомагає, коли YouTube пише «Увійдіть, щоб підтвердити, що ви не бот». Токени створюються на цьому комп'ютері (bgutil, запускається вбудованим Deno); вхід ніде не виконується.",
+  "youtube.login.hint": "Спочатку увійдіть у YouTube у цьому браузері; yt-dlp зчитує вхід під час кожного запуску. Найкраще працює Firefox: у Windows Chrome, Edge і Brave блокують свої cookie. Або скористайтеся файлом cookies.txt (перетягніть його на цю сторінку). YouTube може обмежувати облікові записи, які використовують програми для завантаження, тому найбезпечніше — запасний обліковий запис. Ваш вхід надсилається лише сайтам, з яких ви завантажуєте.",
+  "youtube.login.none_found": "Входів у браузерах не знайдено.",
+  "youtube.login.found": "Знайдено: {names}",
+  "youtube.login.looking": "Пошук…",
+  "youtube.login.po_tokens": "Автоматично проходити перевірку YouTube на бота (токени PO)",
+  "youtube.login.title": "Ваш власний вхід у YouTube (необов'язково)",
+  "youtube.login.browser": "Браузер",
+  "youtube.login.find": "Знайти мої браузери",
+  "youtube.login.tab": "Вхід і перевірка на бота",
+  "youtube.login.using": "Використовується вхід із {name}",
+  "versions.bgutil_updated": "Плагін токенів PO оновлено (bgutil {version})"
 }

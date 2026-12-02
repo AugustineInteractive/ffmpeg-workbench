@@ -4146,5 +4146,21 @@
   "webcam.motion_label": "Movimento:",
   "webcam.motion_speed": "Velocità:",
   "webcam.motion_hint": "Rimpicciolisci il livello (Larghezza) perché abbia spazio per muoversi.",
-  "auto_subs.captions_file": "Sottotitoli: {path}"
+  "auto_subs.captions_file": "Sottotitoli: {path}",
+  "youtube.login.none": "Non usare",
+  "youtube.login.locked": "{name} (potrebbe essere bloccato)",
+  "youtube.login.responsible": "Scarica solo video tuoi o che hai il permesso di salvare: vedi DISCLAIMER.md.",
+  "youtube.login.no_bgutil": "bgutil non è in questa copia",
+  "youtube.login.po_hint": "Aiuta quando YouTube dice \"Accedi per confermare che non sei un bot\". I token sono creati su questo computer (bgutil, eseguito dal Deno incluso); non viene effettuato alcun accesso.",
+  "youtube.login.hint": "Accedi prima a YouTube in quel browser; yt-dlp legge l'accesso a ogni avvio. Firefox funziona meglio: su Windows, Chrome, Edge e Brave bloccano i loro cookie. Oppure usa un file cookies.txt (trascinalo su questa pagina). YouTube può limitare gli account usati da programmi di download, quindi un account secondario è la scelta più sicura. Il tuo accesso viene inviato solo ai siti da cui scarichi.",
+  "youtube.login.none_found": "Nessun accesso nei browser trovato.",
+  "youtube.login.found": "Trovati: {names}",
+  "youtube.login.looking": "Ricerca…",
+  "youtube.login.po_tokens": "Rispondi automaticamente al controllo anti-bot di YouTube (token PO)",
+  "youtube.login.title": "Il tuo accesso a YouTube (facoltativo)",
+  "youtube.login.browser": "Browser",
+  "youtube.login.find": "Trova i miei browser",
+  "youtube.login.tab": "Accesso e controlli anti-bot",
+  "youtube.login.using": "Uso dell'accesso in {name}",
+  "versions.bgutil_updated": "Plugin dei token PO aggiornato (bgutil {version})"
 }

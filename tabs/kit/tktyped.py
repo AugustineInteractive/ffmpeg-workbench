@@ -110,3 +110,27 @@ def raw_value(widget: tk.Misc, var: tk.Variable) -> object:
 def colour_row(listbox: tk.Listbox, index: int | str, **colours: str) -> None:
     """Colour one row of *listbox* (fg, bg, selectforeground, selectbackground)."""
     listbox.itemconfig(index, **colours)  # pyright: ignore[reportUnknownMemberType] - stub gap
+
+
+def grab_when_shown(window: tk.Toplevel, tries: int = 50) -> None:
+    """Make *window* modal once the window manager has shown it.  Grabbing a
+    new window straight away fails on some desktops (KDE among them) with
+    "grab failed: window not viewable", so this tries again every 20 ms for
+    about a second, without blocking.  A window that can't be grabbed still
+    works, just not modally."""
+    try:
+        window.grab_set()
+    except tk.TclError:
+        try:
+            alive = bool(window.winfo_exists())
+        except tk.TclError:
+            return
+        if tries > 0 and alive:
+            window.after(20, _grab_again(window, tries - 1))
+
+
+def _grab_again(window: tk.Toplevel, tries: int) -> Callable[[], None]:
+    def again() -> None:
+        grab_when_shown(window, tries)
+
+    return again

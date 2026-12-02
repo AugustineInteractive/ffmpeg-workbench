@@ -4146,5 +4146,21 @@
   "webcam.motion_label": "Движение:",
   "webcam.motion_speed": "Скорость:",
   "webcam.motion_hint": "Уменьшите слой (Ширина), чтобы ему было где двигаться.",
-  "auto_subs.captions_file": "Субтитры: {path}"
+  "auto_subs.captions_file": "Субтитры: {path}",
+  "youtube.login.none": "Не использовать",
+  "youtube.login.locked": "{name} (может быть заблокирован)",
+  "youtube.login.responsible": "Скачивайте только видео, которые принадлежат вам или которые вам разрешено сохранять: см. DISCLAIMER.md.",
+  "youtube.login.no_bgutil": "В этой копии нет bgutil",
+  "youtube.login.po_hint": "Помогает, когда YouTube пишет «Войдите, чтобы подтвердить, что вы не бот». Токены создаются на этом компьютере (bgutil, запускается встроенным Deno); ни в какой аккаунт вход не выполняется.",
+  "youtube.login.hint": "Сначала войдите в YouTube в этом браузере; yt-dlp считывает вход при каждом запуске. Лучше всего работает Firefox: в Windows Chrome, Edge и Brave блокируют свои cookie. Или используйте файл cookies.txt (перетащите его на эту страницу). YouTube может ограничивать аккаунты, используемые программами для загрузки, поэтому безопаснее всего запасной аккаунт. Ваш вход отправляется только сайтам, с которых вы скачиваете.",
+  "youtube.login.none_found": "Входы в браузерах не найдены.",
+  "youtube.login.found": "Найдено: {names}",
+  "youtube.login.looking": "Поиск…",
+  "youtube.login.po_tokens": "Автоматически проходить проверку YouTube на бота (токены PO)",
+  "youtube.login.title": "Ваш собственный вход в YouTube (необязательно)",
+  "youtube.login.browser": "Браузер",
+  "youtube.login.find": "Найти мои браузеры",
+  "youtube.login.tab": "Вход и проверка на бота",
+  "youtube.login.using": "Используется вход из {name}",
+  "versions.bgutil_updated": "Плагин токенов PO обновлён (bgutil {version})"
 }

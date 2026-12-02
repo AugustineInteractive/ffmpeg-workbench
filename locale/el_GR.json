@@ -4146,5 +4146,21 @@
   "webcam.motion_label": "Κίνηση:",
   "webcam.motion_speed": "Ταχύτητα:",
   "webcam.motion_hint": "Κάντε το επίπεδο μικρότερο (Πλάτος) για να έχει χώρο να κινηθεί.",
-  "auto_subs.captions_file": "Υπότιτλοι: {path}"
+  "auto_subs.captions_file": "Υπότιτλοι: {path}",
+  "youtube.login.none": "Χωρίς χρήση",
+  "youtube.login.locked": "{name} (ίσως κλειδωμένο)",
+  "youtube.login.responsible": "Κατεβάζετε μόνο βίντεο που σας ανήκουν ή που έχετε άδεια να αποθηκεύσετε: δείτε το DISCLAIMER.md.",
+  "youtube.login.no_bgutil": "Το bgutil δεν υπάρχει σε αυτό το αντίγραφο",
+  "youtube.login.po_hint": "Βοηθά όταν το YouTube λέει «Συνδεθείτε για να επιβεβαιώσετε ότι δεν είστε bot». Τα tokens δημιουργούνται σε αυτόν τον υπολογιστή (bgutil, μέσω του ενσωματωμένου Deno)· δεν γίνεται καμία σύνδεση.",
+  "youtube.login.hint": "Συνδεθείτε πρώτα στο YouTube σε αυτόν τον περιηγητή· το yt-dlp διαβάζει τη σύνδεση κάθε φορά που εκτελείται. Ο Firefox λειτουργεί καλύτερα: στα Windows, οι Chrome, Edge και Brave κλειδώνουν τα cookies τους. Ή χρησιμοποιήστε ένα αρχείο cookies.txt (σύρετέ το σε αυτή τη σελίδα). Το YouTube μπορεί να περιορίσει λογαριασμούς που χρησιμοποιούνται από εργαλεία λήψης, οπότε ένας δεύτερος λογαριασμός είναι ασφαλέστερος. Η σύνδεσή σας στέλνεται μόνο στους ιστότοπους από τους οποίους κατεβάζετε.",
+  "youtube.login.none_found": "Δεν βρέθηκαν συνδέσεις περιηγητών.",
+  "youtube.login.found": "Βρέθηκαν: {names}",
+  "youtube.login.looking": "Αναζήτηση…",
+  "youtube.login.po_tokens": "Αυτόματη απάντηση στον έλεγχο bot του YouTube (tokens PO)",
+  "youtube.login.title": "Η δική σας σύνδεση στο YouTube (προαιρετικά)",
+  "youtube.login.browser": "Περιηγητής",
+  "youtube.login.find": "Εύρεση των περιηγητών μου",
+  "youtube.login.tab": "Σύνδεση και έλεγχος bot",
+  "youtube.login.using": "Χρήση της σύνδεσης από {name}",
+  "versions.bgutil_updated": "Το πρόσθετο tokens PO ενημερώθηκε (bgutil {version})"
 }

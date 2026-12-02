@@ -14,6 +14,7 @@ Layout produced::
     bin/windows-x64/fluidsynth/fluidsynth.exe *.dll
     bin/<platform>/whisper/whisper-cli[.exe] + whisper/ggml libraries (speech-to-text)
     bin/linux-x64/ffmpeg ffprobe ffplay yt-dlp deno
+    bin/<platform>/bgutil/  YouTube's PO tokens for yt-dlp (plugin + token script + its npm packages)
     bin/<platform>/licenses/<tool>/...
     bin/<platform>/VERSIONS.json
 
@@ -42,6 +43,7 @@ import stat
 import subprocess
 import sys
 import tarfile
+import tempfile
 import time
 import urllib.error
 import urllib.request
@@ -49,6 +51,9 @@ import zipfile
 from collections.abc import Sequence
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, ROOT)
+from core import bgutil  # noqa: E402 - the same steps the in-app updater takes (standard library only)
+
 LOCK = os.path.join(ROOT, "scripts", "binaries.lock.json")
 PLATFORMS = ("windows-x64", "linux-x64")
 UA = "ffmpeg-workbench-binary-fetcher/1.0"
@@ -266,6 +271,37 @@ def resolve_deno() -> dict:
     }
 
 
+def resolve_bgutil(cache: str) -> dict:
+    """The newest bgutil-ytdlp-pot-provider: its plugin (GitHub's SHA-256), its
+    source archive (hashed here, as GitHub publishes none) and the prebuilt
+    canvas library its package-lock.json pins, for each platform."""
+    rel = get_json(bgutil.API_LATEST)
+    tag = rel["tag_name"]
+    plugin = next(a for a in rel["assets"] if a["name"] == bgutil.PLUGIN_ZIP)
+    source = download(rel["tarball_url"], os.path.join(cache, f"bgutil-{tag}-source.tar.gz"))
+    look = os.path.join(cache, f"bgutil-{tag}-lock")
+    shutil.rmtree(look, ignore_errors=True)
+    bgutil.extract_server(source, look)
+    canvas = {}
+    for plat in PLATFORMS:
+        ctag, name = bgutil.canvas_asset(os.path.join(look, "server"), plat)
+        a = next(a for a in get_json(bgutil.CANVAS_API + ctag)["assets"] if a["name"] == name)
+        canvas[plat] = {"name": name, "url": a["browser_download_url"], "sha256": a["digest"][7:]}
+    return {
+        "version": tag.lstrip("v"),
+        "license": "GPL-3.0-only; its npm packages keep their own licences in node_modules",
+        "license_urls": [f"https://raw.githubusercontent.com/{bgutil.REPO}/{tag}/LICENSE"],
+        "plugin": {
+            "name": plugin["name"],
+            "url": plugin["browser_download_url"],
+            "sha256": plugin["digest"][7:],
+        },
+        "source": {"url": rel["tarball_url"], "sha256": sha256_file(source)},
+        "npm": bgutil.NPM,
+        "assets": canvas,
+    }
+
+
 def resolve_fluidsynth(cache: str) -> dict:
     rel = get_json("https://api.github.com/repos/FluidSynth/fluidsynth/releases/latest")
     tag = rel["tag_name"]
@@ -408,6 +444,7 @@ def refresh_lock(cache: str, keep: Sequence[str] = ()) -> dict:
         "ffmpeg": resolve_ffmpeg,
         "yt-dlp": resolve_ytdlp,
         "deno": resolve_deno,
+        "bgutil": lambda: resolve_bgutil(cache),
         "fluidsynth": lambda: resolve_fluidsynth(cache),
         "whisper": resolve_whisper,
         "soundfont": lambda: resolve_soundfont(cache),
@@ -628,6 +665,59 @@ def _main_tools(tools: dict, plat: str, cache: str, out: str) -> dict:
     return versions
 
 
+def _host_deno(tools: dict, cache: str) -> str:
+    """A Deno that runs here (to run npm for any platform's copy)."""
+    host = "windows-x64" if os.name == "nt" else "linux-x64"
+    dn = tools["deno"]
+    a = dn["assets"][host]
+    exe = "deno.exe" if host.startswith("windows") else "deno"
+    folder = os.path.join(cache, f"host-deno-{dn['version']}")
+    if not os.path.isfile(os.path.join(folder, exe)):
+        path = download(a["url"], os.path.join(cache, f"{dn['version']}-{a['name']}"), a["sha256"])
+        os.makedirs(folder, exist_ok=True)
+        install_single(path, folder, exe, member_suffix=exe)
+    return os.path.join(folder, exe)
+
+
+def install_bgutil(tools: dict, plat: str, cache: str, out: str) -> dict:
+    """bin/<plat>/bgutil: the plugin, the token script, npm's packages for *plat*
+    (exactly as package-lock.json lists them; no install scripts run) and
+    canvas's prebuilt library."""
+    bg = tools.get("bgutil")
+    if not bg or plat not in bg.get("assets", {}):
+        return {}
+    root = os.path.join(out, "bgutil")
+    p, s, c = bg["plugin"], bg["source"], bg["assets"][plat]
+    v = bg["version"]
+    bgutil.extract_plugin(
+        download(p["url"], os.path.join(cache, f"bgutil-{v}.zip"), p["sha256"]), root
+    )
+    source = download(s["url"], os.path.join(cache, f"bgutil-v{v}-source.tar.gz"), s["sha256"])
+    bgutil.extract_server(source, root)
+    server = os.path.join(root, "server")
+    home = os.path.join(cache, "npm-home")
+    env = bgutil.npm_env(
+        {
+            **os.environ,
+            "HOME": home,
+            "USERPROFILE": home,
+            "DENO_DIR": os.path.join(cache, "deno-dir"),
+        },
+        cache,
+    )
+    subprocess.run(
+        bgutil.npm_argv(_host_deno(tools, cache), plat),
+        cwd=server,
+        env=env,
+        check=True,
+        timeout=1800,
+    )
+    canvas = download(c["url"], os.path.join(cache, c["name"]), c["sha256"])
+    bgutil.finish_server(server, canvas)
+    fetch_licence_texts("bgutil", bg["license_urls"], out)
+    return {"bgutil": {**_entry(bg, p), "source": s["url"], "canvas": c["url"]}}
+
+
 def _extra_tools(tools: dict, plat: str, cache: str, out: str) -> dict:
     """FluidSynth and whisper.cpp where the platform has a build."""
     versions = {}
@@ -715,6 +805,28 @@ def _smoke_test(plat: str, out: str) -> None:
         )
         if r.returncode != 0:
             raise SystemExit(1)
+    _smoke_bgutil(out, exe)
+
+
+def _smoke_bgutil(out: str, exe: str) -> None:
+    install = bgutil.Install(os.path.join(out, "bgutil"))
+    if not install.complete():
+        return
+    with tempfile.TemporaryDirectory() as cache:
+        r = subprocess.run(
+            bgutil.script_argv(os.path.join(out, "deno" + exe), install, cache, "--version"),
+            capture_output=True,
+            text=True,
+            timeout=120,
+            env=bgutil.script_env(os.environ, cache),
+        )
+    print(
+        f"  ok      bgutil   {r.stdout.strip()}"
+        if r.returncode == 0
+        else f"  FAILED  bgutil: {r.stderr[:300]}"
+    )
+    if r.returncode != 0:
+        raise SystemExit(1)
 
 
 def install_platform(lock: dict, plat: str, cache: str, dest_root: str) -> None:
@@ -732,6 +844,7 @@ def install_platform(lock: dict, plat: str, cache: str, dest_root: str) -> None:
     versions = {
         **_main_tools(tools, plat, cache, out),
         **_extra_tools(tools, plat, cache, out),
+        **install_bgutil(tools, plat, cache, out),
         **_data_files(tools, cache, out),
     }
     with open(os.path.join(out, "VERSIONS.json"), "w", encoding="utf-8", newline="\n") as fh:

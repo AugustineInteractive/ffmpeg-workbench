@@ -7,7 +7,9 @@ Every invocation gets:
   * the JavaScript runtime YouTube now requires (``--js-runtimes deno:PATH``
     - on Linux yt-dlp does not look next to its own binary),
   * the active FFmpeg (``--ffmpeg-location``) for merging/conversion,
-  * the app's network settings (proxy, rate limit, timeouts …).
+  * and when it goes online: the app's network settings (proxy, rate limit,
+    timeouts …), the PO-token plugin (core/bgutil.py) and the person's own
+    login (a cookies.txt file or their browser's), when they gave one.
 """
 
 from __future__ import annotations
@@ -47,8 +49,10 @@ def base_argv(
         argv += ["--ffmpeg-location", os.path.dirname(ff)]
     if not network:
         return argv
+    from core import bgutil, tails
     from core import network as _net
-    from core import tails
+
+    argv += bgutil.ytdlp_args() + login_args()
 
     if tails.direct_enabled():
         # Tails: the user opened the direct route for this session - run yt-dlp
@@ -56,6 +60,19 @@ def base_argv(
         return tails.wrap([*argv, "--proxy", ""])
     argv += list(_net.build_yt_dlp_args(url=url))
     return _net.wrapper_prefix() + argv
+
+
+def login_args() -> list[str]:
+    """The person's own login: their browser's (read when yt-dlp runs), else a
+    cookies.txt file - not both, since yt-dlp writes the cookies it used back
+    into the --cookies file."""
+    from core import settings
+
+    browser = settings.YTDLP_COOKIES_BROWSER.get().strip()
+    if browser:
+        return ["--cookies-from-browser", browser]
+    path = settings.YTDLP_COOKIES_FILE.get().strip()
+    return ["--cookies", path] if path and os.path.isfile(path) else []
 
 
 def redact(argv: Sequence[str]) -> list[str]:
@@ -67,6 +84,7 @@ def redact(argv: Sequence[str]) -> list[str]:
         "--username",
         "--ap-password",
         "--cookies",
+        "--cookies-from-browser",
         "--client-certificate-password",
     }
     out: list[str] = []

@@ -49,7 +49,7 @@ def offline() -> bool:
         return False
 
 
-def _checks_enabled() -> bool:
+def checks_enabled() -> bool:
     """Automatic update checks: not offline and not switched off."""
     if offline():
         return False
@@ -74,7 +74,7 @@ def open_verified(url: str, timeout: float = 30.0) -> HTTPResponse:
         return urllib.request.urlopen(req, timeout=timeout, context=ctx)
 
 
-def _json(url: str) -> Any:
+def get_json(url: str) -> Any:
     with open_verified(url) as r:
         return json.loads(r.read().decode("utf-8"))
 
@@ -84,7 +84,9 @@ def _text(url: str) -> str:
         return r.read().decode("utf-8", "replace")
 
 
-def _download(url: str, dest: str, sha256: str, log: Log) -> None:
+def download(url: str, dest: str, sha256: str | None, log: Log) -> None:
+    """*url* to *dest* over verified HTTPS, checked against *sha256* (None only
+    for files whose publisher lists no checksum, such as GitHub source archives)."""
     h = hashlib.sha256()
     total = 0
     with open_verified(url, timeout=120) as r, open(dest, "wb") as fh:
@@ -102,7 +104,7 @@ def _download(url: str, dest: str, sha256: str, log: Log) -> None:
                 if pct >= last + 10:
                     log(f"  downloading… {pct}%")
                     last = pct
-    if h.hexdigest() != sha256.lower():
+    if sha256 is not None and h.hexdigest() != sha256.lower():
         os.remove(dest)
         raise RuntimeError("Checksum mismatch - the download was corrupted or tampered with.")
 
@@ -136,12 +138,22 @@ def is_app_managed(path: str | None) -> bool:
     return any(p.startswith(r + os.sep) for r in roots)
 
 
+def replaceable(path: str | None) -> bool:
+    """True when the yt-dlp at *path* is one the app put there - bundled, or an
+    earlier update in the user tools folder - so updating it changes nothing
+    the person installed themselves."""
+    if not path or is_app_managed(path):
+        return True
+    root = user_tools_dir()
+    return bool(root) and os.path.abspath(path).startswith(os.path.abspath(root) + os.sep)
+
+
 def latest_ytdlp_release(force: bool = False) -> str | None:
     """Newest yt-dlp version (automatic checks respect 'check for updates')."""
-    if offline() or (not force and not _checks_enabled()):
+    if offline() or (not force and not checks_enabled()):
         return None
     try:
-        return _json(_YTDLP_API).get("tag_name")
+        return get_json(_YTDLP_API).get("tag_name")
     except Exception as exc:
         logger.info("yt-dlp update check failed: %s", exc, exc_info=True)
         return None
@@ -152,7 +164,7 @@ def _ytdlp_release(asset: str) -> tuple[str, dict[str, str]]:
     from core import network
 
     try:
-        rel = _json(_YTDLP_API)
+        rel = get_json(_YTDLP_API)
         tag = str(rel.get("tag_name"))
         assets = {a["name"]: a["browser_download_url"] for a in rel.get("assets", [])}
     except Exception:
@@ -183,7 +195,7 @@ def install_ytdlp(log: Log) -> bool:
         exe_name = "yt-dlp" + (".exe" if os.name == "nt" else "")
         tmp = os.path.join(target_root, exe_name + ".download")
         log(f"Downloading yt-dlp {tag}…")
-        _download(assets[asset], tmp, sums[asset], log)
+        download(assets[asset], tmp, sums[asset], log)
         if os.name != "nt":
             os.chmod(tmp, 0o755)
         r = _proc.run([tmp, "--version"], timeout=60)

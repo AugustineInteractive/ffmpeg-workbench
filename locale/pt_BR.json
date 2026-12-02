@@ -4146,5 +4146,21 @@
   "webcam.motion_label": "Movimento:",
   "webcam.motion_speed": "Velocidade:",
   "webcam.motion_hint": "Deixe a camada menor (Largura) para ela ter espaço para se mover.",
-  "auto_subs.captions_file": "Legendas: {path}"
+  "auto_subs.captions_file": "Legendas: {path}",
+  "youtube.login.none": "Não usar",
+  "youtube.login.locked": "{name} (pode estar bloqueado)",
+  "youtube.login.responsible": "Baixe apenas vídeos que são seus ou que você tem permissão para salvar: veja DISCLAIMER.md.",
+  "youtube.login.no_bgutil": "O bgutil não está nesta cópia",
+  "youtube.login.po_hint": "Ajuda quando o YouTube diz \"Faça login para confirmar que você não é um robô\". Os tokens são gerados neste computador (bgutil, executado pelo Deno incluído); nenhum login é feito.",
+  "youtube.login.hint": "Faça login no YouTube nesse navegador primeiro; o yt-dlp lê o login sempre que é executado. O Firefox funciona melhor: no Windows, Chrome, Edge e Brave bloqueiam seus cookies. Ou use um arquivo cookies.txt (solte-o nesta página). O YouTube pode limitar contas usadas por ferramentas de download, então uma conta secundária é mais segura. Seu login só é enviado aos sites de onde você baixa.",
+  "youtube.login.none_found": "Nenhum login de navegador foi encontrado.",
+  "youtube.login.found": "Encontrados: {names}",
+  "youtube.login.looking": "Procurando…",
+  "youtube.login.po_tokens": "Responder automaticamente à verificação de robôs do YouTube (tokens PO)",
+  "youtube.login.title": "Seu próprio login do YouTube (opcional)",
+  "youtube.login.browser": "Navegador",
+  "youtube.login.find": "Encontrar meus navegadores",
+  "youtube.login.tab": "Login e verificação de robôs",
+  "youtube.login.using": "Usando o login de {name}",
+  "versions.bgutil_updated": "Plugin de tokens PO atualizado (bgutil {version})"
 }

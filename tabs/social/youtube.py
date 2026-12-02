@@ -49,6 +49,7 @@ from tabs.kit import dialogs
 from tabs.kit.time_fields import RangePicker
 from tabs.kit.tktyped import draw_image, linked_scrollbar, on_write, selected_rows
 from tabs.kit.widgets import ChoiceBox, fit_dropdown
+from tabs.kit.youtube_login import LoginPanel
 from tabs.widgets import SaveRow, scroll_body
 
 logger = logging.getLogger("crossfader.social.youtube")
@@ -561,6 +562,14 @@ class YouTubeDownloaderTab(BaseTab):
         self._settings_nb.add(self._tab_auth, text=t("youtube.network_advanced"))
         self._build_auth_tab(self._tab_auth)
 
+        # Tab 7: PO tokens and the person's own login (saved; every yt-dlp run uses them)
+        self._tab_login = tk.Frame(self._settings_nb, bg=CLR["bg"], padx=px(10), pady=px(8))
+        self._settings_nb.add(
+            self._tab_login, text=t_or("youtube.login.tab", "Sign-in & bot checks")
+        )
+        self._login = LoginPanel(self._tab_login)
+        self._login.pack(fill="x")
+
         # a format picked on the Encode or Audio page becomes "Save as" too
         on_write(self._container_var, lambda: self._picked_elsewhere(self._container_var.get()))
         on_write(self._audio_fmt_var, lambda: self._picked_elsewhere(self._audio_fmt_var.get()))
@@ -1061,27 +1070,11 @@ class YouTubeDownloaderTab(BaseTab):
 
     def _build_auth_tab(self, parent: tk.Misc) -> None:
 
-        self._cookies_var = tk.StringVar()
         self._username_var = tk.StringVar()
         self._password_var = tk.StringVar()
         self._ratelimit_var = tk.StringVar()
         self._proxy_var = tk.StringVar()
         self._custom_args_var = tk.StringVar()
-
-        # Cookies file row
-        cookies_row = _labeled_entry(parent, t("youtube.cookies_txt"), self._cookies_var, width=28)
-        tk.Button(
-            cookies_row,
-            text=t("btn.browse"),
-            relief="flat",
-            font=(UI_FONT, 9),
-            cursor="hand2",
-            bg=CLR["panel"],
-            fg=CLR["fg"],
-            activebackground=CLR["accent"],
-            activeforeground="white",
-            command=self._browse_cookies,
-        ).pack(side="left")
 
         _labeled_entry(parent, t("youtube.username"), self._username_var)
         _labeled_entry(parent, t("youtube.password"), self._password_var, show="*")
@@ -1510,15 +1503,18 @@ class YouTubeDownloaderTab(BaseTab):
         if url:
             webbrowser.open(url)
 
-    def _browse_cookies(self) -> None:
-        p = dialogs.askopenfilename(
-            filetypes=[
-                (t("youtube.text_cookies"), "*.txt"),
-                (t("youtube.all_files"), t("ducker.item_2")),
-            ]
+    def load_file(self, path: str) -> bool:
+        """A cookies.txt dropped on the page becomes the login; nothing else is taken."""
+        if not self._login.use_cookies_file(path):
+            return False
+        self._settings_nb.select(self._tab_login)  # pyright: ignore[reportUnknownMemberType] - stub gap
+        self.log(
+            self.console,
+            t_or("youtube.login.using", "Using the login in {name}").format(
+                name=os.path.basename(path)
+            ),
         )
-        if p:
-            self._cookies_var.set(p)
+        return True
 
     def _open_output_folder(self) -> None:
         """The folder, with the download selected in it when there is one."""
@@ -2282,7 +2278,6 @@ class YouTubeDownloaderTab(BaseTab):
         """The tab's own options, after the app-wide network route (later wins)."""
         return yto.common_args(
             yto.Options(
-                cookies=self._cookies_var.get().strip(),
                 username=self._username_var.get().strip(),
                 password=self._password_var.get().strip(),
                 rate_limit=self._ratelimit_var.get().strip(),

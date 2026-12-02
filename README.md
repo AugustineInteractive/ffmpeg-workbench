@@ -2,7 +2,7 @@
 
 [![Found it useful? Buy me a coffee](https://img.shields.io/badge/Found_it_useful%3F-Buy_me_a_coffee-FF5E5B?logo=kofi&logoColor=white)](https://ko-fi.com/wyldveil)
 
-**89 video and audio tools in one free app.** Edit on a timeline, record
+**89 video and audio tools in one free open source application.** Edit on a timeline, record
 yourself with live effects, remove backgrounds without a green screen, find
 the best moments of a long video, cut, join, convert, compress, subtitle,
 upscale, fix the sound and get videos ready for social media.
@@ -22,8 +22,8 @@ stick...) and run it. No administrator password needed.
 
 | System | Download | Run |
 |---|---|---|
-| **Windows 10 / 11** (64-bit) | `FFmpeg-Workbench_1.4.0_Windows_Portable.zip` | Unzip it, then double-click **Start FFmpeg Workbench** in the folder. |
-| **Linux** (any distribution from 2018 on, 64-bit) | `ffmpeg-workbench-1.4.0-linux-x86_64-portable.tar.gz` | Extract it, then run `./ffmpeg-workbench` in the folder. `./add-to-menu.sh` adds it to your applications menu. |
+| **Windows 10 / 11** (64-bit) | `FFmpeg-Workbench_1.4.1_Windows_Portable.zip` | Unzip it, then double-click **Start FFmpeg Workbench** in the folder. |
+| **Linux** (any distribution from 2018 on, 64-bit) | `ffmpeg-workbench-1.4.1-linux-x86_64-portable.tar.gz` | Extract it, then run `./ffmpeg-workbench` in the folder. `./add-to-menu.sh` adds it to your applications menu. |
 
 Everything is included: FFmpeg, the downloader, offline speech recognition, the
 upscalers and the app's own Python. Nothing else needs to be set up. The portable
@@ -35,13 +35,28 @@ between computers.
 
 | System | Download | Install |
 |---|---|---|
-| **Windows 10 / 11** (64-bit) | `FFmpeg-Workbench_1.4.0_Windows_Setup.exe` | Run it. An earlier version is upgraded in place. |
-| **Ubuntu** | `ffmpeg-workbench_1.4.0_ubuntu_amd64.deb` | `sudo apt install ./ffmpeg-workbench_1.4.0_ubuntu_amd64.deb` |
-| **Debian** | `ffmpeg-workbench_1.4.0_debian_amd64.deb` | `sudo apt install ./ffmpeg-workbench_1.4.0_debian_amd64.deb` |
-| **Fedora** | `ffmpeg-workbench-1.4.0-fedora.tar.gz` | Extract it, then run `./install.sh` |
-| **Arch** | `ffmpeg-workbench-1.4.0-arch.tar.gz` | Extract it, then run `makepkg -si` (or `./install.sh`) |
+| **Windows 10 / 11** (64-bit) | `FFmpeg-Workbench_1.4.1_Windows_Setup.exe` | Run it. An earlier version is upgraded in place. |
+| **Ubuntu** | `ffmpeg-workbench_1.4.1_ubuntu_amd64.deb` | `sudo apt install ./ffmpeg-workbench_1.4.1_ubuntu_amd64.deb` |
+| **Debian** | `ffmpeg-workbench_1.4.1_debian_amd64.deb` | `sudo apt install ./ffmpeg-workbench_1.4.1_debian_amd64.deb` |
+| **Fedora** | `ffmpeg-workbench-1.4.1-fedora.tar.gz` | Extract it, then run `./install.sh` |
+| **Arch** | `ffmpeg-workbench-1.4.1-arch.tar.gz` | Extract it, then run `makepkg -si` (or `./install.sh`) |
 
 </details>
+
+## New in 1.4.1
+
+- **Fewer "Sign in to confirm you're not a bot" walls.** The Video Downloader
+  now answers YouTube's bot check by itself with proof-of-origin tokens, made
+  on your computer by the bundled
+  [bgutil](https://github.com/Brainicism/bgutil-ytdlp-pot-provider) plugin (on
+  by default; switch it off under **Sign-in & bot checks**).
+- **Your own login, optional:** pick a browser you're signed in to (🔍 **Find
+  my browsers** lists them) or drop a cookies.txt file on the page. It's used
+  for everything the downloader does - fetching info as well as downloading.
+- **yt-dlp and bgutil update themselves** in the background when a new version
+  is out (with "Check for updates" on, as it is by default).
+- [DISCLAIMER.md](DISCLAIMER.md): FFmpeg Workbench is a tool - only download
+  what you own or have permission to save.
 
 ## New in 1.4.0
 
@@ -437,9 +452,13 @@ Any number of clips on one screen, laid out automatically.
 
 #### Video Downloader
 
-Save videos and audio you have the right to download. Videos are saved as
-H.264 with AAC sound by default, so they play anywhere. "Save as" picks the
-file: MP4, MKV, WebM or MOV video, or sound only as MP3, M4A, Opus, FLAC or WAV.
+Save videos and audio you have the right to download (see
+[DISCLAIMER.md](DISCLAIMER.md)). Videos are saved as H.264 with AAC sound by
+default, so they play anywhere. "Save as" picks the file: MP4, MKV, WebM or MOV
+video, or sound only as MP3, M4A, Opus, FLAC or WAV. **Sign-in & bot checks**
+answers YouTube's "confirm you're not a bot" check with proof-of-origin tokens
+made on your computer, and can use your own login - from a browser you're
+signed in to, or a cookies.txt file. yt-dlp keeps itself up to date.
 
 ![Video Downloader](screenshots/35_video_downloader.png)
 
@@ -893,6 +912,7 @@ copies of:
 | [FFmpeg](https://ffmpeg.org/) | 9.0.2 | All video and audio processing, with libplacebo, libvmaf, rubberband and more |
 | [yt-dlp](https://github.com/yt-dlp/yt-dlp) | 2026.11.23 | Video Downloader |
 | [Deno](https://deno.com/) | 2.9.8 | A JavaScript runtime yt-dlp uses for some sites |
+| [bgutil-ytdlp-pot-provider](https://github.com/Brainicism/bgutil-ytdlp-pot-provider) | 2.0.2 | YouTube's proof-of-origin tokens for yt-dlp (run by Deno) |
 | [whisper.cpp](https://github.com/ggml-org/whisper.cpp) | b5907 | Offline speech-to-text (Auto-Subtitles, Karaoke) |
 | [FluidSynth](https://www.fluidsynth.org/) + GeneralUser GS SoundFont | 2.6.3 on Windows (Linux uses the system's copy) | MIDIfier playback |
 | FSR, NIS, ArtCNN, Anime4K shaders | | Upscaling in the Resolution Scaler |
@@ -923,8 +943,15 @@ change it, share it or build on it, for anything, including commercially. This
 covers every version released, earlier ones included.
 
 The bundled third-party tools keep their own licences (FFmpeg: GPL, yt-dlp:
-Unlicense, FluidSynth: LGPL-2.1, whisper.cpp and Deno: MIT, upscaling shaders:
-MIT; see THIRD_PARTY_NOTICES.md).
+Unlicense, bgutil-ytdlp-pot-provider: GPL-3.0, FluidSynth: LGPL-2.1,
+whisper.cpp and Deno: MIT, upscaling shaders: MIT; see
+THIRD_PARTY_NOTICES.md).
+
+**FFmpeg Workbench is a tool; what you do with it is your responsibility.**
+Only download, record or use content you own or have permission to use, and
+follow the rules of the sites you use. The app and its tools come with no
+warranty, and their authors aren't liable for how they're used. The details
+are in [DISCLAIMER.md](DISCLAIMER.md), which ships with every copy.
 
 The screenshots use footage from *Big Buck Bunny* (4K), © Blender Foundation,
 licensed CC BY 3.0 ([peach.blender.org](https://peach.blender.org)).

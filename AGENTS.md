@@ -133,7 +133,12 @@ ffw --cli download "https://..." --max-height 1080 -o ~/Videos --json
 explicit `-o` paths in a working folder. Afterwards, delete only the in-between
 files you created. Never delete the person's own files.
 
-**Downloads.** Only download what the person has the right to download.
+**Downloads.** Only download what the person has the right to download
+(DISCLAIMER.md). `download` uses what the person set on the Video Downloader's
+**Sign-in & bot checks** page: YouTube's PO tokens (on by default) and their
+own login, from a browser or a cookies.txt file. If YouTube asks to "confirm
+you're not a bot" even so, tell the person to give a login there - don't try
+to get round it.
 
 ## 5. Things the command line doesn't cover
 

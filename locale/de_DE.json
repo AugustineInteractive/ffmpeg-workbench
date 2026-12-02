@@ -4146,5 +4146,21 @@
   "webcam.motion_label": "Bewegung:",
   "webcam.motion_speed": "Tempo:",
   "webcam.motion_hint": "Mach die Ebene kleiner (Breite), damit sie Platz zum Bewegen hat.",
-  "auto_subs.captions_file": "Untertitel: {path}"
+  "auto_subs.captions_file": "Untertitel: {path}",
+  "youtube.login.none": "Nicht verwenden",
+  "youtube.login.locked": "{name} (evtl. gesperrt)",
+  "youtube.login.responsible": "Lade nur Videos herunter, die dir gehören oder die du speichern darfst: siehe DISCLAIMER.md.",
+  "youtube.login.no_bgutil": "bgutil ist in dieser Kopie nicht enthalten",
+  "youtube.login.po_hint": "Hilft, wenn YouTube „Melde dich an, um zu bestätigen, dass du kein Bot bist“ anzeigt. Die Tokens entstehen auf diesem Computer (bgutil, ausgeführt vom mitgelieferten Deno); es wird nichts angemeldet.",
+  "youtube.login.hint": "Melde dich zuerst in diesem Browser bei YouTube an; yt-dlp liest die Anmeldung bei jedem Start. Firefox funktioniert am besten: Unter Windows sperren Chrome, Edge und Brave ihre Cookies. Oder nimm eine cookies.txt-Datei (zieh sie auf diese Seite). YouTube kann Konten einschränken, die von Download-Programmen genutzt werden – ein Zweitkonto ist daher am sichersten. Deine Anmeldung wird nur an die Seiten gesendet, von denen du herunterlädst.",
+  "youtube.login.none_found": "Keine Browser-Anmeldungen gefunden.",
+  "youtube.login.found": "Gefunden: {names}",
+  "youtube.login.looking": "Suche…",
+  "youtube.login.po_tokens": "YouTubes Bot-Prüfung automatisch beantworten (PO-Tokens)",
+  "youtube.login.title": "Deine eigene YouTube-Anmeldung (optional)",
+  "youtube.login.browser": "Browser",
+  "youtube.login.find": "Meine Browser suchen",
+  "youtube.login.tab": "Anmeldung & Bot-Prüfung",
+  "youtube.login.using": "Anmeldung aus {name} wird verwendet",
+  "versions.bgutil_updated": "PO-Token-Plugin aktualisiert (bgutil {version})"
 }

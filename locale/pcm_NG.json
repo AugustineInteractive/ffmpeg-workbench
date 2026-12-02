@@ -4146,5 +4146,21 @@
   "webcam.motion_label": "How e go move:",
   "webcam.motion_speed": "Speed:",
   "webcam.motion_hint": "Make the layer small (Width) so e get space to move.",
-  "auto_subs.captions_file": "Captions: {path}"
+  "auto_subs.captions_file": "Captions: {path}",
+  "youtube.login.none": "No use am",
+  "youtube.login.locked": "{name} (fit dey locked)",
+  "youtube.login.responsible": "Only download videos wey be your own or wey dem give you permission to save: check DISCLAIMER.md.",
+  "youtube.login.no_bgutil": "bgutil no dey this copy",
+  "youtube.login.po_hint": "E dey help when YouTube talk \"Sign in make you confirm say you no be bot\". The tokens dey make for this computer (bgutil, wey the Deno wey come with am dey run); nothing dey sign in.",
+  "youtube.login.hint": "First sign in to YouTube for that browser; yt-dlp dey read the login every time e run. Firefox work pass: for Windows, Chrome, Edge and Brave dey lock their cookies. Or use cookies.txt file (drop am for this page). YouTube fit limit accounts wey download tools dey use, so spare account na the safest. Your login only dey go the sites wey you dey download from.",
+  "youtube.login.none_found": "We no find any browser login.",
+  "youtube.login.found": "We find: {names}",
+  "youtube.login.looking": "E dey find…",
+  "youtube.login.po_tokens": "Answer YouTube bot check by itself (PO tokens)",
+  "youtube.login.title": "Your own YouTube login (if you want)",
+  "youtube.login.browser": "Browser",
+  "youtube.login.find": "Find my browsers",
+  "youtube.login.tab": "Sign-in & bot check",
+  "youtube.login.using": "E dey use the login from {name}",
+  "versions.bgutil_updated": "PO-token plugin don update (bgutil {version})"
 }

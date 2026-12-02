@@ -340,6 +340,11 @@ LOW_PRIORITY_JOBS: Final = Setting("low_priority_jobs", False)
 FFMPEG_PATH_OVERRIDE: Final = Setting("ffmpeg_path_override", "")
 BINARY_SOURCE: Final = Setting("binary_source", "auto", ("auto", "bundled", "system"))
 CHECK_UPDATES: Final = Setting("check_updates", True)
+# yt-dlp, for every download: PO tokens (core/bgutil.py) and the person's own login
+YTDLP_PO_TOKENS: Final = Setting("ytdlp_po_tokens", True)
+YTDLP_COOKIES_FILE: Final = Setting("ytdlp_cookies_file", "")
+#: yt-dlp's --cookies-from-browser value, e.g. "firefox:/home/me/.mozilla/firefox" ("": none)
+YTDLP_COOKIES_BROWSER: Final = Setting("ytdlp_cookies_browser", "")
 # interface
 THEME: Final = Setting("theme", "Classic")
 UI_SCALE: Final = Setting("ui_scale", "auto")  # "auto" or a factor such as "1.5"

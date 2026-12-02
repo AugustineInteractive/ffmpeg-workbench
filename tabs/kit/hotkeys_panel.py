@@ -17,7 +17,7 @@ from core import hotkeys as hk
 from core.i18n import t_or
 from core.scaling import px
 from tabs.kit.hotkey_names import name_of, scope_name
-from tabs.kit.tktyped import linked_scrollbar
+from tabs.kit.tktyped import grab_when_shown, linked_scrollbar
 
 _COLUMNS = ("key", "alt")
 
@@ -200,7 +200,7 @@ class KeyCatcher(tk.Toplevel):
         self.protocol("WM_DELETE_WINDOW", self.destroy)
         self.focus_force()
         if wait:
-            self.grab_set()
+            grab_when_shown(self)
             self.wait_window()
 
     def pressed(self, event: tk.Event[tk.Misc]) -> str:

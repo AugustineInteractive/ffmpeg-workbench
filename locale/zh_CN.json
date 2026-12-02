@@ -4146,5 +4146,21 @@
   "webcam.motion_label": "移动：",
   "webcam.motion_speed": "速度：",
   "webcam.motion_hint": "把图层调小一些（宽度），让它有地方移动。",
-  "auto_subs.captions_file": "字幕：{path}"
+  "auto_subs.captions_file": "字幕：{path}",
+  "youtube.login.none": "不使用",
+  "youtube.login.locked": "{name}（可能已锁定）",
+  "youtube.login.responsible": "只下载你拥有或获准保存的视频：参见 DISCLAIMER.md。",
+  "youtube.login.no_bgutil": "此副本中没有 bgutil",
+  "youtube.login.po_hint": "当 YouTube 提示“请登录以确认你不是机器人”时有帮助。令牌在这台电脑上生成（bgutil，由附带的 Deno 运行）；不会登录任何账号。",
+  "youtube.login.hint": "请先在该浏览器中登录 YouTube；yt-dlp 每次运行时都会读取登录信息。Firefox 效果最好：在 Windows 上，Chrome、Edge 和 Brave 会锁定它们的 Cookie。也可以使用 cookies.txt 文件（拖放到此页面）。YouTube 可能会限制被下载工具使用的账号，因此备用账号最安全。你的登录信息只会发送给你下载的网站。",
+  "youtube.login.none_found": "没有找到浏览器登录。",
+  "youtube.login.found": "找到：{names}",
+  "youtube.login.looking": "正在查找…",
+  "youtube.login.po_tokens": "自动通过 YouTube 的机器人检查（PO 令牌）",
+  "youtube.login.title": "你自己的 YouTube 登录（可选）",
+  "youtube.login.browser": "浏览器",
+  "youtube.login.find": "查找我的浏览器",
+  "youtube.login.tab": "登录与机器人检查",
+  "youtube.login.using": "正在使用 {name} 中的登录",
+  "versions.bgutil_updated": "PO 令牌插件已更新（bgutil {version}）"
 }

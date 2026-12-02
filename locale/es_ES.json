@@ -4146,5 +4146,21 @@
   "webcam.motion_label": "Movimiento:",
   "webcam.motion_speed": "Velocidad:",
   "webcam.motion_hint": "Haz la capa más pequeña (Ancho) para que tenga sitio para moverse.",
-  "auto_subs.captions_file": "Subtítulos: {path}"
+  "auto_subs.captions_file": "Subtítulos: {path}",
+  "youtube.login.none": "No usar",
+  "youtube.login.locked": "{name} (puede estar bloqueado)",
+  "youtube.login.responsible": "Descarga solo vídeos que sean tuyos o que tengas permiso para guardar: consulta DISCLAIMER.md.",
+  "youtube.login.no_bgutil": "bgutil no está en esta copia",
+  "youtube.login.po_hint": "Ayuda cuando YouTube dice «Inicia sesión para confirmar que no eres un bot». Los tokens se generan en este equipo (bgutil, ejecutado por el Deno incluido); no se inicia sesión en nada.",
+  "youtube.login.hint": "Inicia sesión en YouTube en ese navegador primero; yt-dlp lee la sesión cada vez que se ejecuta. Firefox funciona mejor: en Windows, Chrome, Edge y Brave bloquean sus cookies. O usa un archivo cookies.txt (arrástralo a esta página). YouTube puede limitar las cuentas usadas por herramientas de descarga, así que lo más seguro es una cuenta secundaria. Tu sesión solo se envía a los sitios de los que descargas.",
+  "youtube.login.none_found": "No se encontraron sesiones de navegador.",
+  "youtube.login.found": "Encontrados: {names}",
+  "youtube.login.looking": "Buscando…",
+  "youtube.login.po_tokens": "Responder automáticamente a la comprobación de bots de YouTube (tokens PO)",
+  "youtube.login.title": "Tu propia sesión de YouTube (opcional)",
+  "youtube.login.browser": "Navegador",
+  "youtube.login.find": "Buscar mis navegadores",
+  "youtube.login.tab": "Sesión y comprobación de bots",
+  "youtube.login.using": "Usando la sesión de {name}",
+  "versions.bgutil_updated": "Complemento de tokens PO actualizado (bgutil {version})"
 }

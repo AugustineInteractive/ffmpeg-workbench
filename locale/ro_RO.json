@@ -4146,5 +4146,21 @@
   "webcam.motion_label": "Mișcare:",
   "webcam.motion_speed": "Viteză:",
   "webcam.motion_hint": "Micșorează stratul (Lățime) ca să aibă loc să se miște.",
-  "auto_subs.captions_file": "Subtitrări: {path}"
+  "auto_subs.captions_file": "Subtitrări: {path}",
+  "youtube.login.none": "Nu folosi",
+  "youtube.login.locked": "{name} (poate fi blocat)",
+  "youtube.login.responsible": "Descarcă doar videoclipuri care îți aparțin sau pe care ai permisiunea să le salvezi: vezi DISCLAIMER.md.",
+  "youtube.login.no_bgutil": "bgutil nu este în această copie",
+  "youtube.login.po_hint": "Ajută când YouTube spune „Conectează-te pentru a confirma că nu ești un robot”. Tokenurile sunt create pe acest computer (bgutil, rulat de Deno inclus); nu se face nicio conectare.",
+  "youtube.login.hint": "Conectează-te mai întâi la YouTube în acel browser; yt-dlp citește conectarea la fiecare rulare. Firefox funcționează cel mai bine: pe Windows, Chrome, Edge și Brave își blochează cookie-urile. Sau folosește un fișier cookies.txt (trage-l pe această pagină). YouTube poate limita conturile folosite de programe de descărcare, așa că un cont secundar este cel mai sigur. Conectarea ta este trimisă doar site-urilor de pe care descarci.",
+  "youtube.login.none_found": "Nu s-au găsit conectări în browsere.",
+  "youtube.login.found": "Găsite: {names}",
+  "youtube.login.looking": "Se caută…",
+  "youtube.login.po_tokens": "Răspunde automat la verificarea anti-robot a YouTube (tokenuri PO)",
+  "youtube.login.title": "Propria ta conectare la YouTube (opțional)",
+  "youtube.login.browser": "Browser",
+  "youtube.login.find": "Găsește browserele mele",
+  "youtube.login.tab": "Conectare și verificare anti-robot",
+  "youtube.login.using": "Se folosește conectarea din {name}",
+  "versions.bgutil_updated": "Pluginul de tokenuri PO a fost actualizat (bgutil {version})"
 }

@@ -4146,5 +4146,21 @@
   "webcam.motion_label": "চলন:",
   "webcam.motion_speed": "গতি:",
   "webcam.motion_hint": "লেয়ার ছোট করুন (প্রস্থ), যাতে নড়ার জায়গা পায়।",
-  "auto_subs.captions_file": "ক্যাপশন: {path}"
+  "auto_subs.captions_file": "ক্যাপশন: {path}",
+  "youtube.login.none": "ব্যবহার করবেন না",
+  "youtube.login.locked": "{name} (লক থাকতে পারে)",
+  "youtube.login.responsible": "শুধু সেই ভিডিও ডাউনলোড করুন যা আপনার বা যা সংরক্ষণের অনুমতি আপনার আছে: DISCLAIMER.md দেখুন।",
+  "youtube.login.no_bgutil": "এই কপিতে bgutil নেই",
+  "youtube.login.po_hint": "YouTube যখন বলে \"আপনি বট নন তা নিশ্চিত করতে সাইন ইন করুন\" তখন সাহায্য করে। টোকেন এই কম্পিউটারেই তৈরি হয় (bgutil, সঙ্গে থাকা Deno দিয়ে চলে); কোথাও সাইন ইন হয় না।",
+  "youtube.login.hint": "প্রথমে সেই ব্রাউজারে YouTube-এ সাইন ইন করুন; yt-dlp প্রতিবার চলার সময় সাইন ইন পড়ে নেয়। Firefox সবচেয়ে ভালো কাজ করে: Windows-এ Chrome, Edge ও Brave তাদের কুকি লক করে রাখে। অথবা একটি cookies.txt ফাইল ব্যবহার করুন (এই পৃষ্ঠায় ছেড়ে দিন)। YouTube ডাউনলোড টুলে ব্যবহৃত অ্যাকাউন্ট সীমিত করতে পারে, তাই একটি অতিরিক্ত অ্যাকাউন্ট সবচেয়ে নিরাপদ। আপনার সাইন ইন শুধু সেই সাইটগুলোতেই পাঠানো হয় যেখান থেকে আপনি ডাউনলোড করেন।",
+  "youtube.login.none_found": "ব্রাউজারে কোনো সাইন ইন পাওয়া যায়নি।",
+  "youtube.login.found": "পাওয়া গেছে: {names}",
+  "youtube.login.looking": "খোঁজা হচ্ছে…",
+  "youtube.login.po_tokens": "YouTube-এর বট যাচাইয়ের উত্তর নিজে থেকে দিন (PO টোকেন)",
+  "youtube.login.title": "আপনার নিজের YouTube সাইন ইন (ঐচ্ছিক)",
+  "youtube.login.browser": "ব্রাউজার",
+  "youtube.login.find": "আমার ব্রাউজারগুলো খুঁজুন",
+  "youtube.login.tab": "সাইন ইন ও বট যাচাই",
+  "youtube.login.using": "{name}-এর সাইন ইন ব্যবহার হচ্ছে",
+  "versions.bgutil_updated": "PO টোকেন প্লাগইন হালনাগাদ হয়েছে (bgutil {version})"
 }

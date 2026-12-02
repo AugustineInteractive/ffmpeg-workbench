@@ -4146,5 +4146,21 @@
   "webcam.motion_label": "Gerakan:",
   "webcam.motion_speed": "Kelajuan:",
   "webcam.motion_hint": "Kecilkan lapisan (Lebar) supaya ia ada ruang untuk bergerak.",
-  "auto_subs.captions_file": "Kapsyen: {path}"
+  "auto_subs.captions_file": "Kapsyen: {path}",
+  "youtube.login.none": "Jangan guna",
+  "youtube.login.locked": "{name} (mungkin dikunci)",
+  "youtube.login.responsible": "Muat turun hanya video milik anda atau yang anda dibenarkan simpan: lihat DISCLAIMER.md.",
+  "youtube.login.no_bgutil": "bgutil tiada dalam salinan ini",
+  "youtube.login.po_hint": "Membantu apabila YouTube berkata \"Log masuk untuk mengesahkan anda bukan bot\". Token dibuat pada komputer ini (bgutil, dijalankan oleh Deno yang disertakan); tiada apa-apa yang dilog masuk.",
+  "youtube.login.hint": "Log masuk ke YouTube dalam pelayar itu dahulu; yt-dlp membaca log masuk setiap kali ia berjalan. Firefox paling baik: pada Windows, Chrome, Edge dan Brave mengunci kuki mereka. Atau gunakan fail cookies.txt (lepaskannya pada halaman ini). YouTube mungkin mengehadkan akaun yang digunakan oleh alat muat turun, jadi akaun simpanan paling selamat. Log masuk anda hanya dihantar ke laman yang anda muat turun.",
+  "youtube.login.none_found": "Tiada log masuk pelayar ditemui.",
+  "youtube.login.found": "Ditemui: {names}",
+  "youtube.login.looking": "Mencari…",
+  "youtube.login.po_tokens": "Jawab semakan bot YouTube secara automatik (token PO)",
+  "youtube.login.title": "Log masuk YouTube anda sendiri (pilihan)",
+  "youtube.login.browser": "Pelayar",
+  "youtube.login.find": "Cari pelayar saya",
+  "youtube.login.tab": "Log masuk & semakan bot",
+  "youtube.login.using": "Menggunakan log masuk daripada {name}",
+  "versions.bgutil_updated": "Pemalam token PO dikemas kini (bgutil {version})"
 }

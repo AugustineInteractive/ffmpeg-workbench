@@ -61,6 +61,7 @@ APP_FILES = [
     "AGENTS.md",
     "README.md",
     "LICENSE",
+    "DISCLAIMER.md",
     "THIRD_PARTY_NOTICES.md",
     "CHANGELOG.md",
     "core",

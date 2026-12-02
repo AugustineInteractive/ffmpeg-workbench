@@ -1,11 +1,39 @@
 # Changelog
 
+## 1.4.1
+
+### Video Downloader: sign-in walls
+
+- **YouTube's bot check answered automatically.** yt-dlp now gets the
+  proof-of-origin ("PO") tokens a browser sends, from the bundled
+  [bgutil-ytdlp-pot-provider](https://github.com/Brainicism/bgutil-ytdlp-pot-provider)
+  2.0.2 run by the bundled Deno: fewer "Sign in to confirm you're not a bot"
+  stops. On by default; a switch on the new **Sign-in & bot checks** page turns
+  it off. A bgutil server you run yourself (port 4416) is used when there is one.
+- **Your own login, optional:** choose a browser you're signed in to (**Find my
+  browsers** looks for Firefox, LibreWolf, Zen, Floorp, Waterfox, Chrome,
+  Chromium, Brave, Edge, Vivaldi and Opera, Snap and Flatpak too), or give a
+  cookies.txt file - Browse, or drop it on the page. Saved, and used by every
+  yt-dlp run in the app, the command line included.
+- Fixed: **Fetch info** ignored the cookies.txt file (only the download used
+  it), so a sign-in wall stopped it even with a login given.
+- **yt-dlp updates itself** in the background when the Video Downloader opens
+  and a newer release is out (only a yt-dlp the app installed, and only with
+  "Check for updates" on - the default). bgutil updates with it, or by itself.
+  Clicking the yt-dlp version in the status bar still updates at once.
+
+### Responsible use
+
+- New **DISCLAIMER.md**, in every package and shown by the Windows installer:
+  FFmpeg Workbench is a tool, and what it's used for is the user's
+  responsibility - only download what you own or have permission to save.
+
 ## 1.4.0
 
 The biggest release yet: a Timeline Editor, Webcam Studio, AI tools that need
 no green screen, hotkeys for everything, 54 new effects and a tidier Settings.
 
-**FFmpeg Workbench is now open source, under the MIT licence** (see LICENSE): use it,
+**FFmpeg Workbench is open source, under the MIT licence** (see LICENSE): use it,
 change it, share it or build on it, for anything. This covers earlier versions too.
 
 ### 🎬 Timeline Editor (new, pinned at the top)

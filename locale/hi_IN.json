@@ -4146,5 +4146,21 @@
   "webcam.motion_label": "चाल:",
   "webcam.motion_speed": "गति:",
   "webcam.motion_hint": "लेयर को छोटा करें (चौड़ाई) ताकि उसे हिलने की जगह मिले।",
-  "auto_subs.captions_file": "कैप्शन: {path}"
+  "auto_subs.captions_file": "कैप्शन: {path}",
+  "youtube.login.none": "उपयोग न करें",
+  "youtube.login.locked": "{name} (लॉक हो सकता है)",
+  "youtube.login.responsible": "केवल वही वीडियो डाउनलोड करें जो आपके हैं या जिन्हें सहेजने की आपको अनुमति है: DISCLAIMER.md देखें.",
+  "youtube.login.no_bgutil": "इस कॉपी में bgutil नहीं है",
+  "youtube.login.po_hint": "तब मदद करता है जब YouTube कहे \"पुष्टि करने के लिए साइन इन करें कि आप बॉट नहीं हैं\". टोकन इसी कंप्यूटर पर बनते हैं (bgutil, साथ आए Deno से चलता है); किसी में साइन इन नहीं होता.",
+  "youtube.login.hint": "पहले उसी ब्राउज़र में YouTube में साइन इन करें; yt-dlp हर बार चलने पर साइन इन पढ़ता है. Firefox सबसे अच्छा काम करता है: Windows पर Chrome, Edge और Brave अपनी कुकीज़ लॉक कर देते हैं. या cookies.txt फ़ाइल का उपयोग करें (इसे इस पेज पर छोड़ें). YouTube डाउनलोड टूल द्वारा उपयोग किए गए खातों को सीमित कर सकता है, इसलिए एक अतिरिक्त खाता सबसे सुरक्षित है. आपका साइन इन केवल उन्हीं साइटों को भेजा जाता है जहाँ से आप डाउनलोड करते हैं.",
+  "youtube.login.none_found": "ब्राउज़रों में कोई साइन इन नहीं मिला.",
+  "youtube.login.found": "मिले: {names}",
+  "youtube.login.looking": "खोज रहे हैं…",
+  "youtube.login.po_tokens": "YouTube की बॉट जाँच का अपने-आप जवाब दें (PO टोकन)",
+  "youtube.login.title": "आपका अपना YouTube साइन इन (वैकल्पिक)",
+  "youtube.login.browser": "ब्राउज़र",
+  "youtube.login.find": "मेरे ब्राउज़र खोजें",
+  "youtube.login.tab": "साइन इन और बॉट जाँच",
+  "youtube.login.using": "{name} का साइन इन उपयोग हो रहा है",
+  "versions.bgutil_updated": "PO टोकन प्लगइन अपडेट हुआ (bgutil {version})"
 }

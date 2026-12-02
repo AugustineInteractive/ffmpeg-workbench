@@ -4146,5 +4146,21 @@
   "webcam.motion_label": "Beweegt:",
   "webcam.motion_speed": "Snelheid:",
   "webcam.motion_hint": "Maak de laag kleiner (Breedte) zodat hij ruimte heeft om te bewegen.",
-  "auto_subs.captions_file": "Ondertitels: {path}"
+  "auto_subs.captions_file": "Ondertitels: {path}",
+  "youtube.login.none": "Niet gebruiken",
+  "youtube.login.locked": "{name} (mogelijk vergrendeld)",
+  "youtube.login.responsible": "Download alleen video's die van jou zijn of die je mag opslaan: zie DISCLAIMER.md.",
+  "youtube.login.no_bgutil": "bgutil zit niet in deze kopie",
+  "youtube.login.po_hint": "Helpt wanneer YouTube zegt: 'Log in om te bevestigen dat je geen bot bent'. De tokens worden op deze computer gemaakt (bgutil, uitgevoerd door de meegeleverde Deno); er wordt nergens ingelogd.",
+  "youtube.login.hint": "Log eerst in bij YouTube in die browser; yt-dlp leest de aanmelding bij elke start. Firefox werkt het best: op Windows vergrendelen Chrome, Edge en Brave hun cookies. Of gebruik een cookies.txt-bestand (sleep het naar deze pagina). YouTube kan accounts beperken die door downloadprogramma's worden gebruikt, dus een reserveaccount is het veiligst. Je aanmelding wordt alleen naar de sites gestuurd waarvan je downloadt.",
+  "youtube.login.none_found": "Geen browseraanmeldingen gevonden.",
+  "youtube.login.found": "Gevonden: {names}",
+  "youtube.login.looking": "Zoeken…",
+  "youtube.login.po_tokens": "De botcontrole van YouTube automatisch beantwoorden (PO-tokens)",
+  "youtube.login.title": "Je eigen YouTube-aanmelding (optioneel)",
+  "youtube.login.browser": "Browser",
+  "youtube.login.find": "Mijn browsers zoeken",
+  "youtube.login.tab": "Aanmelden & botcontrole",
+  "youtube.login.using": "Aanmelding uit {name} wordt gebruikt",
+  "versions.bgutil_updated": "PO-tokenplug-in bijgewerkt (bgutil {version})"
 }

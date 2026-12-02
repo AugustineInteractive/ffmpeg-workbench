@@ -4146,5 +4146,21 @@
   "webcam.motion_label": "الحركة:",
   "webcam.motion_speed": "السرعة:",
   "webcam.motion_hint": "صغّر الطبقة (العرض) ليكون لها مجال للحركة.",
-  "auto_subs.captions_file": "الترجمات: {path}"
+  "auto_subs.captions_file": "الترجمات: {path}",
+  "youtube.login.none": "عدم الاستخدام",
+  "youtube.login.locked": "{name} (قد يكون مقفلًا)",
+  "youtube.login.responsible": "نزّل فقط مقاطع الفيديو التي تملكها أو التي لديك إذن بحفظها: راجع DISCLAIMER.md.",
+  "youtube.login.no_bgutil": "bgutil غير موجود في هذه النسخة",
+  "youtube.login.po_hint": "يساعد عندما يقول YouTube \"سجّل الدخول لتأكيد أنك لست روبوتًا\". تُنشأ الرموز على هذا الحاسوب (bgutil، يشغّله Deno المرفق)؛ ولا يُسجَّل الدخول إلى أي شيء.",
+  "youtube.login.hint": "سجّل الدخول إلى YouTube في ذلك المتصفح أولًا؛ يقرأ yt-dlp تسجيل الدخول في كل مرة يعمل فيها. يعمل Firefox بشكل أفضل: على Windows يقفل Chrome وEdge وBrave ملفات تعريف الارتباط الخاصة بها. أو استخدم ملف cookies.txt (أفلته على هذه الصفحة). قد يقيّد YouTube الحسابات التي تستخدمها أدوات التنزيل، لذا فإن الحساب الاحتياطي هو الأكثر أمانًا. لا يُرسَل تسجيل دخولك إلا إلى المواقع التي تنزّل منها.",
+  "youtube.login.none_found": "لم يُعثر على تسجيلات دخول في المتصفحات.",
+  "youtube.login.found": "تم العثور على: {names}",
+  "youtube.login.looking": "جارٍ البحث…",
+  "youtube.login.po_tokens": "الرد تلقائيًا على فحص الروبوتات في YouTube (رموز PO)",
+  "youtube.login.title": "تسجيل دخولك الخاص إلى YouTube (اختياري)",
+  "youtube.login.browser": "المتصفح",
+  "youtube.login.find": "ابحث عن متصفحاتي",
+  "youtube.login.tab": "تسجيل الدخول وفحص الروبوتات",
+  "youtube.login.using": "يُستخدم تسجيل الدخول من {name}",
+  "versions.bgutil_updated": "تم تحديث إضافة رموز PO (bgutil {version})"
 }

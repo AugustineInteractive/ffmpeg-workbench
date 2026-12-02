@@ -2,9 +2,14 @@
 shell/versions.py - the FFmpeg and yt-dlp in use, shown in the status bar.
 
 FFmpeg is pinned (it ships with the app), so it is only described.  yt-dlp
-has to keep up with the sites it downloads from, so its version is compared
-with the latest release and an update offered.  Every check runs on a
-worker (core.tasks); only the results touch the window.
+has to keep up with the sites it downloads from: when the Video Downloader
+opens, its version is compared with the latest release and, with automatic
+update checks on, a newer one is installed in the background (verified, then
+swapped in) - once a session, and only over a yt-dlp the app put there
+itself.  Otherwise the status bar offers the update.  bgutil, the PO-token
+plugin (core/bgutil.py), is updated with yt-dlp, or checked by itself when
+yt-dlp is already up to date.  Every check runs on a worker (core.tasks);
+only the results touch the window.
 """
 
 from __future__ import annotations
@@ -16,10 +21,10 @@ from dataclasses import dataclass
 from functools import partial
 from tkinter import messagebox
 
-from core import proc, tasks, updater
+from core import bgutil, proc, tasks, updater
 from core.ffmpeg import version_of
 from core.hardware import find_binary
-from core.i18n import t
+from core.i18n import t, t_or
 from shell.statusbar import StatusBar
 
 
@@ -58,6 +63,8 @@ class ToolVersions:
         self._ytdlp_path: str | None = None
         self._ytdlp_local: str | None = None
         self._ytdlp_latest: str | None = None
+        self._auto_tried = False  # one automatic update attempt a session
+        self._installing = False
 
     # ── FFmpeg ────────────────────────────────────────────────────────────────
     def check_ffmpeg(self) -> None:
@@ -110,10 +117,40 @@ class ToolVersions:
             name="yt-dlp latest",
         )
 
+    def _automatic(self, newer_ytdlp: bool) -> None:
+        """Once a session, with automatic checks on: update yt-dlp (and bgutil
+        with it) when there is a newer one the app may replace, else check
+        bgutil by itself.  One after the other, never two updates at once."""
+        if self._auto_tried or not updater.checks_enabled():
+            return
+        self._auto_tried = True
+        if newer_ytdlp and updater.replaceable(self._ytdlp_path):
+            self._start_install()
+            return
+        tasks.submit(
+            partial(bgutil.auto_update, bgutil.logger.info),
+            on_done=self._bgutil_updated,
+            name="bgutil update",
+        )
+
+    def _bgutil_updated(self, installed: bool) -> None:
+        if installed:
+            install = bgutil.locate()
+            version = install.version if install is not None else ""
+            self._set_status(
+                t_or(
+                    "versions.bgutil_updated", "PO-token plugin updated (bgutil {version})"
+                ).format(version=version),
+                self._bar.skin["green"],
+            )
+
     def _compared(self, local: str, latest: str | None) -> None:
         self._ytdlp_latest = latest
         skin = self._bar.skin
         have, newest = version_tuple(local), version_tuple(latest)
+        self._automatic(have is not None and newest is not None and newest > have)
+        if self._installing:
+            return
         if have is None or newest is None:
             self._bar.ytdlp.config(
                 text=t("versions.yt_dlp_local", local=local), fg=skin["fgdim"], cursor="hand2"
@@ -166,6 +203,10 @@ class ToolVersions:
             t("msg.ytdlp_update_title"), t("msg.ytdlp_update_confirm"), parent=self._window
         ):
             return
+        self._start_install()
+
+    def _start_install(self) -> None:
+        self._installing = True
         self._bar.ytdlp.config(text=t("app.status.ytdlp_updating"), fg=self._bar.skin["orange"])
         self._set_status(t("app.status.ytdlp_updating"))
         tasks.submit(self._install, on_done=self._installed, name="yt-dlp update")
@@ -174,8 +215,12 @@ class ToolVersions:
         """Worker: download yt-dlp; (version, path) when it worked."""
         from core import ui
 
-        if not updater.install_ytdlp(lambda msg: ui.call_soon(self._set_status, msg)):
+        def log(msg: str) -> None:
+            ui.call_soon(self._set_status, msg)
+
+        if not updater.install_ytdlp(log):
             return None
+        bgutil.update(log)  # the PO-token plugin keeps up with yt-dlp (its failure isn't yt-dlp's)
         path = find_binary("yt-dlp")
         if not path:
             return None
@@ -185,6 +230,7 @@ class ToolVersions:
             return "?", path
 
     def _installed(self, result: tuple[str, str] | None) -> None:
+        self._installing = False
         skin = self._bar.skin
         if result is None:
             self._set_status(t("msg.ytdlp_update_failed"), skin["red"])

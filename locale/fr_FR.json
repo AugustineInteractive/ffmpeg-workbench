@@ -4146,5 +4146,21 @@
   "webcam.motion_label": "Mouvement :",
   "webcam.motion_speed": "Vitesse :",
   "webcam.motion_hint": "Réduisez le calque (Largeur) pour qu'il ait de la place pour bouger.",
-  "auto_subs.captions_file": "Sous-titres : {path}"
+  "auto_subs.captions_file": "Sous-titres : {path}",
+  "youtube.login.none": "Ne pas utiliser",
+  "youtube.login.locked": "{name} (peut être verrouillé)",
+  "youtube.login.responsible": "Ne téléchargez que des vidéos qui vous appartiennent ou que vous avez le droit d'enregistrer : voir DISCLAIMER.md.",
+  "youtube.login.no_bgutil": "bgutil n'est pas inclus dans cette copie",
+  "youtube.login.po_hint": "Utile quand YouTube affiche « Connectez-vous pour confirmer que vous n'êtes pas un robot ». Les jetons sont créés sur cet ordinateur (bgutil, exécuté par le Deno fourni) ; aucune connexion n'est faite.",
+  "youtube.login.hint": "Connectez-vous d'abord à YouTube dans ce navigateur ; yt-dlp lit la connexion à chaque lancement. Firefox fonctionne le mieux : sous Windows, Chrome, Edge et Brave verrouillent leurs cookies. Ou utilisez un fichier cookies.txt (déposez-le sur cette page). YouTube peut limiter les comptes utilisés par des outils de téléchargement : un compte secondaire est plus sûr. Votre connexion n'est envoyée qu'aux sites depuis lesquels vous téléchargez.",
+  "youtube.login.none_found": "Aucune connexion de navigateur trouvée.",
+  "youtube.login.found": "Trouvés : {names}",
+  "youtube.login.looking": "Recherche…",
+  "youtube.login.po_tokens": "Répondre automatiquement à la vérification anti-robot de YouTube (jetons PO)",
+  "youtube.login.title": "Votre propre connexion YouTube (facultatif)",
+  "youtube.login.browser": "Navigateur",
+  "youtube.login.find": "Trouver mes navigateurs",
+  "youtube.login.tab": "Connexion et anti-robot",
+  "youtube.login.using": "Utilisation de la connexion de {name}",
+  "versions.bgutil_updated": "Module de jetons PO mis à jour (bgutil {version})"
 }

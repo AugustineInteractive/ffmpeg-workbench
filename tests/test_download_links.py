@@ -333,12 +333,8 @@ def test_extras_are_off_unless_asked(monkeypatch):
     )
 
 
-def test_the_tabs_own_options(tmp_path):
+def test_the_tabs_own_options():
     assert yto.common_args(yto.Options()) == []
-    assert yto.common_args(yto.Options(cookies=str(tmp_path / "missing.txt"))) == []
-    jar = tmp_path / "cookies.txt"
-    jar.write_text("# Netscape HTTP Cookie File\n", encoding="utf-8")
-    assert yto.common_args(yto.Options(cookies=str(jar))) == ["--cookies", str(jar)]
     marked = yto.common_args(yto.Options(sponsorblock=("sponsor", "intro")))
     assert marked == ["--sponsorblock-mark", "sponsor,intro"]
     cut = yto.common_args(yto.Options(sponsorblock=("sponsor",), sponsorblock_mark=False))

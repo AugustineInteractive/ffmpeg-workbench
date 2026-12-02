@@ -4146,5 +4146,21 @@
   "webcam.motion_label": "움직임:",
   "webcam.motion_speed": "속도:",
   "webcam.motion_hint": "움직일 공간이 생기도록 레이어를 작게(너비) 하세요.",
-  "auto_subs.captions_file": "자막: {path}"
+  "auto_subs.captions_file": "자막: {path}",
+  "youtube.login.none": "사용 안 함",
+  "youtube.login.locked": "{name} (잠겨 있을 수 있음)",
+  "youtube.login.responsible": "본인 소유이거나 저장 권한이 있는 동영상만 다운로드하세요. DISCLAIMER.md를 참고하세요.",
+  "youtube.login.no_bgutil": "이 사본에는 bgutil이 없습니다",
+  "youtube.login.po_hint": "YouTube에서 \"로봇이 아님을 확인하려면 로그인하세요\"라고 할 때 도움이 됩니다. 토큰은 이 컴퓨터에서 만들어지며(포함된 Deno로 실행되는 bgutil) 어디에도 로그인하지 않습니다.",
+  "youtube.login.hint": "먼저 그 브라우저에서 YouTube에 로그인하세요. yt-dlp는 실행할 때마다 로그인 정보를 읽습니다. Firefox가 가장 잘 됩니다. Windows에서는 Chrome, Edge, Brave가 쿠키를 잠급니다. 또는 cookies.txt 파일을 쓰세요(이 페이지에 끌어다 놓기). YouTube는 다운로드 도구가 쓰는 계정을 제한할 수 있으므로 보조 계정이 가장 안전합니다. 로그인 정보는 다운로드하는 사이트에만 전송됩니다.",
+  "youtube.login.none_found": "브라우저 로그인을 찾지 못했습니다.",
+  "youtube.login.found": "찾음: {names}",
+  "youtube.login.looking": "찾는 중…",
+  "youtube.login.po_tokens": "YouTube 봇 확인에 자동으로 응답 (PO 토큰)",
+  "youtube.login.title": "내 YouTube 로그인 (선택 사항)",
+  "youtube.login.browser": "브라우저",
+  "youtube.login.find": "내 브라우저 찾기",
+  "youtube.login.tab": "로그인 및 봇 확인",
+  "youtube.login.using": "{name}의 로그인 사용 중",
+  "versions.bgutil_updated": "PO 토큰 플러그인 업데이트됨 (bgutil {version})"
 }

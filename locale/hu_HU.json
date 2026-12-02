@@ -4146,5 +4146,21 @@
   "webcam.motion_label": "Mozgás:",
   "webcam.motion_speed": "Sebesség:",
   "webcam.motion_hint": "Kicsinyítse a réteget (Szélesség), hogy legyen helye mozogni.",
-  "auto_subs.captions_file": "Feliratok: {path}"
+  "auto_subs.captions_file": "Feliratok: {path}",
+  "youtube.login.none": "Nincs",
+  "youtube.login.locked": "{name} (lehet, hogy zárolt)",
+  "youtube.login.responsible": "Csak saját videókat töltsön le, vagy olyanokat, amelyek mentésére engedélye van: lásd DISCLAIMER.md.",
+  "youtube.login.no_bgutil": "A bgutil nincs ebben a példányban",
+  "youtube.login.po_hint": "Segít, ha a YouTube azt írja: „Jelentkezz be, hogy megerősítsd, nem vagy robot”. A tokenek ezen a gépen készülnek (bgutil, a mellékelt Deno futtatja); semmi nem jelentkezik be.",
+  "youtube.login.hint": "Előbb jelentkezzen be a YouTube-ra abban a böngészőben; a yt-dlp minden futáskor kiolvassa a bejelentkezést. A Firefox működik a legjobban: Windowson a Chrome, az Edge és a Brave zárolja a sütijeit. Vagy használjon cookies.txt fájlt (húzza erre az oldalra). A YouTube korlátozhatja a letöltőprogramok által használt fiókokat, ezért egy tartalékfiók a legbiztonságosabb. A bejelentkezése csak azokhoz az oldalakhoz jut el, ahonnan letölt.",
+  "youtube.login.none_found": "Nem található böngészős bejelentkezés.",
+  "youtube.login.found": "Találat: {names}",
+  "youtube.login.looking": "Keresés…",
+  "youtube.login.po_tokens": "A YouTube robotellenőrzésének automatikus megválaszolása (PO-tokenek)",
+  "youtube.login.title": "Saját YouTube-bejelentkezés (nem kötelező)",
+  "youtube.login.browser": "Böngésző",
+  "youtube.login.find": "Böngészőim keresése",
+  "youtube.login.tab": "Bejelentkezés és robotellenőrzés",
+  "youtube.login.using": "A(z) {name} bejelentkezése használatban",
+  "versions.bgutil_updated": "PO-token bővítmény frissítve (bgutil {version})"
 }

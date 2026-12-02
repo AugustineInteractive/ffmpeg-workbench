@@ -4146,5 +4146,21 @@
   "webcam.motion_label": "Galaw:",
   "webcam.motion_speed": "Bilis:",
   "webcam.motion_hint": "Paliitin ang layer (Lapad) para may lugar itong gumalaw.",
-  "auto_subs.captions_file": "Mga caption: {path}"
+  "auto_subs.captions_file": "Mga caption: {path}",
+  "youtube.login.none": "Huwag gamitin",
+  "youtube.login.locked": "{name} (maaaring naka-lock)",
+  "youtube.login.responsible": "Mag-download lang ng mga video na pag-aari mo o may pahintulot kang i-save: tingnan ang DISCLAIMER.md.",
+  "youtube.login.no_bgutil": "Wala ang bgutil sa kopyang ito",
+  "youtube.login.po_hint": "Nakakatulong kapag sinabi ng YouTube na \"Mag-sign in para kumpirmahing hindi ka bot\". Ginagawa ang mga token sa computer na ito (bgutil, pinapatakbo ng kasamang Deno); walang naka-sign in.",
+  "youtube.login.hint": "Mag-sign in muna sa YouTube sa browser na iyon; binabasa ng yt-dlp ang sign-in tuwing tatakbo ito. Pinakamahusay ang Firefox: sa Windows, ini-lock ng Chrome, Edge at Brave ang kanilang cookies. O gumamit ng cookies.txt file (i-drop ito sa pahinang ito). Maaaring limitahan ng YouTube ang mga account na ginagamit ng mga download tool, kaya pinakaligtas ang ekstrang account. Ipinapadala lang ang iyong sign-in sa mga site na pinagda-download-an mo.",
+  "youtube.login.none_found": "Walang nakitang sign-in sa mga browser.",
+  "youtube.login.found": "Nakita: {names}",
+  "youtube.login.looking": "Naghahanap…",
+  "youtube.login.po_tokens": "Awtomatikong sagutin ang bot check ng YouTube (mga PO token)",
+  "youtube.login.title": "Sarili mong sign-in sa YouTube (opsyonal)",
+  "youtube.login.browser": "Browser",
+  "youtube.login.find": "Hanapin ang aking mga browser",
+  "youtube.login.tab": "Sign-in at bot check",
+  "youtube.login.using": "Ginagamit ang sign-in mula sa {name}",
+  "versions.bgutil_updated": "Na-update ang PO token plugin (bgutil {version})"
 }

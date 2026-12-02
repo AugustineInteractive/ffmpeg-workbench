@@ -52,7 +52,7 @@ from tabs.kit import dialogs
 from tabs.kit.hotkeys_panel import HotkeysPanel
 from tabs.kit.settings_panels import BehaviourPanel, StoragePanel
 from tabs.kit.stars import set_star_count, set_star_speed
-from tabs.kit.tktyped import on_write
+from tabs.kit.tktyped import grab_when_shown, on_write
 from tabs.kit.widgets import ChoiceBox, ColourButton, normal_colour
 from tabs.widgets import FolderRow, scroll_body
 
@@ -951,7 +951,7 @@ class SettingsTab(BaseTab):
         tk.Button(bf, text=t("btn.cancel"), command=cancel).pack(side="left", padx=px(4))
         entry.bind("<Return>", ok)
         entry.focus_set()
-        dlg.grab_set()
+        grab_when_shown(dlg)
 
     def _tails_disable(self) -> None:
         from core import tails

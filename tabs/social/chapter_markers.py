@@ -29,7 +29,7 @@ from core.scaling import px
 from tabs import framestep
 from tabs.base_tab import CLR, MONO_FONT, UI_FONT, BaseTab, make_header
 from tabs.kit import dialogs
-from tabs.kit.tktyped import linked_scrollbar, on_write, set_scale
+from tabs.kit.tktyped import grab_when_shown, linked_scrollbar, on_write, set_scale
 from tabs.widgets import scroll_body
 
 
@@ -355,7 +355,7 @@ class ChapterMarkersTab(BaseTab):
         dlg = tk.Toplevel(self)
         dlg.title("Edit Chapter")
         dlg.geometry(f"{px(400)}x{px(150)}")
-        dlg.grab_set()
+        grab_when_shown(dlg)
         tk.Label(dlg, text=t("chapter_markers.timestamp_s")).pack(pady=px(14, 2))
         ts_var = tk.StringVar(value=str(c.time))
         tk.Entry(dlg, textvariable=ts_var, width=12, relief="flat").pack()

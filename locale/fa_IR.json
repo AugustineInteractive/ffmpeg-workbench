@@ -4146,5 +4146,21 @@
   "webcam.motion_label": "حرکت:",
   "webcam.motion_speed": "سرعت:",
   "webcam.motion_hint": "لایه را کوچک‌تر کنید (عرض) تا جای حرکت داشته باشد.",
-  "auto_subs.captions_file": "زیرنویس‌ها: {path}"
+  "auto_subs.captions_file": "زیرنویس‌ها: {path}",
+  "youtube.login.none": "استفاده نشود",
+  "youtube.login.locked": "{name} (شاید قفل باشد)",
+  "youtube.login.responsible": "فقط ویدیوهایی را دانلود کنید که مال شماست یا اجازهٔ ذخیره‌شان را دارید: DISCLAIMER.md را ببینید.",
+  "youtube.login.no_bgutil": "bgutil در این نسخه نیست",
+  "youtube.login.po_hint": "وقتی YouTube می‌گوید «برای تأیید اینکه ربات نیستید وارد شوید» کمک می‌کند. توکن‌ها روی همین رایانه ساخته می‌شوند (bgutil، اجراشده با Deno همراه)؛ به هیچ حسابی وارد نمی‌شود.",
+  "youtube.login.hint": "اول در همان مرورگر وارد YouTube شوید؛ yt-dlp هر بار که اجرا می‌شود ورود را می‌خواند. Firefox بهتر از همه کار می‌کند: در Windows، Chrome و Edge و Brave کوکی‌هایشان را قفل می‌کنند. یا از یک فایل cookies.txt استفاده کنید (آن را روی این صفحه رها کنید). YouTube ممکن است حساب‌هایی را که ابزارهای دانلود استفاده می‌کنند محدود کند، پس یک حساب یدکی امن‌تر است. ورود شما فقط به سایت‌هایی فرستاده می‌شود که از آن‌ها دانلود می‌کنید.",
+  "youtube.login.none_found": "هیچ ورودی در مرورگرها پیدا نشد.",
+  "youtube.login.found": "پیدا شد: {names}",
+  "youtube.login.looking": "در حال جستجو…",
+  "youtube.login.po_tokens": "پاسخ خودکار به بررسی ربات YouTube (توکن‌های PO)",
+  "youtube.login.title": "ورود خودتان به YouTube (اختیاری)",
+  "youtube.login.browser": "مرورگر",
+  "youtube.login.find": "پیدا کردن مرورگرهایم",
+  "youtube.login.tab": "ورود و بررسی ربات",
+  "youtube.login.using": "ورود از {name} استفاده می‌شود",
+  "versions.bgutil_updated": "افزونهٔ توکن PO به‌روز شد (bgutil {version})"
 }

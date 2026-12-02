@@ -4146,5 +4146,21 @@
   "webcam.motion_label": "Gerakan:",
   "webcam.motion_speed": "Kecepatan:",
   "webcam.motion_hint": "Kecilkan lapisan (Lebar) agar punya ruang untuk bergerak.",
-  "auto_subs.captions_file": "Teks: {path}"
+  "auto_subs.captions_file": "Teks: {path}",
+  "youtube.login.none": "Jangan gunakan",
+  "youtube.login.locked": "{name} (mungkin terkunci)",
+  "youtube.login.responsible": "Unduh hanya video milik Anda atau yang Anda izinkan untuk disimpan: lihat DISCLAIMER.md.",
+  "youtube.login.no_bgutil": "bgutil tidak ada di salinan ini",
+  "youtube.login.po_hint": "Membantu saat YouTube berkata \"Login untuk mengonfirmasi bahwa Anda bukan bot\". Token dibuat di komputer ini (bgutil, dijalankan oleh Deno bawaan); tidak ada yang login.",
+  "youtube.login.hint": "Login ke YouTube di browser itu terlebih dahulu; yt-dlp membaca login setiap kali berjalan. Firefox paling baik: di Windows, Chrome, Edge, dan Brave mengunci cookie-nya. Atau gunakan file cookies.txt (letakkan di halaman ini). YouTube dapat membatasi akun yang dipakai alat pengunduh, jadi akun cadangan paling aman. Login Anda hanya dikirim ke situs tempat Anda mengunduh.",
+  "youtube.login.none_found": "Tidak ditemukan login di browser.",
+  "youtube.login.found": "Ditemukan: {names}",
+  "youtube.login.looking": "Mencari…",
+  "youtube.login.po_tokens": "Jawab pemeriksaan bot YouTube secara otomatis (token PO)",
+  "youtube.login.title": "Login YouTube Anda sendiri (opsional)",
+  "youtube.login.browser": "Browser",
+  "youtube.login.find": "Cari browser saya",
+  "youtube.login.tab": "Login & pemeriksaan bot",
+  "youtube.login.using": "Memakai login dari {name}",
+  "versions.bgutil_updated": "Plugin token PO diperbarui (bgutil {version})"
 }

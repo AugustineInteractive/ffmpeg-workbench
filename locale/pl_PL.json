@@ -4146,5 +4146,21 @@
   "webcam.motion_label": "Ruch:",
   "webcam.motion_speed": "Szybkość:",
   "webcam.motion_hint": "Zmniejsz warstwę (Szerokość), aby miała miejsce na ruch.",
-  "auto_subs.captions_file": "Napisy: {path}"
+  "auto_subs.captions_file": "Napisy: {path}",
+  "youtube.login.none": "Nie używaj",
+  "youtube.login.locked": "{name} (może być zablokowana)",
+  "youtube.login.responsible": "Pobieraj tylko filmy, które należą do Ciebie lub które możesz zapisać: zobacz DISCLAIMER.md.",
+  "youtube.login.no_bgutil": "Tej kopii brakuje bgutil",
+  "youtube.login.po_hint": "Pomaga, gdy YouTube wyświetla „Zaloguj się, aby potwierdzić, że nie jesteś botem”. Tokeny powstają na tym komputerze (bgutil uruchamiany przez dołączone Deno); nic nie jest logowane.",
+  "youtube.login.hint": "Najpierw zaloguj się do YouTube w tej przeglądarce; yt-dlp odczytuje logowanie przy każdym uruchomieniu. Najlepiej działa Firefox: w Windows Chrome, Edge i Brave blokują swoje pliki cookie. Możesz też użyć pliku cookies.txt (upuść go na tę stronę). YouTube może ograniczać konta używane przez programy do pobierania, więc najbezpieczniejsze jest konto zapasowe. Twoje logowanie trafia tylko do witryn, z których pobierasz.",
+  "youtube.login.none_found": "Nie znaleziono logowań w przeglądarkach.",
+  "youtube.login.found": "Znaleziono: {names}",
+  "youtube.login.looking": "Szukanie…",
+  "youtube.login.po_tokens": "Automatycznie odpowiadaj na test antybotowy YouTube (tokeny PO)",
+  "youtube.login.title": "Twoje własne logowanie do YouTube (opcjonalne)",
+  "youtube.login.browser": "Przeglądarka",
+  "youtube.login.find": "Znajdź moje przeglądarki",
+  "youtube.login.tab": "Logowanie i test antybotowy",
+  "youtube.login.using": "Używane jest logowanie z {name}",
+  "versions.bgutil_updated": "Zaktualizowano wtyczkę tokenów PO (bgutil {version})"
 }

@@ -4146,5 +4146,21 @@
   "webcam.motion_label": "Hareket:",
   "webcam.motion_speed": "Hız:",
   "webcam.motion_hint": "Hareket edecek yeri olsun diye katmanı küçültün (Genişlik).",
-  "auto_subs.captions_file": "Altyazılar: {path}"
+  "auto_subs.captions_file": "Altyazılar: {path}",
+  "youtube.login.none": "Kullanma",
+  "youtube.login.locked": "{name} (kilitli olabilir)",
+  "youtube.login.responsible": "Yalnızca size ait olan veya kaydetme izniniz olan videoları indirin: DISCLAIMER.md dosyasına bakın.",
+  "youtube.login.no_bgutil": "bgutil bu kopyada yok",
+  "youtube.login.po_hint": "YouTube \"Bot olmadığınızı onaylamak için oturum açın\" dediğinde işe yarar. Jetonlar bu bilgisayarda üretilir (bgutil, birlikte gelen Deno ile çalışır); hiçbir yerde oturum açılmaz.",
+  "youtube.login.hint": "Önce o tarayıcıda YouTube'da oturum açın; yt-dlp her çalıştığında oturumu okur. En iyi Firefox çalışır: Windows'ta Chrome, Edge ve Brave çerezlerini kilitler. Ya da bir cookies.txt dosyası kullanın (bu sayfaya bırakın). YouTube, indirme araçlarının kullandığı hesapları kısıtlayabilir; bu yüzden yedek bir hesap en güvenlisidir. Oturumunuz yalnızca indirdiğiniz sitelere gönderilir.",
+  "youtube.login.none_found": "Tarayıcı oturumu bulunamadı.",
+  "youtube.login.found": "Bulunanlar: {names}",
+  "youtube.login.looking": "Aranıyor…",
+  "youtube.login.po_tokens": "YouTube'un bot denetimini otomatik yanıtla (PO jetonları)",
+  "youtube.login.title": "Kendi YouTube oturumunuz (isteğe bağlı)",
+  "youtube.login.browser": "Tarayıcı",
+  "youtube.login.find": "Tarayıcılarımı bul",
+  "youtube.login.tab": "Oturum ve bot denetimi",
+  "youtube.login.using": "{name} oturumu kullanılıyor",
+  "versions.bgutil_updated": "PO jetonu eklentisi güncellendi (bgutil {version})"
 }

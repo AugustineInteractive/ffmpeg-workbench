@@ -1,5 +1,5 @@
 {
-  "generated": "2026-11-25T08:09:37Z",
+  "generated": "2026-12-02T20:00:26Z",
   "tools": {
     "ffmpeg": {
       "version": "9.0.2-39-g7adfbe40dc",
@@ -57,6 +57,35 @@
           "name": "deno-x86_64-unknown-linux-gnu.zip",
           "url": "https://github.com/denoland/deno/releases/download/v2.9.8/deno-x86_64-unknown-linux-gnu.zip",
           "sha256": "e890975bc2549807bbcc0b584ffafda72cc7c93349dd99c80483dd784f6c4609"
+        }
+      }
+    },
+    "bgutil": {
+      "version": "2.0.2",
+      "license": "GPL-3.0-only; its npm packages keep their own licences in node_modules",
+      "license_urls": [
+        "https://raw.githubusercontent.com/Brainicism/bgutil-ytdlp-pot-provider/2.0.2/LICENSE"
+      ],
+      "plugin": {
+        "name": "bgutil-ytdlp-pot-provider.zip",
+        "url": "https://github.com/Brainicism/bgutil-ytdlp-pot-provider/releases/download/2.0.2/bgutil-ytdlp-pot-provider.zip",
+        "sha256": "a26b980bf6d8e8400d8f21445daa4d8381bf6183d20f0be309391f86b31e27ef"
+      },
+      "source": {
+        "url": "https://api.github.com/repos/Brainicism/bgutil-ytdlp-pot-provider/tarball/2.0.2",
+        "sha256": "c9a45ba23758d30b93e09650103bf340fb2a2c295039d47d064e8f0140f73f59"
+      },
+      "npm": "npm@10.9.2",
+      "assets": {
+        "windows-x64": {
+          "name": "canvas-v3.2.3-napi-v7-win32-x64.tar.gz",
+          "url": "https://github.com/Automattic/node-canvas/releases/download/v3.2.3/canvas-v3.2.3-napi-v7-win32-x64.tar.gz",
+          "sha256": "ba953cc8c38303ab94cc83461c7561506a5a3af37d6c678de4a47914d2d0bb48"
+        },
+        "linux-x64": {
+          "name": "canvas-v3.2.3-napi-v7-linux-x64.tar.gz",
+          "url": "https://github.com/Automattic/node-canvas/releases/download/v3.2.3/canvas-v3.2.3-napi-v7-linux-x64.tar.gz",
+          "sha256": "886d1cc270d4caad1d1698ee97532e79c60e992e16fe5f37f2d3bb058f4292b0"
         }
       }
     },
