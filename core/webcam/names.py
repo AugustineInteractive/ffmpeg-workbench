@@ -84,6 +84,15 @@ ANCHOR_NAMES: Final = {
     "chin": "Chin",
     "neck": "Neck",
 }
+#: where the two layers go in each layout (core/webcam/compose.py)
+#: id -> [(x, y, width, height, fill) for the bottom layer, the top layer]
+LAYOUTS: Final = {
+    "full": ((0.5, 0.5, 1.0, 1.0, True), (0.5, 0.5, 1.0, 1.0, True)),
+    "corner": ((0.5, 0.5, 1.0, 1.0, True), (0.82, 0.78, 0.32, 0.32, False)),
+    "corner_left": ((0.5, 0.5, 1.0, 1.0, True), (0.18, 0.78, 0.32, 0.32, False)),
+    "side": ((0.25, 0.5, 0.5, 1.0, True), (0.75, 0.5, 0.5, 1.0, True)),
+    "stack": ((0.5, 0.25, 1.0, 0.5, True), (0.5, 0.75, 1.0, 0.5, True)),
+}
 #: layouts of the two layers
 LAYOUT_NAMES: Final = {
     "full": "One over the other, both full size",

@@ -317,7 +317,7 @@ class WebcamStudioTab(BaseTab):
         self.changed()
 
     def apply_layout(self) -> None:
-        from core.webcam.compose import LAYOUTS as SPOTS
+        from core.webcam.names import LAYOUTS as SPOTS
 
         code = LAYOUTS.code_of(self.layout_var.get(), "corner")
         self.layer_values[self.chosen] = self.editor.values()

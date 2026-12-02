@@ -22,20 +22,13 @@ import numpy.typing as npt
 
 from core.ops import beauty as beauty_ops
 from core.vision import cv2, faces, harmonize, matting
-from core.webcam import faceswap, looks, overlays, sources, stickers
+from core.webcam import faceswap, looks, names, overlays, sources, stickers
 
 Image = npt.NDArray[np.uint8]
 Floats = npt.NDArray[np.float32]
 
 CUTOUTS: Final = ("none", "people", "green")  # what is taken out of a layer's background
-#: layouts: id -> [(x, y, width, height, fill) for the bottom layer, the top layer]
-LAYOUTS: Final = {
-    "full": ((0.5, 0.5, 1.0, 1.0, True), (0.5, 0.5, 1.0, 1.0, True)),
-    "corner": ((0.5, 0.5, 1.0, 1.0, True), (0.82, 0.78, 0.32, 0.32, False)),
-    "corner_left": ((0.5, 0.5, 1.0, 1.0, True), (0.18, 0.78, 0.32, 0.32, False)),
-    "side": ((0.25, 0.5, 0.5, 1.0, True), (0.75, 0.5, 0.5, 1.0, True)),
-    "stack": ((0.5, 0.25, 1.0, 0.5, True), (0.5, 0.75, 1.0, 0.5, True)),
-}
+LAYOUTS: Final = names.LAYOUTS
 
 
 @dataclass(frozen=True)
