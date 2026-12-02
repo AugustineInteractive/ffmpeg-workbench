@@ -60,9 +60,16 @@ def test_nothing_to_hold_with_is_fine(monkeypatch: pytest.MonkeyPatch) -> None:
 
 
 def _blocks() -> str | None:
-    """systemd-inhibit's list, or None where there's no logind to ask (CI)."""
+    """systemd-inhibit's list, or None where this user may not block sleep (no
+    logind, or no desktop session to allow it - CI)."""
     tool = shutil.which("systemd-inhibit")
-    if tool is None:
+    true = shutil.which("true")
+    if tool is None or true is None:
+        return None
+    allowed = subprocess.run(
+        [tool, "--what=sleep", "--mode=block", true], capture_output=True, timeout=10
+    )
+    if allowed.returncode != 0:
         return None
     res = subprocess.run([tool, "--list", "--no-pager"], capture_output=True, text=True, timeout=10)
     return res.stdout if res.returncode == 0 else None
@@ -71,7 +78,7 @@ def _blocks() -> str | None:
 def test_linux_sleep_block_comes_and_goes() -> None:
     before = _blocks()
     if before is None:
-        pytest.skip("no systemd-logind here")
+        pytest.skip("this user may not block sleep here")
     assert APP_NAME not in (before or "")
     now = ""
     with awake.held():
