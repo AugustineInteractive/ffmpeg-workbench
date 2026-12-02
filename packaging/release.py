@@ -60,6 +60,7 @@ APP_FILES = [
     "skin.zip",
     "AGENTS.md",
     "README.md",
+    "LICENSE",
     "THIRD_PARTY_NOTICES.md",
     "CHANGELOG.md",
     "core",
@@ -456,7 +457,25 @@ def system_files() -> list:
             "@REPO_URL@", REPO_URL
         )  # the repository is named once, in core
     files.append((metainfo.encode(), f"usr/share/metainfo/{APP_ID}.metainfo.xml", 0o644))
+    with open(os.path.join(ROOT, "LICENSE"), "rb") as fh:
+        licence = fh.read()
+    files.append((licence, f"usr/share/licenses/{PKG}/LICENSE", 0o644))  # Arch and Fedora's place
+    files.append((debian_copyright(licence).encode(), f"usr/share/doc/{PKG}/copyright", 0o644))
     return files
+
+
+def debian_copyright(licence: bytes) -> str:
+    """/usr/share/doc/<package>/copyright in Debian's machine-readable format."""
+    text = licence.decode("utf-8").split("\n\n", 1)[1]  # the terms, without the title line
+    body = "\n".join(f" {line}" if line.strip() else " ." for line in text.strip().splitlines())
+    return (
+        "Format: https://www.debian.org/doc/packaging-manuals/copyright-format/1.0/\n"
+        f"Upstream-Name: {PKG}\nSource: {REPO_URL}\n\n"
+        "Files: *\nCopyright: 2026 The FFmpeg Workbench authors\nLicense: MIT\n\n"
+        "Files: bin/* python/* libs/*\nCopyright: their authors\n"
+        "License: various\n See /opt/{pkg}/THIRD_PARTY_NOTICES.md.\n\n"
+        f"License: MIT\n{body}\n"
+    ).replace("{pkg}", PKG)
 
 
 def _ar(out: str, members: list) -> None:
@@ -614,7 +633,7 @@ epoch={EPOCH}
 pkgdesc="{SUMMARY}"
 arch=('x86_64')
 url="{REPO_URL}"
-license=('custom')
+license=('MIT')
 depends=('glibc' 'libx11' 'libxft' 'libxcursor' 'fontconfig' 'freetype2' 'zlib')
 optdepends=('espeak-ng: offline voices for TTS Voice-Over'
             'fluidsynth: MIDIfier playback' 'xdg-utils: open folders')
@@ -639,7 +658,7 @@ Epoch:          {EPOCH}
 Version:        {APP_VERSION}
 Release:        1%{{?dist}}
 Summary:        {SUMMARY}
-License:        Custom
+License:        MIT
 URL:            {REPO_URL}
 Requires:       libX11, libXft, libXcursor, fontconfig, freetype, zlib
 Recommends:     espeak-ng, fluidsynth

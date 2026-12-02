@@ -5,6 +5,9 @@
 The biggest release yet: a Timeline Editor, Webcam Studio, AI tools that need
 no green screen, hotkeys for everything, 54 new effects and a tidier Settings.
 
+**FFmpeg Workbench is now open source, under the MIT licence** (see LICENSE): use it,
+change it, share it or build on it, for anything. This covers earlier versions too.
+
 ### 🎬 Timeline Editor (new, pinned at the top)
 
 - Edit a whole video on tracks: a main track of clips and pictures, an overlay

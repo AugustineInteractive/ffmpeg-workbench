@@ -918,9 +918,13 @@ is the map, [CONVENTIONS.md](CONVENTIONS.md) the house rules and
 
 ## License
 
-All bundled third-party tools keep their original licences (FFmpeg: GPL, yt-dlp:
+FFmpeg Workbench is free and open source under the [MIT licence](LICENSE): use it,
+change it, share it or build on it, for anything, including commercially. This
+covers every version released, earlier ones included.
+
+The bundled third-party tools keep their own licences (FFmpeg: GPL, yt-dlp:
 Unlicense, FluidSynth: LGPL-2.1, whisper.cpp and Deno: MIT, upscaling shaders:
-MIT; see THIRD_PARTY_NOTICES.md). The application code is provided as-is.
+MIT; see THIRD_PARTY_NOTICES.md).
 
 The screenshots use footage from *Big Buck Bunny* (4K), © Blender Foundation,
 licensed CC BY 3.0 ([peach.blender.org](https://peach.blender.org)).
