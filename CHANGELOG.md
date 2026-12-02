@@ -161,6 +161,9 @@ no green screen, hotkeys for everything, 54 new effects and a tidier Settings.
 - **Picture-in-Picture:** a round or soft-edged picture, blend modes, and
   keyframed movement. **Image Watermark** and **Text Watermarker** can move along
   keyframes too.
+- **The computer stays awake while a job runs** (a render, the Encode Queue or
+  the command line), so a long render can't stop half way because it went to
+  sleep. The screen still turns off and locks as usual.
 
 ## 1.3.5
 

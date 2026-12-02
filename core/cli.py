@@ -34,6 +34,7 @@ from fractions import Fraction
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, overload
 
+from core import awake
 from core import ffmpeg as ff
 from core import proc as _proc
 from core.encoders import VideoEncode
@@ -2329,7 +2330,8 @@ def _run_operation(args: argparse.Namespace) -> Result:
     ctx = Ctx(args)
     t0 = time.monotonic()
     try:
-        res = OPERATIONS[args.command].run(ctx)
+        with awake.held():
+            res = OPERATIONS[args.command].run(ctx)
     finally:
         ctx.cleanup()
     res.setdefault("seconds", round(time.monotonic() - t0, 2))

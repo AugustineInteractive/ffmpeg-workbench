@@ -41,8 +41,8 @@ from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
 from enum import StrEnum
 
+from core import awake, proc, settings, tasks
 from core import ffmpeg as ff
-from core import proc, settings, tasks
 
 logger = logging.getLogger("crossfader.queue")
 
@@ -411,7 +411,7 @@ class RenderQueueManager:
                 task.status = ACTIVE
             try:
                 proc.low_priority(settings.LOW_PRIORITY_JOBS.get())
-                with proc.queue_job():
+                with proc.queue_job(), awake.held():
                     self._execute(task)
             except Exception:  # pragma: no cover - last-resort guard
                 logger.exception("queue worker crashed on %s", task.name)
