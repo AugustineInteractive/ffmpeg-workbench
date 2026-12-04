@@ -197,7 +197,7 @@ def _piece_audio(i: int, p: Piece, silent_input: int | None) -> str:
     # 8 ms in and out: a cut in the middle of a sound then never clicks at the join
     edge = min(0.008, p.length / 4)
     soft = f"afade=t=in:d={edge:.3f},afade=t=out:st={max(0.0, p.length - edge):.6f}:d={edge:.3f}"
-    exact = f"apad,atrim=duration={p.length:.6f}"
+    exact = fl.exact_length(p.length, 6)
     return f"{src}{atrim}asetpts=PTS-STARTPTS,{alike},{exact},{soft}[a{i}]"
 
 

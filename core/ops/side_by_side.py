@@ -130,7 +130,7 @@ def _audio(clips: Sequence[Clip], arr: Arrangement, total: float) -> list[str]:
     for i in want:
         c = clips[i]
         tempo = "" if abs(c.speed - 1) < 1e-6 else f",{atempo_chain(c.speed)}"
-        pad = ",apad" if arr.length != "shortest" else ""
+        pad = f",apad=whole_dur={total:.3f}" if arr.length != "shortest" else ""
         parts.append(f"[{i}:a:0]asetpts=PTS-STARTPTS{tempo},aresample=48000{pad}[a{i}]")
     if len(want) > 1:
         labels = "".join(f"[a{i}]" for i in want)

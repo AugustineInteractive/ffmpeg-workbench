@@ -8,6 +8,7 @@ from __future__ import annotations
 from dataclasses import dataclass, replace
 
 from core import ffmpeg as ff
+from core.filters import exact_length
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -39,7 +40,7 @@ def duck_graph(d: Ducking, duration: float) -> tuple[str, str]:
     st = "aformat=sample_rates=48000:channel_layouts=stereo"
     parts = [
         f"[0:a:0]{st},asplit=2[voice][key]",
-        f"[1:a:0]{st},volume={d.music_volume:.3f},apad,atrim=duration={duration:.3f}[music]",
+        f"[1:a:0]{st},volume={d.music_volume:.3f},{exact_length(duration)}[music]",
         f"[music][key]sidechaincompress=threshold={d.threshold}:ratio={d.ratio}:attack={d.attack}:release={d.release}[ducked]",
         "[voice][ducked]amix=inputs=2:duration=first:normalize=0,alimiter=limit=0.97[mixed]",
     ]

@@ -551,6 +551,15 @@ def even(x: float) -> int:
     return max(2, round(x / 2) * 2)
 
 
+def exact_length(seconds: float, digits: int = 3) -> str:
+    """Audio filters that make a stream exactly *seconds* long: silence added
+    at the end, anything longer cut.  The padding stops by itself (whole_dur):
+    after a bare ``apad`` only atrim ends the stream, and now and then FFmpeg
+    lets the silence through - an export that never finishes."""
+    d = f"{seconds:.{digits}f}"
+    return f"apad=whole_dur={d},atrim=duration={d}"
+
+
 def even_below(x: float) -> int:
     """*x* rounded, then down to even, at least 2 (a size that must not grow)."""
     return max(2, round(x) // 2 * 2)

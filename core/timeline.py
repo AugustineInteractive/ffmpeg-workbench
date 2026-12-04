@@ -32,6 +32,7 @@ from typing import Any, cast
 
 from core import ass
 from core import keyframes as kf
+from core.filters import exact_length
 
 FORMAT_VERSION = 1
 TRACK_KINDS = ("main", "overlay", "text", "audio")
@@ -512,7 +513,7 @@ def plan(
     if b.audio:
         b.graph.append(
             "".join(b.audio) + f"amix=inputs={len(b.audio)}:normalize=0:dropout_transition=0,"
-            f"apad,atrim=duration={length:.3f}[aout]"
+            f"{exact_length(length)}[aout]"
         )
     return Plan(b.inputs, ";".join(b.graph), length, bool(b.audio))
 

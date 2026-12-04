@@ -2,6 +2,7 @@
 file name full of filtergraph metacharacters."""
 
 import os
+import pathlib
 import shutil
 
 import pytest
@@ -177,3 +178,14 @@ def test_find_font_returns_existing_file():
         path = fl.find_font(name)
         assert path is None or os.path.isfile(path), name
     assert fl.find_font("sans") is not None
+
+
+def test_padded_sound_ends_by_itself():
+    """A bare apad left only atrim to end the sound, and now and then FFmpeg let
+    the silence through: the export never finished (1 run in ~25)."""
+    assert fl.exact_length(8) == "apad=whole_dur=8.000,atrim=duration=8.000"
+    assert fl.exact_length(1.5, 6) == "apad=whole_dur=1.500000,atrim=duration=1.500000"
+    core = pathlib.Path(__file__).resolve().parent.parent / "core"
+    for path in core.rglob("*.py"):
+        text = path.read_text(encoding="utf-8")
+        assert "apad,atrim" not in text and '"apad", f"atrim' not in text, path

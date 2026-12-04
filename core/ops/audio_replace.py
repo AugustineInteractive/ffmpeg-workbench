@@ -10,6 +10,7 @@ from dataclasses import dataclass
 
 from core import encoders as enc
 from core import ffmpeg as ff
+from core.filters import exact_length
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -34,12 +35,12 @@ def replace_graph(r: Replacement, video_dur: float, *, has_orig: bool = True) ->
         new += f",atrim=start={-r.offset:.3f},asetpts=PTS-STARTPTS"
     elif r.offset > 0:
         new += f",adelay=delays={round(r.offset * 1000)}:all=1"
-    new += f",volume={r.new_volume:.3f},apad,atrim=duration={video_dur:.3f}"
+    new += f",volume={r.new_volume:.3f},{exact_length(video_dur)}"
     if r.fade > 0:
         fade_out = max(video_dur - r.fade, 0)
         new += f",afade=t=in:st={max(r.offset, 0):.3f}:d={r.fade:.2f},afade=t=out:st={fade_out:.3f}:d={r.fade:.2f}"
     if r.mix and has_orig:
-        orig = f"[0:a:0]{st},volume={r.original_volume:.3f},apad,atrim=duration={video_dur:.3f}[o]"
+        orig = f"[0:a:0]{st},volume={r.original_volume:.3f},{exact_length(video_dur)}[o]"
         return (
             f"{new}[n];{orig};[o][n]amix=inputs=2:duration=first:normalize=0,alimiter=limit=0.95[a]"
         )

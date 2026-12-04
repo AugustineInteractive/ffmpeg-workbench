@@ -12,7 +12,7 @@ from dataclasses import dataclass
 
 from core import encoders as enc
 from core import ffmpeg as ff
-from core.filters import even_below
+from core.filters import even_below, exact_length
 from core.i18n import t_or
 from core.ops import transitions
 
@@ -169,7 +169,7 @@ def _audio_graph(p: _Plan, silent: dict[int, int]) -> list[str]:
         src = f"[{silent[i]}:a]" if i in silent else f"[{i}:a]"
         chain = (
             f"{src}aresample=48000,aformat=sample_fmts=fltp:channel_layouts=stereo,"
-            f"asetpts=PTS-STARTPTS,apad,atrim=duration={c.duration:.6f}"
+            f"asetpts=PTS-STARTPTS,{exact_length(c.duration, 6)}"
         )
         if p.fade.freeze:
             chain += f",adelay=delays={round(T * 1000)}:all=1" if i > 0 else ""

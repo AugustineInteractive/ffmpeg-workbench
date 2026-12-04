@@ -21,6 +21,12 @@
   <url type="bugtracker">@REPO_URL@/issues</url>
   <content_rating type="oars-1.1"/>
   <releases>
+    <release version="1.4.4" date="2026-12-04">
+      <description>
+        <p>Fixes an export with sound that could now and then keep running at the end instead of
+          finishing, most often in the Timeline Editor.</p>
+      </description>
+    </release>
     <release version="1.4.3" date="2026-12-04">
       <description>
         <p>Fixes: Webcam Studio's source and layer settings show again; the , and . keys step a

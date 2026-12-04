@@ -12,6 +12,7 @@ from enum import StrEnum
 
 from core import ffmpeg as ff
 from core import tts as tts_core
+from core.filters import exact_length
 from core.ops.shared import audio_encoder_args
 from core.queue_manager import TaskContext
 
@@ -83,13 +84,13 @@ def voiceover_cmd(
             cmd += audio_encoder_args(out)
         return [*cmd, out], None
     dur = info.duration
-    tts = "[1:a:0]" + ",".join(chain) + f",apad,atrim=duration={dur:.3f}"
+    tts = "[1:a:0]" + ",".join(chain) + f",{exact_length(dur)}"
     if p.replace or not info.has_audio:
         graph = f"{tts}[aout]"
     else:
         graph = (
             f"[0:a:0]aformat=sample_rates=48000:channel_layouts=stereo,volume={p.original_volume:.3f},"
-            f"apad,atrim=duration={dur:.3f}[orig];{tts}[tts];"
+            f"{exact_length(dur)}[orig];{tts}[tts];"
             "[orig][tts]amix=inputs=2:duration=first:normalize=0,alimiter=limit=0.97[aout]"
         )
     cmd = [

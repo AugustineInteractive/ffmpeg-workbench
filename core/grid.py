@@ -24,7 +24,7 @@ from collections.abc import Iterator, Mapping, Sequence
 from dataclasses import dataclass
 
 from core import encoders as enc
-from core.filters import even
+from core.filters import even, exact_length
 from core.ops.shared import graph_encode_cmd
 
 Rect = tuple[int, int, int, int]  # x, y, w, h
@@ -333,9 +333,9 @@ def _collage_audio(clips: Sequence[Clip], audio: str, total: float) -> list[str]
     st = "aresample=48000,aformat=sample_fmts=fltp:channel_layouts=stereo"
     if audio == "first":
         c = with_audio[0]
-        return [f"[{c.index}:a:0]{st},asetpts=PTS-STARTPTS,apad,atrim=duration={total:.3f}[a]"]
+        return [f"[{c.index}:a:0]{st},asetpts=PTS-STARTPTS,{exact_length(total)}[a]"]
     parts = [
-        f"[{c.index}:a:0]{st},asetpts=PTS-STARTPTS,apad,atrim=duration={total:.3f}[a{c.index}]"
+        f"[{c.index}:a:0]{st},asetpts=PTS-STARTPTS,{exact_length(total)}[a{c.index}]"
         for c in with_audio
     ]
     labels = "".join(f"[a{c.index}]" for c in with_audio)

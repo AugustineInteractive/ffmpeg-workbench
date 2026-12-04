@@ -31,6 +31,7 @@ from core import ffmpeg as ff
 from core import proc as _proc
 from core import recorder as rec
 from core import tasks
+from core.filters import exact_length
 from core.vision import cv2, frames
 from core.webcam import compose, sources
 
@@ -142,7 +143,7 @@ def sound_mix(
             n += 1
     if not labels:
         return [], ""
-    tail = f"apad,atrim=duration={length:.3f}[aout]"
+    tail = f"{exact_length(length)}[aout]"
     if len(labels) > 1:
         parts.append(
             f"{''.join(labels)}amix=inputs={len(labels)}:normalize=0:dropout_transition=0,{tail}"

@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.4.4
+
+Fixes.
+
+- **Exports that never finished:** now and then (about one in 25 times) an
+  export with sound could keep running forever at the end instead of
+  finishing. The sound is made the video's exact length by adding silence and
+  cutting the rest, and the silence occasionally carried on past the cut. It
+  now stops by itself. This affected the Timeline Editor most, and could also
+  hit the Joiner, Grid, Crossfader, Side by Side, Picture in Picture and
+  Webcam Studio recordings.
+
 ## 1.4.3
 
 Fixes.

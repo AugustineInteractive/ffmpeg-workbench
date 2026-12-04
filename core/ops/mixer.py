@@ -10,6 +10,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 
 from core import ffmpeg as ff
+from core.filters import exact_length
 from core.ops.shared import audio_encoder_args
 
 _STEREO = "aformat=sample_rates=48000:channel_layouts=stereo"
@@ -59,7 +60,7 @@ def track_chain(t: Track, input_no: int, total: float) -> str:
             f"pan=stereo|c0={min(1.0, 1.0 - t.pan):.3f}*c0|c1={min(1.0, 1.0 + t.pan):.3f}*c1"
         )
     chain += [f"adelay=delays={round(t.offset * 1000)}:all=1"] if t.offset > 0 else []
-    return ",".join([*chain, "apad", f"atrim=duration={total:.3f}"]) + f"[t{input_no}]"
+    return ",".join([*chain, exact_length(total)]) + f"[t{input_no}]"
 
 
 def input_args(tracks: Sequence[Track]) -> list[str]:
@@ -76,7 +77,7 @@ def mix_graph(tracks: Sequence[Track], master: Master, total: float) -> str:
     mix: list[str] = []
     if master.video_volume is not None:
         parts.append(
-            f"[0:a:0]{_STEREO},volume={master.video_volume:.3f},apad,atrim=duration={total:.3f}[orig]"
+            f"[0:a:0]{_STEREO},volume={master.video_volume:.3f},{exact_length(total)}[orig]"
         )
         mix.append("[orig]")
     for n, t in enumerate(tracks, start=1):

@@ -9,6 +9,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass, field
 
 from core import keyframes as kf
+from core.filters import exact_length
 
 
 @dataclass
@@ -150,9 +151,7 @@ def pip_audio(
     """(graph steps to add, audio arguments): *mode* "fg" (the inset's sound from
     when it appears), "mix", "none", or "bg" (None: keep the background's as is)."""
     st = "aresample=48000,aformat=channel_layouts=stereo"
-    inset = (
-        f"[1:a:0]{st},adelay=delays={round(start * 1000)}:all=1,apad,atrim=duration={duration:.3f}"
-    )
+    inset = f"[1:a:0]{st},adelay=delays={round(start * 1000)}:all=1,{exact_length(duration)}"
     mixed = ["-map", "[a]", "-c:a", "aac", "-b:a", "192k"]
     if mode == "fg" and fg_audio:
         return f";{inset}[a]", mixed
