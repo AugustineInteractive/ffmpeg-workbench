@@ -21,6 +21,19 @@
   <url type="bugtracker">@REPO_URL@/issues</url>
   <content_rating type="oars-1.1"/>
   <releases>
+    <release version="1.4.3" date="2026-12-04">
+      <description>
+        <p>Fixes: Webcam Studio's source and layer settings show again; the , and . keys step a
+          frame right after a tool is picked from the search; the All-in-One Builder can no longer
+          leave the app ignoring the mouse.</p>
+      </description>
+    </release>
+    <release version="1.4.2" date="2026-12-04">
+      <description>
+        <p>The Text Blurrer can remove text, filling the letters in from the picture around them;
+          an Open folder button next to every tool's result.</p>
+      </description>
+    </release>
     <release version="1.4.1" date="2026-12-02">
       <description>
         <p>A more streamlined Video Downloader: it gets past more "are you a bot?" checks on its own,

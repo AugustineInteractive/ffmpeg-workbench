@@ -354,6 +354,13 @@ class Sidebar(tk.Frame):
             self._search.config(fg="#808080")
             self._clear.pack_forget()
 
+    def typing_in_search(self) -> bool:
+        """The search box has the keyboard."""
+        try:
+            return self.focus_get() is self._search
+        except (tk.TclError, KeyError):
+            return False
+
     def focus_search(self) -> None:
         """Ctrl+F: into the search box, ready to type."""
         self._search.focus_set()

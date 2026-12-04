@@ -38,6 +38,8 @@ logger = logging.getLogger("crossfader.framestep")
 
 DEFAULT_FPS = 30.0
 HINT = "Drag, or press , and . to step one frame (with Shift, one second)"
+#: The bind tag every registered control carries
+TAG = "FrameStep"
 TYPING_CLASSES = {"Entry", "TEntry", "Text", "Spinbox", "TSpinbox", "TCombobox", "Listbox"}
 
 _Entry = tuple[Callable[[int], None], Callable[[], float]]
@@ -69,8 +71,22 @@ def register(widget: tk.Misc, step: Callable[[int], None], fps: FpsSource = DEFA
         return
     _steppers[widget] = entry
     _order.append(weakref.ref(widget))
-    for seq in ("<ButtonPress>", "<FocusIn>"):
-        widget.bind(seq, lambda _e, w=widget: touch(w), add=True)
+    # on a tag of its own, first: the control's own <ButtonPress-1> (a
+    # timeline's handles) would otherwise be the only binding a click runs
+    widget.bindtags((TAG, *widget.bindtags()))
+    if not widget.bind_class(TAG):
+        widget.bind_class(TAG, "<ButtonPress>", _clicked)
+        widget.bind_class(TAG, "<FocusIn>", lambda e: touch(e.widget))
+
+
+def _clicked(event: tk.Event[tk.Misc]) -> None:
+    """A click on the control: the keys move it, even when a text box (the
+    sidebar's search) had the keyboard - sliders don't take it by themselves."""
+    touch(event.widget)
+    try:
+        event.widget.focus_set()
+    except tk.TclError:
+        logger.debug("_clicked: focus", exc_info=True)
 
 
 def touch(widget: tk.Misc) -> None:

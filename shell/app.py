@@ -228,6 +228,8 @@ class App(tk.Tk):
             return None
         self.stop_previews()
         page = self.pages.show(tid)
+        if self.sidebar.typing_in_search():
+            page.focus_set()  # the keys (, and . step a frame) go to the tool now
         self.statusbar.show_ytdlp(tid is ToolId.VIDEO_DOWNLOADER)
         self.sidebar.set_active(tid)
         self._remember_tool(tid)

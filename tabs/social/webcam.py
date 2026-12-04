@@ -606,17 +606,32 @@ class WebcamStudioTab(BaseTab):
         )
 
     def load_file(self, path: str) -> bool:
-        """A dropped file: a video or picture for layer 2 (layer 1 when no
-        camera is in use there)."""
+        """A dropped file: a video or picture for the layer whose box it was
+        dropped on; elsewhere, for layer 2 (layer 1 when no camera is in use there)."""
         picture = os.path.splitext(path)[1].lower() in (".png", ".jpg", ".jpeg", ".webp", ".bmp")
         first, second = self.source_rows
-        row = second if first.code == "camera" and first.cameras else first
-        if row is first and first.code != "camera" and first.paths:
-            row = second
+        row = self._row_under_pointer()
+        if row is None:
+            row = second if first.code == "camera" and first.cameras else first
+            if row is first and first.code != "camera" and first.paths:
+                row = second
         kind = "picture" if picture else "video"
         row.kind.set(next(label for code, label in _kinds() if code == kind))
         row.set_paths([path])
         return True
+
+    def _row_under_pointer(self) -> SourceRow | None:
+        """The layer box the mouse is over (where a file was just dropped)."""
+        try:
+            widget: tk.Misc | None = self.winfo_containing(*self.winfo_pointerxy())
+        except (tk.TclError, KeyError):
+            return None
+        while widget is not None:
+            row = next((r for r in self.source_rows if r is widget), None)
+            if row is not None:
+                return row
+            widget = widget.master
+        return None
 
     # ── reaction mode ────────────────────────────────────────────────────────
 

@@ -495,7 +495,7 @@ class TextBlurTab(BaseTab):
                 continue
             box = tf.Found(it.x, it.y, it.w, it.h, it.start, it.end).padded(pad)
             r = Region(box.x, box.y, box.w, box.h, kind.value, strength, box.start, box.end)
-            if kind is Hide.FILL:
+            if kind == Hide.FILL:
                 r.mask = self._fill_mask(r)
             out.append(r)
         return out
@@ -509,7 +509,7 @@ class TextBlurTab(BaseTab):
         reads it (core/vision/frames.open_clip: even sizes)."""
         if not (self._info and self._info.has_video):
             return (1920, 1080)
-        if self.kind.value is Hide.REMOVE:
+        if self.kind.value == Hide.REMOVE:
             v = self._info.require_video()
             return v.width - v.width % 2, v.height - v.height % 2
         return self._info.require_video().display_size
@@ -576,7 +576,7 @@ class TextBlurTab(BaseTab):
         return common.even_size(self._info) if self._info and self._info.has_video else (1920, 1080)
 
     def _kind_changed(self, kind: Hide) -> None:
-        if kind is Hide.REMOVE:
+        if kind == Hide.REMOVE:
             from core import packs
 
             if packs.state(packs.VISION) == "missing":
@@ -598,15 +598,15 @@ class TextBlurTab(BaseTab):
             self.kind_note.grid(row=4, column=0, columnspan=3, sticky="w")
         else:
             self.kind_note.grid_remove()
-        if kind is Hide.REMOVE and self.cover_var.get():  # made frame by frame: nothing on top
+        if kind == Hide.REMOVE and self.cover_var.get():  # made frame by frame: nothing on top
             self.cover_var.set(False)
             self._cover_toggled()
-        self.cover_check.config(state="disabled" if kind is Hide.REMOVE else "normal")
+        self.cover_check.config(state="disabled" if kind == Hide.REMOVE else "normal")
         if self.result_var.get() and self._missing():
             self._find_letters(self._refresh_result)
         regions = self._regions()
         before = self.preview.make_frame
-        if kind is Hide.REMOVE and self.result_var.get() and regions:
+        if kind == Hide.REMOVE and self.result_var.get() and regions:
             self._patches = self._make_patches(regions)
             self.preview.make_frame = self._removed_frame
             self.preview.set_filter("", keep_time=True)
@@ -865,7 +865,7 @@ class TextBlurTab(BaseTab):
         out = common.output_for(self, self.out_row, src, suffix)
         if not out:
             return
-        if self.kind.value is Hide.REMOVE:
+        if self.kind.value == Hide.REMOVE:
             with_vision(self, partial(self._render_removed, src, out, regions))
             return
         common.render(

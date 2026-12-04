@@ -1,5 +1,20 @@
 # Changelog
 
+## 1.4.3
+
+Fixes.
+
+- **Webcam Studio:** the layer settings on the Sources page were invisible -
+  what each layer shows, the camera, and the **Choose…** buttons for videos and
+  pictures - and so were some on the Look, Title & logo, Sound and Photo pages.
+  They all show now. A file dropped on a layer's box now goes to that layer, so
+  either source can be swapped by dragging.
+- **, and . step a frame** again right after picking a tool from the sidebar's
+  search: the search box kept the keys, so they typed into it. Clicking a
+  position slider or a timeline now always gives it the keys.
+- **All-in-One Builder:** a step window closed the moment it opened could leave
+  the rest of the app ignoring the mouse.
+
 ## 1.4.2
 
 ### Text Blurrer

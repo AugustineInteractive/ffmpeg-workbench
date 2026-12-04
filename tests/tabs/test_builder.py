@@ -162,3 +162,14 @@ def test_last_step_decides_the_format(ui, media):
     add_step(ui, tab, "gif_maker")
     assert tab._out_ext() == ".gif"
     assert not tab.encoder.winfo_manager() and tab.format_note.winfo_manager()
+
+
+def test_a_step_closed_at_once_leaves_the_mouse_free(ui, media):
+    """A step window shown and saved within its grab's delay must not grab
+    once hidden: every other window would stop taking clicks."""
+    tab = _builder(ui, media)
+    host = add_step(ui, tab, "crop", _crop).host
+    host.show("Step", "", lambda: None, lambda: None)
+    host.hide()
+    ui.pump(0.3)
+    assert ui.app.grab_current() is None

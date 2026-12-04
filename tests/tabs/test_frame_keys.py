@@ -1,0 +1,33 @@
+""", and . step a frame on the open tool - also right after it was picked
+from the sidebar's search, whose text box would otherwise keep the keys."""
+
+from __future__ import annotations
+
+
+def test_opening_a_tool_from_search_hands_it_the_keys(ui):
+    app = ui.app
+    ui.open("Home")
+    app.sidebar.focus_search()
+    ui.pump(0.2)
+    if not app.sidebar.typing_in_search():  # no keyboard focus on this display
+        return
+    app.show_page("Quick Trimmer")
+    ui.pump(0.2)
+    assert not app.sidebar.typing_in_search()
+
+
+def test_clicking_a_frame_control_takes_the_keys(ui):
+    from tabs import framestep
+
+    tab = ui.open("Quick Trimmer")
+    ui.pump(0.2)
+    control = framestep.target(tab)
+    assert control is not None
+    ui.app.sidebar.focus_search()
+    ui.pump(0.2)
+    if not ui.app.sidebar.typing_in_search():
+        return
+    control.event_generate("<ButtonPress-1>", x=2, y=2)
+    ui.pump(0.2)
+    assert not ui.app.sidebar.typing_in_search(), ui.app.focus_get()
+    assert framestep.on_key(ui.app, None, 1) == "break"  # . stepped a frame, typed nothing

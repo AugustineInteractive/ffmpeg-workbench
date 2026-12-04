@@ -326,6 +326,8 @@ class StepHost:
 
     def _grab(self) -> None:
         with contextlib.suppress(tk.TclError):
+            if self.win.state() == "withdrawn":  # hidden again since: a grab would
+                return  # leave every other window deaf to the mouse
             self.win.grab_set()
             self.win.focus_set()
 

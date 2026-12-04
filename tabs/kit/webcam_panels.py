@@ -20,6 +20,7 @@ from core.ops import voice
 from core.scaling import px
 from core.webcam import names
 from tabs.kit import dialogs
+from tabs.kit.tktyped import raise_above
 from tabs.kit.widgets import ColourButton
 
 KINDS = Labels(
@@ -62,6 +63,7 @@ def _row(box: tk.Misc, row: int, label: str, *widgets: tk.Widget) -> None:
     holder.grid(row=row, column=1, sticky="w")
     for w in widgets:
         w.pack(in_=holder, side="left", padx=px(0, 4))
+        raise_above(w, holder)  # made before the holder: would be drawn behind it
 
 
 def _combo(
