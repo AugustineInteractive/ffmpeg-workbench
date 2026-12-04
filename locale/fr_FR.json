@@ -4162,5 +4162,15 @@
   "youtube.login.find": "Trouver mes navigateurs",
   "youtube.login.tab": "Connexion et anti-robot",
   "youtube.login.using": "Utilisation de la connexion de {name}",
-  "versions.bgutil_updated": "Module de jetons PO mis à jour (bgutil {version})"
+  "versions.bgutil_updated": "Module de jetons PO mis à jour (bgutil {version})",
+  "text_blur.fill_note": "Rapide : les lettres sont comblées à partir de l'image qui les entoure, en une seule passe FFmpeg. Sur un fond uni, c'est difficile à voir ; sur un fond détaillé, une tache floue peut apparaître.",
+  "text_blur.remove_note": "Meilleure qualité : les lettres sont reconstruites image par image à partir des lignes et des textures qui les entourent. C'est plus long que les méthodes rapides, et il faut le Pack Vision.",
+  "text_blur.preparing_removal": "Recherche de la forme des lettres…",
+  "text_blur.removing": "Suppression du texte image par image…",
+  "text_blur.hide.blur": "Flou (rapide)",
+  "text_blur.hide.pixelate": "Pixelisation (rapide)",
+  "text_blur.hide.box": "Rectangle noir (rapide)",
+  "text_blur.hide.fill": "Supprimer - remplissage rapide (tache floue possible)",
+  "text_blur.hide.remove": "Supprimer - meilleure qualité (plus long)",
+  "common.open_folder": "📁 Ouvrir le dossier"
 }

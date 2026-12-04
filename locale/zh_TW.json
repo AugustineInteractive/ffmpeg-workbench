@@ -4162,5 +4162,15 @@
   "youtube.login.find": "尋找我的瀏覽器",
   "youtube.login.tab": "登入與機器人檢查",
   "youtube.login.using": "正在使用 {name} 中的登入",
-  "versions.bgutil_updated": "PO 權杖外掛程式已更新（bgutil {version}）"
+  "versions.bgutil_updated": "PO 權杖外掛程式已更新（bgutil {version}）",
+  "text_blur.fill_note": "快速：只需一次 FFmpeg 處理，就用文字周圍的畫面把文字填補掉。純色背景上幾乎看不出來；細節多的地方可能會露出一塊模糊的痕跡。",
+  "text_blur.remove_note": "最佳品質：根據周圍的線條和紋理，逐影格重建文字所在的區域。比快速方式耗時更久，並且需要 Vision 套件。",
+  "text_blur.preparing_removal": "正在尋找文字的形狀…",
+  "text_blur.removing": "正在逐影格移除文字…",
+  "text_blur.hide.blur": "模糊（快速）",
+  "text_blur.hide.pixelate": "馬賽克（快速）",
+  "text_blur.hide.box": "純黑方框（快速）",
+  "text_blur.hide.fill": "移除 - 快速填補（可能露出模糊痕跡）",
+  "text_blur.hide.remove": "移除 - 最佳品質（耗時較久）",
+  "common.open_folder": "📁 開啟資料夾"
 }

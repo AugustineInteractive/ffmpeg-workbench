@@ -4162,5 +4162,15 @@
   "youtube.login.find": "查找我的浏览器",
   "youtube.login.tab": "登录与机器人检查",
   "youtube.login.using": "正在使用 {name} 中的登录",
-  "versions.bgutil_updated": "PO 令牌插件已更新（bgutil {version}）"
+  "versions.bgutil_updated": "PO 令牌插件已更新（bgutil {version}）",
+  "text_blur.fill_note": "快速：只需一遍 FFmpeg 处理，就用文字周围的画面把文字填补掉。纯色背景上几乎看不出来；细节多的地方可能会露出一块模糊的痕迹。",
+  "text_blur.remove_note": "最佳质量：根据周围的线条和纹理，逐帧重建文字所在的区域。比快速方式耗时更长，并且需要 Vision 包。",
+  "text_blur.preparing_removal": "正在查找文字的形状…",
+  "text_blur.removing": "正在逐帧去除文字…",
+  "text_blur.hide.blur": "模糊（快速）",
+  "text_blur.hide.pixelate": "像素化（快速）",
+  "text_blur.hide.box": "纯黑方块（快速）",
+  "text_blur.hide.fill": "去除 - 快速填补（可能露出模糊痕迹）",
+  "text_blur.hide.remove": "去除 - 最佳质量（耗时较长）",
+  "common.open_folder": "📁 打开文件夹"
 }

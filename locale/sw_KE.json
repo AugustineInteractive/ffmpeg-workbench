@@ -4162,5 +4162,15 @@
   "youtube.login.find": "Tafuta vivinjari vyangu",
   "youtube.login.tab": "Kuingia na ukaguzi wa roboti",
   "youtube.login.using": "Inatumia kuingia kutoka {name}",
-  "versions.bgutil_updated": "Programu-jalizi ya tokeni za PO imesasishwa (bgutil {version})"
+  "versions.bgutil_updated": "Programu-jalizi ya tokeni za PO imesasishwa (bgutil {version})",
+  "text_blur.fill_note": "Haraka: herufi hujazwa kutoka kwa picha inayozizunguka kwa mzunguko mmoja wa FFmpeg. Kwenye mandharinyuma tupu ni vigumu kuona; kwenye sehemu zenye maelezo mengi kiraka laini kinaweza kuonekana.",
+  "text_blur.remove_note": "Ubora bora: herufi hujengwa upya kutoka kwa mistari na umbile linalozizunguka, fremu baada ya fremu. Huchukua muda mrefu kuliko aina za haraka, na huhitaji Kifurushi cha Vision.",
+  "text_blur.preparing_removal": "Inatafuta umbo la herufi…",
+  "text_blur.removing": "Inaondoa maandishi fremu baada ya fremu…",
+  "text_blur.hide.blur": "Ukungu (haraka)",
+  "text_blur.hide.pixelate": "Pikseli (haraka)",
+  "text_blur.hide.box": "Kisanduku cheusi (haraka)",
+  "text_blur.hide.fill": "Ondoa - ujazo wa haraka (kiraka laini kinaweza kuonekana)",
+  "text_blur.hide.remove": "Ondoa - ubora bora (huchukua muda zaidi)",
+  "common.open_folder": "📁 Fungua folda"
 }

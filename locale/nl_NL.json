@@ -4162,5 +4162,15 @@
   "youtube.login.find": "Mijn browsers zoeken",
   "youtube.login.tab": "Aanmelden & botcontrole",
   "youtube.login.using": "Aanmelding uit {name} wordt gebruikt",
-  "versions.bgutil_updated": "PO-tokenplug-in bijgewerkt (bgutil {version})"
+  "versions.bgutil_updated": "PO-tokenplug-in bijgewerkt (bgutil {version})",
+  "text_blur.fill_note": "Snel: de letters worden in één FFmpeg-ronde opgevuld met het beeld eromheen. Op een egale achtergrond valt het nauwelijks op; op een gedetailleerde achtergrond kan een zachte vlek zichtbaar zijn.",
+  "text_blur.remove_note": "Beste kwaliteit: de letters worden beeld voor beeld opnieuw opgebouwd uit de lijnen en textuur eromheen. Dit duurt langer dan de snelle manieren en vereist het Vision-pakket.",
+  "text_blur.preparing_removal": "Vorm van de letters bepalen…",
+  "text_blur.removing": "Tekst beeld voor beeld verwijderen…",
+  "text_blur.hide.blur": "Vervagen (snel)",
+  "text_blur.hide.pixelate": "Pixeleren (snel)",
+  "text_blur.hide.box": "Zwart vlak (snel)",
+  "text_blur.hide.fill": "Verwijderen - snel opvullen (zachte vlek mogelijk)",
+  "text_blur.hide.remove": "Verwijderen - beste kwaliteit (duurt langer)",
+  "common.open_folder": "📁 Map openen"
 }

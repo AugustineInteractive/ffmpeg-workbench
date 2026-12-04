@@ -197,7 +197,13 @@ class BatchTab(BaseTab):
         out_lf = output_box(self)
 
         self._out_var = tk.StringVar()
-        FolderRow(out_lf, t("common.output_folder"), self._out_var).pack(fill="x", pady=px(4))
+        FolderRow(
+            out_lf,
+            t("common.output_folder"),
+            self._out_var,
+            open_button=True,
+            fallback=self.last_output,
+        ).pack(fill="x", pady=px(4))
         tk.Label(
             out_lf,
             text=t("batch.output_files_are_saved_as_originalname_batch_ext"),

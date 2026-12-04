@@ -4162,5 +4162,15 @@
   "youtube.login.find": "ブラウザーを探す",
   "youtube.login.tab": "ログインとボット確認",
   "youtube.login.using": "{name} のログインを使用中",
-  "versions.bgutil_updated": "PO トークンのプラグインを更新しました (bgutil {version})"
+  "versions.bgutil_updated": "PO トークンのプラグインを更新しました (bgutil {version})",
+  "text_blur.fill_note": "クイック: 周りの映像を使って、FFmpeg の 1 回の処理で文字の部分を埋めます。無地の背景ではほとんど目立ちませんが、細かい模様の上ではぼやけた跡が見えることがあります。",
+  "text_blur.remove_note": "最高画質: 周りの線や質感をもとに、文字の部分を 1 フレームずつ作り直します。クイックの方法より時間がかかり、Vision パックが必要です。",
+  "text_blur.preparing_removal": "文字の形を検出中…",
+  "text_blur.removing": "文字を 1 フレームずつ除去中…",
+  "text_blur.hide.blur": "ぼかし (クイック)",
+  "text_blur.hide.pixelate": "モザイク (クイック)",
+  "text_blur.hide.box": "黒塗りボックス (クイック)",
+  "text_blur.hide.fill": "除去 - クイック補完 (ぼやけた跡が出る場合あり)",
+  "text_blur.hide.remove": "除去 - 最高画質 (時間がかかる)",
+  "common.open_folder": "📁 フォルダーを開く"
 }

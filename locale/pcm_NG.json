@@ -4162,5 +4162,15 @@
   "youtube.login.find": "Find my browsers",
   "youtube.login.tab": "Sign-in & bot check",
   "youtube.login.using": "E dey use the login from {name}",
-  "versions.bgutil_updated": "PO-token plugin don update (bgutil {version})"
+  "versions.bgutil_updated": "PO-token plugin don update (bgutil {version})",
+  "text_blur.fill_note": "Quick: e go fill the letters with the picture wey dey around dem for one FFmpeg pass. For plain background e hard to notice; for place wey get plenty detail, one soft patch fit show.",
+  "text_blur.remove_note": "Best quality: e go build the letters back from the lines and texture wey dey around dem, frame by frame. E dey take longer pass the quick ones, and e need the Vision pack.",
+  "text_blur.preparing_removal": "E dey find the shape of the letters…",
+  "text_blur.removing": "E dey remove the text frame by frame…",
+  "text_blur.hide.blur": "Blur (quick)",
+  "text_blur.hide.pixelate": "Pixelate (quick)",
+  "text_blur.hide.box": "Black box (quick)",
+  "text_blur.hide.fill": "Remove - quick fill (soft patch fit show)",
+  "text_blur.hide.remove": "Remove - best quality (e go take longer)",
+  "common.open_folder": "📁 Open Folder"
 }

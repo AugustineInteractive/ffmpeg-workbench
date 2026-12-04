@@ -1905,7 +1905,14 @@ def _blur_text_options(p: argparse.ArgumentParser) -> None:
         action="store_true",
         help="also list (and by default blur) the less certain finds",
     )
-    p.add_argument("--type", default="blur", choices=["blur", "pixelate", "box"])
+    p.add_argument(
+        "--type",
+        default="blur",
+        choices=["blur", "pixelate", "box", "fill", "remove"],
+        help="fill / remove: the letters are filled in from the picture around them, so "
+        "no box shows (fill is quick and may leave a soft patch; remove is the best "
+        "quality, frame by frame, and takes longer)",
+    )
     p.add_argument("--strength", type=float, default=0.7, help="0.2-1 (default 0.7)")
     p.add_argument(
         "--margin", type=float, default=0.3, help="extra room around the text, share of its height"
@@ -1921,7 +1928,6 @@ def _blur_text_options(p: argparse.ArgumentParser) -> None:
 )
 def op_blur_text(ctx: Ctx) -> Result:
     from core.ops import text_find as tf
-    from core.ops.region_blur import Region, blur_graph
 
     src = ctx.args.inputs[0]
     info = probe(src, video=True)
@@ -1957,12 +1963,46 @@ def op_blur_text(ctx: Ctx) -> Result:
         chosen = found
     if not chosen:
         raise CliError("no text found that stays on screen - use blur-region for a box of your own")
+    padded = [f.padded(ctx.args.margin) for f in chosen]
+    blurred = [d for d, f in zip(listed, found, strict=True) if f in chosen]
+    removing = ctx.args.type in ("fill", "remove")
+    out = output_path(ctx, [src], "cleaned" if removing else "blurred")
+    _hide_text(ctx, src, info, padded, out)
+    return result(out, blurred=blurred)
+
+
+def _hide_text(ctx: Ctx, src: str, info: ff.MediaInfo, padded: list[Any], out: str) -> None:
+    """blur-text's video: the boxes *padded* (text_find.Found) hidden as --type says."""
+    from core.ops.region_blur import Region, blur_graph
+
+    kind = ctx.args.type
+    W, H = info.require_video().display_size
+    dur = max(info.duration, 0.1)
+    if kind == "remove":
+        _need_vision()
+        from core.vision import textfill
+        from core.vision.frames import Output
+
+        part = part_of(out)
+        how = Output.using(venc(ctx, container_of(out)))
+        boxes = [(b.x, b.y, b.w, b.h, b.start, b.end) for b in padded]
+        textfill.run(src, part, boxes, how, progress=ctx.report)
+        finish(part, out)
+        return
     regions: list[Region] = []
-    for f in chosen:
-        b = f.padded(ctx.args.margin)
+    for b in padded:
         strength = min(1.0, max(0.2, ctx.args.strength))
-        regions.append(Region(b.x, b.y, b.w, b.h, ctx.args.type, strength, b.start, b.end))
-    out = output_path(ctx, [src], "blurred")
+        r = Region(b.x, b.y, b.w, b.h, kind, strength, b.start, b.end)
+        if kind == "fill":
+            from core.ops import text_remove as trm
+
+            box = trm.clamp_box(
+                (round(b.x * W), round(b.y * H), round(b.w * W), round(b.h * H)), (W, H)
+            )
+            end = b.end if b.end is not None else dur
+            letters = trm.letter_mask(src, box, b.start, end, H)
+            r.mask = trm.write_mask(letters, box, (W, H), ctx.tmp())
+        regions.append(r)
     ctx.render_graph(
         [src],
         info,
@@ -1971,7 +2011,6 @@ def op_blur_text(ctx: Ctx) -> Result:
         + (";[0:a:0]anull[a]" if info.has_audio else ""),
         has_audio=info.has_audio,
     )
-    return result(out, blurred=[d for d, f in zip(listed, found, strict=True) if f in chosen])
 
 
 def _chain_op(

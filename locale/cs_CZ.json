@@ -4162,5 +4162,15 @@
   "youtube.login.find": "Najít mé prohlížeče",
   "youtube.login.tab": "Přihlášení a kontrola robotů",
   "youtube.login.using": "Používá se přihlášení z {name}",
-  "versions.bgutil_updated": "Zásuvný modul tokenů PO aktualizován (bgutil {version})"
+  "versions.bgutil_updated": "Zásuvný modul tokenů PO aktualizován (bgutil {version})",
+  "text_blur.fill_note": "Rychlé: písmena se doplní z okolního obrazu v jediném průchodu FFmpeg. Na jednolitém pozadí je to těžko poznat; na detailech může být vidět rozmazaná skvrna.",
+  "text_blur.remove_note": "Nejlepší kvalita: písmena se snímek po snímku nahradí podle linií a textury kolem nich. Trvá to déle než rychlé způsoby a vyžaduje balíček Vision.",
+  "text_blur.preparing_removal": "Hledám tvar písmen…",
+  "text_blur.removing": "Odstraňuji text snímek po snímku…",
+  "text_blur.hide.blur": "Rozmazat (rychlé)",
+  "text_blur.hide.pixelate": "Pixelovat (rychlé)",
+  "text_blur.hide.box": "Černý obdélník (rychlé)",
+  "text_blur.hide.fill": "Odstranit - rychlé doplnění (může být vidět skvrna)",
+  "text_blur.hide.remove": "Odstranit - nejlepší kvalita (trvá déle)",
+  "common.open_folder": "📁 Otevřít složku"
 }

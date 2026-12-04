@@ -4162,5 +4162,15 @@
   "youtube.login.find": "Cari pelayar saya",
   "youtube.login.tab": "Log masuk & semakan bot",
   "youtube.login.using": "Menggunakan log masuk daripada {name}",
-  "versions.bgutil_updated": "Pemalam token PO dikemas kini (bgutil {version})"
+  "versions.bgutil_updated": "Pemalam token PO dikemas kini (bgutil {version})",
+  "text_blur.fill_note": "Pantas: huruf-huruf diisi daripada gambar di sekelilingnya dalam satu laluan FFmpeg. Pada latar belakang biasa ia sukar dikesan; pada bahagian yang terperinci, tampalan kabur mungkin kelihatan.",
+  "text_blur.remove_note": "Kualiti terbaik: huruf-huruf dibina semula daripada garisan dan tekstur di sekelilingnya, bingkai demi bingkai. Ia mengambil masa lebih lama daripada cara pantas, dan memerlukan pakej Vision.",
+  "text_blur.preparing_removal": "Mencari bentuk huruf…",
+  "text_blur.removing": "Membuang teks bingkai demi bingkai…",
+  "text_blur.hide.blur": "Kabur (pantas)",
+  "text_blur.hide.pixelate": "Pikselkan (pantas)",
+  "text_blur.hide.box": "Kotak hitam (pantas)",
+  "text_blur.hide.fill": "Buang - isian pantas (tampalan mungkin kelihatan)",
+  "text_blur.hide.remove": "Buang - kualiti terbaik (lebih lama)",
+  "common.open_folder": "📁 Buka Folder"
 }

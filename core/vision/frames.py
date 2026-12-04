@@ -14,6 +14,7 @@ from __future__ import annotations
 import contextlib
 from collections.abc import Callable, Iterator, Sequence
 from dataclasses import dataclass
+from typing import Any
 
 import numpy as np
 import numpy.typing as npt
@@ -170,8 +171,12 @@ def run(
     *,
     progress: Callable[[float], object] = lambda _f: None,
     cancelled: Callable[[], bool] = lambda: False,
+    workers: int = 1,
 ) -> bool:
-    """Every frame of *clip* through *process* into *out*; False when cancelled."""
+    """Every frame of *clip* through *process* into *out*; False when cancelled.
+    *workers* > 1: that many frames are processed side by side (for a
+    *process* that keeps no state between frames and lets go of Python's
+    lock while it works - OpenCV does); they're written in order."""
     writer = _proc.spawn(
         writer_cmd(clip, out, how.encode, alpha=how.alpha, sound=how.sound, pre=how.pre),
         stdin=_proc.PIPE,
@@ -182,11 +187,17 @@ def run(
     total = clip.frames
     n = 0
     try:
+        batch: list[tuple[Image, int]] = []
         for n, image in enumerate(frames(clip, cancelled=cancelled), start=1):
-            result = process(image, n - 1, (n - 1) / clip.fps)
-            writer.stdin.write(np.ascontiguousarray(result).tobytes())
-            if n % 5 == 0:
+            batch.append((image, n - 1))
+            if len(batch) < max(1, workers):
+                continue
+            _write(writer.stdin, _processed(batch, process, clip.fps))
+            batch = []
+            if workers > 1 or n % 5 == 0:
                 progress(min(1.0, n / total))
+        if batch and not cancelled():
+            _write(writer.stdin, _processed(batch, process, clip.fps))
     except BrokenPipeError:
         pass
     finally:
@@ -200,3 +211,19 @@ def run(
         raise FramesError(err.strip()[-600:] or f"FFmpeg could not write {out}")
     progress(1.0)
     return True
+
+
+def _processed(batch: list[tuple[Image, int]], process: Process, fps: float) -> list[Image]:
+    """The pictures of *batch* (picture, number) processed - side by side when there are several."""
+    from core import tasks
+
+    if len(batch) == 1:
+        image, k = batch[0]
+        return [process(image, k, k / fps)]
+    jobs = [lambda i=image, k=k: process(i, k, k / fps) for image, k in batch]
+    return tasks.run_all(jobs, name="Frames")
+
+
+def _write(stdin: Any, images: list[Image]) -> None:
+    for result in images:
+        stdin.write(np.ascontiguousarray(result).tobytes())

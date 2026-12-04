@@ -23,7 +23,7 @@ from core.timecode import Timecode
 from tabs import common, framestep
 from tabs.base_tab import CLR, MONO_FONT, UI_FONT, BaseTab, VideoTimeline, add_tooltip
 from tabs.kit.contracts import Transport
-from tabs.widgets import FileRow, scroll_body
+from tabs.widgets import FileRow, open_folder_button, scroll_body
 
 
 def _ts(seconds: float) -> str:
@@ -237,7 +237,8 @@ class MultiSplitterTab(BaseTab):
         self.btn_render = self.make_render_btn(
             self, t("splitter.batch_extract_button"), self._render_all
         )
-        self.btn_render.pack(pady=px(10))
+        self.btn_render.pack(pady=px(10, 4))
+        open_folder_button(self, self.last_output).pack(pady=px(0, 6))
         self.console = self.make_console_block(
             self, height=8, bg=CLR["bg"], padx=px(20), pady=px(4)
         )

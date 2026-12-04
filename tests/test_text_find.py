@@ -87,6 +87,49 @@ def test_a_logo_for_most_of_the_video_is_offered_but_not_as_text():
     assert len(found) == 1 and not found[0].textlike and found[0].sure
 
 
+def _lettered(
+    strong: range, faint: range, faint_value: int, gaps_too: bool = False
+) -> list[tf.Grid]:
+    """A watermark (x 100-129, y 5-8): letter columns and the gaps between them.
+    Clear while *strong*, then only *faint_value* while *faint* (on the gaps too
+    when *gaps_too*: a faint smear with no letter shape)."""
+    out = []
+    for i in range(N):
+        cells = bytearray(GW * GH)
+        for r in range(5, 9):
+            for c in range(100, 130):
+                gap = c % 3 == 2
+                if i in strong:
+                    cells[r * GW + c] = 0 if gap else 200
+                elif i in faint and (gaps_too or not gap):
+                    cells[r * GW + c] = faint_value
+        out.append(tf.Grid(i / RATE, bytes(cells), 10.0))
+    return out
+
+
+def test_a_watermark_that_goes_faint_is_followed_to_the_end():
+    """White text over a white sky: its edges drop below STRONG, but the letter
+    shape still shows, so the blur carries on (it used to stop there)."""
+    cut = round(0.6 * N)
+    found = tf.find(_lettered(range(cut), range(cut, N), 30), W, H, DUR)
+    assert len(found) == 1 and found[0].end is None
+
+
+def test_a_faint_smear_without_the_letter_shape_is_not_followed():
+    cut = round(0.6 * N)
+    found = tf.find(_lettered(range(cut), range(cut, N), 30, gaps_too=True), W, H, DUR)
+    assert len(found) == 1
+    assert found[0].end is not None and found[0].end < 0.8 * DUR
+
+
+def test_the_same_thing_found_twice_a_moment_apart_is_one_item():
+    """Gone for a couple of seconds, back in the same place: one item, the gap covered."""
+    a, b = round(0.45 * N), round(0.6 * N)
+    found = tf.find(_grids([(10, 70, 30, 5, range(a)), (10, 70, 30, 5, range(b, N))]), W, H, DUR)
+    assert len(found) == 1
+    assert (found[0].start, found[0].end) == (0.0, None)
+
+
 def test_padding_stays_inside_the_frame():
     f = tf.Found(0.0, 0.95, 0.3, 0.05, 0.0, None).padded()
     assert f.x == 0.0 and f.y + f.h <= 1.0 and f.w > 0.3

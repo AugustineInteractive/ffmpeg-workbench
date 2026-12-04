@@ -4162,5 +4162,15 @@
   "youtube.login.find": "আমার ব্রাউজারগুলো খুঁজুন",
   "youtube.login.tab": "সাইন ইন ও বট যাচাই",
   "youtube.login.using": "{name}-এর সাইন ইন ব্যবহার হচ্ছে",
-  "versions.bgutil_updated": "PO টোকেন প্লাগইন হালনাগাদ হয়েছে (bgutil {version})"
+  "versions.bgutil_updated": "PO টোকেন প্লাগইন হালনাগাদ হয়েছে (bgutil {version})",
+  "text_blur.fill_note": "দ্রুত: চারপাশের ছবি থেকে FFmpeg দিয়ে এক ধাপে অক্ষরগুলো ভরাট করা হয়। সাদামাটা পটভূমিতে প্রায় বোঝা যায় না; খুঁটিনাটির উপর একটা নরম ছোপ দেখা যেতে পারে।",
+  "text_blur.remove_note": "সেরা মান: চারপাশের রেখা ও টেক্সচার থেকে ফ্রেম ধরে ধরে অক্ষরগুলো নতুন করে তৈরি করা হয়। এতে দ্রুত ধরনগুলোর চেয়ে বেশি সময় লাগে, এবং Vision প্যাক লাগে।",
+  "text_blur.preparing_removal": "অক্ষরের আকার খোঁজা হচ্ছে…",
+  "text_blur.removing": "ফ্রেম ধরে ধরে টেক্সট সরানো হচ্ছে…",
+  "text_blur.hide.blur": "ব্লার (দ্রুত)",
+  "text_blur.hide.pixelate": "পিক্সেলেট (দ্রুত)",
+  "text_blur.hide.box": "কালো বক্স (দ্রুত)",
+  "text_blur.hide.fill": "সরান - দ্রুত ভরাট (ছোপ দেখা যেতে পারে)",
+  "text_blur.hide.remove": "সরান - সেরা মান (বেশি সময় লাগে)",
+  "common.open_folder": "📁 ফোল্ডার খুলুন"
 }

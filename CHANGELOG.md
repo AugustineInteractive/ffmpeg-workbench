@@ -1,5 +1,31 @@
 # Changelog
 
+## 1.4.2
+
+### Text Blurrer
+
+- **Remove text instead of blurring it.** Two new kinds in "How to hide" fill
+  the letters in from the picture around them, so no blurred box gives them
+  away: **Remove - quick fill**, in one pass (a soft patch can show over
+  detail), and **Remove - best quality**, which rebuilds the lines and texture
+  behind the letters frame by frame (takes longer; uses the Vision pack). Only
+  the letters themselves are filled - the picture between them is untouched.
+  Blur, Pixelate and Black box are still there, marked as the quick ones.
+  On the command line: `blur-text --type fill` or `--type remove`.
+- Fixed: text that went faint for a while - white letters over white clouds,
+  say - was only found up to that point, so it showed for the rest of the
+  video. It's followed through faint stretches now, and two finds in the same
+  place a few seconds apart become one.
+
+### Everywhere
+
+- **Open folder** next to where every tool saves: it opens your file manager
+  with the result selected (or the folder, before anything is saved) - as the
+  Video Downloader already did.
+- Fixed: on Linux the desktop could show an "FFmpeg crashed" notice now and
+  then. It came from a quick self-test the app runs on one of FFmpeg's sound
+  filters; the test no longer reports to the system.
+
 ## 1.4.1
 
 A more streamlined Video Downloader, and tools that keep themselves up to date.

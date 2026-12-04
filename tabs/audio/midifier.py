@@ -24,7 +24,7 @@ from core.ops.shared import AUDIO_ONLY_EXTS
 from core.scaling import px
 from tabs.base_tab import CLR, MONO_FONT, UI_FONT, BaseTab, add_tooltip
 from tabs.kit import dialogs
-from tabs.widgets import scroll_body
+from tabs.widgets import open_folder_button, scroll_body
 
 
 class MIDIfierTab(BaseTab):
@@ -264,6 +264,7 @@ class MIDIfierTab(BaseTab):
         self.out_var = tk.StringVar()
         out_row = self.make_file_row(out_sec, t("midifier.save_as"), self.out_var, self._browse_out)
         out_row.pack(fill="x", pady=px(4))
+        open_folder_button(out_row, self.out_var.get).pack(side="left", padx=px(6, 0))
 
     def _build_run_button(self) -> None:
         """Run button."""

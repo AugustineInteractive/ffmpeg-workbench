@@ -4162,5 +4162,15 @@
   "youtube.login.find": "Böngészőim keresése",
   "youtube.login.tab": "Bejelentkezés és robotellenőrzés",
   "youtube.login.using": "A(z) {name} bejelentkezése használatban",
-  "versions.bgutil_updated": "PO-token bővítmény frissítve (bgutil {version})"
+  "versions.bgutil_updated": "PO-token bővítmény frissítve (bgutil {version})",
+  "text_blur.fill_note": "Gyors: a betűket egyetlen FFmpeg-menetben tölti ki a körülöttük lévő képből. Egyszínű háttéren alig észrevehető; részletgazdag háttéren elmosódott folt látszhat.",
+  "text_blur.remove_note": "Legjobb minőség: a betűk helyét képkockánként építi újra a körülöttük lévő vonalakból és textúrából. Tovább tart, mint a gyors módok, és a Vision csomag kell hozzá.",
+  "text_blur.preparing_removal": "A betűk alakjának keresése…",
+  "text_blur.removing": "A szöveg eltávolítása képkockánként…",
+  "text_blur.hide.blur": "Elmosás (gyors)",
+  "text_blur.hide.pixelate": "Pixelezés (gyors)",
+  "text_blur.hide.box": "Fekete téglalap (gyors)",
+  "text_blur.hide.fill": "Eltávolítás - gyors kitöltés (folt látszhat)",
+  "text_blur.hide.remove": "Eltávolítás - legjobb minőség (tovább tart)",
+  "common.open_folder": "📁 Mappa megnyitása"
 }

@@ -671,6 +671,14 @@ def test_blur_text(capsys, outdir):
     assert [b["number"] for b in d["blurred"]] == [handle[0]["number"]]
     code, d = run(capsys, "blur-text", src, "--pick", "99")
     assert code == 1 and "--find" in d["error"]
+    from core import packs
+
+    for kind in ("fill", "remove") if packs.available() else ("fill",):
+        out = str(outdir / f"{kind}.mp4")
+        d = ok(
+            capsys, "blur-text", src, "--pick", str(handle[0]["number"]), "--type", kind, "-o", out
+        )
+        assert d["duration"] == pytest.approx(8.0, abs=0.15)
 
 
 @pytest.mark.ffmpeg

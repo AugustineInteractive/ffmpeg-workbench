@@ -4162,5 +4162,15 @@
   "youtube.login.find": "Find my browsers",
   "youtube.login.tab": "Sign-in & bot checks",
   "youtube.login.using": "Using the login in {name}",
-  "versions.bgutil_updated": "PO-token plugin updated (bgutil {version})"
+  "versions.bgutil_updated": "PO-token plugin updated (bgutil {version})",
+  "text_blur.fill_note": "Quick: the letters are filled in from the picture around them in one FFmpeg pass. Over plain backgrounds it's hard to spot; over detail a soft patch can show.",
+  "text_blur.remove_note": "Best quality: the letters are rebuilt from the lines and texture around them, frame by frame. It takes longer than the quick kinds, and needs the Vision pack.",
+  "text_blur.preparing_removal": "Finding the letters' shape…",
+  "text_blur.removing": "Removing the text frame by frame…",
+  "text_blur.hide.blur": "Blur (quick)",
+  "text_blur.hide.pixelate": "Pixelate (quick)",
+  "text_blur.hide.box": "Black box (quick)",
+  "text_blur.hide.fill": "Remove - quick fill (a soft patch may show)",
+  "text_blur.hide.remove": "Remove - best quality (takes longer)",
+  "common.open_folder": "📁 Open folder"
 }

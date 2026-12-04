@@ -547,11 +547,40 @@ class FileRow(tk.Frame):
             self._on_change(path)
 
 
+def show_in_folder(path: str) -> bool:
+    """Open the file manager at *path*: its folder with the file selected when
+    it has been saved, else the nearest folder of it that exists."""
+    from core.hardware import open_in_explorer, reveal_file
+    from core.outputs import saved_file
+
+    path = path.strip().strip('"').strip()
+    if not path:
+        return False
+    saved = saved_file(path) if not os.path.isdir(path) else ""
+    if saved:
+        return reveal_file(saved)
+    folder = path if os.path.isdir(path) else os.path.dirname(path)
+    while folder and not os.path.isdir(folder) and os.path.dirname(folder) != folder:
+        folder = os.path.dirname(folder)
+    return bool(folder) and os.path.isdir(folder) and open_in_explorer(folder)
+
+
+def open_folder_button(parent: tk.Misc, path: Callable[[], str]) -> tk.Button:
+    """ "📁 Open folder": shows where *path()* is saved (the file selected)."""
+    return tk.Button(
+        parent,
+        text=t_or("common.open_folder", "📁 Open folder"),
+        command=lambda: show_in_folder(path()),
+        cursor="hand2",
+        relief="flat",
+    )
+
+
 class SaveRow(FileRow):
-    """``Label [entry......] [Save as…]``: where an output goes.  *suggest()*
-    proposes a name when the row is empty; the dialog adds *ext* (or what
-    *ext()* says now, for a page whose output type is a choice) when the name
-    has none."""
+    """``Label [entry......] [Save as…] [📁 Open folder]``: where an output
+    goes.  *suggest()* proposes a name when the row is empty; the dialog adds
+    *ext* (or what *ext()* says now, for a page whose output type is a choice)
+    when the name has none.  Open folder shows the saved file in its folder."""
 
     def __init__(
         self,
@@ -565,6 +594,8 @@ class SaveRow(FileRow):
     ) -> None:
         self._ext, self._suggest = ext, suggest
         super().__init__(parent, label, var, kind=kind)
+        self.open_btn = open_folder_button(self, lambda: self.path)
+        self.open_btn.pack(side="left", padx=px(6, 0))
 
     @property
     def ext(self) -> str:
@@ -586,7 +617,9 @@ class SaveRow(FileRow):
 
 
 class FolderRow(FileRow):
-    """``Label [entry......] [Choose…]``: a folder (where outputs go)."""
+    """``Label [entry......] [Choose…]``: a folder (where outputs go; with
+    *open_button*, a "📁 Open folder" button opens it - or, left empty, the
+    folder of *fallback()*: say the page's last result)."""
 
     def __init__(
         self,
@@ -596,8 +629,13 @@ class FolderRow(FileRow):
         *,
         width: int = 56,
         label_width: int = 16,
+        open_button: bool = False,
+        fallback: Callable[[], str] | None = None,
     ) -> None:
         super().__init__(parent, label, var, kind="folder", width=width, label_width=label_width)
+        if open_button:  # an empty row ("next to the source"): where *fallback()* says
+            where = (lambda: self.path or fallback()) if fallback else (lambda: self.path)
+            open_folder_button(self, where).pack(side="left", padx=px(6, 0))
 
     def _button_text(self) -> str:
         return t_or("btn.choose_folder", "Choose…")

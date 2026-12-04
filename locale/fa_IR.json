@@ -4162,5 +4162,15 @@
   "youtube.login.find": "پیدا کردن مرورگرهایم",
   "youtube.login.tab": "ورود و بررسی ربات",
   "youtube.login.using": "ورود از {name} استفاده می‌شود",
-  "versions.bgutil_updated": "افزونهٔ توکن PO به‌روز شد (bgutil {version})"
+  "versions.bgutil_updated": "افزونهٔ توکن PO به‌روز شد (bgutil {version})",
+  "text_blur.fill_note": "سریع: حروف در یک مرحله FFmpeg از تصویر اطرافشان پر می‌شوند. روی پس‌زمینه‌های ساده به‌سختی دیده می‌شود؛ روی جزئیات ممکن است لکه‌ای نرم دیده شود.",
+  "text_blur.remove_note": "بهترین کیفیت: حروف فریم به فریم از خطوط و بافت اطرافشان بازسازی می‌شوند. این کار از روش‌های سریع بیشتر طول می‌کشد و به بسته Vision نیاز دارد.",
+  "text_blur.preparing_removal": "در حال یافتن شکل حروف…",
+  "text_blur.removing": "در حال حذف متن فریم به فریم…",
+  "text_blur.hide.blur": "محو (سریع)",
+  "text_blur.hide.pixelate": "پیکسلی (سریع)",
+  "text_blur.hide.box": "کادر سیاه (سریع)",
+  "text_blur.hide.fill": "حذف - پرکردن سریع (ممکن است لکه‌ای نرم دیده شود)",
+  "text_blur.hide.remove": "حذف - بهترین کیفیت (زمان‌برتر)",
+  "common.open_folder": "📁 باز کردن پوشه"
 }

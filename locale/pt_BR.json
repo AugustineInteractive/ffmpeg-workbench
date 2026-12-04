@@ -4162,5 +4162,15 @@
   "youtube.login.find": "Encontrar meus navegadores",
   "youtube.login.tab": "Login e verificação de robôs",
   "youtube.login.using": "Usando o login de {name}",
-  "versions.bgutil_updated": "Plugin de tokens PO atualizado (bgutil {version})"
+  "versions.bgutil_updated": "Plugin de tokens PO atualizado (bgutil {version})",
+  "text_blur.fill_note": "Rápido: as letras são preenchidas com a imagem ao redor em uma única passagem do FFmpeg. Em fundos lisos é difícil notar; sobre detalhes, pode aparecer uma mancha suave.",
+  "text_blur.remove_note": "Melhor qualidade: as letras são reconstruídas quadro a quadro a partir das linhas e da textura ao redor. Demora mais que os modos rápidos e precisa do Pacote de Visão.",
+  "text_blur.preparing_removal": "Encontrando o formato das letras…",
+  "text_blur.removing": "Removendo o texto quadro a quadro…",
+  "text_blur.hide.blur": "Desfocar (rápido)",
+  "text_blur.hide.pixelate": "Pixelizar (rápido)",
+  "text_blur.hide.box": "Caixa preta (rápido)",
+  "text_blur.hide.fill": "Remover - preenchimento rápido (pode aparecer uma mancha)",
+  "text_blur.hide.remove": "Remover - melhor qualidade (mais demorado)",
+  "common.open_folder": "📁 Abrir pasta"
 }

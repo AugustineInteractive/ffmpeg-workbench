@@ -4162,5 +4162,15 @@
   "youtube.login.find": "मेरे ब्राउज़र खोजें",
   "youtube.login.tab": "साइन इन और बॉट जाँच",
   "youtube.login.using": "{name} का साइन इन उपयोग हो रहा है",
-  "versions.bgutil_updated": "PO टोकन प्लगइन अपडेट हुआ (bgutil {version})"
+  "versions.bgutil_updated": "PO टोकन प्लगइन अपडेट हुआ (bgutil {version})",
+  "text_blur.fill_note": "तेज़: अक्षरों को उनके आसपास के चित्र से FFmpeg के एक ही पास में भर दिया जाता है। सादे बैकग्राउंड पर यह मुश्किल से दिखता है; बारीक हिस्सों पर एक हल्का धब्बा दिख सकता है।",
+  "text_blur.remove_note": "सबसे अच्छी गुणवत्ता: अक्षरों को उनके आसपास की रेखाओं और बनावट से फ़्रेम दर फ़्रेम फिर से बनाया जाता है। इसमें तेज़ तरीक़ों से ज़्यादा समय लगता है, और Vision पैक चाहिए।",
+  "text_blur.preparing_removal": "अक्षरों का आकार खोजा जा रहा है…",
+  "text_blur.removing": "टेक्स्ट फ़्रेम दर फ़्रेम हटाया जा रहा है…",
+  "text_blur.hide.blur": "ब्लर (तेज़)",
+  "text_blur.hide.pixelate": "पिक्सेलेट (तेज़)",
+  "text_blur.hide.box": "काला बॉक्स (तेज़)",
+  "text_blur.hide.fill": "हटाएँ - तेज़ भराई (हल्का धब्बा दिख सकता है)",
+  "text_blur.hide.remove": "हटाएँ - सबसे अच्छी गुणवत्ता (ज़्यादा समय लगता है)",
+  "common.open_folder": "📁 फ़ोल्डर खोलें"
 }

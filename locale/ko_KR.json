@@ -4162,5 +4162,15 @@
   "youtube.login.find": "내 브라우저 찾기",
   "youtube.login.tab": "로그인 및 봇 확인",
   "youtube.login.using": "{name}의 로그인 사용 중",
-  "versions.bgutil_updated": "PO 토큰 플러그인 업데이트됨 (bgutil {version})"
+  "versions.bgutil_updated": "PO 토큰 플러그인 업데이트됨 (bgutil {version})",
+  "text_blur.fill_note": "빠름: 주변 화면을 바탕으로 FFmpeg 한 번에 글자 부분을 채웁니다. 단색 배경에서는 거의 티가 나지 않지만, 무늬가 많은 곳에서는 흐릿한 자국이 보일 수 있습니다.",
+  "text_blur.remove_note": "최고 품질: 주변의 선과 질감을 바탕으로 글자 부분을 프레임마다 다시 그립니다. 빠른 방식보다 오래 걸리며 Vision 팩이 필요합니다.",
+  "text_blur.preparing_removal": "글자 모양을 찾는 중…",
+  "text_blur.removing": "프레임마다 텍스트를 지우는 중…",
+  "text_blur.hide.blur": "블러 (빠름)",
+  "text_blur.hide.pixelate": "모자이크 (빠름)",
+  "text_blur.hide.box": "검은색 상자 (빠름)",
+  "text_blur.hide.fill": "지우기 - 빠른 채우기 (흐릿한 자국이 보일 수 있음)",
+  "text_blur.hide.remove": "지우기 - 최고 품질 (오래 걸림)",
+  "common.open_folder": "📁 폴더 열기"
 }

@@ -4162,5 +4162,15 @@
   "youtube.login.find": "Meine Browser suchen",
   "youtube.login.tab": "Anmeldung & Bot-Prüfung",
   "youtube.login.using": "Anmeldung aus {name} wird verwendet",
-  "versions.bgutil_updated": "PO-Token-Plugin aktualisiert (bgutil {version})"
+  "versions.bgutil_updated": "PO-Token-Plugin aktualisiert (bgutil {version})",
+  "text_blur.fill_note": "Schnell: Die Buchstaben werden in einem FFmpeg-Durchgang aus dem umgebenden Bild aufgefüllt. Auf schlichtem Hintergrund fällt das kaum auf; auf detailreichem kann ein weicher Fleck sichtbar sein.",
+  "text_blur.remove_note": "Beste Qualität: Die Buchstaben werden Bild für Bild aus den Linien und Texturen um sie herum neu aufgebaut. Das dauert länger als die schnellen Varianten und benötigt das Vision-Paket.",
+  "text_blur.preparing_removal": "Form der Buchstaben wird ermittelt…",
+  "text_blur.removing": "Text wird Bild für Bild entfernt…",
+  "text_blur.hide.blur": "Unschärfe (schnell)",
+  "text_blur.hide.pixelate": "Verpixeln (schnell)",
+  "text_blur.hide.box": "Schwarzer Balken (schnell)",
+  "text_blur.hide.fill": "Entfernen - schnelles Füllen (weicher Fleck möglich)",
+  "text_blur.hide.remove": "Entfernen - beste Qualität (dauert länger)",
+  "common.open_folder": "📁 Ordner öffnen"
 }

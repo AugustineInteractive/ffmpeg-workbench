@@ -26,6 +26,7 @@ import logging
 import os
 import signal
 import subprocess
+import sys
 import threading
 import time
 from collections.abc import Callable, Generator, Iterator, Mapping, Sequence
@@ -54,6 +55,7 @@ __all__ = [
     "lines",
     "list2cmdline",
     "low_priority",
+    "no_crash_report",
     "queue_job",
     "run",
     "spawn",
@@ -91,6 +93,30 @@ def queue_job() -> Generator[None]:
 
 def _lowered() -> bool:
     return _low and getattr(_job, "active", False)
+
+
+@contextlib.contextmanager
+def no_crash_report() -> Generator[None]:
+    """Programs this thread starts while inside aren't reported by the system
+    when they crash: a self-test that is expected to crash (on Linux the
+    desktop would otherwise pop up a crash notice every time)."""
+    before = getattr(_job, "quiet", False)
+    _job.quiet = True
+    try:
+        yield
+    finally:
+        _job.quiet = before
+
+
+def _no_core(pid: int) -> None:
+    """No core dump for *pid*: on Linux a core limit of exactly 1 byte also stops
+    the hand-over to systemd-coredump (and so the desktop's crash notice)."""
+    if not sys.platform.startswith("linux"):
+        return
+    with contextlib.suppress(OSError, ValueError, AttributeError, ImportError):
+        import resource
+
+        resource.prlimit(pid, resource.RLIMIT_CORE, (1, 1))
 
 
 DEVNULL = subprocess.DEVNULL
@@ -174,6 +200,8 @@ def spawn(
     if lowered and not IS_WINDOWS:
         with contextlib.suppress(OSError, AttributeError):
             os.setpriority(os.PRIO_PROCESS, proc.pid, _NICE)  # pyright: ignore[reportAttributeAccessIssue]
+    if getattr(_job, "quiet", False):
+        _no_core(proc.pid)
     with _LOCK:
         _ACTIVE.add(proc)
     return proc

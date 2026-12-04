@@ -4162,5 +4162,15 @@
   "youtube.login.find": "ابحث عن متصفحاتي",
   "youtube.login.tab": "تسجيل الدخول وفحص الروبوتات",
   "youtube.login.using": "يُستخدم تسجيل الدخول من {name}",
-  "versions.bgutil_updated": "تم تحديث إضافة رموز PO (bgutil {version})"
+  "versions.bgutil_updated": "تم تحديث إضافة رموز PO (bgutil {version})",
+  "text_blur.fill_note": "سريع: تُملأ الحروف من الصورة المحيطة بها في مرور واحد لـ FFmpeg. يصعب ملاحظة ذلك فوق الخلفيات البسيطة؛ أما فوق التفاصيل فقد تظهر رقعة ناعمة.",
+  "text_blur.remove_note": "أفضل جودة: يُعاد بناء الحروف من الخطوط والنسيج المحيط بها، إطارًا بإطار. يستغرق ذلك وقتًا أطول من الأنواع السريعة، ويتطلب حزمة Vision.",
+  "text_blur.preparing_removal": "جارٍ تحديد شكل الحروف…",
+  "text_blur.removing": "جارٍ إزالة النص إطارًا بإطار…",
+  "text_blur.hide.blur": "تمويه (سريع)",
+  "text_blur.hide.pixelate": "تبكيس (سريع)",
+  "text_blur.hide.box": "مربع أسود (سريع)",
+  "text_blur.hide.fill": "إزالة - ملء سريع (قد تظهر رقعة ناعمة)",
+  "text_blur.hide.remove": "إزالة - أفضل جودة (يستغرق وقتًا أطول)",
+  "common.open_folder": "📁 فتح المجلد"
 }

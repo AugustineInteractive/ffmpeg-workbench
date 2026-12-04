@@ -15,6 +15,7 @@ from __future__ import annotations
 import contextlib
 import os
 import tkinter as tk
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from enum import StrEnum
 from functools import partial
@@ -23,14 +24,18 @@ from typing import Any
 
 from core import ffmpeg as ff
 from core import tasks, ui
-from core.i18n import t
+from core.i18n import Labels, t
 from core.ops import text_find as tf
+from core.ops import text_remove as trm
 from core.ops.region_blur import Cover, Region, blur_graph, cover_graph
 from core.ops.shared import RenderJob
+from core.paths import cache_dir
+from core.queue_manager import TaskContext
 from core.scaling import px
 from tabs import common, framestep
 from tabs.base_tab import CLR, UI_FONT, BaseTab
 from tabs.kit import boxedit
+from tabs.kit.vision_gate import with_vision
 from tabs.kit.widgets import ChoiceBox
 from tabs.widgets import FileRow, FramePreview, output_section, scroll_body
 
@@ -43,6 +48,22 @@ class Hide(StrEnum):
     BLUR = "blur"
     PIXELATE = "pixelate"
     BOX = "box"
+    #: the letters filled in from the picture around them (core/ops/text_remove.py):
+    FILL = "fill"  # quick, by FFmpeg (a soft patch may show)
+    REMOVE = "remove"  # best quality, frame by frame with the Vision pack (core/vision/textfill.py)
+
+
+HIDE_LABELS = Labels(
+    "text_blur.hide",
+    {
+        "blur": "Blur (quick)",
+        "pixelate": "Pixelate (quick)",
+        "box": "Black box (quick)",
+        "fill": "Remove - quick fill (a soft patch may show)",
+        "remove": "Remove - best quality (takes longer)",
+    },
+)
+Key = tuple[trm.Box, float, float]  # a box in pixels, start, end: one letter mask
 
 
 @dataclass(eq=False)
@@ -108,6 +129,12 @@ class TextBlurTab(BaseTab):
         self._press: _Press | None = None
         self._hovered: int | None = None  # the item a click would pick
         self._search = 0  # bumps with every new search, so a stale one is ignored
+        #: the letters found for "Remove" so far (w x h bytes, 255 = fill in)
+        self._letters: dict[Key, bytes] = {}
+        self._fills: dict[tuple[Key, tuple[int, int]], str] = {}  # quick fill: mask images
+        self._masking = False  # letters are being found
+        self._after_masks: list[Callable[[], object]] = []  # what waits for them
+        self._patches: list[Any] = []  # textfill.Patch: what the preview removes now
         self._build_ui()
 
     # ── Building ──────────────────────────────────────────────────────
@@ -199,22 +226,27 @@ class TextBlurTab(BaseTab):
         box = tk.LabelFrame(body, text=t("text_blur.how_to_hide"), padx=px(8), pady=px(4))
         box.pack(fill="x", padx=px(20), pady=px(6))
         self.kind = ChoiceBox(
-            box, {k: t(f"text_blur.kind.{k.value}") for k in Hide}, Hide.BLUR, width=18,
-            on_change=lambda _k: self._refresh_result(),
+            box, {k: HIDE_LABELS[k.value] for k in Hide}, Hide.BLUR, width=40,
+            on_change=self._kind_changed,
         )  # fmt: skip
         self.kind.grid(row=0, column=0, sticky="w")
         self.strength_var = tk.DoubleVar(value=0.7)
-        tk.Scale(
+        self.strength_scale = tk.Scale(
             box, variable=self.strength_var, from_=0.2, to=1.0, resolution=0.05,
             orient="horizontal", length=px(150), label=t("text_blur.strength"),
             command=lambda _v: self._refresh_result(),
-        ).grid(row=0, column=1, sticky="w", padx=px(10))  # fmt: skip
+        )  # fmt: skip
+        self.strength_scale.grid(row=0, column=1, sticky="w", padx=px(10))
         self.margin_var = tk.DoubleVar(value=0.3)
         tk.Scale(
             box, variable=self.margin_var, from_=0.0, to=1.0, resolution=0.05,
             orient="horizontal", length=px(150), label=t("text_blur.margin"),
             command=lambda _v: self._refresh_result(),
         ).grid(row=0, column=2, sticky="w", padx=px(10))  # fmt: skip
+        self.kind_note = tk.Label(
+            box, text="", fg=CLR["fgdim"], font=(UI_FONT, 8), justify="left",
+            wraplength=px(560),
+        )  # fmt: skip
         self.result_var = tk.BooleanVar(value=True)
         tk.Checkbutton(
             box, text=t("text_blur.show_result"), variable=self.result_var,
@@ -225,9 +257,10 @@ class TextBlurTab(BaseTab):
     def _build_cover(self, box: tk.LabelFrame) -> None:
         """Optional: the person's own logo or text on top of what was hidden."""
         self.cover_var = tk.BooleanVar(value=False)
-        tk.Checkbutton(
+        self.cover_check = tk.Checkbutton(
             box, text=t("text_blur.cover"), variable=self.cover_var, command=self._cover_toggled,
-        ).grid(row=2, column=0, columnspan=3, sticky="w")  # fmt: skip
+        )  # fmt: skip
+        self.cover_check.grid(row=2, column=0, columnspan=3, sticky="w")
         self.cover_box = tk.Frame(box)
         self.cover_kind = tk.StringVar(value="image")
         kinds = tk.Frame(self.cover_box)
@@ -319,6 +352,9 @@ class TextBlurTab(BaseTab):
     def _source_changed(self, path: str) -> None:
         self._info = info = ff.try_probe(path) if path else None
         self.items.clear()
+        self._letters.clear()
+        self._fills.clear()
+        self._patches = []
         self._active = None
         self._relist()
         if info is None or not info.has_video:
@@ -371,14 +407,18 @@ class TextBlurTab(BaseTab):
             Item(f.x, f.y, f.w, f.h, f.start, f.end, f.textlike, f.sure) for f in found
         ] + by_hand
         self._active = None
-        sure = sum(1 for f in found if f.sure)
+        self._status_found()
+        self._relist()
+
+    def _status_found(self) -> None:
+        found = [it for it in self.items if not it.by_hand]
+        sure = sum(1 for it in found if it.sure)
         if not found:
             self.status.config(text=t("text_blur.found_none"), fg=CLR["fgdim"])
         else:
             self.status.config(
                 text=t("text_blur.found_n", n=sure, maybe=len(found) - sure), fg=CLR["fg"]
             )
-        self._relist()
 
     # ── The list ──────────────────────────────────────────────────────
     def _shown(self) -> list[int]:
@@ -445,7 +485,8 @@ class TextBlurTab(BaseTab):
 
     # ── The preview ───────────────────────────────────────────────────
     def _regions(self) -> list[Region]:
-        kind = self.kind.value.value
+        """The chosen boxes to hide; for the quick fill, each with its mask once made."""
+        kind = self.kind.value
         strength = float(self.strength_var.get())
         pad = float(self.margin_var.get())
         out: list[Region] = []
@@ -453,19 +494,160 @@ class TextBlurTab(BaseTab):
             if not it.chosen.get():
                 continue
             box = tf.Found(it.x, it.y, it.w, it.h, it.start, it.end).padded(pad)
-            out.append(Region(box.x, box.y, box.w, box.h, kind, strength, box.start, box.end))
+            r = Region(box.x, box.y, box.w, box.h, kind.value, strength, box.start, box.end)
+            if kind is Hide.FILL:
+                r.mask = self._fill_mask(r)
+            out.append(r)
         return out
+
+    def _removing(self) -> bool:
+        return self.kind.value in (Hide.FILL, Hide.REMOVE)
+
+    def _frame(self) -> tuple[int, int]:
+        """The picture the letters are found in: as FFmpeg decodes it (the quick
+        fill's mask must be exactly this size), or as the best-quality removal
+        reads it (core/vision/frames.open_clip: even sizes)."""
+        if not (self._info and self._info.has_video):
+            return (1920, 1080)
+        if self.kind.value is Hide.REMOVE:
+            v = self._info.require_video()
+            return v.width - v.width % 2, v.height - v.height % 2
+        return self._info.require_video().display_size
+
+    def _key(self, r: Region) -> Key:
+        fw, fh = size = self._frame()
+        box = (round(r.x * fw), round(r.y * fh), round(r.w * fw), round(r.h * fh))
+        end = r.end if r.end is not None else self._duration()
+        return trm.clamp_box(box, size), r.start, end
+
+    def _fill_mask(self, r: Region) -> str:
+        """The quick fill's mask image for *r* ("" until its letters are found)."""
+        key = self._key(r)
+        letters = self._letters.get(key)
+        if letters is None:
+            return ""
+        frame = self._frame()
+        path = self._fills.get((key, frame))
+        if path is None:
+            folder = os.path.join(cache_dir(), "text_masks")
+            path = self._fills[key, frame] = trm.write_mask(letters, key[0], frame, folder)
+        return path
+
+    def _missing(self) -> list[Key]:
+        if not self._removing():
+            return []
+        return [k for k in (self._key(r) for r in self._regions()) if k not in self._letters]
+
+    def _find_letters(self, then: Callable[[], object]) -> None:
+        """Find the letters the removal still needs (in the background), then *then()*."""
+        src, todo = self.src_row.path, self._missing()
+        if not todo or not src:
+            then()
+            return
+        self._after_masks.append(then)
+        if self._masking:
+            return
+        self._masking = True
+        self.status.config(text=t("text_blur.preparing_removal"), fg=CLR["fgdim"])
+        height = self._frame()[1]
+
+        def work() -> dict[Key, bytes]:
+            return {k: trm.letter_mask(src, k[0], k[1], k[2], height) for k in todo}
+
+        def done(made: dict[Key, bytes]) -> None:
+            self._masking = False
+            if src != self.src_row.path:  # another video since
+                self._after_masks = []
+                return
+            self._letters.update(made)
+            self._status_found()
+            waiting, self._after_masks = self._after_masks, []
+            for fn in dict.fromkeys(waiting):  # each once (they check again themselves)
+                fn()
+
+        def failed(exc: BaseException) -> None:
+            self._masking = False
+            self._after_masks = []
+            self.status.config(text=t("text_blur.find_failed", error=str(exc)), fg=CLR["red"])
+
+        tasks.submit(work, on_done=done, on_error=failed, name="TextLetters")
 
     def _size(self) -> tuple[int, int]:
         return common.even_size(self._info) if self._info and self._info.has_video else (1920, 1080)
 
+    def _kind_changed(self, kind: Hide) -> None:
+        if kind is Hide.REMOVE:
+            from core import packs
+
+            if packs.state(packs.VISION) == "missing":
+                with_vision(self, lambda: None)  # says why it can't
+                self.kind.value = Hide.FILL
+            else:
+                with_vision(self, self._refresh_result)
+                return
+        self._refresh_result()
+
     def _refresh_result(self) -> None:
-        regions = self._regions()
-        if self.result_var.get() and regions:
-            self.preview.set_filter(self._graph(regions, "[in]", ""), keep_time=True)
+        kind = self.kind.value
+        self.strength_scale.config(
+            state="normal" if kind in (Hide.BLUR, Hide.PIXELATE) else "disabled"
+        )
+        note = {Hide.FILL: "text_blur.fill_note", Hide.REMOVE: "text_blur.remove_note"}.get(kind)
+        if note:
+            self.kind_note.config(text=t(note))
+            self.kind_note.grid(row=4, column=0, columnspan=3, sticky="w")
         else:
+            self.kind_note.grid_remove()
+        if kind is Hide.REMOVE and self.cover_var.get():  # made frame by frame: nothing on top
+            self.cover_var.set(False)
+            self._cover_toggled()
+        self.cover_check.config(state="disabled" if kind is Hide.REMOVE else "normal")
+        if self.result_var.get() and self._missing():
+            self._find_letters(self._refresh_result)
+        regions = self._regions()
+        before = self.preview.make_frame
+        if kind is Hide.REMOVE and self.result_var.get() and regions:
+            self._patches = self._make_patches(regions)
+            self.preview.make_frame = self._removed_frame
             self.preview.set_filter("", keep_time=True)
+            self.preview.show(float(self.pos_var.get()))  # what to remove may have changed
+        else:
+            self.preview.make_frame = None
+            if self.result_var.get() and regions:
+                self.preview.set_filter(self._graph(regions, "[in]", ""), keep_time=True)
+            else:
+                self.preview.set_filter("", keep_time=True)
+            if before is not None:
+                self.preview.show(float(self.pos_var.get()))
         self._draw()
+
+    def _make_patches(self, regions: list[Region]) -> list[Any]:
+        """The best-quality removal's patches, for the letters found so far."""
+        from core.vision.textfill import Patch
+
+        out: list[Any] = []
+        for r in regions:
+            key = self._key(r)
+            letters = self._letters.get(key)
+            if letters is not None:
+                out.append(Patch(*key[0], mask=letters, start=r.start, end=r.end))
+        return out
+
+    def _removed_frame(self, path: str, at: float, pw: int, ph: int) -> bytes | None:
+        """A preview frame with the best-quality removal (the preview's own thread)."""
+        from core.vision import cv2, frames, textfill
+
+        clip = frames.open_clip(path, start=at, length=0.2)
+        image = next(frames.frames(clip), None)
+        if image is None:
+            return None
+        done = textfill.fill(image, self._patches, at)
+        h, w = done.shape[:2]
+        scale = min(pw / w, ph / h)
+        cv = cv2()
+        small = cv.resize(done, (max(2, round(w * scale)), max(2, round(h * scale))))
+        ok, png = cv.imencode(".png", small)
+        return bytes(png) if ok else None
 
     def _on_canvas(self, it: Item) -> boxedit.Rect | None:
         box = self.preview.image_box()
@@ -676,8 +858,15 @@ class TextBlurTab(BaseTab):
         if self.cover_var.get() and not cover.wanted:
             messagebox.showwarning(t("common.warning"), t("text_blur.cover_missing"), parent=self)
             return
-        out = common.output_for(self, self.out_row, src, "blurred")
+        if self._missing():
+            self._find_letters(self._render)  # then here again, with them
+            return
+        suffix = "cleaned" if self._removing() else "blurred"
+        out = common.output_for(self, self.out_row, src, suffix)
         if not out:
+            return
+        if self.kind.value is Hide.REMOVE:
+            with_vision(self, partial(self._render_removed, src, out, regions))
             return
         common.render(
             self,
@@ -691,4 +880,35 @@ class TextBlurTab(BaseTab):
             encoder=self.encoder,
             console=self.console,
             btn=self.btn_render,
+        )
+
+    def _render_removed(self, src: str, out: str, regions: list[Region]) -> None:
+        """The best-quality removal: frame by frame, through the queue."""
+        from core.vision import frames, textfill
+
+        patches = self._make_patches(regions)
+        how = frames.Output.using(self.encoder.video_encode(common.container_of(out)))
+
+        def job(ctx: TaskContext) -> None:
+            ctx.log(t("text_blur.removing"))
+            clip = frames.open_clip(src)
+            filler = textfill.Filler(patches)
+            frames.run(
+                clip,
+                ctx.output(out),
+                filler,
+                how,
+                progress=ctx.progress,
+                cancelled=ctx.cancelled,
+                workers=textfill.WORKERS,
+            )
+
+        self.run_worker(
+            job,
+            self.console,
+            on_done=lambda rc: self.show_result(rc, out),
+            btn=self.btn_render,
+            output=out,
+            inputs=[src],
+            name="Text Blurrer",
         )

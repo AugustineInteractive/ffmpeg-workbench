@@ -698,7 +698,13 @@ class ScreenRecorderTab(BaseTab):
         )
         path_f.pack(fill="x", pady=px(0, 6))
 
-        FolderRow(path_f, t("screen_recorder.folder"), self.out_folder_var).pack(fill="x")
+        FolderRow(
+            path_f,
+            t("screen_recorder.folder"),
+            self.out_folder_var,
+            open_button=True,
+            fallback=self.last_output,
+        ).pack(fill="x")
 
         r1 = tk.Frame(path_f, bg=CLR["bg"])
         r1.pack(fill="x", pady=px(6, 0))

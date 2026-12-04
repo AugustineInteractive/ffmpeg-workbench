@@ -13,6 +13,9 @@ from dataclasses import dataclass, field
 from core import ffmpeg as ff
 
 KINDS = {"blur": "Blur", "pixelate": "Pixelate", "box": "Solid black box"}
+#: the Text Blurrer's quick removal (FFmpeg's removelogo); not offered by
+#: Privacy Blur - it needs a letter mask (core/ops/text_remove.py)
+FILL = "fill"
 
 
 @dataclass
@@ -28,6 +31,8 @@ class Region:
     #: followed by motion tracking: [seconds, centre x, centre y, width, height]
     #: (shares of the frame), in time order; empty = it stays put
     track: list[list[float]] = field(default_factory=list[list[float]])
+    #: FILL: the frame-sized mask image (non-zero = fill in)
+    mask: str = ""
 
     def pixels(self, width: int, height: int) -> tuple[int, int, int, int]:
         """The box in pixels; for a followed region its size is the biggest
@@ -80,7 +85,7 @@ class Region:
     def label(self) -> str:
         span = f"{ff.format_time(self.start)} → {ff.format_time(self.end) if self.end is not None else 'end'}"
         return (
-            f"{KINDS[self.kind]:<16} {span}   at {self.x * 100:.0f}%,{self.y * 100:.0f}%  "
+            f"{KINDS.get(self.kind, self.kind):<16} {span}   at {self.x * 100:.0f}%,{self.y * 100:.0f}%  "
             f"{self.w * 100:.0f}×{self.h * 100:.0f}%" + ("  🎯" if self.track else "")
         )
 
@@ -88,13 +93,19 @@ class Region:
 def blur_graph(
     regions: Sequence[Region], width: int, height: int, src: str = "[0:v]", out: str = "[v]"
 ) -> str:
-    """filter_complex applying every region in order."""
-    soft = [r for r in regions if r.kind != "box"]
+    """filter_complex applying every region in order (quick fills first: they
+    fill in from the untouched picture around them)."""
+    from core.filters import filter_path
+
+    soft = [r for r in regions if r.kind in ("blur", "pixelate")]
     parts: list[str] = []
     cur = src
+    for k, r in enumerate(x for x in regions if x.kind == FILL and x.mask):
+        parts.append(f"{cur}removelogo=filename={filter_path(r.mask)}:enable='{r.enable()}'[f{k}]")
+        cur = f"[f{k}]"
     if soft:
         parts.append(
-            f"{src}split={len(soft) + 1}[base]" + "".join(f"[c{i}]" for i in range(len(soft)))
+            f"{cur}split={len(soft) + 1}[base]" + "".join(f"[c{i}]" for i in range(len(soft)))
         )
         cur = "[base]"
     for i, r in enumerate(soft):

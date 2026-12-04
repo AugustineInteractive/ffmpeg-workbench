@@ -48,6 +48,17 @@ SURE_STRONG = 160
 #: Anything shorter than this (seconds) isn't offered at all
 MIN_S = 1.0
 
+#: A long-lasting find (at least SURE_S) is followed on while its own letter
+#: shape still shows: its letter cells' steady edges beat the gaps between
+#: them by at least this much (0-255), with at most CARRY_DIPS samples below
+#: in a row.  White text over white clouds keeps its shape long after its
+#: edges are too faint for STRONG.
+CARRY = 10.0
+CARRY_DIPS = 1
+#: Two finds in the same place this close in time (seconds) are one thing
+#: that went faint for a moment: they become one, the gap covered.
+JOIN_GAP_S = 8.0
+
 #: A stretch whose picture changes less than this (average 0-255 difference
 #: between samples) has a still camera: its own edges stay put too.
 STILL_SCENE = 4.0
@@ -256,6 +267,48 @@ def _span(presence: list[float], first: int, last: int) -> tuple[int, int]:
     return a, b
 
 
+def _shape(
+    grids: Sequence[Grid], box: tuple[int, int, int, int], gw: int, a: int, b: int
+) -> tuple[list[int], list[int]]:
+    """The box's letter cells (steady in most samples a..b) and the gaps
+    between letters (hardly ever steady)."""
+    x, y, w, h = box
+    cells = [r * gw + c for r in range(y, y + h) for c in range(x, x + w)]
+    n = b - a + 1
+    share = {i: sum(1 for g in grids[a : b + 1] if g.steady[i] >= STRONG) / n for i in cells}
+    return [i for i in cells if share[i] >= 0.6], [i for i in cells if share[i] <= 0.2]
+
+
+def _shows(g: Grid, letters: list[int], gaps: list[int]) -> bool:
+    """Whether sample *g* still has the letter shape: letters beat the gaps by CARRY."""
+    on = sum(g.steady[i] for i in letters) / len(letters)
+    off = sum(g.steady[i] for i in gaps) / len(gaps)
+    return on - off >= CARRY
+
+
+def _carry(
+    grids: Sequence[Grid], box: tuple[int, int, int, int], gw: int, a: int, b: int
+) -> tuple[int, int]:
+    """Samples [a, b] grown out while the thing's own letter shape still shows,
+    however faint (see CARRY)."""
+    letters, gaps = _shape(grids, box, gw, a, b)
+    if len(letters) < 6 or len(gaps) < 3:  # too little shape to recognise
+        return a, b
+
+    def reach(i: int, step: int) -> int:
+        last, dips = i, 0
+        j = i + step
+        while 0 <= j < len(grids) and dips <= CARRY_DIPS:
+            if _shows(grids[j], letters, gaps):
+                last, dips = j, 0
+            else:
+                dips += 1
+            j += step
+        return last
+
+    return reach(a, -1), reach(b, 1)
+
+
 def _levels(grids: Sequence[Grid], a: int, b: int) -> list[int]:
     """Per cell, the steady-edge strength it keeps in at least SHARE of samples a..b."""
     k = max(0, (b - a) - int(SHARE * (b - a) + 0.999))  # the sample at that share, from the bottom
@@ -455,6 +508,8 @@ def _found(
     x, y, w, h = tr.box
     textlike = w >= 1.6 * h and h <= 0.2 * gh and w >= 5  # by the box it ended up with
     a, b = _span(_presence(grids, tr.box, gw), stretches[tr.first][0], stretches[tr.last][1] - 1)
+    if (b - a) * step >= SURE_S:  # a lasting overlay: followed on while its shape shows
+        a, b = _carry(grids, tr.box, gw, a, b)
     # each sample averages the stretch before it: half a stretch earlier is when
     # it really happened; plus a sample's margin each side, since blurring a
     # moment too long is better than showing the text for a moment
@@ -483,6 +538,7 @@ def find(grids: Sequence[Grid], width: int, height: int, duration: float) -> lis
         f = _found(tr, grids, stretches, gw, gh, duration)
         if f is not None:
             found.append(f)
+    found = _join_gaps(found)
     found = _merge_overlapping(found)
     found = [f for f in found if not any(g is not f and _covers(g, f) for g in found)]
     found.sort(key=lambda f: (f.start, f.y, f.x))
@@ -491,6 +547,44 @@ def find(grids: Sequence[Grid], width: int, height: int, duration: float) -> lis
 
 def _times(f: Found) -> tuple[float, float]:
     return f.start, f.end if f.end is not None else float("inf")
+
+
+def _same_place(a: Found, b: Found) -> bool:
+    """Two boxes that are the same thing: they overlap by most of the bigger one."""
+    ix = max(0.0, min(a.x + a.w, b.x + b.w) - max(a.x, b.x))
+    iy = max(0.0, min(a.y + a.h, b.y + b.h) - max(a.y, b.y))
+    return ix * iy >= 0.7 * max(a.w * a.h, b.w * b.h)
+
+
+def _join_gaps(found: list[Found]) -> list[Found]:
+    """A thing found twice in the same place, a little apart in time, went faint
+    in between (a watermark over a bright sky): one item, the gap covered."""
+    items = sorted(found, key=lambda f: f.start)
+    out: list[Found] = []
+    for f in items:
+        before = next(
+            (
+                g
+                for g in out
+                if g.end is not None and _same_place(g, f) and -1.0 <= f.start - g.end <= JOIN_GAP_S
+            ),
+            None,
+        )
+        if before is None:
+            out.append(f)
+            continue
+        x, y = min(before.x, f.x), min(before.y, f.y)
+        out[out.index(before)] = Found(
+            x,
+            y,
+            max(before.x + before.w, f.x + f.w) - x,
+            max(before.y + before.h, f.y + f.h) - y,
+            before.start,
+            None if f.end is None else max(before.end or 0.0, f.end),
+            before.textlike or f.textlike,
+            before.sure or f.sure,
+        )
+    return out
 
 
 def _merge_overlapping(found: list[Found]) -> list[Found]:

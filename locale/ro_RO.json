@@ -4162,5 +4162,15 @@
   "youtube.login.find": "Găsește browserele mele",
   "youtube.login.tab": "Conectare și verificare anti-robot",
   "youtube.login.using": "Se folosește conectarea din {name}",
-  "versions.bgutil_updated": "Pluginul de tokenuri PO a fost actualizat (bgutil {version})"
+  "versions.bgutil_updated": "Pluginul de tokenuri PO a fost actualizat (bgutil {version})",
+  "text_blur.fill_note": "Rapid: literele sunt umplute cu imaginea din jurul lor, într-o singură trecere FFmpeg. Pe fundaluri simple abia se observă; pe zone cu detalii se poate vedea o pată estompată.",
+  "text_blur.remove_note": "Cea mai bună calitate: literele sunt refăcute cadru cu cadru din liniile și textura din jurul lor. Durează mai mult decât variantele rapide și necesită Pachetul Vision.",
+  "text_blur.preparing_removal": "Se determină forma literelor…",
+  "text_blur.removing": "Se elimină textul cadru cu cadru…",
+  "text_blur.hide.blur": "Estompare (rapid)",
+  "text_blur.hide.pixelate": "Pixelare (rapid)",
+  "text_blur.hide.box": "Dreptunghi negru (rapid)",
+  "text_blur.hide.fill": "Elimină - umplere rapidă (poate apărea o pată)",
+  "text_blur.hide.remove": "Elimină - cea mai bună calitate (durează mai mult)",
+  "common.open_folder": "📁 Deschide dosarul"
 }

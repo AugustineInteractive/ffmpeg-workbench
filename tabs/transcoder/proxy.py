@@ -134,7 +134,15 @@ class ProxyGenTab(BaseTab):
             r4, text=t("proxy.in_this_folder"), variable=self.place_var, value="dir"
         ).pack(side="left")
         self.out_dir_var = tk.StringVar()
-        FolderRow(r4, "", self.out_dir_var, width=44, label_width=0).pack(side="left")
+        FolderRow(
+            r4,
+            "",
+            self.out_dir_var,
+            width=44,
+            label_width=0,
+            open_button=True,
+            fallback=self.last_output,
+        ).pack(side="left")
         self.btn_render = self.make_render_btn(
             self, t("proxy.render_button"), self._render, width=28
         )

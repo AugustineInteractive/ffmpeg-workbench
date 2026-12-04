@@ -4162,5 +4162,15 @@
   "youtube.login.find": "Tarayıcılarımı bul",
   "youtube.login.tab": "Oturum ve bot denetimi",
   "youtube.login.using": "{name} oturumu kullanılıyor",
-  "versions.bgutil_updated": "PO jetonu eklentisi güncellendi (bgutil {version})"
+  "versions.bgutil_updated": "PO jetonu eklentisi güncellendi (bgutil {version})",
+  "text_blur.fill_note": "Hızlı: harfler, tek bir FFmpeg geçişinde çevrelerindeki görüntüyle doldurulur. Düz arka planlarda fark edilmesi zordur; ayrıntılı alanlarda yumuşak bir yama görünebilir.",
+  "text_blur.remove_note": "En iyi kalite: harfler, çevrelerindeki çizgi ve dokulardan kare kare yeniden oluşturulur. Hızlı yöntemlerden daha uzun sürer ve Vision paketi gerektirir.",
+  "text_blur.preparing_removal": "Harflerin şekli bulunuyor…",
+  "text_blur.removing": "Metin kare kare kaldırılıyor…",
+  "text_blur.hide.blur": "Bulanıklaştır (hızlı)",
+  "text_blur.hide.pixelate": "Pikselleştir (hızlı)",
+  "text_blur.hide.box": "Siyah kutu (hızlı)",
+  "text_blur.hide.fill": "Kaldır - hızlı doldurma (yama görünebilir)",
+  "text_blur.hide.remove": "Kaldır - en iyi kalite (daha uzun sürer)",
+  "common.open_folder": "📁 Klasörü Aç"
 }

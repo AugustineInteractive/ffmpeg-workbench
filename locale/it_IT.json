@@ -4162,5 +4162,15 @@
   "youtube.login.find": "Trova i miei browser",
   "youtube.login.tab": "Accesso e controlli anti-bot",
   "youtube.login.using": "Uso dell'accesso in {name}",
-  "versions.bgutil_updated": "Plugin dei token PO aggiornato (bgutil {version})"
+  "versions.bgutil_updated": "Plugin dei token PO aggiornato (bgutil {version})",
+  "text_blur.fill_note": "Veloce: le lettere vengono riempite con l'immagine che le circonda in un solo passaggio FFmpeg. Su sfondi uniformi si nota appena; su zone ricche di dettagli può vedersi una macchia sfumata.",
+  "text_blur.remove_note": "Qualità migliore: le lettere vengono ricostruite fotogramma per fotogramma dalle linee e dalla trama intorno. Richiede più tempo dei metodi veloci e serve il Pacchetto Vision.",
+  "text_blur.preparing_removal": "Ricerca della forma delle lettere…",
+  "text_blur.removing": "Rimozione del testo fotogramma per fotogramma…",
+  "text_blur.hide.blur": "Sfocatura (veloce)",
+  "text_blur.hide.pixelate": "Pixelatura (veloce)",
+  "text_blur.hide.box": "Riquadro nero (veloce)",
+  "text_blur.hide.fill": "Rimuovi - riempimento veloce (può vedersi una macchia)",
+  "text_blur.hide.remove": "Rimuovi - qualità migliore (più lento)",
+  "common.open_folder": "📁 Apri cartella"
 }

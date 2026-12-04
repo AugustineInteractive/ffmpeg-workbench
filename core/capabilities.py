@@ -108,7 +108,13 @@ def _learn_vulkan() -> bool:
 
 
 def _learn_anlmdn() -> bool:
-    """anlmdn corrupts the heap in some FFmpeg builds: run it once on noise."""
+    """anlmdn corrupts the heap in some FFmpeg builds: run it once on noise
+    (without the system reporting the crash that's being checked for)."""
+    with proc.no_crash_report():
+        return _run_anlmdn()
+
+
+def _run_anlmdn() -> bool:
     r = proc.run(
         [
             _ffmpeg(),

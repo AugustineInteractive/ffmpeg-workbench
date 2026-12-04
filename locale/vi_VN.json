@@ -4162,5 +4162,15 @@
   "youtube.login.find": "Tìm trình duyệt của tôi",
   "youtube.login.tab": "Đăng nhập & kiểm tra bot",
   "youtube.login.using": "Đang dùng thông tin đăng nhập từ {name}",
-  "versions.bgutil_updated": "Đã cập nhật plugin mã PO (bgutil {version})"
+  "versions.bgutil_updated": "Đã cập nhật plugin mã PO (bgutil {version})",
+  "text_blur.fill_note": "Nhanh: chữ được lấp bằng phần hình xung quanh chỉ trong một lượt FFmpeg. Trên nền trơn thì khó nhận ra; trên vùng nhiều chi tiết có thể lộ ra một mảng mờ.",
+  "text_blur.remove_note": "Chất lượng tốt nhất: phần chữ được dựng lại từ các đường nét và kết cấu xung quanh, từng khung hình một. Mất nhiều thời gian hơn các cách nhanh và cần Gói Vision.",
+  "text_blur.preparing_removal": "Đang tìm hình dạng của chữ…",
+  "text_blur.removing": "Đang xóa chữ từng khung hình…",
+  "text_blur.hide.blur": "Làm mờ (nhanh)",
+  "text_blur.hide.pixelate": "Khảm điểm ảnh (nhanh)",
+  "text_blur.hide.box": "Khung đen đặc (nhanh)",
+  "text_blur.hide.fill": "Xóa - lấp nhanh (có thể lộ mảng mờ)",
+  "text_blur.hide.remove": "Xóa - chất lượng tốt nhất (lâu hơn)",
+  "common.open_folder": "📁 Mở thư mục"
 }

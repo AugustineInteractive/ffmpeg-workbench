@@ -4162,5 +4162,15 @@
   "youtube.login.find": "Найти мои браузеры",
   "youtube.login.tab": "Вход и проверка на бота",
   "youtube.login.using": "Используется вход из {name}",
-  "versions.bgutil_updated": "Плагин токенов PO обновлён (bgutil {version})"
+  "versions.bgutil_updated": "Плагин токенов PO обновлён (bgutil {version})",
+  "text_blur.fill_note": "Быстро: буквы заполняются изображением вокруг них за один проход FFmpeg. На однотонном фоне это почти незаметно; на детальном может проступить размытое пятно.",
+  "text_blur.remove_note": "Лучшее качество: буквы восстанавливаются по линиям и текстуре вокруг них, кадр за кадром. Это дольше, чем быстрые способы, и нужен пакет Vision.",
+  "text_blur.preparing_removal": "Определение формы букв…",
+  "text_blur.removing": "Удаление текста кадр за кадром…",
+  "text_blur.hide.blur": "Размытие (быстро)",
+  "text_blur.hide.pixelate": "Пикселизация (быстро)",
+  "text_blur.hide.box": "Чёрный прямоугольник (быстро)",
+  "text_blur.hide.fill": "Удаление - быстрая заливка (может остаться пятно)",
+  "text_blur.hide.remove": "Удаление - лучшее качество (дольше)",
+  "common.open_folder": "📁 Открыть папку"
 }

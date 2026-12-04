@@ -84,3 +84,90 @@ def test_not_a_video_says_so(ui, media):
     assert not tab.load_file(media["mp3"])  # a drop of audio isn't taken
     tab.src_var.set(media["mp3"])
     ui.wait_for(lambda: "picture" in tab.status.cget("text"), timeout=10)
+
+
+def _choose_handle(ui, tab, words):
+    from core import tasks
+
+    tab.load_file(words)
+    tab.src_row.flush()
+    # the search for this video has finished (finds left from another video don't count)
+    ui.wait_for(
+        lambda: (
+            tab.src_row.path == words
+            and tasks.busy() == 0
+            and any(it.sure and it.textlike and it.y > 0.7 for it in tab.items)
+        ),
+        timeout=60,
+    )
+    ui.wait_for(lambda: tab.preview.image_box() is not None, timeout=30)
+    for it in tab.items:
+        it.chosen.set(False)
+    handle = next(it for it in tab.items if it.sure and it.textlike and it.y > 0.7)
+    handle.chosen.set(True)
+    return handle
+
+
+def _letters_gone(src: str, out: str) -> tuple[float, float]:
+    """How much the bars' strip differs from the picture just above it, before
+    and after (the letters are white bars on a darker moving picture)."""
+
+    def strip(path: str, y: int) -> bytes:
+        return subprocess.run(
+            [ff.ffmpeg_path(), "-v", "error", "-ss", "3", "-i", path, "-frames:v", "1",
+             "-vf", f"crop=264:30:40:{y},format=gray", "-f", "rawvideo", "-"],
+            capture_output=True, check=True,
+        ).stdout  # fmt: skip
+
+    def contrast(path: str) -> float:
+        bars, above = strip(path, 302), strip(path, 262)
+        return abs(sum(bars) / len(bars) - sum(above) / len(above))
+
+    return contrast(src), contrast(out)
+
+
+def test_quick_fill_removes_the_letters(ui, words, outdir):
+    from tabs.visuals.text_blur import Hide
+
+    tab = ui.open("Text Blurrer")
+    _choose_handle(ui, tab, words)
+    tab.kind.value = Hide.FILL
+    tab._kind_changed(Hide.FILL)
+    ui.wait_for(lambda: not tab._missing(), timeout=60)
+    regions = tab._regions()
+    assert regions and all(r.mask and os.path.isfile(r.mask) for r in regions)
+    out = str(outdir / "filled.mp4")
+    tab.out_row.set(out)
+    tab._render()
+    ui.wait_idle(timeout=180)
+    before, after = _letters_gone(words, out)
+    assert after < before / 3, (before, after)
+    tab.kind.value = Hide.BLUR
+    tab._kind_changed(Hide.BLUR)
+
+
+@pytest.mark.skipif(
+    not __import__("core.packs", fromlist=["available"]).available(),
+    reason="the Vision pack is not installed",
+)
+def test_best_removal_rebuilds_the_picture(ui, words, outdir):
+    from tabs.visuals.text_blur import Hide
+
+    tab = ui.open("Text Blurrer")
+    _choose_handle(ui, tab, words)
+    tab.kind.value = Hide.REMOVE
+    tab._kind_changed(Hide.REMOVE)
+    ui.wait_for(lambda: not tab._missing() and bool(tab._patches), timeout=60)
+    assert tab.preview.make_frame is not None
+    png = tab.preview.make_frame(words, 3.0, 320, 180)
+    assert png and png.startswith(b"\x89PNG")
+    assert not tab.cover_var.get() and str(tab.cover_check.cget("state")) == "disabled"
+    out = str(outdir / "removed.mp4")
+    tab.out_row.set(out)
+    tab._render()
+    ui.wait_idle(timeout=300)
+    assert ff.probe(out, use_cache=False).duration == pytest.approx(6.0, abs=0.3)
+    before, after = _letters_gone(words, out)
+    assert after < before / 3, (before, after)
+    tab.kind.value = Hide.BLUR
+    tab._kind_changed(Hide.BLUR)

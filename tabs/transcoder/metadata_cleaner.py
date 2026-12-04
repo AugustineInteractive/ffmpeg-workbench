@@ -184,7 +184,15 @@ class MetadataCleanerTab(BaseTab):
             out, text=t("metadata_cleaner.into_folder"), variable=self.where_var, value="folder"
         ).pack(side="left", padx=px(12, 0))
         self.folder_var = tk.StringVar()
-        FolderRow(out, "", self.folder_var, width=34, label_width=0).pack(side="left")
+        FolderRow(
+            out,
+            "",
+            self.folder_var,
+            width=34,
+            label_width=0,
+            open_button=True,
+            fallback=self.last_output,
+        ).pack(side="left")
         self.btn = self.make_render_btn(
             self, t("metadata_cleaner.clean_files"), self._clean, width=24
         )

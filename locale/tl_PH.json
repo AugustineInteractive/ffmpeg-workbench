@@ -4162,5 +4162,15 @@
   "youtube.login.find": "Hanapin ang aking mga browser",
   "youtube.login.tab": "Sign-in at bot check",
   "youtube.login.using": "Ginagamit ang sign-in mula sa {name}",
-  "versions.bgutil_updated": "Na-update ang PO token plugin (bgutil {version})"
+  "versions.bgutil_updated": "Na-update ang PO token plugin (bgutil {version})",
+  "text_blur.fill_note": "Mabilis: pinupunan ang mga titik mula sa larawang nakapaligid sa mga ito sa isang pass ng FFmpeg. Sa payak na background ay mahirap itong mapansin; sa detalyadong bahagi ay maaaring may makitang malambot na patse.",
+  "text_blur.remove_note": "Pinakamahusay na kalidad: binubuo muli ang mga titik mula sa mga linya at texture sa paligid nito, frame por frame. Mas matagal ito kaysa sa mga mabilis na uri, at kailangan nito ang Vision pack.",
+  "text_blur.preparing_removal": "Hinahanap ang hugis ng mga titik…",
+  "text_blur.removing": "Inaalis ang teksto frame por frame…",
+  "text_blur.hide.blur": "Blur (mabilis)",
+  "text_blur.hide.pixelate": "Pixelate (mabilis)",
+  "text_blur.hide.box": "Itim na kahon (mabilis)",
+  "text_blur.hide.fill": "Alisin - mabilis na pagpuno (maaaring may malambot na patse)",
+  "text_blur.hide.remove": "Alisin - pinakamahusay na kalidad (mas matagal)",
+  "common.open_folder": "📁 Buksan ang folder"
 }

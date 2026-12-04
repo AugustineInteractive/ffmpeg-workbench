@@ -4162,5 +4162,15 @@
   "youtube.login.find": "Знайти мої браузери",
   "youtube.login.tab": "Вхід і перевірка на бота",
   "youtube.login.using": "Використовується вхід із {name}",
-  "versions.bgutil_updated": "Плагін токенів PO оновлено (bgutil {version})"
+  "versions.bgutil_updated": "Плагін токенів PO оновлено (bgutil {version})",
+  "text_blur.fill_note": "Швидко: літери заповнюються зображенням навколо них за один прохід FFmpeg. На однотонному тлі це майже непомітно; на детальному може проступити розмита пляма.",
+  "text_blur.remove_note": "Найкраща якість: літери відновлюються за лініями й текстурою навколо них, кадр за кадром. Це триває довше, ніж швидкі способи, і потрібен пакет Vision.",
+  "text_blur.preparing_removal": "Визначення форми літер…",
+  "text_blur.removing": "Видалення тексту кадр за кадром…",
+  "text_blur.hide.blur": "Розмиття (швидко)",
+  "text_blur.hide.pixelate": "Пікселізація (швидко)",
+  "text_blur.hide.box": "Чорний прямокутник (швидко)",
+  "text_blur.hide.fill": "Видалення - швидке заповнення (може лишитися пляма)",
+  "text_blur.hide.remove": "Видалення - найкраща якість (довше)",
+  "common.open_folder": "📁 Відкрити папку"
 }

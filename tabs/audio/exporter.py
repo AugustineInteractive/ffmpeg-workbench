@@ -35,7 +35,7 @@ from tabs import common
 from tabs.base_tab import CLR, MONO_FONT, UI_FONT, BaseTab
 from tabs.kit import dialogs
 from tabs.kit.widgets import ChoiceBox
-from tabs.widgets import scroll_body
+from tabs.widgets import open_folder_button, scroll_body
 
 logger = logging.getLogger("crossfader.audio.exporter")
 
@@ -649,6 +649,7 @@ class AudioExporterTab(BaseTab):
         self.out_var = tk.StringVar()
         row = self.make_file_row(sec, t("exporter.save_as"), self.out_var, self._browse_out)
         row.pack(fill="x", pady=px(4))
+        open_folder_button(row, self.out_var.get).pack(side="left", padx=px(6, 0))
 
         # Overwrite warning
         opts = tk.Frame(sec, bg=CLR["bg"])

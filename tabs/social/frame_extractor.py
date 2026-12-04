@@ -199,7 +199,13 @@ class FrameExtractorTab(BaseTab):
     def _build_dir(self, body: tk.Frame, opts: tk.LabelFrame) -> None:
         self.dir_var = tk.StringVar()
         FolderRow(
-            opts, t("frame_extractor.save_to_folder"), self.dir_var, width=50, label_width=14
+            opts,
+            t("frame_extractor.save_to_folder"),
+            self.dir_var,
+            width=50,
+            label_width=14,
+            open_button=True,
+            fallback=self.last_output,
         ).pack(fill="x", pady=px(6, 0))
 
         self.btn_render = self.make_render_btn(

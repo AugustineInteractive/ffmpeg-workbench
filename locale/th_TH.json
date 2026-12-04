@@ -4162,5 +4162,15 @@
   "youtube.login.find": "ค้นหาเบราว์เซอร์ของฉัน",
   "youtube.login.tab": "ลงชื่อเข้าใช้และตรวจสอบบอท",
   "youtube.login.using": "กำลังใช้การลงชื่อเข้าใช้จาก {name}",
-  "versions.bgutil_updated": "อัปเดตปลั๊กอินโทเค็น PO แล้ว (bgutil {version})"
+  "versions.bgutil_updated": "อัปเดตปลั๊กอินโทเค็น PO แล้ว (bgutil {version})",
+  "text_blur.fill_note": "แบบเร็ว: เติมส่วนที่เป็นตัวอักษรด้วยภาพรอบ ๆ ในการประมวลผล FFmpeg รอบเดียว บนพื้นหลังเรียบ ๆ แทบมองไม่ออก แต่บนส่วนที่มีรายละเอียดมากอาจเห็นเป็นรอยเบลอ",
+  "text_blur.remove_note": "คุณภาพดีที่สุด: สร้างส่วนที่เป็นตัวอักษรขึ้นใหม่จากเส้นและพื้นผิวรอบ ๆ ทีละเฟรม ใช้เวลานานกว่าแบบเร็ว และต้องใช้แพ็ก Vision",
+  "text_blur.preparing_removal": "กำลังค้นหารูปร่างของตัวอักษร…",
+  "text_blur.removing": "กำลังลบข้อความทีละเฟรม…",
+  "text_blur.hide.blur": "เบลอ (เร็ว)",
+  "text_blur.hide.pixelate": "โมเสก (เร็ว)",
+  "text_blur.hide.box": "กรอบดำทึบ (เร็ว)",
+  "text_blur.hide.fill": "ลบ - เติมแบบเร็ว (อาจเห็นรอยเบลอ)",
+  "text_blur.hide.remove": "ลบ - คุณภาพดีที่สุด (ใช้เวลานานกว่า)",
+  "common.open_folder": "📁 เปิดโฟลเดอร์"
 }

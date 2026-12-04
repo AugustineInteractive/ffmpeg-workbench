@@ -23,7 +23,7 @@ from tabs.base_tab import BaseTab
 from tabs.kit.contracts import AcceptsFiles, TakesClips
 from tabs.kit.tktyped import linked_scrollbar
 from tabs.kit.vision_gate import with_vision
-from tabs.widgets import FileRow, FramePreview, scroll_body
+from tabs.widgets import FileRow, FramePreview, open_folder_button, scroll_body
 
 if TYPE_CHECKING:
     from core.ops.highlights import Highlight
@@ -133,6 +133,7 @@ class AutoHighlightsTab(BaseTab):
             (t_or("highlights.timeline", "🎬 Put them on the Timeline"), self.to_timeline),
         ):
             ttk.Button(bar, text=text, command=cmd).pack(side="left", padx=px(3))
+        open_folder_button(bar, self.last_output).pack(side="left", padx=px(3))
 
     # ── finding ──────────────────────────────────────────────────────────────
 

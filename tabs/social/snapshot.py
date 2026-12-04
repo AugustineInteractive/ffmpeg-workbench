@@ -39,7 +39,7 @@ from core.scaling import px
 from tabs import framestep
 from tabs.base_tab import CLR, MONO_FONT, UI_FONT, BaseTab, add_tooltip
 from tabs.kit.tktyped import set_scale
-from tabs.widgets import FileRow, FramePreview, scroll_body
+from tabs.widgets import FileRow, FramePreview, open_folder_button, scroll_body
 
 K = TypeVar("K")
 
@@ -248,6 +248,7 @@ class SnapshotTab(BaseTab):
             self.btn_quick,
             t("snapshot.save_straight_into_the_last_folder_you"),
         )
+        open_folder_button(out, lambda: self._saved).pack(side="left")
         self.size_lbl = tk.Label(out, text="", fg=CLR["fgdim"])
         self.size_lbl.pack(side="left", padx=px(10))
         self.result_lbl = tk.Label(body, text="", fg=CLR["green"], cursor="hand2", anchor="w")

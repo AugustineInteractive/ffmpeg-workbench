@@ -89,7 +89,14 @@ class FormatConverterTab(BaseTab):
             variable=self.copy_var,
         ).pack(anchor="w")
         self.out_dir_var = tk.StringVar()
-        out_row = FolderRow(opts, t("common.output_folder"), self.out_dir_var, width=50)
+        out_row = FolderRow(
+            opts,
+            t("common.output_folder"),
+            self.out_dir_var,
+            width=50,
+            open_button=True,
+            fallback=self.last_output,
+        )
         out_row.pack(fill="x", pady=px(4))
         tk.Label(out_row, text=t("converter.lbl_blank_hint"), fg=CLR["fgdim"]).pack(
             side="left", padx=px(6)

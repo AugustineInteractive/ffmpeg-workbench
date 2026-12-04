@@ -799,8 +799,10 @@ the blur follows a moving face or car through the video (motion tracking).
 
 Finds the text laid over a video - names, handles, captions, phone numbers,
 logos - and blurs the ones you click. Each find is outlined while it's on
-screen; the preview shows the result straight away. If you like, your own logo
-or text can go on top of what was hidden.
+screen; the preview shows the result straight away. Instead of blurring, it
+can remove the text: the letters are filled in from the picture around them
+(a quick fill, or the best quality, rebuilt frame by frame). If you like, your
+own logo or text can go on top of what was hidden.
 
 ![Text Blurrer](screenshots/77b_text_blurrer.png)
 

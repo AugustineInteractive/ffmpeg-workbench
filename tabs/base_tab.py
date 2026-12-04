@@ -1138,6 +1138,11 @@ class BaseTab(ttk.Frame):
 
     # ── Result display ────────────────────────────────────────────────────────
 
+    def last_output(self) -> str:
+        """The file this page's last job made (or is making); "" before any."""
+        task = getattr(self, "last_task", None)
+        return task.output_path if task is not None else ""
+
     def show_result(self, returncode: int, out_path: str = "") -> None:
         """Success / cancelled / error feedback after a render."""
         task = getattr(self, "last_task", None)

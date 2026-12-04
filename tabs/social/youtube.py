@@ -1215,14 +1215,7 @@ class YouTubeDownloaderTab(BaseTab):
     def _build_output_row(self, root: tk.Frame) -> None:
         self._out_var = tk.StringVar()
         out_row = SaveRow(root, t("youtube.save_to"), self._out_var)
-        out_row.pack(fill="x", padx=px(20), pady=px(0, 8))
-        tk.Button(
-            out_row,
-            text=t("youtube.open_folder"),
-            relief="flat",
-            cursor="hand2",
-            command=self._open_output_folder,
-        ).pack(side="left", padx=px(6, 0))
+        out_row.pack(fill="x", padx=px(20), pady=px(0, 8))  # with its own "Open folder"
 
     # ── Progress row ─────────────────────────────────────────────────────────
 
@@ -1515,22 +1508,6 @@ class YouTubeDownloaderTab(BaseTab):
             ),
         )
         return True
-
-    def _open_output_folder(self) -> None:
-        """The folder, with the download selected in it when there is one."""
-        from core.hardware import open_in_explorer, reveal_file
-        from core.outputs import saved_file
-
-        p = self._out_var.get().strip()
-        if not p:
-            return
-        saved = saved_file(p)
-        if saved:
-            reveal_file(saved)
-            return
-        folder = p if os.path.isdir(p) else os.path.dirname(p)
-        if os.path.isdir(folder):
-            open_in_explorer(folder)
 
     def _on_paste(self, event: object) -> None:
         self.after(200, self._auto_fetch_after_paste)

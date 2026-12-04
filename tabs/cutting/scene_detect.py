@@ -136,7 +136,13 @@ class SceneDetectTab(BaseTab):
         self.encoder.pack(anchor="w", pady=px(4))
         self.dir_var = tk.StringVar()
         FolderRow(
-            act, t("scene_detect.save_files_to"), self.dir_var, width=50, label_width=14
+            act,
+            t("scene_detect.save_files_to"),
+            self.dir_var,
+            width=50,
+            label_width=14,
+            open_button=True,
+            fallback=self.last_output,
         ).pack(fill="x")
         btns = tk.Frame(act)
         btns.pack(pady=px(8, 0))

@@ -4162,5 +4162,15 @@
   "youtube.login.find": "Cari browser saya",
   "youtube.login.tab": "Login & pemeriksaan bot",
   "youtube.login.using": "Memakai login dari {name}",
-  "versions.bgutil_updated": "Plugin token PO diperbarui (bgutil {version})"
+  "versions.bgutil_updated": "Plugin token PO diperbarui (bgutil {version})",
+  "text_blur.fill_note": "Cepat: huruf-huruf diisi dari gambar di sekitarnya dalam satu kali proses FFmpeg. Di latar polos hampir tidak terlihat; di bagian yang detail, tambalan samar mungkin terlihat.",
+  "text_blur.remove_note": "Kualitas terbaik: huruf-huruf dibangun ulang dari garis dan tekstur di sekitarnya, bingkai demi bingkai. Prosesnya lebih lama daripada cara cepat, dan memerlukan paket Vision.",
+  "text_blur.preparing_removal": "Mencari bentuk huruf…",
+  "text_blur.removing": "Menghapus teks bingkai demi bingkai…",
+  "text_blur.hide.blur": "Blur (cepat)",
+  "text_blur.hide.pixelate": "Pikselasi (cepat)",
+  "text_blur.hide.box": "Kotak hitam (cepat)",
+  "text_blur.hide.fill": "Hapus - isi cepat (tambalan mungkin terlihat)",
+  "text_blur.hide.remove": "Hapus - kualitas terbaik (lebih lama)",
+  "common.open_folder": "📁 Buka Folder"
 }

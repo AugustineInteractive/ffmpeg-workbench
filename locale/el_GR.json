@@ -4162,5 +4162,15 @@
   "youtube.login.find": "Εύρεση των περιηγητών μου",
   "youtube.login.tab": "Σύνδεση και έλεγχος bot",
   "youtube.login.using": "Χρήση της σύνδεσης από {name}",
-  "versions.bgutil_updated": "Το πρόσθετο tokens PO ενημερώθηκε (bgutil {version})"
+  "versions.bgutil_updated": "Το πρόσθετο tokens PO ενημερώθηκε (bgutil {version})",
+  "text_blur.fill_note": "Γρήγορο: τα γράμματα συμπληρώνονται από την εικόνα γύρω τους σε ένα μόνο πέρασμα του FFmpeg. Σε απλό φόντο δύσκολα φαίνεται· σε φόντο με λεπτομέρειες μπορεί να διακρίνεται ένα θολό μπάλωμα.",
+  "text_blur.remove_note": "Καλύτερη ποιότητα: τα γράμματα ανακατασκευάζονται από τις γραμμές και την υφή γύρω τους, καρέ προς καρέ. Διαρκεί περισσότερο από τους γρήγορους τρόπους και χρειάζεται το πακέτο Vision.",
+  "text_blur.preparing_removal": "Εντοπισμός του σχήματος των γραμμάτων…",
+  "text_blur.removing": "Αφαίρεση του κειμένου καρέ προς καρέ…",
+  "text_blur.hide.blur": "Θόλωμα (γρήγορο)",
+  "text_blur.hide.pixelate": "Pixelation (γρήγορο)",
+  "text_blur.hide.box": "Μαύρο πλαίσιο (γρήγορο)",
+  "text_blur.hide.fill": "Αφαίρεση - γρήγορο γέμισμα (ίσως φανεί μπάλωμα)",
+  "text_blur.hide.remove": "Αφαίρεση - καλύτερη ποιότητα (πιο αργό)",
+  "common.open_folder": "📁 Άνοιγμα φακέλου"
 }

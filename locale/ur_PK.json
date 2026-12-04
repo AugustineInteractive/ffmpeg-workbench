@@ -4162,5 +4162,15 @@
   "youtube.login.find": "میرے براؤزر تلاش کریں",
   "youtube.login.tab": "سائن ان اور بوٹ جانچ",
   "youtube.login.using": "{name} کا سائن ان استعمال ہو رہا ہے",
-  "versions.bgutil_updated": "PO ٹوکن پلگ ان اپ ڈیٹ ہو گیا (bgutil {version})"
+  "versions.bgutil_updated": "PO ٹوکن پلگ ان اپ ڈیٹ ہو گیا (bgutil {version})",
+  "text_blur.fill_note": "تیز: حروف کو ان کے ارد گرد کی تصویر سے FFmpeg کے ایک ہی مرحلے میں بھر دیا جاتا ہے۔ سادہ پس منظر پر یہ مشکل سے نظر آتا ہے؛ تفصیل والی جگہ پر ایک ہلکا دھبہ دکھ سکتا ہے۔",
+  "text_blur.remove_note": "بہترین معیار: حروف کو ان کے ارد گرد کی لکیروں اور ساخت سے فریم بہ فریم دوبارہ بنایا جاتا ہے۔ اس میں تیز طریقوں سے زیادہ وقت لگتا ہے، اور Vision پیک درکار ہے۔",
+  "text_blur.preparing_removal": "حروف کی شکل تلاش کی جا رہی ہے…",
+  "text_blur.removing": "متن فریم بہ فریم ہٹایا جا رہا ہے…",
+  "text_blur.hide.blur": "بلر (تیز)",
+  "text_blur.hide.pixelate": "پکسلیٹ (تیز)",
+  "text_blur.hide.box": "سیاہ باکس (تیز)",
+  "text_blur.hide.fill": "ہٹائیں - تیز بھرائی (ہلکا دھبہ دکھ سکتا ہے)",
+  "text_blur.hide.remove": "ہٹائیں - بہترین معیار (زیادہ وقت لگتا ہے)",
+  "common.open_folder": "📁 فولڈر کھولیں"
 }

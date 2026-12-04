@@ -4162,5 +4162,15 @@
   "youtube.login.find": "Znajdź moje przeglądarki",
   "youtube.login.tab": "Logowanie i test antybotowy",
   "youtube.login.using": "Używane jest logowanie z {name}",
-  "versions.bgutil_updated": "Zaktualizowano wtyczkę tokenów PO (bgutil {version})"
+  "versions.bgutil_updated": "Zaktualizowano wtyczkę tokenów PO (bgutil {version})",
+  "text_blur.fill_note": "Szybko: litery są wypełniane obrazem z ich otoczenia w jednym przebiegu FFmpeg. Na jednolitym tle trudno to zauważyć; na szczegółowym może być widoczna miękka plama.",
+  "text_blur.remove_note": "Najlepsza jakość: litery są odtwarzane klatka po klatce z linii i tekstury wokół nich. Trwa to dłużej niż szybkie sposoby i wymaga Pakietu Vision.",
+  "text_blur.preparing_removal": "Ustalanie kształtu liter…",
+  "text_blur.removing": "Usuwanie tekstu klatka po klatce…",
+  "text_blur.hide.blur": "Rozmycie (szybko)",
+  "text_blur.hide.pixelate": "Pikseloza (szybko)",
+  "text_blur.hide.box": "Czarny prostokąt (szybko)",
+  "text_blur.hide.fill": "Usuń - szybkie wypełnienie (może być widać plamę)",
+  "text_blur.hide.remove": "Usuń - najlepsza jakość (trwa dłużej)",
+  "common.open_folder": "📁 Otwórz folder"
 }
