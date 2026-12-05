@@ -128,6 +128,33 @@ class Voice:
     volume: str = "+0%"
 
 
+def signed(value: int, unit: str) -> str:
+    """A slider's offset as the online voices take it: "+5%", "-2Hz", "+0%"."""
+    return f"{value:+d}{unit}"
+
+
+def voice(engine: str, name: str, rate: int, pitch: int, volume: int) -> Voice:
+    """*name*'s voice from the sliders: *rate* and *volume* in percent, *pitch* in Hz."""
+    return Voice(engine, name, signed(rate, "%"), signed(pitch, "Hz"), signed(volume, "%"))
+
+
+def preset_offsets(preset: dict[str, str]) -> tuple[int, int, int]:
+    """A style preset's (rate, pitch, volume) as slider positions."""
+
+    def number(s: str) -> int:
+        return int(s.replace("%", "").replace("Hz", "").replace("+", ""))
+
+    return number(preset["rate"]), number(preset["pitch"]), number(preset["volume"])
+
+
+def reading_time(words: int, rate: int, base_wpm: float = 150) -> str:
+    """How long *words* take to say at *rate* percent faster or slower ("1m 05s", "40s")."""
+    wpm = max(60, base_wpm * (1 + rate / 100))
+    secs = (words / wpm) * 60 if words else 0
+    m, s = divmod(int(secs), 60)
+    return f"{m}m {s:02d}s" if m else f"{s}s"
+
+
 def synthesize(
     text: str,
     out_path: str,

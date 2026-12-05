@@ -285,6 +285,65 @@ class Source:
     has_audio: bool
 
 
+def trimmed(start: float, until: float | None, duration: float) -> float:
+    """How long the part from *start* to *until* is (None or not after the start:
+    to the end of a *duration*-long source)."""
+    end = until or 0.0
+    return (end if end > start else duration) - start
+
+
+def check_simple(profile: str, start: float, length: float, duration: float) -> None:
+    """ValueError (said to the person) when the Simple tab's trimmed clip can't
+    be made in *profile*: it starts past the end, is too short, or too long."""
+    if start >= duration:
+        raise ValueError(f"Trim start ({start:g}s) is past the end of the clip ({duration:.1f}s).")
+    if length < 2.0:
+        raise ValueError("Clip is too short to encode (< 2s).")
+    cap = PROFILE_DURATION_CAP_S[profile]
+    if length > cap:
+        raise ValueError(
+            f"Clip is {ff.format_time(length, ms=False)} after trim, but the "
+            f"{PROFILE_LABELS[profile]} profile caps at {ff.format_time(cap, ms=False)}. Trim "
+            "further or pick a smaller profile."
+        )
+
+
+def check_trim(start: float, length: float, duration: float) -> None:
+    """ValueError when the Advanced tab's trim starts past the end or leaves nothing."""
+    if start >= duration:
+        raise ValueError(f"Trim start ({start:g}s) is past the end of the clip.")
+    if length <= 0.05:
+        raise ValueError("The trimmed clip is empty.")
+
+
+def size_target(size_mb_text: str, length: float, audio_kbps: int) -> tuple[int, int, float]:
+    """(byte cap, video kbps, MB) that fit *length* seconds in the typed size limit,
+    the sound's *audio_kbps* taken off.  ValueError when the size isn't a positive number."""
+    try:
+        size_mb = float(size_mb_text)
+    except ValueError:
+        raise ValueError("Enter a valid positive file-size target.") from None
+    if not size_mb > 0:
+        raise ValueError("Enter a valid positive file-size target.")
+    cap_bytes = int(size_mb * 1024 * 1024)
+    budget = cap_bytes * 8 * 0.985 - audio_kbps * 1000 * length  # ~1.5% container overhead
+    return cap_bytes, max(50, min(int(budget / length / 1000), 100_000)), size_mb
+
+
+def video_budget(size_mb: float, duration: float, audio_kbps: int) -> float:
+    """The video bitrate (kbps) a *size_mb* file of *duration* seconds leaves after the sound."""
+    total_bits = size_mb * 1024 * 1024 * 8
+    return max(0, total_bits - audio_kbps * 1000 * duration) / duration / 1000
+
+
+def audio_kbps(bitrate: str, default: int = 128) -> int:
+    """ "128k" as 128 (*default* when it can't be read)."""
+    try:
+        return int(bitrate.replace("k", ""))
+    except ValueError:
+        return default
+
+
 def simple_job(
     profile: str, start: float, dur: float, src: Source, music: bool
 ) -> tuple[WebmJob, SimpleEncodeSettings, str | None]:

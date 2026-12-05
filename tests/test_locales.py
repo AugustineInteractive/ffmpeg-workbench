@@ -119,7 +119,7 @@ _LABEL_FNS = {
     "_spin", "form_row", "make_render_btn", "make_header", "_lbl", "number", "_effect_page",
     "FileRow", "add_tooltip", "Section", "_slider_row", "combo", "lbl", "spin", "tick", "labelled", "radio", "num",
     "_lf", "section", "_stage_frame", "_labeled_entry", "hint", "FolderRow", "_btn", "_fx_num",
-    "scale", "seconds",
+    "scale", "seconds", "effect_page", "fx_num", "bold", "_side_label", "_pick_button", "_hint",
 }  # fmt: skip
 
 

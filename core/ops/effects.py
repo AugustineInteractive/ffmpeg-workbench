@@ -442,6 +442,21 @@ def ensure_420(cmd: list[str]) -> None:
         cmd[-1:-1] = ["-pix_fmt", "yuv420p"]
 
 
+def typed_number(text: str, label: str, lo: float | None = None, hi: float | None = None) -> float:
+    """A typed number - "1,5" or a time like "00:12.5" too - within *lo* and *hi*.
+    ValueError naming *label* when it isn't one, or is out of range."""
+    try:
+        val = ff.parse_time(text.strip())
+    except ValueError:
+        try:
+            val = float(text.replace(",", "."))
+        except ValueError:
+            raise ValueError(f"'{label}' must be a number.") from None
+    if (lo is not None and val < lo) or (hi is not None and val > hi):
+        raise ValueError(f"'{label}' must be between {lo} and {hi}.")
+    return val
+
+
 def first_input(cmd: list[str]) -> str | None:
     """The file after the first -i of *cmd* (None: no input)."""
     return cmd[cmd.index("-i") + 1] if "-i" in cmd[:-1] else None

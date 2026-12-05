@@ -220,6 +220,30 @@ class Export:
     compression: str = "5"
 
 
+def number(text: str, label: str, lo: float, hi: float) -> float:
+    """A typed number (blank is 0; "dB" may follow it) between *lo* and *hi*.
+    ValueError naming *label* when it isn't one, or is out of range."""
+    v = text.strip() or "0"
+    try:
+        x = float(v.replace("dB", "").replace("db", ""))
+    except ValueError:
+        raise ValueError(f"{label} must be a number.") from None
+    if not lo <= x <= hi:
+        raise ValueError(f"{label} must be between {lo:g} and {hi:g}.")
+    return x
+
+
+def span(start: str, end: str) -> tuple[float, float | None]:
+    """The part to keep, typed as times (a blank start is the beginning, a blank
+    end the end).  ValueError when a time can't be read or the end comes first."""
+    s, e = start.strip(), end.strip()
+    first = ff.parse_time(s) if s else 0.0
+    last = ff.parse_time(e) if e else None
+    if last is not None and last <= first:
+        raise ValueError("The end time must be after the start time.")
+    return first, last
+
+
 def codec_args(e: Export, seconds: float) -> list[str]:
     fmt = e.fmt
     fd = FORMAT_DEFS[fmt]
