@@ -8,6 +8,9 @@ relative to the picture.
   everything is stream-copied - instant, no quality loss, other tracks kept.
 * Re-encode: the audio is delayed (adelay) or trimmed (atrim) in a filter,
   for players that ignore container timing.
+* Drift: sound that slides further out of sync as the video goes on (a
+  separate recorder, a long screen recording) is sped up or slowed down
+  very slightly, pitch kept, so it ends in sync too (re-encodes the sound).
 """
 
 from __future__ import annotations
@@ -70,6 +73,14 @@ class AudioSyncTab(BaseTab):
             text=t("sync.lossless_instant_re_times_the_track_without"),
             variable=self.lossless_var,
         ).grid(row=3, column=0, columnspan=3, sticky="w", pady=px(4))
+        self.drift_var = tk.StringVar(value="0")
+        self.form_row(
+            opt,
+            4,
+            t("sync.drift_by_the_end"),
+            tk.Entry(opt, textvariable=self.drift_var, width=10),
+            tk.Label(opt, text=t("sync.drift_hint"), fg=CLR["fgdim"], font=(UI_FONT, 8)),
+        )
         self.out_row = save_section(
             body,
             t("common.output_file"),
@@ -113,6 +124,7 @@ class AudioSyncTab(BaseTab):
             return
         try:
             offset = float(self.offset_var.get().replace(",", "."))
+            drift = float(self.drift_var.get().replace(",", ".") or 0)
         except ValueError:
             messagebox.showwarning(
                 t("common.warning"), t("sync.the_shift_must_be_a_number_of"), parent=self
@@ -123,11 +135,17 @@ class AudioSyncTab(BaseTab):
             return
         values = list(self.track_box.cget("values"))
         track = values.index(self.track_var.get()) if self.track_var.get() in values else 0
-        if self.lossless_var.get():
+        if self.lossless_var.get() and not drift:
             cmd = sy.lossless_cmd(src, out, offset, track, len(info.audio_streams))
         else:
-            cmd = sy.reencode_cmd(src, out, offset, track, info.duration)
+            try:
+                cmd = sy.reencode_cmd(src, out, offset, track, info.duration, drift)
+            except ValueError as exc:
+                messagebox.showwarning(t("common.warning"), str(exc), parent=self)
+                return
         self.log(self.console, t("sync.shifting_audio_by_offset_3f_s", offset=offset))
+        if drift:
+            self.log(self.console, t("sync.fixing_drift", drift=f"{drift:+.3f}"))
         self.run_ffmpeg(
             cmd,
             self.console,

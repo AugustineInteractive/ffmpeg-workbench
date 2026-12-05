@@ -1,6 +1,6 @@
 """Audio tools, part 1 - what 1.4.6 added: sped-up pauses (Silence Remover),
 every track at once (Audio Extractor), the new sound as an extra track
-(Audio Replacer), every track normalised (Loudness Normalizer)."""
+(Audio Replacer), every track normalised (Loudness Normalizer), drift fixed (Audio Sync Shifter)."""
 
 import subprocess
 
@@ -12,6 +12,7 @@ from core.ops import audio_replace as ar
 from core.ops import extractor as xo
 from core.ops import loudness as lo
 from core.ops import silence as sil
+from core.ops import sync as sy
 
 # ── Silence Remover: the pauses sped up instead of cut ──────────────────────
 
@@ -87,6 +88,20 @@ def test_every_track_has_its_own_filter_and_keeps_its_tags():
     assert "0:v?" not in lo.all_tracks_cmd("in.mkv", ["anull"], "out.mka", True)
     assert lo.holds_several_tracks("x.mkv") and lo.holds_several_tracks("x.m4a")
     assert not lo.holds_several_tracks("x.wav") and not lo.holds_several_tracks("x.MP3")
+
+
+# ── Audio Sync Shifter: drift ───────────────────────────────────────────────
+
+
+def test_drift_tempo():
+    assert sy.drift_tempo(600, 1.2) == pytest.approx(1.002)  # 1.2 s late by the end: faster
+    assert sy.drift_tempo(600, -0.6) == pytest.approx(0.999)
+    with pytest.raises(ValueError):
+        sy.drift_tempo(10, -6)
+    with pytest.raises(ValueError):
+        sy.drift_tempo(0, 1)
+    assert sy.reencode_filter(0.25, 1.002) == "adelay=delays=250:all=1,atempo=1.002000"
+    assert sy.reencode_filter(-0.5) == "atrim=start=0.500,asetpts=PTS-STARTPTS"
 
 
 # ── The pages ────────────────────────────────────────────────────────────────
@@ -251,3 +266,40 @@ def test_loudness_every_track_needs_a_file_that_holds_them(ui, two_tracks, outdi
     ui.wait_idle(30)
     assert ui.dialogs.warnings()
     assert not list(outdir.iterdir())
+
+
+def _beeps(path):
+    """When each beep in *path*'s sound starts (s)."""
+    cmd = [ff.ffmpeg_path(), "-hide_banner", "-i", path, "-vn"]
+    cmd += ["-af", "silencedetect=noise=-30dB:d=0.3", "-f", "null", "-"]
+    log = subprocess.run(cmd, check=True, capture_output=True, text=True).stderr
+    return [end for _start, end in sil.parse_silences(log, 99.0)][:-1]
+
+
+@pytest.mark.gui
+@pytest.mark.ffmpeg
+def test_sync_fixes_a_drift(ui, outdir, tmp_path):
+    """Beeps due at 1, 5 and 9 s, recorded 1% slow (so 0.1 s late by the end
+    of 10 s): with a drift of 0.1 s they land back 4 s apart."""
+    src = str(tmp_path / "drifting.mp4")
+    beeps = "aevalsrc='0.5*sin(2*PI*1000*t)*between(mod(t\\,4)\\,1\\,1.15)':s=48000:d=10.2"
+    cmd = [ff.ffmpeg_path(), "-y", "-f", "lavfi", "-i", "testsrc2=size=320x240:rate=25:d=10"]
+    cmd += ["-f", "lavfi", "-i", f"{beeps},atempo=0.990099", "-t", "10"]
+    cmd += ["-c:v", "libx264", "-pix_fmt", "yuv420p", "-c:a", "aac", src]
+    subprocess.run(cmd, check=True, capture_output=True)
+    before = _beeps(src)  # (each found a little early: the encoder's start-up)
+    assert before[2] - before[0] == pytest.approx(8.08, abs=0.01)
+    ui.reset()
+    tab = ui.open("Audio Sync Shifter")
+    _src(ui, tab, src)
+    tab.drift_var.set("0.1")
+    out = str(outdir / "in_sync.mp4")
+    tab.out_row.set(out)
+    tab._render()
+    ui.wait_idle(120)
+    _ok(ui)
+    after = _beeps(out)
+    assert after[2] - after[0] == pytest.approx(8.0, abs=0.01)
+    assert after[1] - after[0] == pytest.approx(4.0, abs=0.01)
+    assert after[0] == pytest.approx(before[0] - 0.01, abs=0.02)
+    assert ff.probe(out, use_cache=False).duration == pytest.approx(10, abs=0.1)
