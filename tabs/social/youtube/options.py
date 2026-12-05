@@ -13,7 +13,7 @@ from core.ops import youtube as yto
 from core.scaling import px
 from tabs.base_tab import CLR, MONO_FONT, UI_FONT
 from tabs.kit.time_fields import RangePicker
-from tabs.kit.tktyped import linked_scrollbar, on_write
+from tabs.kit.tktyped import hide_tab, linked_scrollbar, on_write
 from tabs.kit.widgets import ChoiceBox, fit_dropdown
 from tabs.kit.youtube_login import LoginPanel
 from tabs.social.youtube.batch import BatchPart
@@ -82,10 +82,38 @@ class OptionsPart(BatchPart):
         self._login = LoginPanel(self._tab_login)
         self._login.pack(fill="x")
 
+        self._follow_choices()
+
+    def _follow_choices(self) -> None:
+        """Keep the pages in step with what is chosen."""
         # a format picked on the Encode or Audio page becomes "Save as" too
         on_write(self._container_var, lambda: self._picked_elsewhere(self._container_var.get()))
         on_write(self._audio_fmt_var, lambda: self._picked_elsewhere(self._audio_fmt_var.get()))
+        on_write(self._dl_mode, self._show_mode_pages)
+        self._show_mode_pages()
         self._show_quality_note()
+
+    def _show_mode_pages(self) -> None:
+        """Only what applies to the download mode shows: the Encode page when
+        re-encoding, the Audio Only page for sound only, the subtitle options when
+        there is a picture (burning them in only when re-encoding)."""
+        mode = self._dl_mode.get()
+        for page, wanted in (
+            (self._tab_encode, mode == "encode"),
+            (self._tab_audio, mode == "audio"),
+        ):
+            if wanted:
+                self._settings_nb.add(page)  # a hidden page comes back in its place
+            else:
+                hide_tab(self._settings_nb, page)
+        if mode == "audio":
+            self._subs_rows.pack_forget()
+        elif not self._subs_rows.winfo_manager():
+            self._subs_rows.pack(fill="x")
+        if mode != "encode":
+            self._burn_subs_cb.pack_forget()
+        elif not self._burn_subs_cb.winfo_manager():
+            self._burn_subs_cb.pack(side="left", padx=px(16))
 
     def _build_save_as(self, parent: tk.Misc) -> None:
         # What to save: one choice for video or sound only (it is mirrored by
@@ -402,8 +430,12 @@ class OptionsPart(BatchPart):
         ).pack(side="left", padx=px(16))
 
     def _build_subs_tab(self, parent: tk.Misc) -> None:
-        # Subtitles logic
-        r1 = tk.Frame(parent, bg=CLR["bg"])
+        # Subtitles (a box that stays in place, so its rows can hide for sound only)
+        box = tk.Frame(parent, bg=CLR["bg"])
+        box.pack(fill="x")
+        self._subs_rows = tk.Frame(box, bg=CLR["bg"])
+        self._subs_rows.pack(fill="x")
+        r1 = tk.Frame(self._subs_rows, bg=CLR["bg"])
         r1.pack(fill="x", pady=px(4))
         self._dl_subs_var = tk.BooleanVar(value=False)
         tk.Checkbutton(
@@ -417,7 +449,7 @@ class OptionsPart(BatchPart):
             selectcolor=CLR["panel"],
         ).pack(side="left")
 
-        r2 = tk.Frame(parent, bg=CLR["bg"])
+        r2 = tk.Frame(self._subs_rows, bg=CLR["bg"])
         r2.pack(fill="x", pady=px(4))
         tk.Label(
             r2, text=t("common.language"), font=(UI_FONT, 9), bg=CLR["bg"], fg=CLR["fgdim"]
@@ -443,7 +475,7 @@ class OptionsPart(BatchPart):
             activebackground=CLR["bg"],
             selectcolor=CLR["panel"],
         ).pack(side="left", padx=px(10))
-        self._build_subs_format(parent)
+        self._build_subs_format(self._subs_rows)
         self._build_metadata_options(parent)
 
     def _build_subs_format(self, parent: tk.Misc) -> None:
@@ -477,7 +509,7 @@ class OptionsPart(BatchPart):
             selectcolor=CLR["panel"],
         ).pack(side="left")
         self._burn_subs_var = tk.BooleanVar(value=False)
-        tk.Checkbutton(
+        self._burn_subs_cb = tk.Checkbutton(
             r4,
             text=t("youtube.burn_into_video_hardcode"),
             variable=self._burn_subs_var,
@@ -486,7 +518,8 @@ class OptionsPart(BatchPart):
             fg=CLR["fg"],
             activebackground=CLR["bg"],
             selectcolor=CLR["panel"],
-        ).pack(side="left", padx=px(16))
+        )
+        self._burn_subs_cb.pack(side="left", padx=px(16))
 
     def _build_metadata_options(self, parent: tk.Misc) -> None:
         """Metadata and chapters written into the file."""

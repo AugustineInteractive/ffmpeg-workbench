@@ -19,6 +19,7 @@ class YouTubeDownloaderTab(LayoutPart):
         super().__init__(parent)
         self._video_info = {}
         self._format_options = []
+        self._auto_audio = False
         self._thumb_photo = None
         self._active_proc = None
         self._batch_running = False

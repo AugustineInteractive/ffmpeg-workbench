@@ -35,8 +35,8 @@ every page.
 
 - On Linux desktops that need permission to record (Wayland), recording now
   works out of the box: a recorder that asks the system for permission comes
-  with the app. The system remembers your choice of screen or window, so it
-  doesn't ask every time.
+  with the app. **Full screen** can remember the screen you chose, so it doesn't
+  ask every time; **Area** and **Window** ask each time.
 - The **Stop** button is always in view at the top of the page.
 
 ### Fixes
@@ -55,6 +55,10 @@ every page.
   `--format png` was given; the format now follows the file name.
 - After choosing another tool, **, and .** (step a frame) could go to a box on
   the page left behind.
+- **Video Downloader:** only the settings that apply show - the Encode page when
+  re-encoding, the Audio Only page when saving sound only, and the subtitle
+  options when there is a picture. A link with no picture at all (a podcast, a
+  music site) is saved as sound only by itself.
 
 ### Every page
 
@@ -607,7 +611,7 @@ installer replaces 1.2.5; on Linux the package has a new name, so remove
 - **Short, named steps**: no function is longer than 80 lines or 35
   statements, more complex than 15 or takes more than 8 settings, with no
   exceptions. Pure logic found inside pages moved to the engine: chapter
-  parsing and YouTube's chapter rules, the media inspector's notes, the
+  parsing and video sites' chapter rules, the media inspector's notes, the
   built-in LUT looks, preset import checks, subtitle encoding fixes, the
   audio converter's formats and the voice presets.
 - **Strictly typed**: the whole app (engine, window and every page) passes
@@ -836,7 +840,7 @@ files, there are new tools, and the bundled programs are up to date.
 - **Social & format:** a WebM Maker Simple mode, plus rebuilt Shortifier, GIF
   maker, watermarks, titles, intro cards, frame extraction, hard subtitles,
   slideshows, chapters, thumbnails and the Video Downloader. Cancelling a
-  download no longer closes the app. YouTube downloads use the bundled Deno.
+  download no longer closes the app. Downloads use the bundled Deno.
 - **Auto-Subtitles** run fully offline on the bundled whisper.cpp.
 - **Audio:**
   - loudness to streaming and broadcast standards

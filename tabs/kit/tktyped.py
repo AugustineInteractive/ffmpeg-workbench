@@ -106,6 +106,11 @@ def show_tab(notebook: ttk.Notebook, name: str) -> None:
     notebook.select(name)  # pyright: ignore[reportUnknownMemberType] - stub gap
 
 
+def hide_tab(notebook: ttk.Notebook, page: tk.Misc) -> None:
+    """Take *page* off *notebook*'s tabs; ``notebook.add(page)`` puts it back in its place."""
+    notebook.hide(page)  # pyright: ignore[reportUnknownMemberType] - stub gap
+
+
 def overlay(window: tk.Toplevel, alpha: float) -> None:
     """Make *window* a see-through layer over the whole screen, on top of everything."""
     window.attributes("-alpha", alpha, "-fullscreen", True, "-topmost", True)  # pyright: ignore[reportUnknownMemberType] - stub gap

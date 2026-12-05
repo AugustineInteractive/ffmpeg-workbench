@@ -35,6 +35,7 @@ class DownloaderState(BaseTab):
     _btn_fetch: tk.Button
     _btn_preview: tk.Button
     _btn_record: tk.Button
+    _auto_audio: bool  # sound only was chosen by the app for a link with no picture
     _burn_subs_var: tk.BooleanVar
     _cancel_requested: bool
     _channel_var: tk.StringVar

@@ -132,6 +132,7 @@ class FetchPart(HistoryPart):
     def _set_save_as(self, code: str) -> None:
         """Save as *code* (a container or a sound format): the Download Mode,
         the Encode and Audio pages and the file name follow."""
+        self._auto_audio = False
         self._syncing = True
         try:
             self._save_as_var.set(SAVE_AS[code])
@@ -330,6 +331,7 @@ class FetchPart(HistoryPart):
         self._populate_formats(info.get("formats", []))
         self._populate_chapters(info.get("chapters") or [])
         self._populate_subtitle_langs(info)
+        self._follow_picture(info)
 
         self._suggest_out(title)
 
@@ -341,6 +343,17 @@ class FetchPart(HistoryPart):
             tasks.submit(partial(self._load_thumbnail, thumb_url))
 
         self.log_tagged(self.console, f"✔ {title}  [{fmt_dur(dur)}]", "success")
+
+    def _follow_picture(self, info: dict[str, Any]) -> None:
+        """A link with no picture (a podcast, a music site) is saved as sound only;
+        the next link with a picture goes back to video, unless the person chose
+        sound only themselves."""
+        if yto.sound_only(info):
+            if not self._audio_wanted():
+                self._set_save_as(self._audio_fmt_var.get())
+                self._auto_audio = True
+        elif self._auto_audio and self._audio_wanted():
+            self._set_save_as(self._container_var.get())
 
     def _suggest_out(self, title: str) -> None:
         """Name the download after the video (or the playlist pattern)."""

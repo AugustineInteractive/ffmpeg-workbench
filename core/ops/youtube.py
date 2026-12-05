@@ -10,9 +10,10 @@ the bundled JS runtime, FFmpeg's folder and the app's network route for the URL.
 from __future__ import annotations
 
 import os
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from enum import StrEnum
+from typing import Any
 from urllib.parse import parse_qs, urlsplit
 
 from core import APP_NAME
@@ -63,6 +64,15 @@ def with_audio(format_id: str, vcodec: str) -> str:
     if vcodec.startswith(("avc", "h264")):
         return f"{format_id}+ba{_AAC}/{format_id}+ba/b"
     return f"{format_id}+ba/b"
+
+
+def sound_only(info: Mapping[str, Any]) -> bool:
+    """True when nothing a fetched link offers has a picture (a podcast, a music
+    site): yt-dlp marks such formats with vcodec 'none'. Unknown counts as a picture."""
+    formats = info.get("formats") or [info]
+    return all(
+        f.get("vcodec") == "none" and not f.get("height") and not f.get("width") for f in formats
+    )
 
 
 # ── Links ────────────────────────────────────────────────────────────────────

@@ -25,8 +25,8 @@
       <description>
         <p>A bigger Timeline Editor (copy and paste, ripple delete, close gaps, detach sound,
           more tracks, thumbnails and waveforms, autosave), ten new special effects, a Surprise
-          me button, screen recording on Wayland out of the box, and fixes on every page. Now
-          under the PolyForm Noncommercial License 1.0.0.</p>
+          me button, screen recording on Wayland out of the box, a tidier Video Downloader,
+          and fixes on every page.</p>
       </description>
     </release>
     <release version="1.4.4" date="2026-12-04">
@@ -57,7 +57,7 @@
     <release version="1.4.0" date="2026-12-02">
       <description>
         <p>A Timeline Editor, Webcam Studio, AI tools that need no green screen, hotkeys for everything
-          and 54 new effects. Open source under the MIT licence.</p>
+          and 54 new effects.</p>
       </description>
     </release>
     <release version="1.3.0" date="2026-11-25">

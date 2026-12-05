@@ -232,6 +232,75 @@ def test_one_save_as_choice_decides_video_or_sound(ui, downloader, monkeypatch, 
     tab._set_save_as("mp4")
 
 
+def test_a_link_without_a_picture_is_sound_only():
+    podcast = {"formats": [{"format_id": "a", "vcodec": "none", "acodec": "mp3"}]}
+    assert yto.sound_only(podcast)
+    assert yto.sound_only({"vcodec": "none", "acodec": "opus"})  # one format, no list
+    assert not yto.sound_only(_INFO)
+    assert not yto.sound_only({"title": "unknown"})  # unknown counts as a picture
+    mixed = {"formats": [*podcast["formats"], {"format_id": "v", "acodec": "aac"}]}
+    assert not yto.sound_only(mixed)  # a format that doesn't say may have a picture
+
+
+def _shown(tab, page) -> bool:
+    nb = tab._settings_nb
+    return str(nb.tk.call(str(nb), "tab", str(page), "-state")) != "hidden"
+
+
+@pytest.mark.gui
+def test_only_the_pages_for_the_download_mode_show(ui, downloader):
+    """The Encode page only when re-encoding, the Audio Only page only for sound
+    only, subtitles only with a picture and burning them in only when re-encoding."""
+    tab = downloader
+    for mode, encode, audio in (
+        ("copy", False, False),
+        ("encode", True, False),
+        ("audio", False, True),
+    ):
+        tab._dl_mode.set(mode)
+        tab._mode_clicked()
+        ui.pump()
+        assert _shown(tab, tab._tab_encode) is encode, mode
+        assert _shown(tab, tab._tab_audio) is audio, mode
+        assert bool(tab._subs_rows.winfo_manager()) is (mode != "audio"), mode
+        assert bool(tab._burn_subs_cb.winfo_manager()) is (mode == "encode"), mode
+    names = [str(x) for x in tab._settings_nb.tabs()]
+    assert names.index(str(tab._tab_audio)) < names.index(str(tab._tab_subs))  # back in its place
+    tab._set_save_as("mp4")
+    assert not _shown(tab, tab._tab_audio) and tab._dl_mode.get() == "copy"
+
+
+@pytest.mark.gui
+def test_a_sound_only_link_is_saved_as_sound(ui, downloader, monkeypatch):
+    """A podcast link switches to sound only by itself; the next video goes back
+    to video - unless sound only was the person's own choice."""
+    from core import ytdlp
+
+    tab = downloader
+    podcast = {
+        "title": "Episode 1",
+        "duration": 60,
+        "formats": [{"format_id": "a", "vcodec": "none"}],
+    }
+
+    def fetch(info) -> None:
+        monkeypatch.setattr(ytdlp, "fetch_info", lambda *_a, **_k: dict(info))
+        tab._title_var.set("")
+        tab._url_var.set("https://youtu.be/aqz-KE-bpKQ")
+        tab._on_fetch()
+        ui.wait_for(lambda: tab._title_var.get() == info["title"])
+
+    fetch(podcast)
+    assert tab._audio_wanted() and tab._dl_mode.get() == "audio"
+    assert _shown(tab, tab._tab_audio)
+    fetch(_INFO)
+    assert not tab._audio_wanted() and tab._dl_mode.get() == "copy"
+    tab._set_save_as("m4a")  # chosen by the person: it stays
+    fetch(_INFO)
+    assert tab._save_as_code() == "m4a"
+    tab._set_save_as("mp4")
+
+
 @pytest.mark.gui
 def test_quality_rows_are_short_and_the_list_opens_wide(ui, downloader):
     tab = downloader

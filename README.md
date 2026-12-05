@@ -421,7 +421,7 @@ Photos, GIFs, video clips and title cards into one video: 61 transitions, captio
 
 #### Chapter Markers
 
-Chapter timestamps for YouTube, or chapters inside the file.
+Chapter timestamps for video descriptions, or chapters inside the file.
 
 ![Chapter Markers](screenshots/32_chapter_markers.png)
 
@@ -442,7 +442,8 @@ Any number of clips on one screen, laid out automatically.
 Save videos and audio you have the right to download (see
 [DISCLAIMER.md](DISCLAIMER.md)). Videos are saved as H.264 with AAC sound by
 default, so they play anywhere. "Save as" picks the file: MP4, MKV, WebM or MOV
-video, or sound only as MP3, M4A, Opus, FLAC or WAV. **Sign-in & bot checks**
+video, or sound only as MP3, M4A, Opus, FLAC or WAV; a link with no picture (a
+podcast, say) is saved as sound only by itself. **Sign-in & bot checks**
 gets past most "are you a bot?" checks on its own, and can use your own login -
 from a browser you're signed in to, or a cookies.txt file. The downloader keeps
 itself up to date.
@@ -499,7 +500,7 @@ Replace a video's sound, or mix in new audio.
 
 #### Loudness Normalizer
 
-Make the volume even and right for YouTube, Spotify or TV.
+Make the volume even and right for video sites, Spotify or TV.
 
 ![Loudness Normalizer](screenshots/39_loudness_normalizer.png)
 
