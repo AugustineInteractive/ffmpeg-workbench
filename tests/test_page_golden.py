@@ -17,8 +17,11 @@ import tests.golden_pages as gp
 UPDATE = os.environ.get("GOLDEN_UPDATE") == "1"
 
 # what a page shows depends a little on the machine (the encoders its graphics card
-# offers, whether Vulkan is there): the snapshots are for refactoring on one machine
-pytestmark = pytest.mark.skipif(bool(os.environ.get("CI")), reason="machine-specific snapshots")
+# offers, whether Vulkan is there) and on what ran before it (a timeline autosave,
+# queued jobs): the snapshots are for a refactor, run on their own with GOLDEN=1
+pytestmark = pytest.mark.skipif(
+    not (UPDATE or os.environ.get("GOLDEN") == "1"), reason="run on its own with GOLDEN=1"
+)
 
 
 def _tools() -> list[Any]:

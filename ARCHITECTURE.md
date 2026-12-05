@@ -100,8 +100,8 @@ exceed 800 lines, a new one stays under 400, and the bigger ones already there
 may only shrink **(enforced: `tests/test_architecture.py`, `CLASS_LINE_BUDGET`)**.
 Before reworking a page, record it - `GOLDEN_UPDATE=1 pytest tests/test_page_golden.py`
 snapshots every page's widgets and layout, the settings a Builder recipe saves and the
-command each Builder step makes - and run the test again afterwards: nothing a person
-sees or gets may change.
+command each Builder step makes - and run it again afterwards with `GOLDEN=1`: nothing
+a person sees or gets may change.
 `tabs/registry.py` maps each `ToolId` to a `LazyTab`: a page's module is
 imported the first time it is opened, so start-up stays fast and a broken
 tool shows an error page instead of stopping the app.

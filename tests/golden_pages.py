@@ -4,7 +4,7 @@ a Builder recipe saves (their names and starting values), and - for the tools th
 Builder can host - the exact FFmpeg command a sample video gets.
 
 Record before a refactor (``GOLDEN_UPDATE=1 pytest tests/test_page_golden.py``), then
-run the test again after it: every page must come out the same.  The snapshots are kept
+run it again after with ``GOLDEN=1``: every page must come out the same.  The snapshots are kept
 in ``.cache/golden-pages`` (they depend on this machine); with none recorded it skips.
 """
 
