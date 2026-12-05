@@ -601,7 +601,6 @@
                      "side": "left"
                     },
                     "relief": "flat",
-                    "state": "disabled",
                     "text": "🎯 SELECT AREA"
                    },
                    {
@@ -624,7 +623,6 @@
                      "pady": "0",
                      "side": "left"
                     },
-                    "state": "disabled",
                     "text": "  Current: Full Screen"
                    },
                    {
@@ -651,7 +649,6 @@
                      "side": "left"
                     },
                     "relief": "flat",
-                    "state": "disabled",
                     "text": "Reset"
                    }
                   ],
@@ -699,7 +696,6 @@
                      "side": "left"
                     },
                     "relief": "flat",
-                    "state": "disabled",
                     "text": "🪟 CLICK A WINDOW"
                    },
                    {
@@ -722,7 +718,6 @@
                      "pady": "0",
                      "side": "left"
                     },
-                    "state": "disabled",
                     "text": " or type title: "
                    },
                    {
@@ -748,7 +743,6 @@
                     "relief": "flat",
                     "selectbackground": "#3A8EE6",
                     "selectforeground": "#FFFFFF",
-                    "state": "disabled",
                     "textvariable": [
                      "var3",
                      ""
@@ -774,8 +768,7 @@
                      "padx": "4",
                      "pady": "0",
                      "side": "left"
-                    },
-                    "state": "disabled"
+                    }
                    }
                   ],
                   "class": "Frame",
@@ -785,31 +778,6 @@
                    2,
                    3
                   ]
-                 },
-                 {
-                  "activebackground": "#E2E2E2",
-                  "activeforeground": "#1A1A1A",
-                  "anchor": "w",
-                  "background": "#1A1A1A",
-                  "borderwidth": 0,
-                  "class": "Label",
-                  "disabledforeground": "#2C2C2C",
-                  "font": "<ui> 8",
-                  "foreground": "#7A7A7A",
-                  "has_image": false,
-                  "justify": "left",
-                  "pack": {
-                   "anchor": "center",
-                   "expand": "0",
-                   "fill": "x",
-                   "ipadx": "0",
-                   "ipady": "0",
-                   "padx": "0",
-                   "pady": "(6, 0)",
-                   "side": "top"
-                  },
-                  "text": "Wayland: recording with gpu-screen-recorder - choose the screen or window in the system dialog.",
-                  "wraplength": 560
                  }
                 ],
                 "class": "Labelframe",
@@ -827,8 +795,7 @@
                 },
                 "pack_order": [
                  0,
-                 1,
-                 3
+                 1
                 ],
                 "padx": 10,
                 "pady": 8,
@@ -969,7 +936,6 @@
                    "Auto (GPU when available)"
                   ],
                   "ttk_state": [
-                   "disabled",
                    "readonly"
                   ],
                   "values": [
@@ -1010,7 +976,6 @@
                      "side": "left"
                     },
                     "resolution": 1.0,
-                    "state": "disabled",
                     "tickinterval": 0.0,
                     "to": 51.0,
                     "troughcolor": "#6c6c6c",
@@ -1039,7 +1004,6 @@
                      "pady": "0",
                      "side": "left"
                     },
-                    "state": "disabled",
                     "text": "(lower = better, 18 ≈ lossless)"
                    }
                   ],
@@ -1148,7 +1112,6 @@
                    "superfast"
                   ],
                   "ttk_state": [
-                   "disabled",
                    "readonly"
                   ],
                   "values": [
@@ -1208,7 +1171,6 @@
                    "yuv420p (Standard)"
                   ],
                   "ttk_state": [
-                   "disabled",
                    "readonly"
                   ],
                   "values": [
@@ -1449,7 +1411,6 @@
                    "aac"
                   ],
                   "ttk_state": [
-                   "disabled",
                    "readonly"
                   ],
                   "values": [
