@@ -31,5 +31,11 @@
   "scopes.check_explained": "Blown highlights: a tenth of the picture or more at full white. Very dark: the average brightness under about 9%. Outside broadcast range: more than 5% of the pixels outside the levels TV allows (16-235). The picture is measured twice a second.",
   "scopes.issues.blown": "Blown highlights",
   "scopes.issues.dark": "Very dark",
-  "scopes.issues.illegal": "Outside broadcast range"
+  "scopes.issues.illegal": "Outside broadcast range",
+  "speed_ramp.fit_label": "Make it last:",
+  "speed_ramp.fit_button": "Fit",
+  "speed_ramp.fit_hint": "seconds or m:ss - sets the speed, or speeds the whole ramp up or down, to match",
+  "speed_ramp.fit_bad_length": "Type how long the result should last, in seconds or as m:ss (for example 15 or 1:30).",
+  "speed_ramp.fit_no_video": "Choose a video first: its length decides the speed.",
+  "speed_ramp.fit_out_of_range": "That length needs a speed outside {lo}× to {hi}×. Choose a length nearer the video's own."
 }

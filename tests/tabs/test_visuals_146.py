@@ -187,3 +187,39 @@ def test_scopes_check_the_whole_video_and_jump_to_a_problem(ui, page, tmp_path):
     tab.check.listbox.event_generate("<<ListboxSelect>>")
     ui.pump(0.2)
     assert float(tab.pos_var.get()) == pytest.approx(2.0, abs=0.01)  # the scopes went there
+
+
+@pytest.mark.parametrize("mode", ["constant", "ramp"])
+def test_speed_ramper_makes_it_last_exactly(ui, page, media, outdir, mode):
+    from core import ffmpeg as ff
+    from core.ops import speed_ramp as sr_ops
+
+    ui.reset()
+    tab = page("Speed Ramper")
+    tab.src_var.set(media["h264"])
+    ui.pump(0.6)
+    tab.mode_var.set(mode)
+    tab._on_mode()
+    if mode == "ramp":
+        tab.preset_var.set("Slow-mo in the middle")
+        tab._apply_preset()
+    tab.fit.length_var.set("nonsense")
+    assert not tab.fit.fit() and ui.dialogs.warnings()
+    ui.reset()
+    tab.fit.length_var.set("0.05")  # would need far more than 16x
+    assert not tab.fit.fit() and ui.dialogs.warnings()
+    ui.reset()
+    tab.fit.length_var.set("2.5")
+    assert tab.fit.fit()
+    if mode == "ramp":
+        pts = sr_ops.normalise_points(tab.parsed_points(), tab.duration)
+        assert sr_ops.output_duration(pts) == pytest.approx(2.5, abs=1e-3)
+    else:
+        assert tab.speed_var.get() == pytest.approx(tab.duration / 2.5)
+    out = str(outdir / f"fit_{mode}.mp4")
+    tab.out_row.set(out)
+    tab._render()
+    ui.wait_idle(240)
+    _no_errors(ui)
+    info = ff.probe(out, use_cache=False)
+    assert info.require_video().duration == pytest.approx(2.5, abs=0.12)

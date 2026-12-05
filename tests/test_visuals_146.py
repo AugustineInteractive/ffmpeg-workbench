@@ -428,3 +428,31 @@ def test_levels_check_finds_what_is_wrong_in_a_real_video(tmp_path):
     assert any(issue is sc.Issue.BLOWN and start == 4 for issue, start, _end in found)
     assert any(issue is sc.Issue.ILLEGAL and start == 6 for issue, start, _end in found)
     assert not any(start < 2 for _issue, start, _end in found)  # the test pattern is fine
+
+
+# ── Speed Ramper: make it last ───────────────────────────────────────────────
+
+
+@pytest.mark.parametrize(
+    "text,seconds", [("15", 15.0), ("1:30", 90.0), (" 2.5 ", 2.5), ("0", None), ("soon", None)]
+)
+def test_parse_length(text, seconds):
+    from core.ops import speed_ramp as sr
+
+    if seconds is None:
+        with pytest.raises(ValueError):
+            sr.parse_length(text)
+    else:
+        assert sr.parse_length(text) == seconds
+
+
+def test_fitting_keeps_the_ramp_shape_and_hits_the_length():
+    from core.ops import speed_ramp as sr
+
+    assert sr.fit_speed(60.0, 15.0) == 4.0
+    points = [(2.0, 1.0), (4.0, 3.0), (7.0, 0.5)]  # unsorted times work too
+    speeds = sr.fit_ramp(points, 10.0, 4.0)
+    fitted = [(tm, sp) for (tm, _old), sp in zip(points, speeds, strict=True)]
+    assert sr.output_duration(sr.normalise_points(fitted, 10.0)) == pytest.approx(4.0)
+    ratios = {round(new / old, 9) for (_tm, old), new in zip(points, speeds, strict=True)}
+    assert len(ratios) == 1  # one factor for every point: the same curve, faster

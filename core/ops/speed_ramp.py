@@ -18,6 +18,7 @@ from core import filters as fl
 from core.queue_manager import TaskContext
 
 Point = tuple[float, float]  # (source time, speed)
+MIN_SPEED, MAX_SPEED = 0.1, 16.0  # the slowest and fastest speeds offered
 
 # ── Speed curve maths (pure, tested) ─────────────────────────────────────────
 
@@ -68,6 +69,27 @@ def segments(points: Sequence[Point]) -> list[tuple[float, float, float, float, 
 def output_duration(points: Sequence[Point]) -> float:
     segs = segments(points)
     return segs[-1][4] + segs[-1][5] if segs else 0.0
+
+
+def parse_length(text: str) -> float:
+    """A length typed as seconds or m:ss; ValueError unless it's above zero."""
+    seconds = ff.parse_time(text.strip())
+    if seconds <= 0:
+        raise ValueError(text)
+    return seconds
+
+
+def fit_speed(duration: float, target: float) -> float:
+    """The constant speed that makes *duration* seconds last *target* seconds."""
+    return duration / target
+
+
+def fit_ramp(points: Sequence[Point], duration: float, target: float) -> list[float]:
+    """New speeds for *points* (same times, same shape: every speed times one
+    factor) so that the curve over *duration* seconds lasts *target* seconds.
+    Speeding a curve up k times shortens its integral of 1/speed k times."""
+    k = output_duration(normalise_points(points, duration)) / target
+    return [speed * k for _time, speed in points]
 
 
 def setpts_expr(points: Sequence[Point]) -> str:

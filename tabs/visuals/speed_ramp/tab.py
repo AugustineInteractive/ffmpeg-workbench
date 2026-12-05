@@ -1,5 +1,5 @@
 """
-tabs/visuals/speed_ramp.py  -  Speed Ramper
+tabs/visuals/speed_ramp/tab.py  -  Speed Ramper
 
 * Constant speed: 0.1x - 16x with pitch-preserving audio (or natural
   chipmunk / slow-voice pitch, or muted), and a choice of how slow-motion
@@ -9,11 +9,12 @@ tabs/visuals/speed_ramp.py  -  Speed Ramper
   audio tempo follows the curve ten times per second, so picture and sound
   stay in sync.  Before the first point and after the last one the speed
   holds.
+* Make it last (fit.py): the speed, or the whole ramp, set so the result
+  lasts exactly as long as typed.
 """
 
 from __future__ import annotations
 
-import math
 import tkinter as tk
 from dataclasses import dataclass
 from functools import partial
@@ -27,9 +28,11 @@ from core.scaling import px
 from tabs import common
 from tabs.base_tab import CLR, MONO_FONT, UI_FONT, BaseTab
 from tabs.kit.tktyped import on_write
+from tabs.visuals.speed_ramp.fit import FitLength
+from tabs.visuals.speed_ramp.graph import draw_curve
 from tabs.widgets import FileRow, output_section, scroll_body
 
-MIN_SPEED, MAX_SPEED = 0.1, 16.0
+MIN_SPEED, MAX_SPEED = sr_ops.MIN_SPEED, sr_ops.MAX_SPEED
 SLOWMO = Labels(
     "speed_ramp.slowmo",
     {
@@ -221,6 +224,16 @@ class SpeedRamperTab(BaseTab):
             r1, textvariable=self.audio_var, values=list(AUDIO.values()), state="readonly", width=36
         )
         self.audio_box.pack(side="left", padx=px(6))
+        self.fit = FitLength(
+            opt,
+            duration=lambda: self.duration,
+            ramp=lambda: self.mode_var.get() == "ramp",
+            set_speed=self._preset,
+            points=self.parsed_points,
+            set_speeds=self._set_ramp_speeds,
+            warn=self._warn,
+        )
+        self.fit.frame.pack(fill="x", pady=px(2))
         self.result_lbl = tk.Label(opt, text="", fg=CLR["accent"], font=(MONO_FONT, 10))
         self.result_lbl.pack(anchor="w", pady=px(4, 0))
 
@@ -359,44 +372,20 @@ class SpeedRamperTab(BaseTab):
         )
 
     def _draw(self) -> None:
-        c = self.graph
-        c.delete("all")
-        w, h = max(c.winfo_width(), px(200)), int(c.cget("height"))
-        left, right, edge = px(30), px(4), px(8)
-        dur = self.duration or 10.0
         try:
-            pts = sr_ops.normalise_points(self.parsed_points(), dur)
+            pts = sr_ops.normalise_points(self.parsed_points(), self.duration or 10.0)
         except ValueError:
+            self.graph.delete("all")
             return
-        lo, hi = math.log2(MIN_SPEED), math.log2(MAX_SPEED)
+        draw_curve(self.graph, pts, self.duration or 10.0)
 
-        def y_of(speed: float) -> float:
-            return h - edge - (math.log2(speed) - lo) / (hi - lo) * (h - 2 * edge)
+    def _set_ramp_speeds(self, speeds: list[float]) -> None:
+        for point, speed in zip(self.ramp_points, speeds, strict=True):
+            point.speed.set(f"{speed:.6g}")
+        self._schedule()
 
-        for ref in (0.25, 0.5, 1, 2, 4, 8):
-            y = y_of(ref)
-            c.create_line(
-                left,
-                y,
-                w - right,
-                y,
-                fill="#333333" if ref != 1 else "#555555",
-                dash=() if ref == 1 else px(2, 3),
-                width=px(1),
-            )
-            c.create_text(
-                px(4), y, text=f"{ref:g}×", anchor="w", fill="#777777", font=(MONO_FONT, 7)
-            )
-        xy: list[float] = []
-        steps = 200
-        for i in range(steps + 1):
-            tm = dur * i / steps
-            xy += [left + (w - left - right) * i / steps, y_of(sr_ops.speed_at(pts, tm))]
-        c.create_line(*xy, fill=CLR["accent"], width=px(2), smooth=False)
-        for tm, sp in pts:
-            x = left + (w - left - right) * tm / dur
-            r = px(3)
-            c.create_oval(x - r, y_of(sp) - r, x + r, y_of(sp) + r, fill=CLR["accent"], outline="")
+    def _warn(self, text: str) -> None:
+        messagebox.showwarning(t("common.warning"), text, parent=self)
 
     # ── Render ───────────────────────────────────────────────────────────────
 
