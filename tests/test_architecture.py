@@ -662,6 +662,47 @@ def test_no_function_is_longer_than_a_screen_or_two():
 
 
 MAX_CLASS_LINES = 800
+#: the size a new class may reach; the classes already bigger may not grow (and
+#: their budget comes down as they are split into parts that do one job each)
+NEW_CLASS_LINES = 400
+CLASS_LINE_BUDGET: dict[str, int] = {
+    "shell/app.py:App": 406,
+    "tabs/all_in_one.py:AllInOneTab": 726,
+    "tabs/audio/laugh_track.py:LaughTrackRemoverTab": 622,
+    "tabs/audio/midifier.py:MIDIfierTab": 421,
+    "tabs/audio/mixer.py:AudioMixerTab": 408,
+    "tabs/audio/tts/layout.py:LayoutPart": 459,
+    "tabs/audio/waveform.py:WaveformEditorTab": 491,
+    "tabs/base_tab.py:BaseTab": 430,
+    "tabs/builder/basic.py:QuickAdjustTab": 756,
+    "tabs/cutting/crossfader.py:CrossfaderTab": 537,
+    "tabs/cutting/splitter.py:MultiSplitterTab": 421,
+    "tabs/cutting/trimmer.py:TrimmerTab": 713,
+    "tabs/social/auto_subs.py:AutoSubsTab": 523,
+    "tabs/social/chapter_markers.py:ChapterMarkersTab": 541,
+    "tabs/social/collage.py:VideoCollageTab": 479,
+    "tabs/social/contact_sheet.py:ContactSheetTab": 436,
+    "tabs/social/intro_maker.py:IntroMakerTab": 492,
+    "tabs/social/screen_recorder/recording.py:RecordingPart": 402,
+    "tabs/social/screen_recorder/studio.py:StudioPart": 488,
+    "tabs/social/slideshow.py:SlideshowMakerTab": 724,
+    "tabs/social/snapshot.py:SnapshotTab": 452,
+    "tabs/social/thumbnail.py:ThumbnailMakerTab": 640,
+    "tabs/social/webcam.py:WebcamStudioTab": 688,
+    "tabs/social/webm_maker/advanced.py:AdvancedPart": 407,
+    "tabs/social/youtube/download.py:DownloadPart": 595,
+    "tabs/social/youtube/fetch.py:FetchPart": 450,
+    "tabs/social/youtube/options.py:OptionsPart": 742,
+    "tabs/system/settings/appearance.py:AppearancePart": 423,
+    "tabs/system/settings/network.py:NetworkPart": 553,
+    "tabs/system/start.py:StartTab": 598,
+    "tabs/transcoder/compare.py:CompareQualityTab": 411,
+    "tabs/transcoder/encode_queue.py:EncodeQueueTab": 426,
+    "tabs/transcoder/presets.py:PresetManagerTab": 479,
+    "tabs/visuals/effects/overlays.py:OverlaysPart": 489,
+    "tabs/visuals/region_blur.py:RegionBlurTab": 479,
+    "tabs/visuals/text_blur.py:TextBlurTab": 791,
+}
 
 
 def test_no_class_is_a_whole_program():
@@ -678,6 +719,31 @@ def test_no_class_is_a_whole_program():
                 if lines > MAX_CLASS_LINES:
                     big.append(f"{rel}:{node.lineno} {node.name} ({lines} lines)")
     assert not big, "Split these into parts:\n" + "\n".join(big)
+
+
+def test_no_class_grows():
+    """A class over 400 lines may not grow past its budget; a new one stays under 400.
+    When one shrinks, its budget comes down with it (so it can't creep back)."""
+    grown: list[str] = []
+    seen: dict[str, int] = {}
+    for rel, path in _py_files("main.py", "core", "shell", "tabs", "scripts", "devtools"):
+        with open(path, encoding="utf-8") as fh:
+            tree = ast.parse(fh.read())
+        for node in ast.walk(tree):
+            if isinstance(node, ast.ClassDef):
+                key = f"{rel}:{node.name}"
+                lines = (node.end_lineno or node.lineno) - node.lineno + 1
+                seen[key] = lines
+                limit = CLASS_LINE_BUDGET.get(key, NEW_CLASS_LINES)
+                if lines > limit:
+                    grown.append(f"{key} has {lines} lines (budget {limit})")
+    assert not grown, "Split these into parts instead of growing them:\n" + "\n".join(grown)
+    slack = [
+        f"{k}: {seen[k]} lines now, budget {b}" if k in seen else f"{k}: gone, remove its budget"
+        for k, b in CLASS_LINE_BUDGET.items()
+        if seen.get(k, 0) < b
+    ]
+    assert not slack, "Bring these budgets down to the new sizes:\n" + "\n".join(slack)
 
 
 def _busy_lambda(node: ast.Lambda) -> str | None:
