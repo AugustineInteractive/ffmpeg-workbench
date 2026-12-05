@@ -15,6 +15,7 @@ import json
 import os
 import re
 import tkinter as tk
+from collections.abc import Callable
 from tkinter import messagebox, scrolledtext, ttk
 
 from core import ffmpeg as ff
@@ -42,6 +43,16 @@ SNIPPET_NAMES = Labels(
         "no_audio": "No audio",
     },
 )
+
+
+def _action_buttons(parent: tk.Misc, actions: list[tuple[str, str, Callable[[], object]]]) -> None:
+    """The list's buttons in a row: (text, colour, command) each."""
+    row = tk.Frame(parent)
+    row.pack(fill="x", padx=px(6), pady=px(6))
+    for text, bg, command in actions:
+        tk.Button(row, text=text, bg=bg, fg=CLR["fg"], font=(UI_FONT, 8), command=command).pack(
+            side="left", padx=px(2)
+        )
 
 
 class PresetManagerTab(BaseTab):
@@ -123,19 +134,16 @@ class PresetManagerTab(BaseTab):
         self.tree.bind("<<TreeviewSelect>>", self._on_select)
         self.tree.bind("<Double-Button-1>", lambda e: self._quick_run())
 
-        # Action buttons
-        btn_f = tk.Frame(parent)
-        btn_f.pack(fill="x", padx=px(6), pady=px(6))
-        for txt, bg, cmd in [
-            (t_or("presets.quick_run", "▶ Quick Run"), CLR["green"], self._quick_run),
-            (t_or("presets.delete", "🗑 Delete"), "#3A3A3A", self._delete_selected),
-            (t_or("presets.duplicate", "📋 Duplicate"), "#3A3A3A", self._duplicate),
-            (t_or("presets.export", "📤 Export"), "#3A3A3A", self._export_presets),
-            (t_or("presets.import", "📥 Import"), "#3A3A3A", self._import_presets),
-        ]:
-            tk.Button(btn_f, text=txt, bg=bg, fg=CLR["fg"], font=(UI_FONT, 8), command=cmd).pack(
-                side="left", padx=px(2)
-            )
+        _action_buttons(
+            parent,
+            [
+                (t_or("presets.quick_run", "▶ Quick Run"), CLR["green"], self._quick_run),
+                (t_or("presets.delete", "🗑 Delete"), "#3A3A3A", self._delete_selected),
+                (t_or("presets.duplicate", "📋 Duplicate"), "#3A3A3A", self._duplicate),
+                (t_or("presets.export", "📤 Export"), "#3A3A3A", self._export_presets),
+                (t_or("presets.import", "📥 Import"), "#3A3A3A", self._import_presets),
+            ],
+        )
 
     # ── Editor panel ──────────────────────────────────────────────────────
     def _build_editor(self, parent: tk.Misc) -> None:
