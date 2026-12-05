@@ -4871,7 +4871,6 @@
   "intro_maker.logo_places.top_left": "Sol üst köşe",
   "intro_maker.logo_places.top_right": "Sağ üst köşe",
   "intro_maker.logo_places.bottom_right": "Sağ alt köşe",
-  "slideshow.start_and_end": "Başlangıç ve bitiş:",
   "slideshow.fade_in_and_out": "Siyahtan açıl, sonda siyaha sol (görüntü ve ses)",
   "chapter_markers.from_the_video": "Videodan",
   "chapter_markers.n_read_from_the_video": "Videodan okunan bölümler: {n}",

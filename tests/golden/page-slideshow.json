@@ -1923,6 +1923,34 @@
             "pack_order": []
            },
            {
+            "activebackground": "#1A1A1A",
+            "activeforeground": "#3A8EE6",
+            "background": "#1A1A1A",
+            "class": "Checkbutton",
+            "disabledforeground": "#2C2C2C",
+            "font": "<ui> 10",
+            "foreground": "#E2E2E2",
+            "has_command": false,
+            "has_image": false,
+            "highlightthickness": 0,
+            "pack": {
+             "anchor": "center",
+             "expand": "0",
+             "fill": "none",
+             "ipadx": "0",
+             "ipady": "0",
+             "padx": "(0, 6)",
+             "pady": "0",
+             "side": "left"
+            },
+            "selectcolor": "#212121",
+            "text": "Fade in from black, and out to black at the end (picture and sound)",
+            "variable": [
+             "var15",
+             0
+            ]
+           },
+           {
             "class": "TCombobox",
             "font": "<ui> 10",
             "has_postcommand": false,
@@ -1940,7 +1968,7 @@
             },
             "state": "readonly",
             "textvariable": [
-             "var15",
+             "var16",
              "30"
             ],
             "ttk_state": [
@@ -1995,7 +2023,7 @@
             },
             "state": "readonly",
             "textvariable": [
-             "var16",
+             "var17",
              "1920×1080 (YouTube)"
             ],
             "ttk_state": [
@@ -2070,7 +2098,7 @@
             },
             "state": "readonly",
             "textvariable": [
-             "var17",
+             "var18",
              "Bottom"
             ],
             "ttk_state": [
@@ -2101,7 +2129,7 @@
             },
             "state": "readonly",
             "textvariable": [
-             "var18",
+             "var19",
              "Montserrat"
             ],
             "ttk_state": [
@@ -2146,63 +2174,9 @@
             "selectcolor": "#212121",
             "text": "Show",
             "variable": [
-             "var19",
+             "var20",
              1
             ]
-           },
-           {
-            "activebackground": "#1A1A1A",
-            "activeforeground": "#3A8EE6",
-            "background": "#1A1A1A",
-            "class": "Checkbutton",
-            "disabledforeground": "#2C2C2C",
-            "font": "<ui> 10",
-            "foreground": "#E2E2E2",
-            "grid": {
-             "column": "1",
-             "columnspan": "1",
-             "ipadx": "0",
-             "ipady": "0",
-             "padx": "0",
-             "pady": "2",
-             "row": "5",
-             "rowspan": "1",
-             "sticky": "w"
-            },
-            "has_command": false,
-            "has_image": false,
-            "highlightthickness": 0,
-            "selectcolor": "#212121",
-            "text": "Fade in from black, and out to black at the end (picture and sound)",
-            "variable": [
-             "var20",
-             0
-            ]
-           },
-           {
-            "activebackground": "#E2E2E2",
-            "activeforeground": "#1A1A1A",
-            "anchor": "w",
-            "background": "#1A1A1A",
-            "borderwidth": 0,
-            "class": "Label",
-            "disabledforeground": "#2C2C2C",
-            "font": "<ui> 10",
-            "foreground": "#E2E2E2",
-            "grid": {
-             "column": "0",
-             "columnspan": "1",
-             "ipadx": "0",
-             "ipady": "0",
-             "padx": "0",
-             "pady": "2",
-             "row": "5",
-             "rowspan": "1",
-             "sticky": "w"
-            },
-            "has_image": false,
-            "text": "Start and end:",
-            "width": 16
            }
           ],
           "class": "Labelframe",

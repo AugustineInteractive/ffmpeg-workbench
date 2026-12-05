@@ -324,6 +324,16 @@
             "has_command": false,
             "has_image": false,
             "highlightthickness": 0,
+            "pack": {
+             "anchor": "w",
+             "expand": "0",
+             "fill": "none",
+             "ipadx": "0",
+             "ipady": "0",
+             "padx": "0",
+             "pady": "0",
+             "side": "top"
+            },
             "selectcolor": "#3A8EE6",
             "text": "Non-local means",
             "value": "nlm",
@@ -755,6 +765,7 @@
           "pack_order": [
            0,
            1,
+           2,
            3,
            5,
            6,

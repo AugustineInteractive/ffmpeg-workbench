@@ -846,34 +846,6 @@
          "var7",
          1
         ]
-       },
-       {
-        "activebackground": "#1A1A1A",
-        "activeforeground": "#3A8EE6",
-        "background": "#1A1A1A",
-        "class": "Checkbutton",
-        "disabledforeground": "#2C2C2C",
-        "font": "<ui> 10",
-        "foreground": "#E2E2E2",
-        "has_command": false,
-        "has_image": false,
-        "highlightthickness": 0,
-        "pack": {
-         "anchor": "center",
-         "expand": "0",
-         "fill": "none",
-         "ipadx": "0",
-         "ipady": "0",
-         "padx": "(16, 0)",
-         "pady": "0",
-         "side": "left"
-        },
-        "selectcolor": "#212121",
-        "text": "Show the next line while singing (two lines)",
-        "variable": [
-         "var8",
-         0
-        ]
        }
       ],
       "class": "Frame",
@@ -888,8 +860,35 @@
        "side": "top"
       },
       "pack_order": [
-       0,
-       1
+       0
+      ]
+     },
+     {
+      "activebackground": "#1A1A1A",
+      "activeforeground": "#3A8EE6",
+      "background": "#1A1A1A",
+      "class": "Checkbutton",
+      "disabledforeground": "#2C2C2C",
+      "font": "<ui> 10",
+      "foreground": "#E2E2E2",
+      "has_command": false,
+      "has_image": false,
+      "highlightthickness": 0,
+      "pack": {
+       "anchor": "w",
+       "expand": "0",
+       "fill": "none",
+       "ipadx": "0",
+       "ipady": "0",
+       "padx": "0",
+       "pady": "3",
+       "side": "top"
+      },
+      "selectcolor": "#212121",
+      "text": "Show the next line while singing (two lines)",
+      "variable": [
+       "var8",
+       0
       ]
      }
     ],
@@ -910,7 +909,8 @@
      0,
      1,
      2,
-     3
+     3,
+     4
     ],
     "padx": 16,
     "pady": 10,

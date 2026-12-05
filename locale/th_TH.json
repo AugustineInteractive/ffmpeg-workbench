@@ -4871,7 +4871,6 @@
   "intro_maker.logo_places.top_left": "มุมบนซ้าย",
   "intro_maker.logo_places.top_right": "มุมบนขวา",
   "intro_maker.logo_places.bottom_right": "มุมล่างขวา",
-  "slideshow.start_and_end": "เริ่มและจบ:",
   "slideshow.fade_in_and_out": "เฟดจากสีดำตอนเริ่ม และเฟดเป็นสีดำตอนจบ (ภาพและเสียง)",
   "chapter_markers.from_the_video": "จากวิดีโอ",
   "chapter_markers.n_read_from_the_video": "บทที่อ่านจากวิดีโอ: {n}",

@@ -4871,7 +4871,6 @@
   "intro_maker.logo_places.top_left": "Esquina superior izquierda",
   "intro_maker.logo_places.top_right": "Esquina superior derecha",
   "intro_maker.logo_places.bottom_right": "Esquina inferior derecha",
-  "slideshow.start_and_end": "Inicio y final:",
   "slideshow.fade_in_and_out": "Fundido desde negro al inicio y a negro al final (imagen y sonido)",
   "chapter_markers.from_the_video": "Del vídeo",
   "chapter_markers.n_read_from_the_video": "Capítulos leídos del vídeo: {n}",

@@ -4871,7 +4871,6 @@
   "intro_maker.logo_places.top_left": "Πάνω αριστερή γωνία",
   "intro_maker.logo_places.top_right": "Πάνω δεξιά γωνία",
   "intro_maker.logo_places.bottom_right": "Κάτω δεξιά γωνία",
-  "slideshow.start_and_end": "Αρχή και τέλος:",
   "slideshow.fade_in_and_out": "Είσοδος από μαύρο και έξοδος σε μαύρο στο τέλος (εικόνα και ήχος)",
   "chapter_markers.from_the_video": "Από το βίντεο",
   "chapter_markers.n_read_from_the_video": "Κεφάλαια που διαβάστηκαν από το βίντεο: {n}",

@@ -4871,7 +4871,6 @@
   "intro_maker.logo_places.top_left": "Лівий верхній кут",
   "intro_maker.logo_places.top_right": "Правий верхній кут",
   "intro_maker.logo_places.bottom_right": "Правий нижній кут",
-  "slideshow.start_and_end": "Початок і кінець:",
   "slideshow.fade_in_and_out": "Поява з чорного і перехід у чорний наприкінці (зображення і звук)",
   "chapter_markers.from_the_video": "З відео",
   "chapter_markers.n_read_from_the_video": "Розділів прочитано з відео: {n}",

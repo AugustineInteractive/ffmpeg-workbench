@@ -241,8 +241,8 @@ class KaraokeTab(BaseTab):
             variable=self._rm_vocals,
         ).pack(side="left")
         self._two_lines = tk.BooleanVar(value=False)
-        tk.Checkbutton(rd, text=t("karaoke.two_lines"), variable=self._two_lines).pack(
-            side="left", padx=px(16, 0)
+        tk.Checkbutton(sf, text=t("karaoke.two_lines"), variable=self._two_lines).pack(
+            anchor="w", pady=px(3)
         )
 
     def _build_output(self) -> None:

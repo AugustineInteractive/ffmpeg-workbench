@@ -4871,7 +4871,6 @@
   "intro_maker.logo_places.top_left": "왼쪽 위 모서리",
   "intro_maker.logo_places.top_right": "오른쪽 위 모서리",
   "intro_maker.logo_places.bottom_right": "오른쪽 아래 모서리",
-  "slideshow.start_and_end": "시작과 끝:",
   "slideshow.fade_in_and_out": "검은 화면에서 페이드 인, 끝에서 검은 화면으로 페이드 아웃(화면과 소리)",
   "chapter_markers.from_the_video": "영상에서",
   "chapter_markers.n_read_from_the_video": "영상에서 읽은 챕터: {n}",

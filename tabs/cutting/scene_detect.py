@@ -160,10 +160,10 @@ class SceneDetectTab(BaseTab):
         tk.Button(
             btns, text=t("scene_detect.save_edl"), relief="flat", command=self._save_edl
         ).pack(side="left", padx=px(4))
-        self.btn_stills = tk.Button(
-            btns, text=t("scene_detect.save_stills"), relief="flat", command=self._save_stills
+        self.btn_stills = tk.Button(  # its own line: the row above is full in some languages
+            act, text=t("scene_detect.save_stills"), relief="flat", command=self._save_stills
         )
-        self.btn_stills.pack(side="left", padx=px(4))
+        self.btn_stills.pack(pady=px(4, 0))
 
         self.console = self.make_console_block(body, height=5)
 

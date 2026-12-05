@@ -4871,7 +4871,6 @@
   "intro_maker.logo_places.top_left": "الزاوية العلوية اليسرى",
   "intro_maker.logo_places.top_right": "الزاوية العلوية اليمنى",
   "intro_maker.logo_places.bottom_right": "الزاوية السفلية اليمنى",
-  "slideshow.start_and_end": "البداية والنهاية:",
   "slideshow.fade_in_and_out": "ظهور من الأسود، وتلاشٍ إلى الأسود في النهاية (الصورة والصوت)",
   "chapter_markers.from_the_video": "من الفيديو",
   "chapter_markers.n_read_from_the_video": "الفصول المقروءة من الفيديو: {n}",

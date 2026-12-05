@@ -4871,7 +4871,6 @@
   "intro_maker.logo_places.top_left": "Canto superior esquerdo",
   "intro_maker.logo_places.top_right": "Canto superior direito",
   "intro_maker.logo_places.bottom_right": "Canto inferior direito",
-  "slideshow.start_and_end": "Início e fim:",
   "slideshow.fade_in_and_out": "Fade a partir do preto e para o preto no fim (imagem e som)",
   "chapter_markers.from_the_video": "Do vídeo",
   "chapter_markers.n_read_from_the_video": "Capítulos lidos do vídeo: {n}",

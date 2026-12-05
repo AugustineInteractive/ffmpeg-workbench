@@ -4871,7 +4871,6 @@
   "intro_maker.logo_places.top_left": "Coin supérieur gauche",
   "intro_maker.logo_places.top_right": "Coin supérieur droit",
   "intro_maker.logo_places.bottom_right": "Coin inférieur droit",
-  "slideshow.start_and_end": "Début et fin :",
   "slideshow.fade_in_and_out": "Fondu depuis le noir, et vers le noir à la fin (image et son)",
   "chapter_markers.from_the_video": "Depuis la vidéo",
   "chapter_markers.n_read_from_the_video": "Chapitres lus dans la vidéo : {n}",

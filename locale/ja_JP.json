@@ -4871,7 +4871,6 @@
   "intro_maker.logo_places.top_left": "左上の隅",
   "intro_maker.logo_places.top_right": "右上の隅",
   "intro_maker.logo_places.bottom_right": "右下の隅",
-  "slideshow.start_and_end": "始まりと終わり:",
   "slideshow.fade_in_and_out": "黒からフェードインし、最後に黒へフェードアウト (映像と音声)",
   "chapter_markers.from_the_video": "動画から",
   "chapter_markers.n_read_from_the_video": "動画から読み込んだチャプター: {n}",

@@ -4871,7 +4871,6 @@
   "intro_maker.logo_places.top_left": "Bal felső sarok",
   "intro_maker.logo_places.top_right": "Jobb felső sarok",
   "intro_maker.logo_places.bottom_right": "Jobb alsó sarok",
-  "slideshow.start_and_end": "Kezdet és vég:",
   "slideshow.fade_in_and_out": "Beúsztatás feketéből, a végén kiúsztatás feketébe (kép és hang)",
   "chapter_markers.from_the_video": "A videóból",
   "chapter_markers.n_read_from_the_video": "A videóból beolvasott fejezetek: {n}",

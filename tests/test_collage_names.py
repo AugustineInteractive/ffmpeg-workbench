@@ -83,5 +83,9 @@ def test_a_real_collage_with_names(tmp_path, media):
     x, y, _w, h = placed[0].rect
     corner = (x, y + h - 30, 60, 30)  # where the first name is
     top = (x, y, 60, 30)  # nothing there
-    assert _crop_rgb(outs[True], 1.0, corner) != _crop_rgb(outs[False], 1.0, corner)
-    assert _crop_rgb(outs[True], 1.0, top) == _crop_rgb(outs[False], 1.0, top)
+
+    def apart(a: bytes, b: bytes) -> float:  # how far apart on average (lossy video: a level or so)
+        return sum(abs(i - j) for i, j in zip(a, b, strict=True)) / len(a)
+
+    assert apart(_crop_rgb(outs[True], 1.0, corner), _crop_rgb(outs[False], 1.0, corner)) > 8
+    assert apart(_crop_rgb(outs[True], 1.0, top), _crop_rgb(outs[False], 1.0, top)) < 1.5

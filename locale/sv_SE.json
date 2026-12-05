@@ -4871,7 +4871,6 @@
   "intro_maker.logo_places.top_left": "Övre vänstra hörnet",
   "intro_maker.logo_places.top_right": "Övre högra hörnet",
   "intro_maker.logo_places.bottom_right": "Nedre högra hörnet",
-  "slideshow.start_and_end": "Början och slut:",
   "slideshow.fade_in_and_out": "Tona in från svart, och ut till svart i slutet (bild och ljud)",
   "chapter_markers.from_the_video": "Från videon",
   "chapter_markers.n_read_from_the_video": "Kapitel lästa från videon: {n}",

@@ -37,8 +37,15 @@ from core import paths, proc, tasks, ui
 
 logger = logging.getLogger("crossfader.capabilities")
 
-Name = Literal["filters", "audio_filters", "vulkan", "anlmdn", "optical_flow"]
-NAMES: Final[tuple[Name, ...]] = ("filters", "audio_filters", "vulkan", "anlmdn", "optical_flow")
+Name = Literal["filters", "audio_filters", "vulkan", "anlmdn", "optical_flow", "aac_rc"]
+NAMES: Final[tuple[Name, ...]] = (
+    "filters",
+    "audio_filters",
+    "vulkan",
+    "anlmdn",
+    "optical_flow",
+    "aac_rc",
+)
 _MAX_AGE: Final = 7 * 24 * 3600  # GPU drivers change without FFmpeg changing: re-check weekly
 _MISSING: Final = object()
 
@@ -138,6 +145,12 @@ def _learn_optical_flow() -> bool:
     return r.ok
 
 
+def _learn_aac_rc() -> bool:
+    """The AAC encoder has FFmpeg 9.1's rate-control choice (core.ffmpeg.steady_aac)."""
+    out = proc.run([_ffmpeg(), "-hide_banner", "-h", "encoder=aac"], timeout=20).stdout
+    return "aac_rc" in (out or "")
+
+
 def _learn_anlmdn() -> bool:
     """anlmdn corrupts the heap in some FFmpeg builds: run it once on noise
     (without the system reporting the crash that's being checked for)."""
@@ -175,6 +188,7 @@ _LEARN: Final[dict[Name, tuple[Callable[[], Any], Any]]] = {
     "vulkan": (_learn_vulkan, False),
     "anlmdn": (_learn_anlmdn, False),
     "optical_flow": (_learn_optical_flow, False),
+    "aac_rc": (_learn_aac_rc, False),
 }
 
 

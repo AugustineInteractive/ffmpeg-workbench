@@ -4871,7 +4871,6 @@
   "intro_maker.logo_places.top_left": "Левый верхний угол",
   "intro_maker.logo_places.top_right": "Правый верхний угол",
   "intro_maker.logo_places.bottom_right": "Правый нижний угол",
-  "slideshow.start_and_end": "Начало и конец:",
   "slideshow.fade_in_and_out": "Появление из чёрного и уход в чёрный в конце (изображение и звук)",
   "chapter_markers.from_the_video": "Из видео",
   "chapter_markers.n_read_from_the_video": "Глав прочитано из видео: {n}",

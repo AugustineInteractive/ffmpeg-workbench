@@ -366,8 +366,11 @@ def test_sync_fixes_a_drift(ui, outdir, tmp_path):
     tab.drift_var.set("0.1")
     out = str(outdir / "in_sync.mp4")
     tab.out_row.set(out)
-    tab._render()
-    ui.wait_idle(120)
+    try:
+        tab._render()
+        ui.wait_idle(120)
+    finally:
+        tab.drift_var.set("0")  # the page is shared with later tests
     _ok(ui)
     after = _beeps(out)
     assert after[2] - after[0] == pytest.approx(8.0, abs=0.01)

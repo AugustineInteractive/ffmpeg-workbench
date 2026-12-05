@@ -134,6 +134,8 @@ def test_sync_shifter(ui, media, outdir, offset, lossless):
     ui.pump(0.2)
     tab.offset_var.set(f"{offset:.3f}")
     tab.lossless_var.set(lossless)
+    if hasattr(tab, "drift_var"):
+        tab.drift_var.set("0")  # no drift fix: a plain shift
     out = str(outdir / f"sync_{offset}_{lossless}.mkv")
     tab.out_row.set(out)
     tab._render()

@@ -213,6 +213,7 @@ class ShowSettings:
         )
         self._build_framing(opt)
         self.size, self.fps = tk.StringVar(value=next(iter(RESOLUTIONS))), tk.StringVar(value="30")
+        self.fade_ends = tk.BooleanVar(value=False)  # in from black, out at the end
         form_row(
             opt,
             3,
@@ -220,6 +221,7 @@ class ShowSettings:
             combo(opt, self.size, RESOLUTIONS, 30),
             tk.Label(opt, text="FPS:"),
             combo(opt, self.fps, ("24", "25", "30", "50", "60"), 5),
+            tk.Checkbutton(opt, text=t("slideshow.fade_in_and_out"), variable=self.fade_ends),
             label_width=16,
             pady=2,
         )
@@ -235,15 +237,6 @@ class ShowSettings:
             tk.Checkbutton(opt, text=t("slideshow.show"), variable=self.captions),
             combo(opt, self.caption_font, ass.families(), 14),
             combo(opt, self.caption_place, CAPTION_POS.values(), 16),
-            label_width=16,
-            pady=2,
-        )
-        self.fade_ends = tk.BooleanVar(value=False)
-        form_row(
-            opt,
-            5,
-            t("slideshow.start_and_end"),
-            tk.Checkbutton(opt, text=t("slideshow.fade_in_and_out"), variable=self.fade_ends),
             label_width=16,
             pady=2,
         )

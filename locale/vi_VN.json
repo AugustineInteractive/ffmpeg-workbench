@@ -4871,7 +4871,6 @@
   "intro_maker.logo_places.top_left": "Góc trên bên trái",
   "intro_maker.logo_places.top_right": "Góc trên bên phải",
   "intro_maker.logo_places.bottom_right": "Góc dưới bên phải",
-  "slideshow.start_and_end": "Đầu và cuối:",
   "slideshow.fade_in_and_out": "Hiện dần từ màu đen, và mờ dần về màu đen ở cuối (hình và âm thanh)",
   "chapter_markers.from_the_video": "Từ video",
   "chapter_markers.n_read_from_the_video": "Số chương đọc được từ video: {n}",

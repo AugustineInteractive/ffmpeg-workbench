@@ -4871,7 +4871,6 @@
   "intro_maker.logo_places.top_left": "Lewy górny róg",
   "intro_maker.logo_places.top_right": "Prawy górny róg",
   "intro_maker.logo_places.bottom_right": "Prawy dolny róg",
-  "slideshow.start_and_end": "Początek i koniec:",
   "slideshow.fade_in_and_out": "Wyłanianie z czerni i zanikanie do czerni na końcu (obraz i dźwięk)",
   "chapter_markers.from_the_video": "Z wideo",
   "chapter_markers.n_read_from_the_video": "Rozdziały odczytane z wideo: {n}",

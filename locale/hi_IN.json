@@ -4871,7 +4871,6 @@
   "intro_maker.logo_places.top_left": "ऊपरी-बायाँ कोना",
   "intro_maker.logo_places.top_right": "ऊपरी-दायाँ कोना",
   "intro_maker.logo_places.bottom_right": "निचला-दायाँ कोना",
-  "slideshow.start_and_end": "शुरुआत और अंत:",
   "slideshow.fade_in_and_out": "काले से फ़ेड इन, और अंत में काले में फ़ेड आउट (चित्र और ध्वनि)",
   "chapter_markers.from_the_video": "वीडियो से",
   "chapter_markers.n_read_from_the_video": "वीडियो से पढ़े गए अध्याय: {n}",

@@ -4871,7 +4871,6 @@
   "intro_maker.logo_places.top_left": "左上角",
   "intro_maker.logo_places.top_right": "右上角",
   "intro_maker.logo_places.bottom_right": "右下角",
-  "slideshow.start_and_end": "開頭與結尾：",
   "slideshow.fade_in_and_out": "從黑畫面淡入，結尾淡出到黑畫面（畫面與聲音）",
   "chapter_markers.from_the_video": "從影片讀取",
   "chapter_markers.n_read_from_the_video": "從影片讀取的章節：{n}",

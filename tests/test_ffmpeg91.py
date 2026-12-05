@@ -65,3 +65,43 @@ def test_the_page_offers_and_uses_optical_flow(ui, media, outdir):
     ui.wait_idle(240)
     assert not ui.dialogs.errors(), ui.dialogs.log
     assert round(ff.probe(out, use_cache=False).require_video().fps) == 60
+
+
+def test_aac_gets_the_steady_rate_control(monkeypatch):
+    from core import capabilities as caps
+
+    monkeypatch.setattr(caps, "get", lambda name: name == "aac_rc")
+    ffm = ff.ffmpeg_path()
+    argv = [ffm, "-i", "a.wav", "-c:a", "aac", "-b:a", "192k", "out.m4a"]
+    assert ff.steady_aac(argv) == [*argv[:5], "-aac_rc", "abr", *argv[5:]]
+    two = [
+        ffm,
+        "-i",
+        "a",
+        "-map",
+        "0:a:0",
+        "-c:a:0",
+        "aac",
+        "-map",
+        "0:a:1",
+        "-c:a:1",
+        "aac",
+        "o.mkv",
+    ]
+    assert ff.steady_aac(two).count("-aac_rc") == 2
+    assert ff.steady_aac([ffm, "-i", "a", "-c:a", "libopus", "o.webm"]).count("-aac_rc") == 0
+    monkeypatch.setattr(caps, "get", lambda name: False)  # an FFmpeg without the option
+    assert ff.steady_aac(argv) == argv
+
+
+@pytest.mark.ffmpeg
+def test_a_beep_in_silence_encodes_to_aac(tmp_path):
+    """FFmpeg 9.1's default AAC rate control loops for ever on this; the app's doesn't."""
+    from core import proc
+
+    out = tmp_path / "beep.m4a"
+    beep = "aevalsrc='0.5*sin(2*PI*1000*t)*between(t\\,1\\,1.15)':s=48000:d=3"
+    cmd = [ff.ffmpeg_path(), "-y", "-v", "error", "-f", "lavfi", "-i", beep,
+           "-c:a", "aac", "-b:a", "192k", str(out)]  # fmt: skip
+    assert proc.run(cmd, timeout=30).ok
+    assert ff.probe(str(out), use_cache=False).duration == pytest.approx(3.0, abs=0.1)

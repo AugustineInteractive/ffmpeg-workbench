@@ -665,7 +665,33 @@ def adjust_command(args: list[str]) -> list[str]:
     network: FFmpeg's own HLS and DASH readers keep a local file's parts local.)"""
     if not args or not os.path.basename(args[0]).lower().startswith("ffmpeg"):
         return args
-    return still_seeks(skip_covers(args))
+    return steady_aac(still_seeks(skip_covers(args)))
+
+
+_AUDIO_CODEC = re.compile(r"^-(?:c|codec):a(?::\d+)?$|^-acodec$")
+
+
+def steady_aac(args: list[str]) -> list[str]:
+    """FFmpeg 9.1's AAC encoder can loop for ever in its default (CBR) rate control
+    on a tone with digital silence around it - a beep, a sync test, a bleep - so
+    every use of it is given its average-bitrate control (``-aac_rc abr``), which
+    hits the same bit rate.  Only where the FFmpeg in use has that option (a
+    custom or older FFmpeg doesn't, and doesn't need it)."""
+    if "-aac_rc" in args:
+        return args
+    spots = [
+        i + 2 for i, a in enumerate(args[:-1]) if _AUDIO_CODEC.match(a) and args[i + 1] == "aac"
+    ]
+    if not spots:
+        return args
+    from core import capabilities
+
+    if not capabilities.get("aac_rc"):
+        return args
+    out = list(args)
+    for at in reversed(spots):
+        out[at:at] = ["-aac_rc", "abr"]
+    return out
 
 
 proc.set_rewrite(adjust_command)
