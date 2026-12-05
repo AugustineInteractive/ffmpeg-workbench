@@ -31,6 +31,7 @@ from core.ops.shared import frame_rate
 from core.scaling import px
 from tabs import common
 from tabs.base_tab import CLR, MONO_FONT, BaseTab
+from tabs.kit.time_fields import RangePicker
 from tabs.kit.tktyped import on_write, selected_rows, set_enabled
 from tabs.widgets import FileRow, output_section, scroll_body
 
@@ -141,10 +142,53 @@ class BeatSyncCutterTab(BaseTab):
         tk.Button(
             r1, text=t("beat_sync.save_beat_times"), relief="flat", command=self._save_beats
         ).pack(side="right")
+        self._build_song_part(bl)
 
         cl = tk.LabelFrame(body, text=t("beat_sync.clips"), padx=px(12), pady=px(6))
         cl.pack(fill="x", padx=px(20), pady=px(4))
         return body, cl
+
+    def _build_song_part(self, bl: tk.LabelFrame) -> None:
+        """Only part of the song (a long track, a 30-second edit), and a fade at its end."""
+        row = tk.Frame(bl)
+        row.pack(fill="x", pady=px(4, 0))
+        tk.Label(row, text=t("beat_sync.use_the_song_from")).pack(side="left")
+        self.song_part = RangePicker(
+            row,
+            joiner=t("beat_sync.song_to"),
+            end_hint=t("beat_sync.song_to_the_end"),
+            on_change=self._draw,
+        )
+        self.song_part.pack(side="left", padx=px(4))
+        self.fade_var = tk.BooleanVar(value=False)
+        tk.Checkbutton(row, text=t("beat_sync.fade_music_out"), variable=self.fade_var).pack(
+            side="left", padx=px(12, 0)
+        )
+
+    def _window(self) -> tuple[float, float]:
+        """(start, end) of the part of the song in use - all of it when the times
+        can't be read."""
+        try:
+            a, b = self.song_part.span(self._music_dur or None)
+        except ValueError:
+            return 0.0, self._music_dur
+        return a, self._music_dur if b is None else b
+
+    def _song_part(self, duration: float) -> tuple[float, float] | None:
+        """(start, end) of the part of a *duration*-second song to use; None after
+        saying why it can't be used."""
+        try:
+            a, b = self.song_part.span(duration)
+        except ValueError as exc:
+            messagebox.showwarning(t("common.warning"), str(exc), parent=self)
+            return None
+        end = duration if b is None else b
+        if end - a < 1.0 or a >= duration:
+            messagebox.showwarning(
+                t("common.warning"), t("beat_sync.song_part_too_short"), parent=self
+            )
+            return None
+        return a, end
 
     def _build_output(self, body: tk.Frame, cl: tk.LabelFrame) -> None:
         top = tk.Frame(cl)
@@ -303,6 +347,12 @@ class BeatSyncCutterTab(BaseTab):
             c.create_line(
                 x, 0, x, h, fill=CLR["accent"] if i % every == 0 else "#444444", width=px(1)
             )
+        a, b = self._window()
+        for x0, x1 in ((0.0, a / dur * w), (b / dur * w, float(w))):
+            if x1 - x0 >= 1:  # the part of the song left out, dimmed
+                c.create_rectangle(
+                    x0, 0, x1, h, fill="#000000", stipple="gray50", outline="", tags="unused"
+                )
 
     def _save_beats(self) -> None:
         if not self.beats:
@@ -342,9 +392,12 @@ class BeatSyncCutterTab(BaseTab):
         fps_str = frame_rate(first)
         num, _, den = fps_str.partition("/")
         fps = float(num) / float(den or 1)
+        part = self._song_part(minfo.duration)
+        if part is None:
+            return
         every = int(self.every_var.get() or 1)
-        cuts = self.beats[::every]
-        total = minfo.duration
+        cuts = bm.song_window(self.beats, *part)[::every]
+        total = part[1] - part[0]
         plan = bm.frame_plan(cuts, total, fps)
         order = next((k for k, v in ORDERS.items() if v == self.order_var.get()), "sequential")
         segments = bm.assign_sources(plan, self.clips, order, fps)
@@ -366,6 +419,8 @@ class BeatSyncCutterTab(BaseTab):
             venc=self.encoder.video_encode(container),
             container=container,
             accent=ACCENTS.code_of(self.accent_var.get(), "none"),
+            music_start=part[0],
+            fade_out=bm.music_fade(total) if self.fade_var.get() else 0.0,
         )
 
         self.log(

@@ -249,3 +249,49 @@ def test_side_by_side_starts_each_clip_where_asked(ui, media, outdir):
     assert not ui.dialogs.errors(), ui.dialogs.errors()
     ui.assert_media(out, video=True, audio=True, min_duration=3.4, max_duration=3.6)
     tab.starts[0].var.set("0")
+
+
+@pytest.mark.gui
+@pytest.mark.ffmpeg
+def test_beat_sync_cuts_to_part_of_the_song_and_fades_it_out(ui, media, outdir, tmp_path):
+    from core import ffmpeg as ff
+
+    song = str(tmp_path / "song.m4a")
+    ff.check(
+        [
+            ff.ffmpeg_path(),
+            "-y",
+            "-f",
+            "lavfi",
+            "-i",
+            "aevalsrc='0.8*sin(2*PI*55*t)*exp(-25*mod(t,0.5))':s=44100:d=16",
+            "-c:a",
+            "aac",
+            song,
+        ]
+    )
+    tab = ui.open("Beat Sync Cutter")
+    tab._clear()
+    tab.src_var.set(song)
+    ui.wait_for(lambda: len(tab.beats) > 20, 60)
+    for key in ("h264", "h264_b"):
+        assert tab.load_file(media[key])
+    tab.song_part.set(20.0, None)  # past the end of the song
+    tab._render()
+    assert ui.dialogs.warnings()
+    tab.song_part.set(4.0, 10.0)
+    ui.pump(0.2)
+    assert len(tab.canvas.find_withtag("unused")) == 2  # before and after, dimmed
+    tab.fade_var.set(True)
+    out = str(outdir / "part.mp4")
+    tab.out_row.set(out)
+    tab._render()
+    ui.wait_idle(300)
+    tab.song_part.set(0.0, None)
+    tab.fade_var.set(False)
+    assert not ui.dialogs.errors(), ui.dialogs.errors()
+    info = ff.probe(out, use_cache=False)
+    assert info.duration == pytest.approx(6.0, abs=0.1) and info.has_audio
+    from tests.test_cutting_a import _mean_db
+
+    assert _mean_db(out, 5.8, 0.15) < _mean_db(out, 1.0, 2.0) - 15  # faded out

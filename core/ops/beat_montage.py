@@ -32,6 +32,17 @@ def frame_plan(cuts: Iterable[float], total: float, fps: float) -> list[tuple[fl
     return plan
 
 
+def song_window(beats: Iterable[float], start: float, end: float) -> list[float]:
+    """The *beats* between *start* and *end* of the song, timed from *start*
+    (the montage then uses only that part of the song)."""
+    return [b - start for b in beats if start < b < end]
+
+
+def music_fade(length: float) -> float:
+    """How long the music fades out at the end of a *length*-second montage."""
+    return min(2.0, length / 4)
+
+
 def assign_sources(
     plan: Sequence[tuple[float, int]],
     clips: Sequence[tuple[str, float]],
@@ -79,10 +90,12 @@ class MontageJob:
     size: tuple[int, int]
     rate: str  # frame rate as FFmpeg reads it
     fps: float
-    duration: float  # the music's
+    duration: float  # the montage's (the part of the song used)
     venc: enc.VideoEncode
     container: str
     accent: str = "none"  # on every cut: "none", "flash" (white) or "punch" (a zoom kick)
+    music_start: float = 0.0  # where in the song the montage starts
+    fade_out: float = 0.0  # the music fades out over the last seconds
 
     def _segment_cmd(self, path: str, start: float, frames: int, out: str) -> list[str]:
         """*frames* frames from *path* at *start* (looping a clip that's too short),
@@ -123,10 +136,14 @@ class MontageJob:
             "0",
             "-i",
             listing,
+            *(["-ss", f"{self.music_start:.3f}"] if self.music_start > 0 else []),
             "-i",
             self.music,
         ]
         cmd += ["-map", "0:v:0", "-map", "1:a:0", "-c:v", "copy"]
+        if self.fade_out > 0:
+            at = max(0.0, self.duration - self.fade_out)
+            cmd += ["-af", f"afade=t=out:st={at:.3f}:d={self.fade_out:.3f}"]
         cmd += enc.default_audio(self.container, "256k")
         return [
             *cmd,

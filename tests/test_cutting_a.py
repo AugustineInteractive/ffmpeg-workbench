@@ -8,6 +8,7 @@ import pytest
 from core import concat
 from core import encoders as enc
 from core import ffmpeg as ff
+from core.ops import beat_montage as bm
 from core.ops import crossfader as xf
 from core.ops import rotate_flip, splicer, trim
 from core.ops import side_by_side as sbs
@@ -302,3 +303,37 @@ def test_side_by_side_lines_up_clips_by_their_start(media, outdir):
     argv = sbs.sbs_cmd(clips, graph, venc, "mp4", total, out, audio=has_audio)
     assert ff.run(argv, duration=total).ok
     assert total == pytest.approx(3.0) and ff.probe(out).duration == pytest.approx(3.0, abs=0.1)
+
+
+# ── Beat Sync Cutter: part of the song ───────────────────────────────────────
+
+
+def test_beat_sync_uses_the_beats_of_part_of_the_song():
+    beats = [0.5, 1.0, 1.5, 2.0, 2.5, 3.0]
+    assert bm.song_window(beats, 1.0, 2.5) == [0.5, 1.0]  # timed from the part's start
+    assert bm.song_window(beats, 0.0, 99.0) == beats
+    assert bm.music_fade(30.0) == 2.0 and bm.music_fade(4.0) == 1.0
+
+
+def _job(**kw):
+    venc = enc.video("h264", "low", speed="fastest", hw="off", container="mp4")
+    base = {
+        "segments": [],
+        "music": "song.m4a",
+        "size": (640, 360),
+        "rate": "30/1",
+        "fps": 30.0,
+        "duration": 6.0,
+        "venc": venc,
+        "container": "mp4",
+    }
+    return bm.MontageJob(**{**base, **kw})
+
+
+def test_beat_sync_join_reads_the_song_from_its_part_and_fades_it():
+    argv = _job()._join_cmd("list.txt", "o.mp4")
+    assert "-ss" not in argv and "-af" not in argv  # the whole song, as before
+    argv = _job(music_start=4.0, fade_out=1.5)._join_cmd("list.txt", "o.mp4")
+    assert argv[argv.index("song.m4a") - 3 : argv.index("song.m4a")] == ["-ss", "4.000", "-i"]
+    assert argv[argv.index("-af") + 1] == "afade=t=out:st=4.500:d=1.500"
+    assert argv[argv.index("-t") + 1] == "6.000"

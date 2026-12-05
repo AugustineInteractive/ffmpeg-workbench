@@ -32,5 +32,10 @@
   "side_by_side.from": "From",
   "side_by_side.from_tip": "Where in this clip to start - to line the clips up, so the same moment (a clap, a jump) plays in both at once.",
   "side_by_side.clip_i_from": "Clip {i} from",
-  "side_by_side.starts_after_end": "Clip {i} would start after it ends - choose an earlier 'From' time."
+  "side_by_side.starts_after_end": "Clip {i} would start after it ends - choose an earlier 'From' time.",
+  "beat_sync.use_the_song_from": "Use the song from",
+  "beat_sync.song_to": "to",
+  "beat_sync.song_to_the_end": "(empty = to the end)",
+  "beat_sync.fade_music_out": "Fade the music out at the end",
+  "beat_sync.song_part_too_short": "The part of the song to use must start before the song ends and last at least a second."
 }
