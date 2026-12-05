@@ -11,7 +11,7 @@ from __future__ import annotations
 import logging
 import os
 from collections.abc import Callable, Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Any
 
 from core import encoders as enc
@@ -38,6 +38,10 @@ Step = list[str] | Callable[["TaskContext"], list[str]] | SelfRun
 Plan = tuple[str, list[Step]] | str
 
 
+class AlreadyDone(Exception):
+    """The file's result is already in the output folder (and skipping those was asked)."""
+
+
 @dataclass(frozen=True)
 class _File:
     info: ff.MediaInfo
@@ -51,8 +55,17 @@ class _File:
         return os.path.splitext(self.src)[1].lower()
 
     def name(self, suffix: str, ext: str) -> str:
+        """The output's name; AlreadyDone when it exists from an earlier run and
+        the batch skips those (opts["skip_done"])."""
         base = os.path.splitext(os.path.basename(self.src))[0]
-        return free_name(os.path.join(self.out_dir, f"{base}{suffix}{ext}"), self.taken)
+        path = os.path.join(self.out_dir, f"{base}{suffix}{ext}")
+        if (
+            self.opts.get("skip_done")
+            and os.path.isfile(path)
+            and os.path.normcase(path) not in self.taken  # not made by this run
+        ):
+            raise AlreadyDone(path)
+        return free_name(path, self.taken)
 
 
 def _ffmpeg() -> list[str]:
@@ -240,11 +253,29 @@ def plan(
 ) -> Plan:
     """(output path, [argv | callable(ctx) -> argv]) for *op* on *src*, or the reason to skip it."""
     f = _File(info, src, out_dir, taken, opts)
-    if op in _ANY_FILE:
-        return _ANY_FILE[op](f)
-    if not info.has_video:
-        return "no video"
-    return _VIDEO.get(op, _reencode)(f)
+    try:
+        if op in _ANY_FILE:
+            return _ANY_FILE[op](f)
+        if not info.has_video:
+            return "no video"
+        return _VIDEO.get(op, _reencode)(f)
+    except AlreadyDone as done:
+        return f"already done ({os.path.basename(str(done))})"
+
+
+def subfolders(folder: str, exts: tuple[str, ...]) -> list[tuple[str, str]]:
+    """(file, its folder relative to *folder*) for every file with one of *exts*
+    in *folder* and the folders inside it, in name order; hidden folders and
+    half-written ".part" files are left out."""
+    found: list[tuple[str, str]] = []
+    for here, dirs, files in os.walk(folder):
+        dirs[:] = sorted(d for d in dirs if not d.startswith("."))
+        rel = os.path.relpath(here, folder)
+        for name in sorted(files):
+            stem, ext = os.path.splitext(name)
+            if ext.lower() in exts and not stem.endswith(".part"):
+                found.append((os.path.join(here, name), "" if rel == os.curdir else rel))
+    return found
 
 
 @dataclass(frozen=True)
@@ -257,15 +288,19 @@ class Batch:
     out_dir: str
     opts: Mapping[str, Any]
     taken: set[str]  # outputs already used (normcased), so names never clash
+    #: a file's folder inside the output folder (files added with their subfolders)
+    subdirs: Mapping[str, str] = field(default_factory=dict[str, str])
 
     def _make(self, ctx: TaskContext, src: str) -> str | None:
         """Make *src*'s output -> None, or why it was skipped.  Written to a
         .part file first, so a failed step never leaves a half file."""
         info = ff.probe(src)
-        planned = plan(self.op, info, src, self.out_dir, self.opts, self.taken)
+        out_dir = os.path.join(self.out_dir, self.subdirs.get(src, ""))
+        planned = plan(self.op, info, src, out_dir, self.opts, self.taken)
         if isinstance(planned, str):
             return planned
         out, steps = planned
+        os.makedirs(out_dir, exist_ok=True)
         self.taken.add(os.path.normcase(out))
         part = f"{os.path.splitext(out)[0]}.part{os.path.splitext(out)[1]}"
         try:

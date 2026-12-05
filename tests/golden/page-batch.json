@@ -6,7 +6,9 @@
   "_out_var": "",
   "_preset_name_var": "📱 Instagram Reel (1080×1920, H.264)",
   "_preset_var": "fast",
-  "_res_var": "1920x1080"
+  "_res_var": "1920x1080",
+  "skip_done_var": false,
+  "subfolders_var": false
  },
  "tree": {
   "children": [
@@ -331,6 +333,34 @@
     ]
    },
    {
+    "activebackground": "#1A1A1A",
+    "activeforeground": "#3A8EE6",
+    "background": "#1A1A1A",
+    "class": "Checkbutton",
+    "disabledforeground": "#2C2C2C",
+    "font": "<ui> 10",
+    "foreground": "#E2E2E2",
+    "has_command": false,
+    "has_image": false,
+    "highlightthickness": 0,
+    "pack": {
+     "anchor": "center",
+     "expand": "0",
+     "fill": "none",
+     "ipadx": "0",
+     "ipady": "0",
+     "padx": "0",
+     "pady": "0",
+     "side": "top"
+    },
+    "selectcolor": "#212121",
+    "text": "Add Folder takes in its subfolders too (the results keep the same folders)",
+    "variable": [
+     "var0",
+     0
+    ]
+   },
+   {
     "activebackground": "#E2E2E2",
     "activeforeground": "#1A1A1A",
     "background": "#1A1A1A",
@@ -401,7 +431,7 @@
         },
         "state": "readonly",
         "textvariable": [
-         "var0",
+         "var1",
          "Re-encode (H.264)"
         ],
         "ttk_state": [
@@ -489,7 +519,7 @@
           "selectbackground": "#3A8EE6",
           "selectforeground": "#FFFFFF",
           "textvariable": [
-           "var1",
+           "var2",
            "18"
           ],
           "width": 4
@@ -534,7 +564,7 @@
           },
           "state": "readonly",
           "textvariable": [
-           "var2",
+           "var3",
            "fast"
           ],
           "ttk_state": [
@@ -610,7 +640,7 @@
           },
           "state": "readonly",
           "textvariable": [
-           "var3",
+           "var4",
            "1920x1080"
           ],
           "ttk_state": [
@@ -699,7 +729,7 @@
           },
           "state": "readonly",
           "textvariable": [
-           "var4",
+           "var5",
            "📱 Instagram Reel (1080×1920, H.264)"
           ],
           "ttk_state": [
@@ -773,7 +803,7 @@
           "selectbackground": "#3A8EE6",
           "selectforeground": "#FFFFFF",
           "textvariable": [
-           "var5",
+           "var6",
            "10"
           ],
           "width": 6
@@ -903,7 +933,7 @@
         "selectbackground": "#3A8EE6",
         "selectforeground": "#FFFFFF",
         "textvariable": [
-         "var6",
+         "var7",
          ""
         ],
         "width": 56
@@ -974,6 +1004,34 @@
        "side": "top"
       },
       "text": "  Output files are saved as originalname_batch.ext  (originals untouched)"
+     },
+     {
+      "activebackground": "#1A1A1A",
+      "activeforeground": "#3A8EE6",
+      "background": "#1A1A1A",
+      "class": "Checkbutton",
+      "disabledforeground": "#2C2C2C",
+      "font": "<ui> 10",
+      "foreground": "#E2E2E2",
+      "has_command": false,
+      "has_image": false,
+      "highlightthickness": 0,
+      "pack": {
+       "anchor": "w",
+       "expand": "0",
+       "fill": "none",
+       "ipadx": "0",
+       "ipady": "0",
+       "padx": "0",
+       "pady": "0",
+       "side": "top"
+      },
+      "selectcolor": "#212121",
+      "text": "Skip files already done (their result is in the output folder from an earlier run)",
+      "variable": [
+       "var8",
+       0
+      ]
      }
     ],
     "class": "Labelframe",
@@ -991,7 +1049,8 @@
     },
     "pack_order": [
      0,
-     1
+     1,
+     2
     ],
     "padx": 12,
     "pady": 8,
@@ -1177,7 +1236,8 @@
    5,
    6,
    7,
-   8
+   8,
+   9
   ],
   "ttk_state": []
  }

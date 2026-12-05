@@ -59,6 +59,8 @@ class BatchTab(BaseTab):
     def __init__(self, parent: tk.Misc) -> None:
         super().__init__(parent)
         self.input_files: list[str] = []
+        #: a file's folder relative to the folder it was added from (with its subfolders)
+        self.subdirs: dict[str, str] = {}
         self._cancel_flag = threading.Event()
         self._build_ui()
 
@@ -103,6 +105,10 @@ class BatchTab(BaseTab):
                 side="left", padx=px(4)
             )
 
+        self.subfolders_var = tk.BooleanVar(value=False)
+        tk.Checkbutton(
+            self, text=t("batch.include_subfolders"), variable=self.subfolders_var
+        ).pack()
         self._count_lbl = tk.Label(
             self, text=t("batch.0_files_queued"), fg=CLR["fgdim"], font=(UI_FONT, 9)
         )
@@ -210,6 +216,10 @@ class BatchTab(BaseTab):
             fg=CLR["fgdim"],
             font=(UI_FONT, 8),
         ).pack(anchor="w")
+        self.skip_done_var = tk.BooleanVar(value=False)
+        tk.Checkbutton(
+            out_lf, text=t("batch.skip_files_already_done"), variable=self.skip_done_var
+        ).pack(anchor="w")
 
     def _build_controls(self) -> None:
         """Controls."""
@@ -245,24 +255,39 @@ class BatchTab(BaseTab):
 
     def _add_folder(self) -> None:
         folder = dialogs.askdirectory()
-        if not folder:
-            return
-        for fn in sorted(os.listdir(folder)):
-            if os.path.splitext(fn)[1].lower() in VIDEO_EXTS + AUDIO_EXTS:
-                full = os.path.join(folder, fn)
-                if full not in self.input_files:
-                    self.input_files.append(full)
-                    self.listbox.insert(tk.END, f"  {fn}")
+        if folder:
+            self.add_folder(folder)
+
+    def add_folder(self, folder: str) -> None:
+        """Every video and audio file in *folder* - and, when "Include subfolders"
+        is ticked, in the folders inside it, which the results then keep."""
+        exts = VIDEO_EXTS + AUDIO_EXTS
+        if self.subfolders_var.get():
+            found = batch_ops.subfolders(folder, exts)
+        else:
+            found = [
+                (os.path.join(folder, fn), "")
+                for fn in sorted(os.listdir(folder))
+                if os.path.splitext(fn)[1].lower() in exts
+                and os.path.isfile(os.path.join(folder, fn))
+            ]
+        for full, rel in found:
+            if full not in self.input_files:
+                self.input_files.append(full)
+                if rel:
+                    self.subdirs[full] = rel
+                self.listbox.insert(tk.END, f"  {os.path.join(rel, os.path.basename(full))}")
         self._update_count()
 
     def _remove_sel(self) -> None:
         for i in reversed(selected_rows(self.listbox)):
-            self.input_files.pop(i)
+            self.subdirs.pop(self.input_files.pop(i), None)
             self.listbox.delete(i)
         self._update_count()
 
     def _clear(self) -> None:
         self.input_files.clear()
+        self.subdirs.clear()
         self.listbox.delete(0, tk.END)
         self._update_count()
 
@@ -343,11 +368,13 @@ class BatchTab(BaseTab):
             "res": self._res_var.get(),
             "preset_name": self._preset_name_var.get(),
             "mb": mb,
+            "skip_done": self.skip_done_var.get(),
         }
         files = self.input_files[:]
         taken = {os.path.normcase(os.path.abspath(f)) for f in files}
 
-        job = batch_ops.Batch(op, files, out_dir, opts, taken)
+        subdirs = {f: self.subdirs[f] for f in files if f in self.subdirs}
+        job = batch_ops.Batch(op, files, out_dir, opts, taken, subdirs)
         self._batch_tid = common.queue_job(
             self,
             common.Job(

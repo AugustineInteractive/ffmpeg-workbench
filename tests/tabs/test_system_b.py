@@ -194,6 +194,72 @@ def test_batch_operations(ui, media, tmp_path, op):
         assert all(os.path.getsize(out / m) <= 0.12e6 for m in made)
 
 
+def test_batch_finds_subfolders_and_skips_done_files(tmp_path):
+    from core.ops import batch as batch_ops
+
+    for rel in ("a.mp4", "sub/b.mp4", "sub/deeper/c.mp3", ".hidden/d.mp4", "sub/e.part.mp4"):
+        (tmp_path / rel).parent.mkdir(parents=True, exist_ok=True)
+        (tmp_path / rel).write_bytes(b"x")
+    (tmp_path / "notes.txt").write_bytes(b"x")
+    found = batch_ops.subfolders(str(tmp_path), (".mp4", ".mp3"))
+    assert [(os.path.relpath(f, tmp_path), rel) for f, rel in found] == [
+        ("a.mp4", ""),
+        (os.path.join("sub", "b.mp4"), "sub"),
+        (os.path.join("sub", "deeper", "c.mp3"), os.path.join("sub", "deeper")),
+    ]
+    info = ff.MediaInfo(path="a.mp4", streams=(ff.Stream(0, "audio", codec="aac"),))
+    out = tmp_path / "out"
+    out.mkdir()
+    (out / "a.mp3").write_bytes(b"made before")
+    src = str(tmp_path / "a.mp4")
+    skip = batch_ops.plan("audio_mp3", info, src, str(out), {"skip_done": True}, set())
+    assert skip == "already done (a.mp3)"
+    again = batch_ops.plan("audio_mp3", info, src, str(out), {}, set())
+    assert isinstance(again, tuple) and again[0].endswith("a (2).mp3")
+    # made earlier in the same run (two sources of one name): numbered, never skipped
+    taken = {os.path.normcase(str(out / "a.mp3"))}
+    same = batch_ops.plan("audio_mp3", info, src, str(out), {"skip_done": True}, taken)
+    assert isinstance(same, tuple) and same[0].endswith("a (2).mp3")
+
+
+@pytest.mark.ffmpeg
+def test_batch_keeps_subfolders_and_skips_done_files(ui, media, tmp_path):
+    from tabs.transcoder.batch import OPERATION_LIST
+
+    src = tmp_path / "in"
+    src.mkdir()
+    a, _b = _two_clips(media, src)  # in/a/clip.mkv, in/b/clip.mkv
+    shutil.copyfile(a, src / "top.mkv")
+    out = tmp_path / "out"
+    ui.reset()
+    tab = ui.open("Batch Processor")
+    tab._clear()
+    tab.subfolders_var.set(True)
+    tab.add_folder(str(src))
+    assert len(tab.input_files) == 3
+    tab._op_var.set(dict(OPERATION_LIST)["strip_meta"])
+    tab._on_op_change()
+    tab._out_var.set(str(out))
+    tab.skip_done_var.set(True)
+    tab._run()
+    ui.wait_idle(120)
+    assert not ui.dialogs.errors(), ui.dialogs.errors()
+    made = sorted(os.path.relpath(os.path.join(d, f), out) for d, _, fs in os.walk(out) for f in fs)
+    assert made == [
+        os.path.join("a", "clip_clean.mkv"),
+        os.path.join("b", "clip_clean.mkv"),
+        "top_clean.mkv",
+    ]
+    (out / "top_clean.mkv").unlink()  # as if the first run had stopped before it
+    tab._run()
+    ui.wait_idle(120)
+    again = sorted(
+        os.path.relpath(os.path.join(d, f), out) for d, _, fs in os.walk(out) for f in fs
+    )
+    assert again == made  # only the missing one was made again
+    assert "already done" in tab.console.get("1.0", "end")
+
+
 @pytest.mark.gui
 def test_network_page_situations(ui):
     from core import network as net
