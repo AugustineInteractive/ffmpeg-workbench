@@ -1,5 +1,6 @@
 {
  "settings": {
+  "audio_quality_var": "Standard",
   "copy_var": true,
   "fmt_var": "MP4 - plays everywhere",
   "out_dir_var": ""
@@ -250,6 +251,32 @@
        "side": "left"
       },
       "relief": "flat",
+      "text": "Add a folder…"
+     },
+     {
+      "activebackground": "#1C1C1C",
+      "activeforeground": "#FFFFFF",
+      "background": "#212121",
+      "borderwidth": 0,
+      "class": "Button",
+      "cursor": "hand2",
+      "disabledforeground": "#2C2C2C",
+      "font": "<ui> 10",
+      "foreground": "#E2E2E2",
+      "has_command": true,
+      "has_image": false,
+      "highlightthickness": 0,
+      "pack": {
+       "anchor": "center",
+       "expand": "0",
+       "fill": "none",
+       "ipadx": "0",
+       "ipady": "0",
+       "padx": "4",
+       "pady": "0",
+       "side": "left"
+      },
+      "relief": "flat",
       "text": "🗑 Remove"
      },
      {
@@ -316,7 +343,8 @@
      0,
      1,
      2,
-     3
+     3,
+     4
     ]
    },
    {
@@ -387,6 +415,59 @@
          "Opus audio"
         ],
         "width": 30
+       },
+       {
+        "activebackground": "#E2E2E2",
+        "activeforeground": "#1A1A1A",
+        "background": "#1A1A1A",
+        "borderwidth": 0,
+        "class": "Label",
+        "disabledforeground": "#2C2C2C",
+        "font": "<ui> 10",
+        "foreground": "#E2E2E2",
+        "has_image": false,
+        "pack": {
+         "anchor": "center",
+         "expand": "0",
+         "fill": "none",
+         "ipadx": "0",
+         "ipady": "0",
+         "padx": "(12, 0)",
+         "pady": "0",
+         "side": "left"
+        },
+        "text": "Audio quality (when converted):"
+       },
+       {
+        "class": "TCombobox",
+        "font": "<ui> 10",
+        "has_postcommand": false,
+        "has_validatecommand": false,
+        "has_xscrollcommand": false,
+        "pack": {
+         "anchor": "center",
+         "expand": "0",
+         "fill": "none",
+         "ipadx": "0",
+         "ipady": "0",
+         "padx": "8",
+         "pady": "0",
+         "side": "left"
+        },
+        "state": "readonly",
+        "textvariable": [
+         "var1",
+         "Standard"
+        ],
+        "ttk_state": [
+         "readonly"
+        ],
+        "values": [
+         "Smaller files",
+         "Standard",
+         "Best (320 kb/s)"
+        ],
+        "width": 16
        }
       ],
       "class": "Frame",
@@ -402,7 +483,9 @@
       },
       "pack_order": [
        0,
-       1
+       1,
+       2,
+       3
       ]
      },
      {
@@ -429,7 +512,7 @@
       "selectcolor": "#212121",
       "text": "Smart: keep streams the new format can hold as they are (fast, no quality loss) and convert only the rest",
       "variable": [
-       "var1",
+       "var2",
        1
       ]
      },
@@ -510,7 +593,7 @@
         "selectbackground": "#3A8EE6",
         "selectforeground": "#FFFFFF",
         "textvariable": [
-         "var2",
+         "var3",
          ""
         ],
         "width": 50

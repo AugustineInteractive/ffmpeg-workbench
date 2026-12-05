@@ -11,6 +11,8 @@ MP4 text subtitles.  "Always re-encode" converts everything.
 All audio tracks, subtitles, chapters and metadata are kept when the format
 allows; outputs never overwrite anything (a free name is chosen) and each
 file's result is checked - failures are reported, not counted as done.
+The sound that is converted can be made smaller or better than usual (up to
+320 kb/s), and a whole folder can be added at once.
 """
 
 from __future__ import annotations
@@ -21,13 +23,13 @@ import tkinter as tk
 from tkinter import messagebox, ttk
 
 from core.i18n import Labels, t
-from core.ops.converter import FORMATS, ConvertBatch
+from core.ops.converter import FORMATS, ConvertBatch, quality_matters
 from core.outputs import free_name
 from core.scaling import px
 from tabs import common
 from tabs.base_tab import CLR, MONO_FONT, UI_FONT, BaseTab
 from tabs.kit import dialogs
-from tabs.kit.tktyped import linked_scrollbar, selected_rows
+from tabs.kit.tktyped import linked_scrollbar, on_write, selected_rows, set_enabled
 from tabs.widgets import FolderRow
 
 logger = logging.getLogger("crossfader.transcoder.converter")
@@ -35,6 +37,16 @@ logger = logging.getLogger("crossfader.transcoder.converter")
 
 #: how FORMATS is shown (in the current language)
 FORMAT_LABELS = Labels("converter.formats", {k: v[0] for k, v in FORMATS.items()})
+
+#: how good converted sound is (core.ops.converter.AUDIO_QUALITY)
+AUDIO_QUALITY_LABELS = Labels(
+    "converter.audio_quality",
+    {
+        "small": "Smaller files",
+        "standard": "Standard",
+        "best": "Best (320 kb/s)",
+    },
+)
 
 
 class FormatConverterTab(BaseTab):
@@ -55,6 +67,7 @@ class FormatConverterTab(BaseTab):
         btn_f.pack(pady=px(4))
         for label, cmd in (
             (t("converter.btn_add_files"), self._add),
+            (t("proxy.add_a_folder"), self._add_folder),
             (t("converter.btn_remove"), self._remove),
             (t("converter.btn_clear"), self._clear),
         ):
@@ -82,6 +95,7 @@ class FormatConverterTab(BaseTab):
             state="readonly",
             width=30,
         ).pack(side="left", padx=px(8))
+        self._build_quality(r0)
         self.copy_var = tk.BooleanVar(value=True)
         tk.Checkbutton(
             opts,
@@ -111,6 +125,24 @@ class FormatConverterTab(BaseTab):
         self.btn_render.pack(pady=px(10))
         self.console = self.make_console_block(self, height=6, padx=px(20), pady=px(4))
 
+    def _build_quality(self, row: tk.Frame) -> None:
+        """How good the sound is when it has to be converted."""
+        tk.Label(row, text=t("converter.audio_quality_label")).pack(side="left", padx=px(12, 0))
+        self.audio_quality_var = tk.StringVar(value=AUDIO_QUALITY_LABELS["standard"])
+        self._quality_box = ttk.Combobox(
+            row,
+            textvariable=self.audio_quality_var,
+            values=list(AUDIO_QUALITY_LABELS.values()),
+            state="readonly",
+            width=16,
+        )
+        self._quality_box.pack(side="left", padx=px(8))
+        on_write(self.fmt_var, self._sync_quality)
+
+    def _sync_quality(self) -> None:
+        """WAV and FLAC are lossless: no quality to choose."""
+        set_enabled(quality_matters(self._fmt()), self._quality_box)
+
     def load_file(self, path: str) -> bool:
         if os.path.isfile(path) and path not in self.file_paths:
             self.file_paths.append(path)
@@ -120,6 +152,20 @@ class FormatConverterTab(BaseTab):
     def _add(self) -> None:
         for p in dialogs.ask_open_many("media", title=t("converter.add_files"), parent=self):
             self.load_file(p)
+
+    def _add_folder(self) -> None:
+        """Every video and audio file in a folder (not its sub-folders)."""
+        folder = dialogs.ask_directory(parent=self)
+        if not folder:
+            return
+        for name in sorted(os.listdir(folder)):
+            path = os.path.join(folder, name)
+            if (
+                not name.startswith(".")
+                and os.path.isfile(path)
+                and dialogs.kind_of(path) in ("video", "audio")
+            ):
+                self.load_file(path)
 
     def _remove(self) -> None:
         for i in reversed(selected_rows(self.listbox)):
@@ -162,7 +208,8 @@ class FormatConverterTab(BaseTab):
             taken.add(os.path.normcase(out))
             jobs.append((src, out))
 
-        batch = ConvertBatch(jobs=jobs, fmt=fmt, smart=smart)
+        quality = AUDIO_QUALITY_LABELS.code_of(self.audio_quality_var.get(), "standard")
+        batch = ConvertBatch(jobs=jobs, fmt=fmt, smart=smart, audio_quality=quality)
         out_label = jobs[0][1] if len(jobs) == 1 else os.path.dirname(jobs[0][1])
         common.queue_job(
             self,

@@ -140,6 +140,60 @@ def test_format_converter_reports_failures(ui, media, outdir, tmp_path):
     ]
 
 
+@pytest.mark.ffmpeg
+def test_format_converter_audio_quality(media):
+    from core.ops.converter import stream_args
+
+    info = ff.probe(media["h264"])  # AAC sound
+
+    def args(fmt, quality, smart=True):
+        return stream_args(info, fmt, smart, quality)[1]
+
+    assert args("mp3", "standard") == args("mp3", "nonsense")  # unknown: as before
+    assert "-q:a" in args("mp3", "standard") and "2" in args("mp3", "standard")
+    assert args("mp3", "best")[-4:-2] == ["-b:a", "320k"]
+    assert "5" in args("mp3", "small") and "128k" in args("m4a", "small", smart=False)
+    assert "copy" in args("m4a", "small")  # AAC already fits M4A: copied, never made worse
+    assert args("flac", "best") == args("flac", "small")  # lossless: no difference
+    assert "copy" in args("mkv", "best")  # copied sound isn't touched
+    assert "320k" in args("mkv", "best", smart=False)  # converted sound is
+    assert "320k" not in args("mkv", "standard", smart=False)
+
+
+@pytest.mark.gui
+@pytest.mark.ffmpeg
+def test_format_converter_folder_and_quality(ui, media, tmp_path):
+    from tabs.transcoder.converter import AUDIO_QUALITY_LABELS, FORMAT_LABELS
+
+    folder = tmp_path / "in"
+    folder.mkdir()
+    shutil.copyfile(media["h264"], folder / "a.mp4")
+    shutil.copyfile(media["h264_b"], folder / "b.mp4")
+    (folder / "notes.txt").write_text("not media", encoding="utf-8")
+    ui.reset()
+    tab = ui.open("Format Converter")
+    tab._clear()
+    ui.answer_dir(str(folder))
+    tab._add_folder()
+    assert [os.path.basename(p) for p in tab.file_paths] == ["a.mp4", "b.mp4"]
+    tab.fmt_var.set(FORMAT_LABELS["wav"])
+    assert "disabled" in tab._quality_box.state()  # WAV is lossless
+    tab.fmt_var.set(FORMAT_LABELS["mp3"])
+    assert "disabled" not in tab._quality_box.state()
+    tab.audio_quality_var.set(AUDIO_QUALITY_LABELS["best"])
+    out = tmp_path / "out"
+    tab.out_dir_var.set(str(out))
+    tab._render()
+    ui.wait_idle(240)
+    _ok(ui)
+    for name in ("a.mp3", "b.mp3"):
+        a = ff.probe(str(out / name), use_cache=False).require_audio()
+        assert a.codec == "mp3" and a.bit_rate == 320_000
+    tab.audio_quality_var.set(AUDIO_QUALITY_LABELS["standard"])
+    tab.fmt_var.set(FORMAT_LABELS["mp4"])
+    tab.out_dir_var.set("")
+
+
 # ── Downsizer ───────────────────────────────────────────────────────────────
 
 

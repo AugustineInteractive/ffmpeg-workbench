@@ -69,6 +69,37 @@ AUDIO_FORMAT_ENCODE = {
     "opus": ["-c:a", "libopus", "-b:a", "160k", "-ar", "48000"],
 }
 
+#: how good converted sound is: "standard" is AUDIO_FORMAT_ENCODE and each format's usual
+#: bit rate; the others change only what they list
+AUDIO_QUALITY = ("small", "standard", "best")
+_QUALITY_ENCODE: dict[str, dict[str, list[str]]] = {
+    "small": {
+        "mp3": ["-c:a", "libmp3lame", "-q:a", "5"],
+        "m4a": ["-c:a", "aac", "-b:a", "128k"],
+        "ogg": ["-c:a", "libvorbis", "-q:a", "3"],
+        "opus": ["-c:a", "libopus", "-b:a", "96k", "-ar", "48000"],
+    },
+    "best": {
+        "mp3": ["-c:a", "libmp3lame", "-b:a", "320k"],
+        "m4a": ["-c:a", "aac", "-b:a", "320k"],
+        "ogg": ["-c:a", "libvorbis", "-q:a", "9"],
+        "opus": ["-c:a", "libopus", "-b:a", "256k", "-ar", "48000"],
+    },
+}
+#: the bit rate of sound converted inside a video at each quality (None: the format's usual)
+_VIDEO_AUDIO_RATE = {"small": "128k", "standard": None, "best": "320k"}
+
+
+def audio_encode(fmt: str, quality: str = "standard") -> list[str]:
+    """How sound is encoded for the audio format *fmt* at *quality* (lossless formats
+    don't change with it)."""
+    return _QUALITY_ENCODE.get(quality, {}).get(fmt, AUDIO_FORMAT_ENCODE[fmt])
+
+
+def quality_matters(fmt: str) -> bool:
+    """False for the formats whose sound is lossless (WAV, FLAC): the quality changes nothing."""
+    return fmt not in ("wav", "flac")
+
 
 def _copyable(smart: bool, fmt: str, key: str | None, fits: bool) -> bool:
     """Stream-copy when smart, the container takes the codec, and it isn't one MP4 plays badly."""
@@ -78,7 +109,7 @@ def _copyable(smart: bool, fmt: str, key: str | None, fits: bool) -> bool:
 
 
 def _audio_only(
-    audios: list[ff.Stream], fmt: str, smart: bool
+    audios: list[ff.Stream], fmt: str, smart: bool, quality: str = "standard"
 ) -> tuple[list[str], list[str], list[str], str]:
     if not audios:
         raise ValueError("no audio")
@@ -94,8 +125,9 @@ def _audio_only(
         args += ["-c:a", "copy"]
         action = f"audio {a.codec} copied"
     else:
-        args += AUDIO_FORMAT_ENCODE[fmt]
-        action = f"audio {a.codec} → {AUDIO_FORMAT_ENCODE[fmt][1]}"
+        encode = audio_encode(fmt, quality)
+        args += encode
+        action = f"audio {a.codec} → {encode[1]}"
     extra = len(audios) - 1
     notes = [f"{extra} extra audio track(s) left out (audio formats hold one)."] if extra else []
     return [], [*args, "-map_metadata", "0"], notes, action
@@ -119,13 +151,15 @@ def _video(v: ff.Stream, fmt: str, smart: bool) -> tuple[list[str], list[str], s
     return ve.pre_input, [*args, *ve.vf_args(), *ve.args], f"video {v.codec} → {ve.encoder}"
 
 
-def _audio(n: int, a: ff.Stream, fmt: str, smart: bool) -> tuple[list[str], str]:
+def _audio(
+    n: int, a: ff.Stream, fmt: str, smart: bool, quality: str = "standard"
+) -> tuple[list[str], str]:
     """(output args, action) for audio track number *n*."""
     key = enc.audio_key_from_probe(a.codec)
     args = ["-map", f"0:{a.index}"]
     if _copyable(smart, fmt, key, bool(key) and enc.audio_ok_for(fmt, key or "")):
         return [*args, f"-c:a:{n}", "copy"], f"audio {a.codec} copied"
-    spec = enc.default_audio(fmt)
+    spec = enc.default_audio(fmt, _VIDEO_AUDIO_RATE.get(quality))
     args += [f"{x}:{n}" if x in ("-c:a", "-b:a", "-q:a") else x for x in spec]
     return args, f"audio {a.codec} → {spec[1]}"
 
@@ -152,12 +186,13 @@ def _subtitles(subs: list[ff.Stream], fmt: str) -> tuple[list[str], list[str], i
 
 
 def stream_args(
-    info: ff.MediaInfo, fmt: str, smart: bool = True
+    info: ff.MediaInfo, fmt: str, smart: bool = True, quality: str = "standard"
 ) -> tuple[list[str], list[str], list[str], str]:
-    """(pre-input args, output args, notes, summary) for converting *info* to *fmt*."""
+    """(pre-input args, output args, notes, summary) for converting *info* to *fmt*; sound
+    that is converted is encoded at *quality* (one of AUDIO_QUALITY)."""
     audios = [s for s in info.streams if s.type == "audio"]
     if FORMATS[fmt][1] == "audio":
-        return _audio_only(audios, fmt, smart)
+        return _audio_only(audios, fmt, smart, quality)
     pre: list[str] = []
     args: list[str] = []
     notes: list[str] = []
@@ -169,7 +204,7 @@ def stream_args(
         if len(videos) > 1:
             notes.append(f"{len(videos) - 1} extra video stream(s) left out.")
     for n, a in enumerate(audios):
-        audio_args, action = _audio(n, a, fmt, smart)
+        audio_args, action = _audio(n, a, fmt, smart, quality)
         args += audio_args
         actions.append(action)
     sub_args, sub_notes, kept_subs = _subtitles(
@@ -196,10 +231,11 @@ class ConvertBatch:
     jobs: Sequence[tuple[str, str]]
     fmt: str
     smart: bool  # copy streams that already fit
+    audio_quality: str = "standard"  # converted sound: one of AUDIO_QUALITY
 
     def _one(self, ctx: TaskContext, src: str, part: str) -> None:
         info = ff.probe(src)
-        pre, args, notes, summary = stream_args(info, self.fmt, self.smart)
+        pre, args, notes, summary = stream_args(info, self.fmt, self.smart, self.audio_quality)
         for note in notes:
             ctx.log("  " + note)
         ctx.log(f"  {summary}")

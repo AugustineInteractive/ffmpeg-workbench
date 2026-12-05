@@ -26,5 +26,9 @@
   "compare.side_by_side": "Side by side",
   "compare.difference": "The difference",
   "compare.choose_both_first": "Choose the original and the copy first.",
-  "compare.picture_saved": "Saved {name}"
+  "compare.picture_saved": "Saved {name}",
+  "converter.audio_quality_label": "Audio quality (when converted):",
+  "converter.audio_quality.small": "Smaller files",
+  "converter.audio_quality.standard": "Standard",
+  "converter.audio_quality.best": "Best (320 kb/s)"
 }
