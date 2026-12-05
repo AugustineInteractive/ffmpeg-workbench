@@ -12,13 +12,14 @@ from __future__ import annotations
 
 import json
 import os
+import threading
 import tkinter as tk
 from functools import partial
 from tkinter import ttk
 
 from core import ffmpeg as ff
-from core import media_notes, tasks
-from core.i18n import t_or
+from core import media_check, media_notes, tasks, ui
+from core.i18n import t, t_or
 from core.scaling import px
 from tabs import framestep
 from tabs.base_tab import CLR, UI_FONT, BaseTab
@@ -32,6 +33,8 @@ class MediaInspectorTab(BaseTab):
         super().__init__(parent)
         self.file_path = ""
         self.info: ff.MediaInfo | None = None
+        self._stop_check: threading.Event | None = None  # set while a damage check runs
+        self.check_report: media_check.CheckReport | None = None
         self._build_ui()
 
     # ── UI ───────────────────────────────────────────────────────────────────
@@ -70,6 +73,16 @@ class MediaInspectorTab(BaseTab):
             cursor="hand2",
             command=self._export_json,
         ).pack(side="left", padx=px(6, 0))
+        self.check_btn = tk.Button(
+            row,
+            text=t("inspector.check_button"),
+            relief="flat",
+            bg=CLR["panel"],
+            fg=CLR["fg"],
+            cursor="hand2",
+            command=self.check_damage,
+        )
+        self.check_btn.pack(side="left", padx=px(6, 0))
         self._build_overview()
         self._build_pages()
 
@@ -172,6 +185,7 @@ class MediaInspectorTab(BaseTab):
     def load_file(self, path: str) -> bool:
         """Public entry point (also used by drag-and-drop and Open Recent).
         ffprobe runs in the background; the page fills in when it answers."""
+        self._end_check()
         self.file_path = path
         self.src_var.set(path)
         self.info = None
@@ -238,6 +252,58 @@ class MediaInspectorTab(BaseTab):
             self.preview.load(info.path, duration=info.duration, at=mid)
         else:
             self.preview.load(info.path, duration=info.duration)
+
+    # ── checking for damage ──────────────────────────────────────────────────
+
+    def check_damage(self) -> None:
+        """Decode the whole file in the background and add what went wrong to the
+        notes; pressed again while it runs, stop."""
+        info = self.info
+        if self._stop_check is not None:
+            self._stop_check.set()
+            return
+        if info is None or info.is_image:
+            return
+        stop = self._stop_check = threading.Event()
+        self.check_btn.config(text=t("inspector.check_running", percent=0))
+        tasks.submit(
+            partial(
+                media_check.check,
+                info.path,
+                info.duration,
+                cancel=stop.is_set,
+                on_progress=partial(ui.call_soon, self._check_progress, stop),
+            ),
+            on_done=partial(self._checked, info, stop),
+            on_error=partial(self._check_failed, stop),
+            name="DamageCheck",
+        )
+
+    def _check_progress(self, stop: threading.Event, fraction: float) -> None:
+        if stop is self._stop_check and not stop.is_set():
+            self.check_btn.config(text=t("inspector.check_running", percent=round(fraction * 100)))
+
+    def _checked(
+        self, info: ff.MediaInfo, stop: threading.Event, report: media_check.CheckReport
+    ) -> None:
+        if stop is not self._stop_check:  # another file was opened meanwhile
+            return
+        self._end_check()
+        self.check_report = report
+        self._fill_notes(media_notes.diagnose(info) + media_check.notes(report, info))
+
+    def _check_failed(self, stop: threading.Event, exc: BaseException) -> None:
+        if stop is self._stop_check:
+            self._end_check()
+            self._fill_notes([("warn", str(exc))])
+
+    def _end_check(self) -> None:
+        """Stop a running check (if any) and give the button its name back."""
+        if self._stop_check is not None:
+            self._stop_check.set()
+        self._stop_check = None
+        self.check_report = None
+        self.check_btn.config(text=t("inspector.check_button"))
 
     def report_text(self) -> str:
         if not self.info:

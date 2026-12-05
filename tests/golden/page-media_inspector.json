@@ -285,6 +285,32 @@
       },
       "relief": "flat",
       "text": "Export JSON…"
+     },
+     {
+      "activebackground": "#1C1C1C",
+      "activeforeground": "#FFFFFF",
+      "background": "#212121",
+      "borderwidth": 0,
+      "class": "Button",
+      "cursor": "hand2",
+      "disabledforeground": "#2C2C2C",
+      "font": "<ui> 10",
+      "foreground": "#E2E2E2",
+      "has_command": true,
+      "has_image": false,
+      "highlightthickness": 0,
+      "pack": {
+       "anchor": "center",
+       "expand": "0",
+       "fill": "none",
+       "ipadx": "0",
+       "ipady": "0",
+       "padx": "(6, 0)",
+       "pady": "0",
+       "side": "left"
+      },
+      "relief": "flat",
+      "text": "Check for damage"
      }
     ],
     "class": "Frame",
@@ -301,7 +327,8 @@
     "pack_order": [
      0,
      1,
-     2
+     2,
+     3
     ]
    },
    {

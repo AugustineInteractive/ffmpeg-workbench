@@ -9,5 +9,11 @@
   "encode_queue.nothing_to_retry_message": "Choose a job that failed or was cancelled. With none chosen, Retry runs every job that failed again.",
   "encode_queue.choose_a_waiting_job_to_move": "Choose a job that is still waiting: only those can move.",
   "presets.try_a_sample_button": "Try it on {seconds} seconds first",
-  "presets.sample_result": "Sample saved as {name} ({size}). The whole file would come out at about {total}."
+  "presets.sample_result": "Sample saved as {name} ({size}). The whole file would come out at about {total}.",
+  "inspector.check_button": "Check for damage",
+  "inspector.check_running": "Checking… {percent}% (click to stop)",
+  "inspector.check_stopped": "The damage check was stopped before the end.",
+  "inspector.check_clean": "No damage found: every frame of picture and sound decoded cleanly.",
+  "inspector.check_gave_up": "FFmpeg could not read the file to the end: it may be cut short or badly damaged.",
+  "inspector.check_found": "{count} decoding error(s) found: {picture} in the picture, {sound} in the sound, {other} in the file itself. The first is near {at}."
 }
