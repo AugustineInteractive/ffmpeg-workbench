@@ -10,7 +10,9 @@ channel is then remapped with ``lutrgb``:
     out = (in - src_mean) * (ref_std / src_std) + ref_mean
 
 blended with the original by the chosen strength (Reinhard-style statistical
-transfer, applied per RGB channel).
+transfer, applied per RGB channel).  The "whole histogram" method instead maps
+each channel's distribution onto the reference's (a 1D LUT), so shadows,
+midtones and highlights each land where the reference has them.
 """
 
 from __future__ import annotations
@@ -20,20 +22,30 @@ from collections.abc import Callable
 from tkinter import messagebox
 
 from core import tasks
-from core.i18n import t, t_or
+from core.i18n import Labels, t, t_or
 from core.ops import color_match as cm
 from core.ops.shared import RenderJob
 from core.scaling import px
 from tabs import common
 from tabs.base_tab import CLR, UI_FONT, BaseTab
+from tabs.kit.widgets import ChoiceBox
 from tabs.widgets import CompareView, FileRow, output_section, scroll_body
+
+METHODS = Labels(
+    "color_match.methods",
+    {
+        cm.Method.SPREAD: "Average and spread (gentle)",
+        cm.Method.HISTOGRAM: "Whole histogram (closer: shadows to highlights)",
+    },
+)
 
 
 class ColourMatchTab(BaseTab):
     def __init__(self, parent: tk.Misc) -> None:
         super().__init__(parent)
         self.src_var = tk.StringVar()
-        self._stats = None  # (src_path, ref_path, src_stats, ref_stats)
+        # (src_path, ref_path, what was measured of each)
+        self._stats: tuple[str, str, cm.Analysis, cm.Analysis] | None = None
         self._analysing = False
         self._build_ui()
 
@@ -106,12 +118,22 @@ class ColourMatchTab(BaseTab):
                 r1, text=ch, variable=var, font=(UI_FONT, 10, "bold"), command=self._update_filter
             ).pack(side="left", padx=px(6))
         self.contrast_var = tk.BooleanVar(value=True)
-        tk.Checkbutton(
+        self.contrast_box = tk.Checkbutton(
             r1,
             text=t("color_match.match_contrast_too"),
             variable=self.contrast_var,
             command=self._update_filter,
-        ).pack(side="left", padx=px(16, 0))
+        )
+        self.contrast_box.pack(side="left", padx=px(16, 0))
+        r2 = tk.Frame(opts)
+        r2.pack(fill="x", pady=px(2))
+        tk.Label(r2, text=t("color_match.method_label"), font=(UI_FONT, 10, "bold")).pack(
+            side="left"
+        )
+        self.method = ChoiceBox(
+            r2, METHODS, cm.Method.SPREAD, width=40, on_change=lambda _m: self._method_changed()
+        )
+        self.method.pack(side="left", padx=px(8))
 
     def _build_stats(self, body: tk.Frame) -> None:
         """What the analysis found, and the Analyse button."""
@@ -158,7 +180,7 @@ class ColourMatchTab(BaseTab):
                 self.out_row.set(self.suggest_output(src, "matched"))
         self._update_filter()
 
-    def _current_stats(self) -> tuple[cm.Stats, cm.Stats] | None:
+    def _current(self) -> tuple[cm.Analysis, cm.Analysis] | None:
         if (
             self._stats
             and self._stats[0] == self.src_row.path
@@ -167,13 +189,28 @@ class ColourMatchTab(BaseTab):
             return self._stats[2], self._stats[3]
         return None
 
+    def _current_stats(self) -> tuple[cm.Stats, cm.Stats] | None:
+        found = self._current()
+        return None if found is None else (found[0].stats, found[1].stats)
+
+    def _method_changed(self) -> None:
+        spread = self.method.value is cm.Method.SPREAD
+        self.contrast_box.config(state="normal" if spread else "disabled")
+        self._update_filter()
+
     def current_filter(self) -> str:
-        stats = self._current_stats()
-        if stats is None:
+        found = self._current()
+        if found is None:
             return ""
+        src, ref = found
         channels = "".join(ch for ch, v in self.ch_vars.items() if v.get())
+        if self.method.value is cm.Method.HISTOGRAM:
+            return cm.build_histogram_filter(
+                src.hist, ref.hist, strength=self.strength_var.get(), channels=channels
+            )
         return cm.build_filter(
-            *stats,
+            src.stats,
+            ref.stats,
             strength=self.strength_var.get(),
             channels=channels,
             contrast=self.contrast_var.get(),
@@ -200,11 +237,11 @@ class ColourMatchTab(BaseTab):
         self.btn_analyse.config(state="disabled", text=t("loudness.analysing_2"))
         self.log(self.console, t("log.color_match.extracting_colour_statistics"))
 
-        def work() -> tuple[cm.Stats, cm.Stats]:
-            return cm.rgb_stats(src), cm.rgb_stats(ref)
+        def work() -> tuple[cm.Analysis, cm.Analysis]:
+            return cm.analyse(src), cm.analyse(ref)
 
         def done(
-            result: tuple[cm.Stats, cm.Stats] | None, error: BaseException | None = None
+            result: tuple[cm.Analysis, cm.Analysis] | None, error: BaseException | None = None
         ) -> None:
             self._analysing = False
             self.btn_analyse.config(state="normal", text=t("color_match.analyse_button"))
@@ -218,8 +255,8 @@ class ColourMatchTab(BaseTab):
                     parent=self,
                 )
                 return
-            s, r = result
-            self._stats = (src, ref, s, r)
+            self._stats = (src, ref, *result)
+            s, r = result[0].stats, result[1].stats
             lines = ["Channel   clip mean / spread     reference mean / spread", "─" * 56]
             for ch in "RGB":
                 lines.append(

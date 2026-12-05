@@ -15,5 +15,8 @@
   "color_correct.auto_hint": "Measured from the video as it plays and done before the sliders, which then fine-tune the result. Auto levels stretches the darkest and brightest parts to black and white, smoothed over about a second so the picture doesn't pump; \"and colour\" also takes out a colour cast. Auto white balance makes the average colour neutral.",
   "color_correct.auto_levels.off": "Off",
   "color_correct.auto_levels.contrast": "Auto levels (contrast only)",
-  "color_correct.auto_levels.colour": "Auto levels and colour"
+  "color_correct.auto_levels.colour": "Auto levels and colour",
+  "color_match.method_label": "Method:",
+  "color_match.methods.spread": "Average and spread (gentle)",
+  "color_match.methods.histogram": "Whole histogram (closer: shadows to highlights)"
 }

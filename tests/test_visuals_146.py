@@ -3,6 +3,7 @@ new setting means, and real renders that show it does what it says."""
 
 from __future__ import annotations
 
+import itertools
 import re
 import subprocess
 
@@ -283,3 +284,83 @@ def test_auto_levels_stretch_the_contrast_and_colour_takes_out_the_cast():
     assert abs(cast(r2, b2)) < abs(cast(r0, b0)) * 0.5  # blue brought back up to red
     _r3, _g3, b3 = _dull_frame(cc.full_chain({}, white_balance=True))
     assert sum(b3) > sum(b0) * 1.1  # the orange cast is cooled
+
+
+# ── Colour Match: whole-histogram matching ───────────────────────────────────
+
+
+def _flat(lo: int, hi: int) -> tuple[int, ...]:
+    return tuple(100 if lo <= v <= hi else 0 for v in range(256))
+
+
+def test_histogram_map_moves_values_to_the_same_place_in_the_reference():
+    from core.ops import color_match as cm
+
+    same = cm.histogram_map(_flat(0, 255), _flat(0, 255))
+    assert all(abs(m - v) < 1.5 for v, m in enumerate(same))
+    up = cm.histogram_map(_flat(0, 127), _flat(128, 255))
+    assert all(abs(up[v] - (128 + v)) < 4 for v in range(4, 124))  # shifted up by half
+    assert all(b >= a for a, b in itertools.pairwise(up))  # never decreasing
+    assert cm.histogram_map(_flat(0, 127), (0,) * 256)[50] == 50  # nothing to match
+
+
+def test_histogram_lut_strength_and_channels():
+    from core.ops import color_match as cm
+
+    src = {ch: _flat(0, 127) for ch in "RGB"}
+    ref = {ch: _flat(128, 255) for ch in "RGB"}
+    rows = cm.histogram_lut(src, ref, strength=0.0).splitlines()
+    assert rows[0] == "LUT_1D_SIZE 256" and len(rows) == 257
+    assert rows[1 + 255] == "1.000000 1.000000 1.000000"  # strength 0: unchanged
+    red_only = cm.histogram_lut(src, ref, channels="R").splitlines()[1 + 60].split()
+    assert float(red_only[0]) > 0.7 and float(red_only[1]) == pytest.approx(60 / 255, abs=1e-5)
+    assert cm.build_histogram_filter(src, ref, channels="") == ""
+
+
+def _cdf_distance(a: tuple[int, ...], b: tuple[int, ...]) -> float:
+    """How far, in levels on average, one histogram's pixels sit from the other's
+    (the area between their cumulative curves)."""
+    ta, tb, ca, cb, area = sum(a), sum(b), 0, 0, 0.0
+    for x, y in zip(a, b, strict=True):
+        ca, cb = ca + x, cb + y
+        area += abs(ca / ta - cb / tb)
+    return area
+
+
+@pytest.mark.ffmpeg
+def test_histogram_matching_lands_closer_than_average_and_spread(tmp_path):
+    from core.ops import color_match as cm
+
+    def clip(name: str, look: str) -> str:
+        out = str(tmp_path / name)
+        _run(
+            [
+                ff.ffmpeg_path(),
+                "-v",
+                "error",
+                "-f",
+                "lavfi",
+                "-i",
+                f"testsrc2=size=320x180:rate=25:duration=2,{look}",
+                "-c:v",
+                "ffv1",
+                out,
+            ]
+        )
+        return out
+
+    # the clip: dark and crushed; the reference: bright, lifted shadows
+    src = clip("src.mkv", "lutrgb=r=val*val/255:g=val*val/255:b=val*val/300")
+    ref = clip("ref.mkv", "lutrgb=r=60+val*0.7:g=50+val*0.75:b=40+val*0.8")
+    a_src, a_ref = cm.analyse(src), cm.analyse(ref)
+    results = {}
+    for name, vf in (
+        ("spread", cm.build_filter(a_src.stats, a_ref.stats)),
+        ("histogram", cm.build_histogram_filter(a_src.hist, a_ref.hist)),
+    ):
+        out = str(tmp_path / f"{name}.mkv")
+        _run([ff.ffmpeg_path(), "-v", "error", "-i", src, "-vf", vf, "-c:v", "ffv1", out])
+        got = cm.analyse(out).hist
+        results[name] = max(_cdf_distance(got[ch], a_ref.hist[ch]) for ch in "RGB")
+    assert results["histogram"] < 3  # levels
+    assert results["histogram"] < results["spread"]

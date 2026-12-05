@@ -16,14 +16,37 @@ def ui():
     return Harness.instance()
 
 
+@pytest.fixture
+def page(ui):
+    """Open a tool; afterwards put every setting back, so other tests on the
+    same window find the page as they expect it."""
+    from tabs.builder.step_mode import variables
+
+    opened = []
+
+    def open_page(name: str):
+        tab = ui.open(name)
+        opened.append((tab, {n: v.get() for n, v in variables(tab).items()}))
+        return tab
+
+    yield open_page
+    for tab, saved in opened:
+        for name, var in variables(tab).items():
+            if name in saved:
+                var.set(saved[name])
+        for hook in ("_method_changed", "_pattern_changed", "_look_changed"):
+            if hasattr(tab, hook):
+                getattr(tab, hook)()
+
+
 def _no_errors(ui):
     assert not ui.dialogs.errors(), ui.dialogs.errors()
     assert not ui.dialogs.warnings(), ui.dialogs.warnings()
 
 
-def test_media_generator_sync_test_with_timecode(ui, outdir):
+def test_media_generator_sync_test_with_timecode(ui, page, outdir):
     ui.reset()
-    tab = ui.open("Media Generator")
+    tab = page("Media Generator")
     tab.pattern_var.set(media_gen.PATTERNS["sync"])
     tab._pattern_changed()
     assert tab.audio() == "beeps"  # the sync pattern brings its beeps
@@ -61,9 +84,9 @@ def test_speed_lines_from_the_distort_page(ui, media, outdir):
     ui.assert_media(out, video=True, audio=True, min_duration=3.5)
 
 
-def test_lut_converts_first_then_adds_the_look(ui, media, outdir, tmp_path):
+def test_lut_converts_first_then_adds_the_look(ui, page, media, outdir, tmp_path):
     ui.reset()
-    tab = ui.open("LUT Applicator")
+    tab = page("LUT Applicator")
     tab.src_var.set(media["h264"])
     ui.pump(0.6)
     tab.look_var.set("Warm film")
@@ -84,11 +107,11 @@ def test_lut_converts_first_then_adds_the_look(ui, media, outdir, tmp_path):
     ui.assert_media(out, video=True, audio=True, min_duration=3.5)
 
 
-def test_colour_corrector_auto_fix_then_reset(ui, media, outdir):
+def test_colour_corrector_auto_fix_then_reset(ui, page, media, outdir):
     from core.ops import color_correct as cc
 
     ui.reset()
-    tab = ui.open("Basic Color Corrector")
+    tab = page("Basic Color Corrector")
     tab.src_var.set(media["h264"])
     ui.pump(0.6)
     tab.auto_levels.set(tab.auto_levels.cget("values")[2])
@@ -105,3 +128,29 @@ def test_colour_corrector_auto_fix_then_reset(ui, media, outdir):
     ui.assert_media(out, video=True, audio=True, min_duration=3.5)
     tab._reset_all()
     assert tab.chain() == "" and not tab.auto_wb_var.get()
+
+
+def test_colour_match_by_whole_histogram(ui, page, media, outdir):
+    from core.ops import color_match as cm
+
+    ui.reset()
+    tab = page("Colour Match")
+    tab.src_var.set(media["h264"])
+    ui.pump(0.6)
+    tab.ref_row.set(media["hevc10"])
+    ui.pump(0.6)
+    tab.method.set(tab.method.cget("values")[1])
+    tab.method.event_generate("<<ComboboxSelected>>")
+    assert tab.method.value is cm.Method.HISTOGRAM
+    assert str(tab.contrast_box.cget("state")) == "disabled"  # only means something for spread
+    tab._analyse()
+    ui.wait_for(lambda: tab._current_stats() is not None, 120)
+    assert tab.current_filter().startswith("lut1d=")
+    tab.ch_vars["B"].set(False)
+    tab.strength_var.set(0.5)
+    out = str(outdir / "matched_histogram.mp4")
+    tab.out_row.set(out)
+    tab._render()
+    ui.wait_idle(240)
+    _no_errors(ui)
+    ui.assert_media(out, video=True, min_duration=3.5)
