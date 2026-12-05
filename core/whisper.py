@@ -256,6 +256,12 @@ def transcribe_cmd(
     return cmd
 
 
+def offset_args(start: float) -> list[str]:
+    """More whisper-cli options: begin *start* seconds into the sound (the
+    times it writes stay those of the whole file)."""
+    return ["-ot", str(round(start * 1000))] if start > 0 else []
+
+
 def parse_progress(line: str) -> float | None:
     m = _PROGRESS_RE.search(line or "")
     return int(m.group(1)) / 100 if m else None

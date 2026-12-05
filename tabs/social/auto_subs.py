@@ -31,6 +31,7 @@ from core.tools import ToolId
 from tabs import common
 from tabs.base_tab import CLR, UI_FONT, BaseTab, form_row
 from tabs.kit.contracts import TakesSubtitles
+from tabs.kit.time_fields import RangePicker
 from tabs.widgets import FileRow, SaveRow, output_box, scroll_body
 
 FORMATS = Labels(
@@ -63,6 +64,8 @@ class _Options:
     translate: bool
     max_len: int
     prompt: str
+    start: float = 0.0  # only from here...
+    end: float | None = None  # ...to here (None: the end)
 
 
 @dataclass
@@ -104,11 +107,12 @@ class _Transcription:
             whisper.download_model(self.model, lambda f: ctx.progress(0.25 * f), cancelled)
         tmp = ctx.tempdir()
         wav = os.path.join(tmp, "audio.wav")
-        ctx.span(0.25, 0.3).run(
-            whisper.audio_extract_cmd(self.src, wav, stream=self.stream), duration=self.duration
+        o = self.opts
+        ctx.span(0.25, 0.3).run(  # up to the end of the part: whisper skips to its start
+            whisper.audio_extract_cmd(self.src, wav, duration=o.end, stream=self.stream),
+            duration=o.end or self.duration,
         )
         out_base = os.path.join(tmp, "subs")
-        o = self.opts
         cmd = whisper.transcribe_cmd(
             wav,
             whisper.model_path(self.model),
@@ -119,6 +123,7 @@ class _Transcription:
             formats=self.formats,
             prompt=o.prompt,
         )
+        cmd += whisper.offset_args(o.start)
         ctx.log("$ " + ff.format_cmd(cmd))
         res = ff.run(cmd, on_line=partial(self._line, ctx), cancel=cancelled)
         if res.cancelled:
@@ -460,6 +465,13 @@ class AutoSubsTab(BaseTab):
         self.track_var = tk.StringVar()
         self.track_box = ttk.Combobox(eng, textvariable=self.track_var, state="readonly", width=40)
         self.form_row(eng, 6, t("loudness.audio_track"), self.track_box, label_width=18)
+        self.part = RangePicker(
+            eng,
+            start="",
+            end_hint=t("auto_subs.only_part_hint"),
+            source=lambda: self.src_row.path,
+        )
+        self.form_row(eng, 7, t("auto_subs.only_part"), self.part, label_width=18)
 
         out = output_box(body)
         self.fmt_var = tk.StringVar(value=FORMATS["srt"])
@@ -590,8 +602,20 @@ class AutoSubsTab(BaseTab):
         lang = whisper.LANGUAGE_LABELS.code_of(self.lang_var.get(), "auto")
         tracks = list(self.track_box.cget("values"))
         stream = tracks.index(self.track_var.get()) if self.track_var.get() in tracks else 0
+        try:
+            start, end = self.part.span(info.duration)
+            if info.duration and start >= info.duration:
+                raise ValueError(t("auto_subs.part_starts_after_the_end"))
+        except ValueError as exc:
+            messagebox.showwarning(t("common.warning"), str(exc), parent=self)
+            return
         opts = _Options(
-            lang, self.translate_var.get(), int(self.maxlen_var.get()), self.prompt_var.get()
+            lang,
+            self.translate_var.get(),
+            int(self.maxlen_var.get()),
+            self.prompt_var.get(),
+            start,
+            end,
         )
         formats = {"both": ("srt", "vtt"), "words": ("json",)}.get(fmt, (fmt,))
         duration = info.duration or None

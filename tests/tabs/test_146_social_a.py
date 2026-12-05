@@ -1,6 +1,8 @@
 """1.4.6 additions to the Social & format tools (group social-a)."""
 
 import itertools
+import os
+import re
 
 import pytest
 
@@ -486,3 +488,66 @@ def test_hard_subber_shift(ui, outdir, tmp_path):
     assert ff.probe(out, use_cache=False).duration == pytest.approx(6, abs=0.1)
     assert _brightest(out, 1.0) < 40  # not yet
     assert _brightest(out, 3.5) > 200  # later than in the file
+
+
+# --- Auto-Subtitles: only part of the file ----------------------------------------
+
+WHISPER_ASSETS = os.environ.get("CROSSFADER_TEST_WHISPER_DIR", "")
+
+
+def test_whisper_offset_args():
+    from core import whisper
+
+    assert whisper.offset_args(0) == []
+    assert whisper.offset_args(4.25) == ["-ot", "4250"]
+
+
+@pytest.mark.gui
+@pytest.mark.ffmpeg
+def test_auto_subs_part_after_the_end_is_refused(ui, media, outdir):
+    from core import whisper
+
+    if not whisper.cli_path():
+        pytest.skip("no whisper-cli")
+    ui.reset()
+    tab = ui.open("Auto-Subtitles")
+    _src(ui, tab, media["h264"])  # 6 s
+    tab.part.set(10, None)
+    tab.out_row.set(str(outdir / "never.srt"))
+    tab._run()
+    tab.part.start.var.set("")
+    assert ui.dialogs.warnings()
+    assert not (outdir / "never.srt").exists()
+
+
+@pytest.mark.skipif(
+    not (WHISPER_ASSETS and os.path.isfile(os.path.join(WHISPER_ASSETS, "jfk.wav"))),
+    reason="set CROSSFADER_TEST_WHISPER_DIR (ggml-base-q5_1.bin + jfk.wav)",
+)
+@pytest.mark.gui
+@pytest.mark.ffmpeg
+def test_auto_subs_only_part(ui, outdir):
+    import shutil
+
+    from core import whisper
+
+    shutil.copyfile(os.path.join(WHISPER_ASSETS, "ggml-base-q5_1.bin"), whisper.model_path("base"))
+    with open(whisper.model_path("base") + ".ok", "w") as fh:
+        fh.write("test\n")
+    ui.reset()
+    tab = ui.open("Auto-Subtitles")
+    _src(ui, tab, os.path.join(WHISPER_ASSETS, "jfk.wav"))
+    tab.models.fill("base")
+    tab.part.set(4, 8)
+    out = str(outdir / "part.srt")
+    tab.out_row.set(out)
+    tab._run()
+    ui.wait_idle(300)
+    tab.part.set(None, None)
+    _ok(ui)
+    text = open(out, encoding="utf-8").read()
+    times = re.findall(r"(\d\d):(\d\d):(\d\d),(\d\d\d) -->", text)
+    starts = [int(h) * 3600 + int(m) * 60 + int(s) + int(ms) / 1000 for h, m, s, ms in times]
+    assert starts and min(starts) >= 3.9  # the whole file's times, from the part's start
+    assert "fellow" not in text.lower()  # the words before 4 s are left out
+    assert "country" in text.lower()
