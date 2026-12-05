@@ -673,7 +673,6 @@ CLASS_LINE_BUDGET: dict[str, int] = {
     "tabs/audio/tts/layout.py:LayoutPart": 459,
     "tabs/audio/waveform.py:WaveformEditorTab": 491,
     "tabs/base_tab.py:BaseTab": 430,
-    "tabs/builder/basic.py:QuickAdjustTab": 756,
     "tabs/cutting/crossfader.py:CrossfaderTab": 537,
     "tabs/cutting/splitter.py:MultiSplitterTab": 421,
     "tabs/cutting/trimmer.py:TrimmerTab": 713,

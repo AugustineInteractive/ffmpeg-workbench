@@ -117,7 +117,7 @@ _DIALOGS = {
 #: the app's helpers whose string arguments are on-screen labels
 _LABEL_FNS = {
     "_spin", "form_row", "make_render_btn", "make_header", "_lbl", "number", "_effect_page",
-    "FileRow", "add_tooltip", "_Section", "_slider_row", "_combo", "labelled", "radio", "num",
+    "FileRow", "add_tooltip", "Section", "_slider_row", "combo", "lbl", "spin", "tick", "labelled", "radio", "num",
     "_lf", "section", "_stage_frame", "_labeled_entry", "hint", "FolderRow", "_btn", "_fx_num",
     "scale", "seconds",
 }  # fmt: skip

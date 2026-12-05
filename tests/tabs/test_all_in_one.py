@@ -37,15 +37,15 @@ def test_pipeline_trim_speed_text_fade(ui, media, outdir):
     tab._out_var.set(out)
     ui.wait_for(lambda: getattr(tab, "_duration", 0) > 0, 30)
     tab._sec_trim.enabled.set(True)
-    tab._trim_range.set(1, 4)
+    tab._sec_trim.range.set(1, 4)
     tab._sec_speed.enabled.set(True)
-    tab._speed_val.set("1.5")
+    tab._sec_speed.speed.set("1.5")
     tab._sec_text.enabled.set(True)
-    tab._text_val.set("It's 50% off: \\o/ {now}")
+    tab._sec_text.text.set("It's 50% off: \\o/ {now}")
     tab._sec_fade.enabled.set(True)
     tab._sec_scale.enabled.set(True)
-    tab._scale_w.set("854")
-    tab._scale_h.set("-1")
+    tab._sec_scale.width.set("854")
+    tab._sec_scale.height.set("-1")
     tab._rebuild_cmd()
     cmd = tab._last_cmd
     assert "-to" in cmd and cmd.index("-to") < cmd.index("-i")
@@ -57,3 +57,52 @@ def test_pipeline_trim_speed_text_fade(ui, media, outdir):
     assert info.duration == pytest.approx(3 / 1.5, abs=0.1)
     assert info.width == 854 and info.height % 2 == 0
     assert info.require_video().pix_fmt == "yuv420p"
+
+
+@pytest.mark.gui
+def test_quick_sections_grey_their_settings_while_off(ui):
+    """Off at the start, and switched by a recipe too - not only by a click."""
+    import tkinter as tk
+
+    from tabs.builder.basic import QuickAdjustTab
+
+    win = tk.Toplevel(ui.app)
+    win.withdraw()
+    try:
+        tab = QuickAdjustTab(win)
+        spinner = next(
+            w
+            for w in tab._sec_speed.body.winfo_children()[0].winfo_children()
+            if w.winfo_class() == "Spinbox"
+        )
+        assert str(spinner.cget("state")) == "disabled"
+        tab._sec_speed.enabled.set(True)  # as a recipe would
+        assert str(spinner.cget("state")) == "normal"
+        tab._sec_speed.enabled.set(False)
+        assert str(spinner.cget("state")) == "disabled"
+    finally:
+        win.destroy()
+
+
+@pytest.mark.gui
+def test_a_typed_frame_rate_stays_typeable_when_its_section_is_on(ui):
+    import tkinter as tk
+    from tkinter import ttk
+
+    from tabs.builder.basic import QuickAdjustTab
+
+    win = tk.Toplevel(ui.app)
+    win.withdraw()
+    try:
+        tab = QuickAdjustTab(win)
+        box = next(
+            w
+            for w in tab._sec_fps.body.winfo_children()[0].winfo_children()
+            if isinstance(w, ttk.Combobox)
+        )
+        tab._sec_fps.enabled.set(True)
+        assert "readonly" not in box.state() and "disabled" not in box.state()
+        tab._sec_fps._toggled()  # a click, too
+        assert "readonly" not in box.state()
+    finally:
+        win.destroy()

@@ -74,8 +74,9 @@ def widget_tree(w: tk.Misc, depth: int = 0) -> dict[str, Any]:
     return node
 
 
-def recipe_settings(tab: object) -> dict[str, Any]:
-    """What a Builder recipe saves for *tab*: each setting's path and starting value."""
+def recipe_settings(tab: object, replacements: dict[str, str] | None = None) -> dict[str, Any]:
+    """What a Builder recipe saves for *tab*: each setting's path and starting value
+    (paths in the values made machine-neutral, as in :func:`normalise_command`)."""
     from tabs.builder.step_mode import variables
 
     out: dict[str, Any] = {}
@@ -84,6 +85,8 @@ def recipe_settings(tab: object) -> dict[str, Any]:
             value = var.get()
         except tk.TclError:
             value = "<unset>"
+        if isinstance(value, str):
+            value = normalise_command([value], replacements or {})[0]
         out[path] = value if isinstance(value, (str, int, float, bool)) else str(value)
     return out
 

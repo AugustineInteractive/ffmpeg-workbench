@@ -98,3 +98,81 @@ def test_step_command_is_as_before(ui, media, tmp_path, kind):
         _check(f"step-{kind}", snap)
     finally:
         host.destroy()
+
+
+#: the Builder's Quick adjustments, one section at a time (and all at once), with
+#: settings away from their defaults - by the names a recipe saves them under
+_QUICK: dict[str, dict[str, object]] = {
+    "trim": {"_sec_trim.enabled": True, "_trim_range.start.var": "1", "_trim_range.end.var": "3.5"},
+    "scale": {"_sec_scale.enabled": True, "_scale_w": "854", "_scale_h": "480", "_scale_pad": True},
+    "fps": {"_sec_fps.enabled": True, "_fps_val": "24"},
+    "rotate": {"_sec_rotate.enabled": True, "_rotate_val": "90", "_flip_h": True},
+    "speed": {"_sec_speed.enabled": True, "_speed_val": "1.25", "_speed_pitch": False},
+    "colour": {
+        "_sec_colour.enabled": True,
+        "_bri": "0.1",
+        "_con": "1.2",
+        "_sat": "1.3",
+        "_gam": "0.9",
+        "_hue": "15",
+    },
+    "denoise": {"_sec_denoise.enabled": True, "_denoise_str": "Strong"},
+    "sharpen": {"_sec_sharpen.enabled": True, "_sharp_lx": "7", "_sharp_la": "1.5"},
+    "audio": {
+        "_sec_audio.enabled": True,
+        "_vol_en": True,
+        "_vol_val": "0.8",
+        "_norm_en": True,
+        "_norm_lufs": "-16",
+    },
+    "text": {
+        "_sec_text.enabled": True,
+        "_text_val": "Hello",
+        "_text_size": "36",
+        "_text_colour": "yellow",
+        "_text_shown.start.var": "1",
+        "_text_shown.end.var": "3",
+    },
+    "fade": {
+        "_sec_fade.enabled": True,
+        "_fi_en": True,
+        "_fi_dur": "1",
+        "_fo_en": True,
+        "_fo_dur": "1.5",
+        "_fade_audio": False,
+    },
+}
+_QUICK["all"] = {k: v for values in _QUICK.values() for k, v in values.items()}
+
+
+@pytest.mark.gui
+@pytest.mark.ffmpeg
+@pytest.mark.parametrize("section", list(_QUICK))
+def test_quick_adjustments_are_as_before(ui, media, tmp_path, section):
+    """Quick adjustments' look, the names its settings are saved under, and the
+    command each section (and all of them together) makes."""
+    from core import ffmpeg as ff
+    from tabs.builder.step_mode import StepHost
+
+    host = StepHost(ui.app, "quick", str(tmp_path), "g")
+    try:
+        loaded: list[int] = []
+        host.load(media["h264"], lambda: loaded.append(1))
+        ui.wait_for(lambda: bool(loaded), 120)
+        names = {media["h264"]: "<input>", str(tmp_path): "<work>", ff.ffmpeg_path(): "ffmpeg"}
+        if section == "trim":  # once is enough: the page itself
+            settings = gp.recipe_settings(host.tab, names)
+            _check("quick-page", {"tree": gp.widget_tree(host.tab), "settings": settings})
+        host.restore({"vars": _QUICK[section]})
+        ui.pump(0.3)
+        got: list[tuple[Any, str]] = []
+        host.capture(lambda c, msg: got.append((c, msg)), quiet=True)
+        ui.wait_for(lambda: bool(got), 120)
+        found, message = got[0]
+        if found is None or not found.cmds:
+            snap = {"said": message}
+        else:
+            snap = {"cmds": [gp.normalise_command(c, names) for c in found.cmds]}
+        _check(f"quick-{section}", snap)
+    finally:
+        host.destroy()
