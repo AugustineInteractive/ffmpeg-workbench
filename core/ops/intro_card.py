@@ -32,10 +32,67 @@ class Card:
     position: str = "centre"
 
 
+def _sizes(card: Card, width: int, height: int) -> tuple[int, int]:
+    """The title's and the subtitle's text size."""
+    u = min(width, height) / 1080 * card.scale
+    return round(96 * u), round(44 * u)
+
+
+def _spots(card: Card, width: int, height: int) -> tuple[int, float, float, float]:
+    """(ASS alignment, x, the title's y, the subtitle's y) for the card's position."""
+    s1, s2 = _sizes(card, width, height)
+    if card.position == "lower":
+        an, x, y1 = 4, width * 0.07, height * 0.70
+    elif card.position == "top":
+        an, x, y1 = 8, width / 2, height * 0.12
+    else:
+        an, x, y1 = 5, width / 2, height / 2 - (s2 * 0.75 if card.subtitle else 0)
+    y2 = y1 + s1 * (0.85 if an in (4, 5) else 1.15)
+    return an, x, y1, y2
+
+
+@dataclass(frozen=True, slots=True)
+class Logo:
+    """A picture on the card (a channel logo): *x* and *y* are FFmpeg overlay
+    expressions for its top-left corner, *height* its height in pixels."""
+
+    path: str
+    x: str
+    y: str
+    height: int
+
+
+#: where a logo can go: with the text (above it, or under it when the text is
+#: at the top) or in a corner
+LOGO_PLACES = ("text", "top_left", "top_right", "bottom_right")
+
+
+def logo_spot(card: Card, width: int, height: int, path: str, place: str = "text") -> Logo:
+    """Where the logo goes on a *width* x *height* card and how big it is: next
+    to the text it is a fifth of the card's height (grown with the text size),
+    in a corner an eighth, a small margin from the edges."""
+    short = min(width, height)
+    margin = round(short * 0.05)
+    if place != "text":
+        lh = max(2, round(short * 0.125) // 2 * 2)
+        x = {"top_left": str(margin)}.get(place, f"W-w-{margin}")
+        y = f"H-h-{margin}" if place == "bottom_right" else str(margin)
+        return Logo(path, x, y, lh)
+    s1, s2 = _sizes(card, width, height)
+    lh = max(2, round(short * 0.2 * min(card.scale, 1.3)) // 2 * 2)
+    an, x, y1, y2 = _spots(card, width, height)
+    gap = round(short * 0.03)
+    across = f"{x:.0f}" if an == 4 else "(W-w)/2"
+    if an == 8:  # the text is at the top: the logo goes under it
+        below = (y2 + s2 * 1.2) if card.subtitle.strip() else (y1 + s1 * 1.1)
+        return Logo(path, across, f"{below + gap:.0f}", lh)
+    return Logo(path, across, f"{max(0.0, y1 - s1 * 0.6 - gap - lh):.0f}", lh)
+
+
 def card_script(card: Card, width: int, height: int, duration: float) -> ass.Script:
     """The card's text as a subtitle script for a *width* x *height* card of *duration* s."""
     title, subtitle, font, scale = card.title, card.subtitle, card.font, card.scale
-    colour, accent, animation, position = card.colour, card.accent, card.animation, card.position
+    colour, accent, animation = card.colour, card.accent, card.animation
     sc = ass.Script(width, height)
     u = min(width, height) / 1080 * scale
     s1, s2 = round(96 * u), round(44 * u)
@@ -62,13 +119,7 @@ def card_script(card: Card, width: int, height: int, duration: float) -> ass.Scr
             back_alpha=0.5,
         )
     )
-    if position == "lower":
-        an, x, y1 = 4, width * 0.07, height * 0.70
-    elif position == "top":
-        an, x, y1 = 8, width / 2, height * 0.12
-    else:
-        an, x, y1 = 5, width / 2, height / 2 - (s2 * 0.75 if subtitle else 0)
-    y2 = y1 + s1 * (0.85 if an == 5 or an == 4 else 1.15)
+    an, x, y1, y2 = _spots(card, width, height)
     end = max(0.2, duration)
     out_ms = min(600, int(duration * 250))
 
@@ -165,14 +216,31 @@ class CardLook:
     background: Background
     fade: bool = True  # fade the card in and out
     music: str = ""  # sound under the card (silence without)
+    logo: Logo | None = None  # a picture on the card, fading in with the text
+
+
+def logo_input(logo: Logo, fps: str, dur: float) -> tuple[list[str], str]:
+    """(input args, filter for that input): the picture held for the card's
+    length at *logo*'s height, fading in (its own transparency kept)."""
+    args = ["-loop", "1", "-framerate", str(fps), "-t", f"{dur:.3f}", "-i", logo.path]
+    fade_in = min(0.6, dur / 4)
+    vf = f"scale=-2:{logo.height}:flags=lanczos,format=rgba,fade=t=in:st=0:d={fade_in:.2f}:alpha=1"
+    return args, vf
 
 
 def _picture(
     look: CardLook, w: int, h: int, fps: str, dur: float, subs: str
 ) -> tuple[list[str], str]:
-    """(inputs, graph so far): the background with the text burnt in, faded."""
+    """(inputs, graph so far): the background with the logo on it and the text
+    burnt in, faded.  The next input is number 2 with a logo, else 1."""
     args, base = background_input(look.background, w, h, fps, dur)
-    chain = f"[0:v]{base},{ass.subtitles_filter(subs)}"
+    chain = f"[0:v]{base}"
+    if look.logo is not None and look.logo.path:
+        more, logo_vf = logo_input(look.logo, fps, dur)
+        args += more
+        at = f"x={look.logo.x}:y={look.logo.y}"
+        chain += f"[bg];[1:v]{logo_vf}[logo];[bg][logo]overlay={at}:format=auto,format=yuv420p"
+    chain += f",{ass.subtitles_filter(subs)}"
     if look.fade:
         f = min(0.6, dur / 4)
         chain += f",fade=t=in:st=0:d={f:.2f},fade=t=out:st={dur - f:.3f}:d={f:.2f}"
@@ -215,15 +283,16 @@ def card_cmd(
 ) -> list[str]:
     """The card as a video with sound (the music, faded out, or silence)."""
     cmd, chain = _picture(look, w, h, fps, dur, subs)
+    sound = 2 if look.logo is not None and look.logo.path else 1  # the input after the picture's
     if look.music and os.path.isfile(look.music):
         fo = min(1.5, dur / 3)
         cmd += ["-i", look.music]
-        chain += f"[v];[1:a:0]atrim=0:{dur:.3f},asetpts=PTS-STARTPTS,afade=t=out:st={dur - fo:.3f}:d={fo:.2f},aresample=48000[a]"
+        chain += f"[v];[{sound}:a:0]atrim=0:{dur:.3f},asetpts=PTS-STARTPTS,afade=t=out:st={dur - fo:.3f}:d={fo:.2f},aresample=48000[a]"
         amap = ["-map", "[a]"]
     else:
         cmd += ["-f", "lavfi", "-i", "anullsrc=channel_layout=stereo:sample_rate=48000"]
         chain += "[v]"
-        amap = ["-map", "1:a"]
+        amap = ["-map", f"{sound}:a"]
     venc = venc or enc.video("h264", "very_high", hw="off", container="mp4")
     return [
         *cmd,

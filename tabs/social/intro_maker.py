@@ -31,7 +31,7 @@ from core.ops.intro_card import Background, Card, card_script
 from core.ops.shared import frame_rate
 from core.scaling import px
 from tabs import common
-from tabs.base_tab import CLR, UI_FONT, BaseTab, form_row
+from tabs.base_tab import CLR, UI_FONT, BaseTab, add_tooltip, form_row
 from tabs.kit import dialogs
 from tabs.kit.tktyped import draw_image, on_write
 from tabs.kit.widgets import ColourButton
@@ -77,6 +77,15 @@ RESOLUTIONS = Choices(
         "1280×720 (HD)": (1280, 720),
         "1080×1920 (vertical 9:16)": (1080, 1920),
         "1080×1080 (square)": (1080, 1080),
+    },
+)
+LOGO_PLACES = Labels(
+    "intro_maker.logo_places",
+    {
+        "text": "With the text",
+        "top_left": "Top-left corner",
+        "top_right": "Top-right corner",
+        "bottom_right": "Bottom-right corner",
     },
 )
 ATTACH = Labels(
@@ -279,6 +288,7 @@ class CardDesign:
             design, t("intro_maker.music_optional"), kind="audio", label_width=17, width=30
         )
         self.music_row.grid(row=11, column=0, columnspan=4, sticky="we")
+        self._build_logo(design)
         for var in (
             self.title_var,
             self.sub_var,
@@ -291,6 +301,29 @@ class CardDesign:
             self.res_var,
         ):
             on_write(var, lambda: self._changed())
+
+    def _build_logo(self, design: tk.LabelFrame) -> None:
+        """A picture on the card (a channel logo) and where it goes."""
+        self.logo_row = FileRow(
+            design,
+            t("intro_maker.logo_optional"),
+            kind="image",
+            label_width=17,
+            width=30,
+            on_change=lambda _p: self._changed(),
+        )
+        self.logo_row.grid(row=12, column=0, columnspan=4, sticky="we")
+        self.logo_place_var = tk.StringVar(value=LOGO_PLACES["text"])
+        place = ttk.Combobox(
+            design,
+            textvariable=self.logo_place_var,
+            values=list(LOGO_PLACES.values()),
+            state="readonly",
+            width=26,
+        )
+        form_row(design, 13, t("intro_maker.logo_place"), place, label_width=13, pady=2)
+        add_tooltip(place, t("intro_maker.logo_place_tip"))
+        on_write(self.logo_place_var, lambda: self._changed())
 
     def surprise(self) -> None:
         """A random animation, font and place, on a fresh gradient whose colours
@@ -338,7 +371,8 @@ class CardDesign:
     def bg_kind(self) -> str:
         return self._key(BACKGROUNDS, self.bg_var, "solid")
 
-    def look(self) -> ic.CardLook:
+    def look(self, w: int, h: int) -> ic.CardLook:
+        """How the *w* x *h* card is made: its background, fading, music and logo."""
         bg = Background(
             self.bg_kind(),
             self.c1_btn.colour,
@@ -346,7 +380,13 @@ class CardDesign:
             self._key(GRADIENTS, self.grad_var, "horizontal"),
             self.bg_row.path,
         )
-        return ic.CardLook(background=bg, fade=self.fade_var.get(), music=self.music_row.path)
+        logo = None
+        if self.logo_row.path:
+            place = self._key(LOGO_PLACES, self.logo_place_var, "text")
+            logo = ic.logo_spot(self._card(), w, h, self.logo_row.path, place)
+        return ic.CardLook(
+            background=bg, fade=self.fade_var.get(), music=self.music_row.path, logo=logo
+        )
 
     def length(self) -> float:
         """The card's length (ValueError, said to the person, when it can't be made)."""
@@ -357,7 +397,10 @@ class CardDesign:
         return dur
 
     def script(self, w: int, h: int, dur: float) -> ass.Script:
-        card = Card(
+        return card_script(self._card(), w, h, dur)
+
+    def _card(self) -> Card:
+        return Card(
             title=self.title_var.get(),
             subtitle=self.sub_var.get(),
             font=self.font_var.get(),
@@ -367,7 +410,6 @@ class CardDesign:
             animation=self._key(ANIMATIONS, self.anim_var, "fade"),
             position=self._key(POSITIONS, self.pos_var, "centre"),
         )
-        return card_script(card, w, h, dur)
 
 
 class IntroMakerTab(BaseTab):
@@ -521,7 +563,7 @@ class IntroMakerTab(BaseTab):
         path = self.card.script(w, h, dur).write(os.path.join(work, "card.ass"))
         at = min(dur * 0.6, 2.5)
         cmd = ic.preview_cmd(
-            self.card.look(),
+            self.card.look(w, h),
             w,
             h,
             str(int(self.card.fps_var.get() or 30)),
@@ -551,6 +593,22 @@ class IntroMakerTab(BaseTab):
 
     # ── render ───────────────────────────────────────────────────────────────
 
+    def _inputs(self, main: str) -> list[str]:
+        """The files the result is made from (never written over)."""
+        card = self.card
+        files = (main, card.bg_row.path, card.music_row.path, card.logo_row.path)
+        return [p for p in files if p]
+
+    def _pictures_ok(self) -> bool:
+        """The background file (when chosen) and the logo can be read; if not, said."""
+        bg = self.card.bg_row.path
+        if self.card.bg_kind() == "file" and (
+            common.check_source(self, bg, need_video=True, what="Background") is None
+        ):
+            return False
+        logo = self.card.logo_row.path
+        return not logo or common.check_source(self, logo, need_video=True, what="Logo") is not None
+
     def _render(self) -> None:
         try:
             dur = self.card.length()
@@ -564,16 +622,10 @@ class IntroMakerTab(BaseTab):
             main_info = common.check_source(self, main, what="Main video")
             if main_info is None:
                 return
-        if (
-            self.card.bg_kind() == "file"
-            and common.check_source(self, self.card.bg_row.path, need_video=True, what="Background")
-            is None
-        ):
+        if not self._pictures_ok():
             return
         out = self.out_row.path or self._suggest()
-        out = self.confirm_output(
-            out, [p for p in (main, self.card.bg_row.path, self.card.music_row.path) if p]
-        )
+        out = self.confirm_output(out, self._inputs(main))
         if not out:
             return
         self.out_row.set(out)
@@ -589,7 +641,7 @@ class IntroMakerTab(BaseTab):
         total = dur * (2 if mode == "both" else 1) + (main_info.duration if main_info else 0)
 
         job = ic.IntroJob(
-            look=self.card.look(),
+            look=self.card.look(w, h),
             script=script,
             attach=mode,
             main=main,
@@ -612,7 +664,7 @@ class IntroMakerTab(BaseTab):
                 out=out,
                 work=job.run,
                 duration=total,
-                inputs=[p for p in (main, self.card.bg_row.path, self.card.music_row.path) if p],
+                inputs=self._inputs(main),
             ),
             btn=self.btn_render,
             console=self.console,

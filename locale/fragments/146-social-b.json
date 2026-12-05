@@ -7,5 +7,12 @@
   "snapshot.this_frame_is_the_sharpest": "This frame is already the sharpest one nearby.",
   "snapshot.moved_later_to_sharpest": "Moved {n} frames later, to the sharpest one nearby.",
   "snapshot.moved_earlier_to_sharpest": "Moved {n} frames earlier, to the sharpest one nearby.",
-  "snapshot.couldn_t_measure_sharpness": "Couldn't measure the frames here."
+  "snapshot.couldn_t_measure_sharpness": "Couldn't measure the frames here.",
+  "intro_maker.logo_optional": "Logo (optional):",
+  "intro_maker.logo_place": "Logo goes:",
+  "intro_maker.logo_place_tip": "With the text: above the title (or under it when the text is at the top). A see-through PNG keeps its transparency.",
+  "intro_maker.logo_places.text": "With the text",
+  "intro_maker.logo_places.top_left": "Top-left corner",
+  "intro_maker.logo_places.top_right": "Top-right corner",
+  "intro_maker.logo_places.bottom_right": "Bottom-right corner"
 }
