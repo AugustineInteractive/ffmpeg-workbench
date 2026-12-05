@@ -15,5 +15,9 @@
   "sync.fixing_drift": "Fixing a drift of {drift} s by the end (the sound is re-encoded)",
   "muter.modes.lower": "Turn the chosen moments down (keep some sound)",
   "muter.turn_down_to": "Turn down to (%)",
-  "muter.level": "Turned-down level"
+  "muter.level": "Turned-down level",
+  "dynamics.0_rumble_hiss": "0. Rumble & hiss filter",
+  "dynamics.high_pass_hz": "High-pass (Hz)",
+  "dynamics.low_pass_hz": "Low-pass (Hz)",
+  "dynamics.cleanup_hint": "Cuts rumble (traffic, handling, air-con) below the high-pass and hiss above the low-pass. At 20000 Hz the top is left alone."
 }

@@ -1,6 +1,6 @@
 """
-core/ops/dynamics.py - Audio Dynamics (tabs/audio/dynamics.py): gate, EQ,
-compressor, de-esser, stereo width and limiter, in that order.
+core/ops/dynamics.py - Audio Dynamics (tabs/audio/dynamics.py): rumble and hiss
+filters, gate, EQ, compressor, de-esser, stereo width and limiter, in that order.
 """
 
 from __future__ import annotations
@@ -34,6 +34,7 @@ class Compressor:
 class Dynamics:
     """Each stage is off when None (or, for the EQ, empty)."""
 
+    cleanup: tuple[float, float] | None = None  # (high-pass Hz, low-pass Hz)
     gate: Gate | None = None
     eq: Sequence[tuple[str, int, float]] = ()  # (lowshelf | peaking | highshelf, Hz, dB)
     compressor: Compressor | None = None
@@ -57,8 +58,23 @@ def _eq(bands: Sequence[tuple[str, int, float]]) -> list[str]:
     return out
 
 
+#: a low-pass at or above this leaves the top end alone
+LOWPASS_OFF = 20000
+
+
+def _cleanup(highpass: float, lowpass: float, sample_rate: int) -> list[str]:
+    """Rumble cut below *highpass* Hz and hiss cut above *lowpass* Hz (12 dB per
+    octave each); a low-pass of LOWPASS_OFF or past what the sound holds is left out."""
+    out = [f"highpass=f={highpass:.0f}:poles=2"] if highpass > 0 else []
+    if lowpass < min(LOWPASS_OFF, sample_rate / 2):
+        out.append(f"lowpass=f={lowpass:.0f}:poles=2")
+    return out
+
+
 def dynamics_filter(d: Dynamics) -> str:
     parts: list[str] = []
+    if d.cleanup is not None:
+        parts += _cleanup(*d.cleanup, d.sample_rate)
     if d.gate is not None:
         g = d.gate
         parts.append(

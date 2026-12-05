@@ -11,11 +11,14 @@
   "controls[gate_ratio]": 4.0,
   "controls[gate_release]": 80.0,
   "controls[gate_thresh]": -40.0,
+  "controls[highpass]": 80.0,
   "controls[limit_thresh]": -1.0,
+  "controls[lowpass]": 20000.0,
   "controls[width]": 1.0,
   "out_var": "",
   "preset_var": "Flat (bypass all)",
   "src_var": "",
+  "switches[cleanup_on]": false,
   "switches[comp_on]": true,
   "switches[deess_on]": true,
   "switches[eq_on]": true,
@@ -369,6 +372,283 @@
             "text": "Enable",
             "variable": [
              "var2",
+             0
+            ]
+           },
+           {
+            "background": "#1A1A1A",
+            "children": [
+             {
+              "activebackground": "#E2E2E2",
+              "activeforeground": "#1A1A1A",
+              "anchor": "e",
+              "background": "#1A1A1A",
+              "borderwidth": 0,
+              "class": "Label",
+              "disabledforeground": "#2C2C2C",
+              "font": "<ui> 10",
+              "foreground": "#E2E2E2",
+              "has_image": false,
+              "pack": {
+               "anchor": "center",
+               "expand": "0",
+               "fill": "none",
+               "ipadx": "0",
+               "ipady": "0",
+               "padx": "0",
+               "pady": "0",
+               "side": "left"
+              },
+              "text": "High-pass (Hz)",
+              "width": 22
+             },
+             {
+              "activebackground": "#3A8EE6",
+              "background": "#1A1A1A",
+              "bigincrement": 0.0,
+              "borderwidth": 0,
+              "class": "Scale",
+              "font": "<ui> 10",
+              "foreground": "#E2E2E2",
+              "from": 20.0,
+              "has_command": true,
+              "highlightthickness": 0,
+              "length": 240,
+              "orient": "horizontal",
+              "pack": {
+               "anchor": "center",
+               "expand": "0",
+               "fill": "none",
+               "ipadx": "0",
+               "ipady": "0",
+               "padx": "6",
+               "pady": "0",
+               "side": "left"
+              },
+              "resolution": 5.0,
+              "tickinterval": 0.0,
+              "to": 300.0,
+              "troughcolor": "#6c6c6c",
+              "variable": [
+               "var3",
+               80
+              ]
+             },
+             {
+              "activebackground": "#E2E2E2",
+              "activeforeground": "#1A1A1A",
+              "background": "#1A1A1A",
+              "borderwidth": 0,
+              "class": "Label",
+              "disabledforeground": "#2C2C2C",
+              "font": "<ui> 10",
+              "foreground": "#3A8EE6",
+              "has_image": false,
+              "pack": {
+               "anchor": "center",
+               "expand": "0",
+               "fill": "none",
+               "ipadx": "0",
+               "ipady": "0",
+               "padx": "0",
+               "pady": "0",
+               "side": "left"
+              },
+              "text": "80 Hz",
+              "width": 8
+             }
+            ],
+            "class": "Frame",
+            "pack": {
+             "anchor": "center",
+             "expand": "0",
+             "fill": "x",
+             "ipadx": "0",
+             "ipady": "0",
+             "padx": "0",
+             "pady": "2",
+             "side": "top"
+            },
+            "pack_order": [
+             0,
+             1,
+             2
+            ]
+           },
+           {
+            "background": "#1A1A1A",
+            "children": [
+             {
+              "activebackground": "#E2E2E2",
+              "activeforeground": "#1A1A1A",
+              "anchor": "e",
+              "background": "#1A1A1A",
+              "borderwidth": 0,
+              "class": "Label",
+              "disabledforeground": "#2C2C2C",
+              "font": "<ui> 10",
+              "foreground": "#E2E2E2",
+              "has_image": false,
+              "pack": {
+               "anchor": "center",
+               "expand": "0",
+               "fill": "none",
+               "ipadx": "0",
+               "ipady": "0",
+               "padx": "0",
+               "pady": "0",
+               "side": "left"
+              },
+              "text": "Low-pass (Hz)",
+              "width": 22
+             },
+             {
+              "activebackground": "#3A8EE6",
+              "background": "#1A1A1A",
+              "bigincrement": 0.0,
+              "borderwidth": 0,
+              "class": "Scale",
+              "font": "<ui> 10",
+              "foreground": "#E2E2E2",
+              "from": 3000.0,
+              "has_command": true,
+              "highlightthickness": 0,
+              "length": 240,
+              "orient": "horizontal",
+              "pack": {
+               "anchor": "center",
+               "expand": "0",
+               "fill": "none",
+               "ipadx": "0",
+               "ipady": "0",
+               "padx": "6",
+               "pady": "0",
+               "side": "left"
+              },
+              "resolution": 500.0,
+              "tickinterval": 0.0,
+              "to": 20000.0,
+              "troughcolor": "#6c6c6c",
+              "variable": [
+               "var4",
+               20000
+              ]
+             },
+             {
+              "activebackground": "#E2E2E2",
+              "activeforeground": "#1A1A1A",
+              "background": "#1A1A1A",
+              "borderwidth": 0,
+              "class": "Label",
+              "disabledforeground": "#2C2C2C",
+              "font": "<ui> 10",
+              "foreground": "#3A8EE6",
+              "has_image": false,
+              "pack": {
+               "anchor": "center",
+               "expand": "0",
+               "fill": "none",
+               "ipadx": "0",
+               "ipady": "0",
+               "padx": "0",
+               "pady": "0",
+               "side": "left"
+              },
+              "text": "20000 Hz",
+              "width": 8
+             }
+            ],
+            "class": "Frame",
+            "pack": {
+             "anchor": "center",
+             "expand": "0",
+             "fill": "x",
+             "ipadx": "0",
+             "ipady": "0",
+             "padx": "0",
+             "pady": "2",
+             "side": "top"
+            },
+            "pack_order": [
+             0,
+             1,
+             2
+            ]
+           },
+           {
+            "activebackground": "#E2E2E2",
+            "activeforeground": "#1A1A1A",
+            "background": "#1A1A1A",
+            "borderwidth": 0,
+            "class": "Label",
+            "disabledforeground": "#2C2C2C",
+            "font": "<ui> 8",
+            "foreground": "#7A7A7A",
+            "has_image": false,
+            "pack": {
+             "anchor": "w",
+             "expand": "0",
+             "fill": "none",
+             "ipadx": "0",
+             "ipady": "0",
+             "padx": "0",
+             "pady": "0",
+             "side": "top"
+            },
+            "text": "Cuts rumble (traffic, handling, air-con) below the high-pass and hiss above the low-pass. At 20000 Hz the top is left alone."
+           }
+          ],
+          "class": "Labelframe",
+          "font": "<ui> 10",
+          "foreground": "#E2E2E2",
+          "pack": {
+           "anchor": "center",
+           "expand": "0",
+           "fill": "x",
+           "ipadx": "0",
+           "ipady": "0",
+           "padx": "16",
+           "pady": "4",
+           "side": "top"
+          },
+          "pack_order": [
+           0,
+           1,
+           2,
+           3
+          ],
+          "padx": 14,
+          "pady": 8,
+          "text": "  0. Rumble & hiss filter  "
+         },
+         {
+          "background": "#1A1A1A",
+          "children": [
+           {
+            "activebackground": "#1A1A1A",
+            "activeforeground": "#3A8EE6",
+            "background": "#1A1A1A",
+            "class": "Checkbutton",
+            "disabledforeground": "#2C2C2C",
+            "font": "<ui> 10",
+            "foreground": "#E2E2E2",
+            "has_command": true,
+            "has_image": false,
+            "highlightthickness": 0,
+            "pack": {
+             "anchor": "e",
+             "expand": "0",
+             "fill": "none",
+             "ipadx": "0",
+             "ipady": "0",
+             "padx": "0",
+             "pady": "0",
+             "side": "top"
+            },
+            "selectcolor": "#212121",
+            "text": "Enable",
+            "variable": [
+             "var5",
              1
             ]
            },
@@ -427,7 +707,7 @@
               "to": 0.0,
               "troughcolor": "#6c6c6c",
               "variable": [
-               "var3",
+               "var6",
                -40
               ]
              },
@@ -527,7 +807,7 @@
               "to": 10.0,
               "troughcolor": "#6c6c6c",
               "variable": [
-               "var4",
+               "var7",
                4
               ]
              },
@@ -627,7 +907,7 @@
               "to": 200.0,
               "troughcolor": "#6c6c6c",
               "variable": [
-               "var5",
+               "var8",
                5
               ]
              },
@@ -727,7 +1007,7 @@
               "to": 2000.0,
               "troughcolor": "#6c6c6c",
               "variable": [
-               "var6",
+               "var9",
                80
               ]
              },
@@ -847,7 +1127,7 @@
             "selectcolor": "#212121",
             "text": "Enable",
             "variable": [
-             "var7",
+             "var10",
              1
             ]
            },
@@ -906,7 +1186,7 @@
               "to": 12.0,
               "troughcolor": "#6c6c6c",
               "variable": [
-               "var8",
+               "var11",
                0.0
               ]
              },
@@ -1029,7 +1309,7 @@
               "to": 12.0,
               "troughcolor": "#6c6c6c",
               "variable": [
-               "var9",
+               "var12",
                0.0
               ]
              },
@@ -1152,7 +1432,7 @@
               "to": 12.0,
               "troughcolor": "#6c6c6c",
               "variable": [
-               "var10",
+               "var13",
                0.0
               ]
              },
@@ -1275,7 +1555,7 @@
               "to": 12.0,
               "troughcolor": "#6c6c6c",
               "variable": [
-               "var11",
+               "var14",
                0.0
               ]
              },
@@ -1398,7 +1678,7 @@
               "to": 12.0,
               "troughcolor": "#6c6c6c",
               "variable": [
-               "var12",
+               "var15",
                0.0
               ]
              },
@@ -1519,7 +1799,7 @@
             "selectcolor": "#212121",
             "text": "Enable",
             "variable": [
-             "var13",
+             "var16",
              1
             ]
            },
@@ -1578,7 +1858,7 @@
               "to": 0.0,
               "troughcolor": "#6c6c6c",
               "variable": [
-               "var14",
+               "var17",
                -18
               ]
              },
@@ -1678,7 +1958,7 @@
               "to": 20.0,
               "troughcolor": "#6c6c6c",
               "variable": [
-               "var15",
+               "var18",
                3
               ]
              },
@@ -1778,7 +2058,7 @@
               "to": 200.0,
               "troughcolor": "#6c6c6c",
               "variable": [
-               "var16",
+               "var19",
                5
               ]
              },
@@ -1878,7 +2158,7 @@
               "to": 2000.0,
               "troughcolor": "#6c6c6c",
               "variable": [
-               "var17",
+               "var20",
                80
               ]
              },
@@ -1978,7 +2258,7 @@
               "to": 24.0,
               "troughcolor": "#6c6c6c",
               "variable": [
-               "var18",
+               "var21",
                0
               ]
              },
@@ -2099,7 +2379,7 @@
             "selectcolor": "#212121",
             "text": "Enable",
             "variable": [
-             "var19",
+             "var22",
              1
             ]
            },
@@ -2158,7 +2438,7 @@
               "to": 16000.0,
               "troughcolor": "#6c6c6c",
               "variable": [
-               "var20",
+               "var23",
                6000
               ]
              },
@@ -2258,7 +2538,7 @@
               "to": 1.0,
               "troughcolor": "#6c6c6c",
               "variable": [
-               "var21",
+               "var24",
                0.1
               ]
              },
@@ -2376,7 +2656,7 @@
             "selectcolor": "#212121",
             "text": "Enable",
             "variable": [
-             "var22",
+             "var25",
              0
             ]
            },
@@ -2435,7 +2715,7 @@
               "to": 2.5,
               "troughcolor": "#6c6c6c",
               "variable": [
-               "var23",
+               "var26",
                1.0
               ]
              },
@@ -2552,7 +2832,7 @@
             "selectcolor": "#212121",
             "text": "Enable",
             "variable": [
-             "var24",
+             "var27",
              1
             ]
            },
@@ -2611,7 +2891,7 @@
               "to": 0.0,
               "troughcolor": "#6c6c6c",
               "variable": [
-               "var25",
+               "var28",
                -1
               ]
              },
@@ -2801,7 +3081,7 @@
             "selectbackground": "#3A8EE6",
             "selectforeground": "#FFFFFF",
             "textvariable": [
-             "var26",
+             "var29",
              ""
             ],
             "width": 56
@@ -3002,7 +3282,8 @@
          6,
          7,
          8,
-         9
+         9,
+         10
         ]
        }
       ],

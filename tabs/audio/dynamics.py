@@ -4,6 +4,7 @@ Professional-grade audio processing chain using FFmpeg filters.
 Equivalent to DaVinci Resolve Fairlight's dynamics and EQ tools.
 
 Chain (applied in order):
+  0. Rumble & hiss - high-pass and low-pass filters; off by default
   1. Noise Gate    - cuts audio below a threshold (kills room noise)
   2. EQ            - 5-band parametric equaliser
   3. Compressor    - controls dynamic range
@@ -116,6 +117,7 @@ class AudioDynamicsTab(BaseTab):
     def _build_ui(self) -> None:
         self._build_src()
         inner = self._build_scrollable_chain()
+        self._build_cleanup(inner)
         self._build_1_noise_gate(inner)
         self._build_2_eq(inner)
         self._build_3_compressor(inner)
@@ -257,6 +259,24 @@ class AudioDynamicsTab(BaseTab):
         lbl.pack(side="left")
         on_write(var, partial(_show_value, lbl, var, "{:.2f}" + unit))
 
+    def _build_cleanup(self, parent: tk.Misc) -> None:
+        lf = self._stage_frame(parent, t("dynamics.0_rumble_hiss"), "cleanup_on")
+        self.switches["cleanup_on"].set(False)
+        self._slider_row(lf, t("dynamics.high_pass_hz"), "highpass", 20, 300, 80, 5, " Hz")
+        self._slider_row(
+            lf,
+            t("dynamics.low_pass_hz"),
+            "lowpass",
+            3000,
+            dyn.LOWPASS_OFF,
+            dyn.LOWPASS_OFF,
+            500,
+            " Hz",
+        )
+        tk.Label(lf, text=t("dynamics.cleanup_hint"), fg=CLR["fgdim"], font=(UI_FONT, 8)).pack(
+            anchor="w"
+        )
+
     def _build_gate(self, parent: tk.Misc) -> None:
         lf = self._stage_frame(parent, t("dynamics.1_noise_gate"), "gate_on")
         self._slider_row(lf, t("dynamics.threshold_db"), "gate_thresh", -80, 0, -40, 0.5, " dB")
@@ -372,6 +392,7 @@ class AudioDynamicsTab(BaseTab):
             for var, ftype, freq in self._eq_vars.values()
         ]
         spec = dyn.Dynamics(
+            cleanup=(c["highpass"].get(), c["lowpass"].get()) if on["cleanup_on"].get() else None,
             gate=dyn.Gate(
                 c["gate_thresh"].get(),
                 c["gate_ratio"].get(),

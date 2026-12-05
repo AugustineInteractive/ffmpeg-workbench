@@ -1,7 +1,7 @@
 """Audio tools, part 1 - what 1.4.6 added: sped-up pauses (Silence Remover),
 every track at once (Audio Extractor), the new sound as an extra track
 (Audio Replacer), every track normalised (Loudness Normalizer), drift fixed (Audio Sync Shifter),
-moments turned down (The Muter)."""
+moments turned down (The Muter), rumble & hiss filter (Audio Dynamics)."""
 
 import subprocess
 
@@ -10,6 +10,7 @@ import pytest
 from core import ffmpeg as ff
 from core import loudness as ln
 from core.ops import audio_replace as ar
+from core.ops import dynamics as dyn
 from core.ops import extractor as xo
 from core.ops import loudness as lo
 from core.ops import mute
@@ -115,6 +116,19 @@ def test_mute_filter_turns_down_to_a_level():
         f"aeval=val(ch)*(0.2000+0.8000*({g})):c=same"
     )
     assert mute.mute_filter([(1.0, 2.0)], 0.05, False) == f"aeval=val(ch)*({g}):c=same"
+
+
+# ── Audio Dynamics: rumble & hiss filter ────────────────────────────────────
+
+
+def test_cleanup_comes_first_and_leaves_the_top_alone_at_20k():
+    d = dyn.Dynamics(cleanup=(80, 20000), limit=-1.0, sample_rate=48000)
+    assert dyn.dynamics_filter(d).startswith("highpass=f=80:poles=2,alimiter=")
+    d = dyn.Dynamics(cleanup=(100, 9000), sample_rate=48000)
+    assert dyn.dynamics_filter(d) == "highpass=f=100:poles=2,lowpass=f=9000:poles=2"
+    d = dyn.Dynamics(cleanup=(100, 18000), sample_rate=22050)  # nothing above 11 kHz
+    assert dyn.dynamics_filter(d) == "highpass=f=100:poles=2"
+    assert dyn.dynamics_filter(dyn.Dynamics()) == "anull"
 
 
 # ── The pages ────────────────────────────────────────────────────────────────
@@ -344,3 +358,29 @@ def test_muter_turns_a_moment_down(ui, media, outdir):
     inside, outside = _mean_volume(out, 1.5, 1.0), _mean_volume(out, 4.0, 1.0)
     assert inside - outside == pytest.approx(-14.0, abs=1.0)
     assert outside == pytest.approx(_mean_volume(media["h264"], 4.0, 1.0), abs=0.5)
+
+
+@pytest.mark.gui
+@pytest.mark.ffmpeg
+def test_dynamics_cuts_rumble(ui, outdir, tmp_path):
+    """A 50 Hz hum through the chain, then with the high-pass at 200 Hz switched
+    on: two octaves below it, the hum is far quieter."""
+    hum = str(tmp_path / "hum.wav")
+    cmd = [ff.ffmpeg_path(), "-y", "-f", "lavfi", "-i", "sine=frequency=50:duration=4"]
+    subprocess.run([*cmd, hum], check=True, capture_output=True)
+    ui.reset()
+    tab = ui.open("Audio Dynamics")
+    tab.src_var.set(hum)
+    assert not tab.switches["cleanup_on"].get()  # off unless asked for
+    tab.switches["gate_on"].set(False)  # (it would silence the quieter hum by itself)
+    levels = []
+    for on in (False, True):
+        tab.switches["cleanup_on"].set(on)
+        tab.controls["highpass"].set(200)
+        out = str(outdir / f"hum_{on}.wav")
+        tab.out_var.set(out)
+        tab._render()
+        ui.wait_idle(120)
+        _ok(ui)
+        levels.append(_mean_volume(out, 1.0, 2.0))
+    assert levels[1] < levels[0] - 18  # 12 dB an octave
