@@ -8,13 +8,12 @@ classic FFmpeg DSP filters, or state-of-the-art AI Stem Separation.
 from __future__ import annotations
 
 import os
-import shutil
 import sys
 import tkinter as tk
 from tkinter import messagebox
 
 from core import proc as _proc
-from core.hardware import detect_gpu
+from core.hardware import detect_gpu, find_binary
 from core.i18n import t
 from core.ops import laugh_track as lt
 from core.queue_manager import Hooks, TaskContext
@@ -38,13 +37,13 @@ class LaughTrackRemoverTab(BaseTab):
         self.preview_proc = None
         self._ai_cancel_fn = None  # set when AI task is running in the queue
 
-        # Determine paths
-        self.base_dir = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
-        self.bin_dir = os.path.join(self.base_dir, "bin")
-        os.makedirs(self.bin_dir, exist_ok=True)
-
-        # We assume Windows for the standalone exe download in this implementation
-        self.ai_binary = os.path.join(self.bin_dir, "audio-separator.exe")
+        # an audio-separator.exe the person copied into the app's tabs/bin folder (only
+        # looked for: an installed app's folder can't be written to)
+        self.ai_binary = os.path.join(
+            os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
+            "bin",
+            "audio-separator.exe",
+        )
 
         self._build_ui()
         self._check_ai_tools()
@@ -468,9 +467,10 @@ class LaughTrackRemoverTab(BaseTab):
         if hasattr(self, "ai_binary") and os.path.exists(self.ai_binary):
             return self.ai_binary
 
-        # 2. Standard PATH check
-        if shutil.which("audio-separator"):
-            return shutil.which("audio-separator")
+        # 2. The app's bin folders (where its other tools are), then the PATH
+        found = find_binary("audio-separator")
+        if found:
+            return found
 
         # 3. Prepare search directories (Fallback)
         search_dirs = [
