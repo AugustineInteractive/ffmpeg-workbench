@@ -24,6 +24,7 @@ from core.scaling import px
 from tabs import common, framestep
 from tabs.base_tab import CLR, MONO_FONT, UI_FONT, BaseTab
 from tabs.kit import boxedit
+from tabs.kit.crop_pan import CropPan
 from tabs.kit.tktyped import draw_image, on_write, set_enabled
 from tabs.widgets import FileRow, output_section, scroll_body
 
@@ -150,6 +151,8 @@ class ManualCropTab(BaseTab):
         tk.Radiobutton(
             sc, text=t("crop.keep_the_cropped_size"), value="keep", variable=self.scale_var
         ).pack(anchor="w")
+        self.pan = CropPan(ctrl, lambda x, y: self.set_rect(x, y, self._cw.get(), self._ch.get()))
+        self.pan.frame.pack(fill="x", pady=px(6, 0))
         return sc
 
     def _build_output(self, body: tk.Frame, sc: tk.LabelFrame) -> None:
@@ -205,6 +208,7 @@ class ManualCropTab(BaseTab):
             (self._cx, self._cy, self._cw, self._ch), (xi, yi, wi, hi), strict=False
         ):
             var.set(val)
+        self.pan.track(xi, yi)
         self._draw()
 
     def _clamp_and_draw(self) -> None:
@@ -288,6 +292,7 @@ class ManualCropTab(BaseTab):
                 dash=px(2, 4),
                 width=px(1),
             )
+        self.pan.draw_other(c, (s, ox, oy), (w, h))
         boxedit.draw(c, x1, y1, x2, y2, CLR["accent"], px(6))
         c.create_text(
             (x1 + x2) / 2,
@@ -355,6 +360,7 @@ class ManualCropTab(BaseTab):
 
     def _reset(self) -> None:
         self.aspect_var.set("free")
+        self.pan.reset()
         if self.vid_w:
             self.set_rect(0, 0, self.vid_w, self.vid_h)
 
@@ -416,7 +422,8 @@ class ManualCropTab(BaseTab):
                 messagebox.showwarning(t("common.warning"), str(exc), parent=self)
                 return
             scale_to = (sw, sh)
-        chain = crop_chain(x, y, w, h, scale_to)
+        (x, y), to = self.pan.path((x, y), (self.vid_w - w, self.vid_h - h))
+        chain = crop_chain(x, y, w, h, scale_to, to=to, duration=info.duration)
         out = common.output_for(self, self.out_row, src, "cropped")
         if not out:
             return

@@ -79,15 +79,19 @@ def test_smart_reframe_fixed_place(ui, outdir, tmp_path, across, red):
     tab.across_var.set(across)
     tab.ow_var.set("180")
     tab.oh_var.set("320")
-    out = str(outdir / f"fixed_{across}.mp4")
-    tab.out_row.set(out)
-    tab._render()
-    ui.wait_idle(120)
-    _ok(ui)
-    assert ff.probe(out, use_cache=False).require_video().display_size == (180, 320)
-    r, _g, b = mean_rgb(out)
-    assert (r > 200 and b < 60) if red else (b > 200 and r < 60), (r, b)
-    tab.mode_var.set(tab_modes()["follow"])
+    try:
+        out = str(outdir / f"fixed_{across}.mp4")
+        tab.out_row.set(out)
+        tab._render()
+        ui.wait_idle(120)
+        _ok(ui)
+        assert ff.probe(out, use_cache=False).require_video().display_size == (180, 320)
+        r, _g, b = mean_rgb(out)
+        assert (r > 200 and b < 60) if red else (b > 200 and r < 60), (r, b)
+    finally:  # the page is shared with later tests: leave it as it was
+        tab.mode_var.set(tab_modes()["follow"])
+        tab.across_var.set(50)
+        tab._ratio_changed()
     ui.pump(0.1)
     assert tab.place_row.winfo_manager() == ""
 
@@ -96,3 +100,33 @@ def tab_modes():
     from tabs.cutting import smart_reframe
 
     return smart_reframe.MODES
+
+
+@pytest.mark.gui
+@pytest.mark.ffmpeg
+def test_manual_crop_glides_across(ui, outdir, tmp_path):
+    src = _halves(tmp_path / "halves.mp4")
+    tab = ui.open("Manual Crop")
+    tab.src_var.set(src)
+    ui.pump(0.6)
+    tab.set_rect(0, 0, 320, 360)  # the red half
+    tab.pan.on_var.set(True)
+    tab.pan.which_var.set("end")
+    tab.pan._show_which()
+    assert tab.rect() == (0, 0, 320, 360)  # the end starts where the start is
+    tab.set_rect(320, 0, 320, 360)  # the end: the blue half
+    tab.pan.which_var.set("start")
+    tab.pan._show_which()
+    assert tab.rect() == (0, 0, 320, 360)  # the start kept its place
+    out = str(outdir / "glide.mp4")
+    tab.out_row.set(out)
+    tab._render()
+    ui.wait_idle(120)
+    _ok(ui)
+    assert ff.probe(out, use_cache=False).require_video().display_size == (320, 360)
+    r, _g, b = mean_rgb(out, 0.0)
+    assert r > 200 and b < 60, (r, b)
+    r, _g, b = mean_rgb(out, 1.9)
+    assert b > 200 and r < 60, (r, b)
+    tab._reset()
+    assert not tab.pan.on_var.get()

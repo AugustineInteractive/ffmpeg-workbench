@@ -2,5 +2,10 @@
   "smart_reframe.modes.fixed": "Fixed - you choose where",
   "smart_reframe.place": "Place:",
   "smart_reframe.left_to_right": "Left ↔ right",
-  "smart_reframe.top_to_bottom": "Top ↔ bottom"
+  "smart_reframe.top_to_bottom": "Top ↔ bottom",
+  "crop.pan_section": "Move the crop",
+  "crop.pan_on": "Glide to another place as the video plays",
+  "crop.pan_placing": "The box shows:",
+  "crop.pan_start": "Start",
+  "crop.pan_end": "End"
 }

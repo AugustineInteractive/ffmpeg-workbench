@@ -2,6 +2,7 @@
 
 import pytest
 
+from core.ops import crop as crop_ops
 from core.ops import reframe as rf
 
 
@@ -19,3 +20,22 @@ def test_reframe_fixed_place_reaches_both_edges(across, down, x):
 
 def test_reframe_fixed_place_is_kept_inside_the_frame():
     assert rf.fixed_centre(-1.0, 2.0, (1000, 1000), (500, 1000)) == (0.25, 0.5)
+
+
+def test_crop_glides_from_start_to_end():
+    assert crop_ops.crop_chain(10, 20, 320, 180) == "crop=320:180:10:20,setsar=1"  # as before
+    assert crop_ops.crop_chain(10, 20, 320, 180, to=(10, 20), duration=5) == (
+        "crop=320:180:10:20,setsar=1"  # not moving: the plain crop
+    )
+    chain = crop_ops.crop_chain(0, 20, 320, 180, to=(100, 20), duration=4)
+    assert chain.startswith("crop=w=320:h=180:x='0+(100)*clip(t/4.000,0,1)")
+    assert ":y='20'" in chain
+
+
+@pytest.mark.parametrize(
+    ("t", "x"), [(0, 0), (1, 15.625), (2, 50), (3, 84.375), (4, 100), (9, 100)]
+)
+def test_crop_glide_eases_in_and_out(t, x):
+    expr = crop_ops.glide(0, 100, 4).replace("clip(", "_clip(")
+    value = eval(expr, {"t": t, "_clip": lambda v, lo, hi: min(max(v, lo), hi)})
+    assert value == pytest.approx(x)
