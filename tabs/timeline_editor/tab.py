@@ -23,6 +23,7 @@ from tabs.timeline_editor.files import ProjectFiles
 from tabs.timeline_editor.playback import Playback
 from tabs.timeline_editor.session import Session
 from tabs.timeline_editor.shared import PREVIEW, SIZES, autosave_path
+from tabs.timeline_editor.stills import FrameSaver
 from tabs.widgets import FlowBar, output_section, scroll_body
 
 
@@ -135,6 +136,13 @@ class TimelineEditorTab(BaseTab):
             add_to_bin=lambda path: self.edits.add_to_bin(path),
             say=lambda msg: self.log(self.console, msg),
         )
+        self.stills = FrameSaver(
+            self,
+            project=lambda: self.project,
+            playhead=lambda: self.canvas.playhead,
+            folder=lambda: self.player.work_folder(),
+            say=lambda msg: self.log(self.console, msg),
+        )
         self._build_restore_bar()
         self._build_toolbar()
         top = tk.Frame(self)
@@ -225,6 +233,7 @@ class TimelineEditorTab(BaseTab):
                 t_or("timeline.detach_audio", "🔊↓ Sound to its own clip"),
                 lambda: self.edits.detach_audio(),
             ),
+            (t("timeline.save_frame"), lambda: self.stills.save()),
         ):
             flow.add(tk.Button(flow, text=text, relief="flat", cursor="hand2", command=cmd))
         self._build_track_menu(flow)

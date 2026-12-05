@@ -38,21 +38,20 @@ def _halves(path, left="red", right="blue", seconds=2):
     return str(path)
 
 
-def mean_rgb(path, at=0.5):
-    """The average colour of the frame at *at* s, as (r, g, b)."""
+def mean_rgb(path, at: float | None = 0.5):
+    """The average colour of the frame at *at* s (None: a picture), as (r, g, b)."""
     res = subprocess.run(
         [
             ff.ffmpeg_path(),
             "-v",
             "error",
-            "-ss",
-            str(at),
+            *(["-ss", str(at)] if at is not None else []),  # (-ss 0 loses a JPEG's frame)
             "-i",
             path,
             "-frames:v",
             "1",
             "-vf",
-            "scale=1:1:flags=area,format=rgb24",
+            "scale=4:4:flags=area,format=rgb24",  # (1x1 gives nothing for a JPEG)
             "-f",
             "rawvideo",
             "-",
@@ -62,7 +61,8 @@ def mean_rgb(path, at=0.5):
         timeout=60,
     )
     data = res.stdout
-    return data[0], data[1], data[2]
+    assert len(data) == 4 * 4 * 3, path
+    return tuple(round(sum(data[c::3]) / 16) for c in range(3))
 
 
 @pytest.mark.gui
@@ -300,7 +300,36 @@ def test_scene_detector_saves_a_picture_of_each_scene(ui, outdir, tmp_path):
     folder = os.path.join(outdir, "two scenes stills")
     files = sorted(os.listdir(folder))
     assert files == ["two scenes_scene_001.jpg", "two scenes_scene_002.jpg"]
-    r, _g, b = mean_rgb(os.path.join(folder, files[0]), 0)
+    r, _g, b = mean_rgb(os.path.join(folder, files[0]), None)
     assert r > 200 and b < 60  # the first scene's picture, not the second's
-    r, _g, b = mean_rgb(os.path.join(folder, files[1]), 0)
+    r, _g, b = mean_rgb(os.path.join(folder, files[1]), None)
     assert b > 200 and r < 60
+
+
+@pytest.mark.gui
+@pytest.mark.ffmpeg
+@pytest.mark.parametrize("ext", [".png", ".jpg"])
+def test_timeline_saves_the_frame_at_the_playhead(ui, outdir, tmp_path, ext):
+    src = _halves(tmp_path / "halves.mp4", seconds=4)
+    tab = ui.open("Timeline Editor")
+    tab.files.new_project()
+    tab.stills.save()  # an empty timeline: says so, asks nothing
+    assert ui.dialogs.warnings()
+    ui.dialogs.reset()
+    tab.edits.place(src, "main")
+    tab.canvas.set_playhead(1.5)
+    out = str(outdir / f"frame{ext}")
+    ui.answer_save_as(out)
+    tab.stills.save()
+    ui.wait_idle(60)
+    ui.pump(0.3)
+    _ok(ui)
+    assert tab.stills.last == out
+    info = ff.probe(out, use_cache=False).require_video()
+    assert info.display_size == (
+        tab.project.width,
+        tab.project.height,
+    )  # full size, not the preview's
+    r, _g, b = mean_rgb(out, None)
+    assert 90 < r < 170 and 90 < b < 170  # the picture: half red, half blue
+    tab.files.new_project()

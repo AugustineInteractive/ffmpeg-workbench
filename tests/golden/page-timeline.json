@@ -1,13 +1,13 @@
 {
  "settings": {
+  "edits._fps": "30",
+  "edits._size": "1920x1080",
   "encoder._codec_var": "H.264 / AVC (most compatible)",
   "encoder._hw_var": "Auto (use GPU if available)",
   "encoder._quality_var": "High",
   "encoder._speed_var": "Balanced",
   "encoder._ten_bit": false,
-  "fps_var": "30",
-  "out_row.var": "",
-  "size_var": "1920x1080"
+  "out_row.var": ""
  },
  "tree": {
   "binds": [
@@ -541,6 +541,29 @@
       "text": "🔊↓ Sound to its own clip"
      },
      {
+      "activebackground": "#1C1C1C",
+      "activeforeground": "#FFFFFF",
+      "background": "#212121",
+      "borderwidth": 0,
+      "class": "Button",
+      "cursor": "hand2",
+      "disabledforeground": "#2C2C2C",
+      "font": "<ui> 10",
+      "foreground": "#E2E2E2",
+      "has_command": true,
+      "has_image": false,
+      "highlightthickness": 0,
+      "place": {
+       "anchor": "nw",
+       "relx": "0",
+       "rely": "0",
+       "x": "1754",
+       "y": "0"
+      },
+      "relief": "flat",
+      "text": "📷 Save frame…"
+     },
+     {
       "activebackground": "#212121",
       "activeforeground": "#E2E2E2",
       "background": "#1A1A1A",
@@ -585,7 +608,7 @@
        "anchor": "nw",
        "relx": "0",
        "rely": "0",
-       "x": "1754",
+       "x": "1885",
        "y": "0"
       },
       "text": "+ Track ▾"

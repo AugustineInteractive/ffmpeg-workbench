@@ -22,5 +22,9 @@
   "sequencer.dip_seconds": "s each way",
   "sequencer.dip_name": "Fade through black",
   "scene_detect.save_stills": "🖼 Save a picture of each scene",
-  "scene_detect.saving_stills": "Saving a picture of each of the {n} scenes to {out_dir}"
+  "scene_detect.saving_stills": "Saving a picture of each of the {n} scenes to {out_dir}",
+  "timeline.save_frame": "📷 Save frame…",
+  "timeline.save_frame_title": "Save the frame at the playhead",
+  "timeline.frame_saved": "Saved the frame: {path}",
+  "timeline.frame_not_saved": "Couldn't save the frame to {path}."
 }

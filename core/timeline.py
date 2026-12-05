@@ -673,6 +673,23 @@ def preview_cmd(
     return [*head, "-filter_complex", graph, "-map", "[pv]", *out]
 
 
+def still_cmd(p: Project, at: float, out: str, folder: str) -> list[str] | None:
+    """FFmpeg saving the project's frame at *at* as a picture *out* at the
+    project's full size (.jpg as a JPEG, anything else as a PNG); None when
+    the timeline is empty."""
+    from core import ffmpeg as ff
+
+    if p.duration <= 0:
+        return None
+    at = min(max(0.0, at), max(0.0, p.duration - 0.04))
+    pl = plan(p, at, at + 0.05, folder, sound=False)
+    jpeg = os.path.splitext(out)[1].lower() in (".jpg", ".jpeg")
+    codec = ["-c:v", "mjpeg", "-q:v", "2"] if jpeg else ["-c:v", "png"]
+    head = [ff.ffmpeg_path(), "-y", "-hide_banner", "-nostdin", "-v", "error", *pl.inputs]
+    pick = ["-map", "[vout]", "-frames:v", "1", *codec, "-update", "1"]
+    return [*head, "-filter_complex", pl.graph, *pick, out]
+
+
 def export_cmd(
     p: Project, out: str, venc: Any, container: str, folder: str
 ) -> tuple[list[str], float]:

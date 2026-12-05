@@ -126,3 +126,20 @@ def test_scene_stills_are_the_middle_of_each_scene():
     assert len(cmds) == 2
     assert cmds[1][cmds[1].index("-ss") + 1] == "4.500" and cmds[1][-1] == "/out/x_002.jpg"
     assert "-frames:v" in cmds[0] and cmds[0][-1] == "/out/x_001.jpg"
+
+
+@pytest.mark.ffmpeg
+def test_timeline_still_command(media, tmp_path):
+    from core import ffmpeg as ff
+    from core import timeline as tl
+
+    p = tl.Project.new(1280, 720, 25)
+    assert tl.still_cmd(p, 0.0, "x.png", str(tmp_path)) is None  # nothing on the timeline
+    main = next(t for t in p.tracks if t.kind == "main")
+    main.clips.append(tl.clip_for(media["h264"], ff.probe(media["h264"]), 0.0))
+    png = tl.still_cmd(p, 99.0, "x.png", str(tmp_path))
+    assert png is not None and png[-1] == "x.png" and "png" in png
+    assert png[png.index("-frames:v") + 1] == "1"
+    assert "scale=" not in png[png.index("-filter_complex") + 1].split("[vout]")[-1]  # full size
+    jpg = tl.still_cmd(p, 1.0, "x.JPG", str(tmp_path))
+    assert jpg is not None and "mjpeg" in jpg
