@@ -6,6 +6,7 @@ Pure functions: values in, FFmpeg arguments out - no widgets, no Tk.
 
 from __future__ import annotations
 
+import dataclasses
 import os
 from collections.abc import Sequence
 from dataclasses import dataclass
@@ -13,7 +14,7 @@ from dataclasses import dataclass
 from core import encoders as enc
 from core import ffmpeg as ff
 from core.filters import even_below, exact_length
-from core.i18n import t_or
+from core.i18n import t, t_or
 from core.ops import transitions, trim
 
 TRANS_DEFAULT = "fade"
@@ -29,6 +30,8 @@ class Clip:
     fps_str: str  # exact rational, e.g. "30000/1001"
     has_audio: bool
     summary: str = ""
+    #: where the part used starts in the file (seconds); *duration* is its length
+    start: float = 0.0
 
     @classmethod
     def from_info(cls, info: ff.MediaInfo) -> Clip:
@@ -50,6 +53,25 @@ class Clip:
             has_audio=info.has_audio,
             summary=info.summary(),
         )
+
+    def part(self, start: float | None = None, end: float | None = None) -> Clip:
+        """Only the part of this clip from *start* to *end* seconds of the file
+        (None: from its start / to its end) - where a transition is to begin or end.
+        ValueError when that isn't a part of it."""
+        first, last = self.start, self.start + self.duration
+        a = first if start is None else start
+        b = last if end is None else end
+        if not (first - 1e-3 <= a < b <= last + 1e-3) or b - a < 0.04:
+            raise ValueError(
+                t("crossfader.bad_part", length=ff.format_time(last), start=ff.format_time(a),
+                  end=ff.format_time(b))
+            )  # fmt: skip
+        return dataclasses.replace(self, start=max(first, a), duration=min(last, b) - max(first, a))
+
+    def input_args(self) -> list[str]:
+        """``-i`` for this clip, seeking to its part's start first."""
+        seek = ["-ss", f"{self.start:.3f}"] if self.start > 0 else []
+        return [*seek, "-i", self.path]
 
 
 def segment_lengths(clips: Sequence[Clip], T: float, freeze: bool) -> list[float]:
@@ -223,7 +245,7 @@ def build_command(
     use_audio = fade.audio_mode != "none" and any(c.has_audio for c in clips)
     argv = [ff.ffmpeg_path(), "-y", *venc.pre_input]
     for c in clips:
-        argv += ["-i", c.path]
+        argv += c.input_args()
     graph = _video_graph(plan, venc.filter_suffix)
     if use_audio:
         silent_args, silent = _silent_inputs(clips)
@@ -241,7 +263,8 @@ def preview_cut(clips: Sequence[Clip], fade: Crossfade, folder: str) -> str:
     a, b = clips
     around = fade.seconds + 1.5
     parts: list[Clip] = []
-    for i, (c, start) in enumerate(((a, max(0.0, a.duration - around)), (b, 0.0))):
+    ends = ((a, a.start + max(0.0, a.duration - around)), (b, b.start))
+    for i, (c, start) in enumerate(ends):
         piece = os.path.join(folder, f"{i}.mp4")
         cut = [
             ff.ffmpeg_path(),
@@ -251,7 +274,7 @@ def preview_cut(clips: Sequence[Clip], fade: Crossfade, folder: str) -> str:
             "-ss",
             f"{start:.3f}",
             "-t",
-            f"{around:.3f}",
+            f"{min(around, c.duration):.3f}",
             "-i",
             c.path,
         ]

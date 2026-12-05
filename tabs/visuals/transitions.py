@@ -23,7 +23,8 @@ from core.i18n import Choices, Labels, t
 from core.ops import crossfader as xf
 from core.scaling import px
 from tabs import common
-from tabs.base_tab import BaseTab
+from tabs.base_tab import CLR, UI_FONT, BaseTab
+from tabs.kit.time_fields import MomentPicker
 from tabs.kit.tktyped import selected_rows
 from tabs.widgets import FileRow, output_section, scroll_body
 
@@ -160,9 +161,12 @@ class TransitionStudioTab(BaseTab):
         r2.pack(fill="x", pady=px(2))
         tk.Label(r2, text=t("transitions.sound")).pack(side="left")
         self.audio_var = tk.StringVar(value="normal")
-        for key, label in (("normal", "crossfade"), ("none", "no sound")):
+        for key, label in (
+            ("normal", t("transitions.sound_crossfade")),
+            ("none", t("transitions.sound_none")),
+        ):
             tk.Radiobutton(r2, text=label, variable=self.audio_var, value=key).pack(side="left")
-        tk.Label(r2, text="  curve:").pack(side="left")
+        tk.Label(r2, text=t("transitions.curve")).pack(side="left")
         self.curve_var = tk.StringVar(value=CURVES["tri"])
         ttk.Combobox(
             r2,
@@ -171,10 +175,25 @@ class TransitionStudioTab(BaseTab):
             state="readonly",
             width=22,
         ).pack(side="left", padx=px(4))
+        self._build_cut_points(opt)
         self.btn_preview = tk.Button(
             opt, text=t("transitions.preview_the_cut"), relief="flat", command=self._preview
         )
         self.btn_preview.pack(anchor="w", pady=px(4))
+
+    def _build_cut_points(self, opt: tk.LabelFrame) -> None:
+        """Where the cut happens: the first clip can end early, the second start late."""
+        r3 = tk.Frame(opt)
+        r3.pack(fill="x", pady=px(2))
+        tk.Label(r3, text=t("transitions.a_until")).pack(side="left")
+        self.a_until = MomentPicker(r3, source=lambda: self.a_row.path)
+        self.a_until.pack(side="left", padx=px(0, 10))
+        tk.Label(r3, text=t("transitions.b_from")).pack(side="left")
+        self.b_from = MomentPicker(r3, source=lambda: self.b_row.path)
+        self.b_from.pack(side="left")
+        tk.Label(r3, text=t("transitions.cut_hint"), fg=CLR["fgdim"], font=(UI_FONT, 8)).pack(
+            side="left", padx=px(6)
+        )
 
     def _build_output(self, body: tk.Frame) -> None:
         """Encoder, where the result goes, the button and the log."""
@@ -207,12 +226,25 @@ class TransitionStudioTab(BaseTab):
             if not path or not os.path.isfile(path):
                 raise ValueError(f"{what}: choose a video file.")
         T = common.number(self.dur_var.get(), t("intro_maker.length"), 0.04, 30)
-        clips = [xf.Clip.from_info(ff.probe(a)), xf.Clip.from_info(ff.probe(b))]
+        ends, starts = t("transitions.first_clip_ends"), t("transitions.second_clip_starts")
+        first, second = xf.Clip.from_info(ff.probe(a)), xf.Clip.from_info(ff.probe(b))
+        clips = [
+            self._part(first, None, self.a_until.seconds(name=ends), ends),
+            self._part(second, self.b_from.seconds(name=starts), None, starts),
+        ]
         problem = xf.validate(clips, T, self.freeze_var.get())
         if problem:
             raise ValueError(problem)
         curve = next((k for k, v in CURVES.items() if v == self.curve_var.get()), "tri")
         return clips, T, curve
+
+    @staticmethod
+    def _part(clip: xf.Clip, start: float | None, end: float | None, what: str) -> xf.Clip:
+        """*clip* from *start* to *end*; a ValueError says which box is wrong (*what*)."""
+        try:
+            return clip.part(start, end)
+        except ValueError as exc:
+            raise ValueError(f"{what}: {exc}") from exc
 
     # ── Preview: only the seconds around the cut, small and fast ───────
     def _preview(self) -> None:

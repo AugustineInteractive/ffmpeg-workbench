@@ -363,3 +363,49 @@ def test_shake_moves_a_still_picture_without_showing_an_edge():
         capture_output=True, check=True,
     )  # fmt: skip
     assert min(r.stdout) > 200  # every frame filled: no black edge comes into view
+
+
+# ── Transition Studio: where the cut happens ─────────────────────────────────
+
+
+def _clip(path="a.mp4", duration=6.0):
+    from core.ops import crossfader as xf
+
+    return xf.Clip(path, duration, 1280, 720, 30.0, "30/1", True)
+
+
+def test_clip_part():
+    a = _clip()
+    assert a.part() == a and a.input_args() == ["-i", "a.mp4"]
+    p = a.part(None, 4.0)
+    assert (p.start, p.duration) == (0.0, 4.0)
+    q = a.part(1.5, None)
+    assert (q.start, q.duration) == (1.5, 4.5) and q.input_args() == ["-ss", "1.500", "-i", "a.mp4"]
+    assert q.part(2.0, 5.0).start == 2.0 and q.part(2.0, 5.0).duration == 3.0
+    for start, end in ((None, 7.0), (5.0, 4.0), (-1.0, None), (1.0, 1.01)):
+        with pytest.raises(ValueError):
+            a.part(start, end)
+    with pytest.raises(ValueError):
+        q.part(1.0, None)  # before the part it already is
+
+
+def test_build_command_seeks_each_part():
+    from core.ops import crossfader as xf
+
+    clips = [_clip("a.mp4").part(None, 4.0), _clip("b.mp4").part(1.5, None)]
+    argv, secs = xf.build_command(clips, "out.mp4", xf.Crossfade(1.0, ["fade"]))
+    i = argv.index("b.mp4")
+    assert argv[i - 3 : i] == ["-ss", "1.500", "-i"] and argv[argv.index("a.mp4") - 1] == "-i"
+    assert "trim=duration=4.000000" in argv[argv.index("-filter_complex") + 1]
+    assert secs == pytest.approx(4.0 + 4.5 - 1.0)
+
+
+@pytest.mark.ffmpeg
+def test_preview_cut_uses_the_parts(media, tmp_path):
+    from core.ops import crossfader as xf
+
+    a = xf.Clip.from_info(ff.probe(media["h264"])).part(None, 3.0)
+    b = xf.Clip.from_info(ff.probe(media["h264_b"])).part(2.0, None)
+    out = xf.preview_cut([a, b], xf.Crossfade(0.5, ["wipeleft"]), str(tmp_path))
+    # 2 s of each side of the cut (0.5 + 1.5), less the 0.5 s they overlap
+    assert ff.probe(out, use_cache=False).duration == pytest.approx(3.5, abs=0.15)

@@ -30,5 +30,14 @@
   "text_blur.time_margin": "Extra time (s)",
   "zoom.shake": "Handheld shake:",
   "zoom.shake_hint": "(0 = steady; a gentle wobble, as if filmed by hand)",
-  "zoom.gpu_smoothest": "GPU (smoothest)"
+  "zoom.gpu_smoothest": "GPU (smoothest)",
+  "transitions.sound_crossfade": "crossfade",
+  "transitions.sound_none": "no sound",
+  "transitions.curve": "  curve:",
+  "transitions.a_until": "First clip ends at",
+  "transitions.b_from": "second starts from",
+  "transitions.cut_hint": "(empty = the whole clip)",
+  "transitions.first_clip_ends": "First clip ends at",
+  "transitions.second_clip_starts": "Second clip starts from",
+  "crossfader.bad_part": "from {start} to {end} isn't part of the clip, which is {length} long."
 }

@@ -249,3 +249,32 @@ def test_animated_zoom_with_shake(ui, media, outdir, monkeypatch, gpu):
     _ok(ui)
     info = ff.probe(out, use_cache=False)
     assert info.duration == pytest.approx(ff.duration_of(media["h264"]), abs=0.15)
+
+
+@pytest.mark.gui
+@pytest.mark.ffmpeg
+def test_transition_studio_cut_points(ui, media, outdir):
+    ui.reset()
+    tab = ui.open("Transition Studio")
+    tab.a_row.set(media["h264"])
+    tab.b_row.set(media["h264_b"])
+    ui.pump(0.3)
+    tab.dur_var.set("1.0")
+    tab.a_until.set(99.0)  # past the first clip's end
+    with pytest.raises(ValueError, match="First clip ends at"):
+        tab._settings()
+    tab.a_until.set(3.0)
+    tab.b_from.set(2.0)
+    clips, _t, _curve = tab._settings()
+    assert (clips[0].start, clips[0].duration) == (0.0, 3.0) and clips[1].start == 2.0
+    out = str(outdir / "trans_cut.mp4")
+    tab.out_row.set(out)
+    tab._render()
+    ui.wait_idle(240)
+    tab.a_until.set(None)
+    tab.b_from.set(None)
+    _ok(ui)
+    b_left = ff.duration_of(media["h264_b"]) - 2.0
+    info = ff.probe(out, use_cache=False)
+    assert info.duration == pytest.approx(3.0 + b_left - 1.0, abs=0.2)
+    assert info.has_audio
