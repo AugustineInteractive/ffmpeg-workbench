@@ -244,7 +244,7 @@ def test_extractor_every_track(ui, two_tracks, outdir, fmt):
     from core import i18n
 
     ui.reset()
-    tab = ui.open("Audio Extractor")
+    tab = ui.fresh("Audio Extractor")  # nothing left set by earlier tests
     _src(ui, tab, two_tracks)
     every = i18n.t("extractor.every_track")
     assert every in tab.track_box.cget("values")

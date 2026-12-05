@@ -247,7 +247,7 @@ class Sidebar(tk.Frame):
             cursor="hand2",
             activebackground=skin["sb_hover"],
             activeforeground="#FFFFFF",
-            command=lambda: self._on_select(tool),
+            command=lambda: self._picked(tool),
             bd=0,
             padx=0,
             pady=pady,
@@ -343,6 +343,18 @@ class Sidebar(tk.Frame):
         """Ctrl+F: into the search box, ready to type."""
         self._search.focus_set()
         self._search.select_range(0, tk.END)
+
+    def searching(self) -> bool:
+        """Something is typed in the search box (the list is filtered)."""
+        text = self.search_var.get().strip()
+        return bool(text) and text != self._placeholder
+
+    def _picked(self, tool: Key) -> None:
+        """A tool chosen from the list: a search that found it has done its job,
+        so the whole list comes back (the tool is then shown in its place)."""
+        if self.searching():
+            self.clear_search()
+        self._on_select(tool)
 
     def clear_search(self) -> None:
         self._search.delete(0, tk.END)

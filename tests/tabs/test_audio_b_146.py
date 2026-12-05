@@ -282,7 +282,7 @@ def test_converter_speed(ui, media, outdir):
     from core.ops import audio_export as ae
 
     ui.reset()
-    tab = ui.open("Audio Converter")
+    tab = ui.fresh("Audio Converter")  # no trim or effects left by earlier tests
     tab.src_var.set(media["mp3"])  # 8 s: 220 Hz left, 330 Hz right
     tab.fmt.box.value = ae.AudioFormat.WAV
     tab._format_changed()

@@ -404,6 +404,14 @@ class Harness:
             raise RuntimeError(f"tab {name!r} failed to construct")
         return page
 
+    def fresh(self, name: str) -> Any:
+        """Open a page built anew, with nothing an earlier test set on it."""
+        from core import tools
+
+        key = tools.parse(name) or name
+        self.app.pages.forget(key)
+        return self.open(name)
+
     # ── scripted answers / resets ───────────────────────────────────────────
 
     def reset(self) -> None:

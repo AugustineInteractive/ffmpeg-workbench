@@ -52,6 +52,24 @@ def test_sidebar_search_matches_translated_and_english(ui):
 
 
 @pytest.mark.gui
+def test_picking_a_tool_from_a_search_clears_it(ui):
+    from core.tools import ToolId
+
+    bar = ui.app.sidebar
+    bar.focus_search()
+    bar.search_var.set("download")
+    bar.filter()
+    ui.pump(0.1)
+    shown = [row for _text, row in bar._rows if row.winfo_manager()]
+    assert 0 < len(shown) < len(bar._rows)  # filtered
+    bar.buttons[ToolId.VIDEO_DOWNLOADER].invoke()
+    ui.pump(0.3)
+    assert not bar.searching()
+    assert all(row.winfo_manager() for _text, row in bar._rows)  # the whole list again
+    assert ui.app.pages.current == ToolId.VIDEO_DOWNLOADER
+
+
+@pytest.mark.gui
 @pytest.mark.ffmpeg
 def test_closing_with_running_job_cancels_it(ui, outdir, monkeypatch):
     from core import ffmpeg as ff
