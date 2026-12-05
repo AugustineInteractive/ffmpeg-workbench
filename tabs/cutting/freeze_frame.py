@@ -12,16 +12,18 @@ from __future__ import annotations
 import os
 import shutil
 import tkinter as tk
+from dataclasses import replace
 from tkinter import messagebox, ttk
 
 from core import ffmpeg as ff
 from core.i18n import Labels, t, t_or
-from core.ops.freeze_frame import Freeze, caption_script, freeze_graph
+from core.ops import freeze_frame as fz
 from core.ops.shared import RenderJob, encoded_audio
 from core.scaling import px
 from tabs import common, framestep
 from tabs.base_tab import CLR, UI_FONT, BaseTab
 from tabs.kit.time_fields import MomentPicker
+from tabs.kit.tktyped import on_write
 from tabs.widgets import FileRow, FramePreview, output_section, scroll_body
 
 MODE_NAMES = Labels(
@@ -118,6 +120,7 @@ class FreezeFrameTab(BaseTab):
         tk.Label(r, text=t("freeze_frame.follows_the_slider_hold_for_s")).pack(side="left")
         self.hold_var = tk.StringVar(value="2")
         tk.Entry(r, textvariable=self.hold_var, width=6).pack(side="left", padx=px(4))
+        self._build_more(opt)
         r2 = tk.Frame(opt)
         r2.pack(fill="x", pady=px(2))
         self.audio_var = tk.StringVar(value=AUDIO["pause"])
@@ -161,6 +164,40 @@ class FreezeFrameTab(BaseTab):
             suggest=lambda: self.suggest_output(self.src_row.path, "freeze"),
         )
 
+    def _build_more(self, opt: tk.LabelFrame) -> None:
+        """More moments to freeze at (Insert a freeze): add the one in "At", or clear them."""
+        row = tk.Frame(opt)
+        row.pack(fill="x", pady=px(2))
+        tk.Label(row, text=t("freeze_frame.also_freeze_at")).pack(side="left")
+        self.more_var = tk.StringVar(value="")
+        self.more_lbl = tk.Label(row, text=t("freeze_frame.no_more_moments"), fg=CLR["fgdim"])
+        self.more_lbl.pack(side="left", padx=px(4))
+        tk.Button(
+            row, text=t("freeze_frame.add_this_moment"), relief="flat", command=self._add_moment
+        ).pack(side="left", padx=px(4))
+        tk.Button(
+            row,
+            text=t("freeze_frame.clear_moments"),
+            relief="flat",
+            command=lambda: self.more_var.set(""),
+        ).pack(side="left")
+        on_write(self.more_var, self._show_moments)
+
+    def _add_moment(self) -> None:
+        """The moment in "At" joins the list (each moment once)."""
+        try:
+            at = self.at.seconds(0.0, "At") or 0.0
+        except ValueError as exc:
+            messagebox.showwarning(t("common.warning"), str(exc), parent=self)
+            return
+        self.mode_var.set("insert")  # more than one freeze is inserted freezes
+        self.more_var.set(fz.join_moments([*fz.parse_moments(self.more_var.get()), at]))
+
+    def _show_moments(self) -> None:
+        moments = fz.parse_moments(self.more_var.get())
+        text = ", ".join(ff.format_time(m) for m in moments)
+        self.more_lbl.config(text=text or t("freeze_frame.no_more_moments"))
+
     def _build_render(self, body: tk.Frame) -> None:
         self.btn_render = self.make_render_btn(
             body, t("freeze_frame.create"), self._render, width=22
@@ -202,28 +239,26 @@ class FreezeFrameTab(BaseTab):
         out = common.output_for(self, self.out_row, src, "freeze")
         if not out:
             return
-        mode = self.mode_var.get()
-        work_dir = None
-        caption_ass = None
-        if self.caption_var.get().strip():
-            from core.paths import temp_dir
-
-            work_dir = temp_dir("freeze_")
-            start = 0.0 if mode == "only" else (dur if mode == "end" else at)
-            sc = caption_script(self.caption_var.get(), common.even_size(info), start, hold)
-            caption_ass = sc.write(os.path.join(work_dir, "caption.ass"))
         audio_mode = next((k for k, v in AUDIO.items() if v == self.audio_var.get()), "pause")
-        freeze = Freeze(
-            mode=mode,
+        freeze = fz.Freeze(
+            mode=self.mode_var.get(),
             at=at,
             hold=hold,
             audio_mode=audio_mode,
             flash=self.flash_var.get(),
             mono=self.mono_var.get(),
-            caption_ass=caption_ass,
             zoom=float(self.zoom_var.get()) / 100,
+            more=tuple(m for m in fz.parse_moments(self.more_var.get()) if 0 <= m < dur),
         )
-        graph, total, audio_out = freeze_graph(
+        work_dir = None
+        if self.caption_var.get().strip():
+            from core.paths import temp_dir
+
+            work_dir = temp_dir("freeze_")
+            starts = [a for a, _b in freeze.windows(dur)]
+            sc = fz.caption_script(self.caption_var.get(), common.even_size(info), starts, hold)
+            freeze = replace(freeze, caption_ass=sc.write(os.path.join(work_dir, "caption.ass")))
+        graph, total, audio_out = fz.freeze_graph(
             freeze, dur, has_audio=info.has_audio, size=common.even_size(info)
         )
         container = common.container_of(out)

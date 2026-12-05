@@ -12,6 +12,7 @@
   "hold_var": "2",
   "mode_var": "insert",
   "mono_var": false,
+  "more_var": "",
   "out_row.var": "",
   "pos_var": 0.0,
   "src_row.var": "",
@@ -743,6 +744,124 @@
             "background": "#1A1A1A",
             "children": [
              {
+              "activebackground": "#E2E2E2",
+              "activeforeground": "#1A1A1A",
+              "background": "#1A1A1A",
+              "borderwidth": 0,
+              "class": "Label",
+              "disabledforeground": "#2C2C2C",
+              "font": "<ui> 10",
+              "foreground": "#E2E2E2",
+              "has_image": false,
+              "pack": {
+               "anchor": "center",
+               "expand": "0",
+               "fill": "none",
+               "ipadx": "0",
+               "ipady": "0",
+               "padx": "0",
+               "pady": "0",
+               "side": "left"
+              },
+              "text": "Also freeze at:"
+             },
+             {
+              "activebackground": "#E2E2E2",
+              "activeforeground": "#1A1A1A",
+              "background": "#1A1A1A",
+              "borderwidth": 0,
+              "class": "Label",
+              "disabledforeground": "#2C2C2C",
+              "font": "<ui> 10",
+              "foreground": "#7A7A7A",
+              "has_image": false,
+              "pack": {
+               "anchor": "center",
+               "expand": "0",
+               "fill": "none",
+               "ipadx": "0",
+               "ipady": "0",
+               "padx": "4",
+               "pady": "0",
+               "side": "left"
+              },
+              "text": "(no other moments)"
+             },
+             {
+              "activebackground": "#1C1C1C",
+              "activeforeground": "#FFFFFF",
+              "background": "#212121",
+              "borderwidth": 0,
+              "class": "Button",
+              "cursor": "hand2",
+              "disabledforeground": "#2C2C2C",
+              "font": "<ui> 10",
+              "foreground": "#E2E2E2",
+              "has_command": true,
+              "has_image": false,
+              "highlightthickness": 0,
+              "pack": {
+               "anchor": "center",
+               "expand": "0",
+               "fill": "none",
+               "ipadx": "0",
+               "ipady": "0",
+               "padx": "4",
+               "pady": "0",
+               "side": "left"
+              },
+              "relief": "flat",
+              "text": "+ Add the moment in \"At\""
+             },
+             {
+              "activebackground": "#1C1C1C",
+              "activeforeground": "#FFFFFF",
+              "background": "#212121",
+              "borderwidth": 0,
+              "class": "Button",
+              "cursor": "hand2",
+              "disabledforeground": "#2C2C2C",
+              "font": "<ui> 10",
+              "foreground": "#E2E2E2",
+              "has_command": true,
+              "has_image": false,
+              "highlightthickness": 0,
+              "pack": {
+               "anchor": "center",
+               "expand": "0",
+               "fill": "none",
+               "ipadx": "0",
+               "ipady": "0",
+               "padx": "0",
+               "pady": "0",
+               "side": "left"
+              },
+              "relief": "flat",
+              "text": "Clear"
+             }
+            ],
+            "class": "Frame",
+            "pack": {
+             "anchor": "center",
+             "expand": "0",
+             "fill": "x",
+             "ipadx": "0",
+             "ipady": "0",
+             "padx": "0",
+             "pady": "2",
+             "side": "top"
+            },
+            "pack_order": [
+             0,
+             1,
+             2,
+             3
+            ]
+           },
+           {
+            "background": "#1A1A1A",
+            "children": [
+             {
               "class": "TCombobox",
               "font": "<ui> 10",
               "has_postcommand": false,
@@ -1013,7 +1132,8 @@
            3,
            4,
            5,
-           6
+           6,
+           7
           ],
           "padx": 12,
           "pady": 6,

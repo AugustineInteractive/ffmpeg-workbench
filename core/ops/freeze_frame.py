@@ -6,6 +6,7 @@ Pure functions: values in, a filter graph out - no widgets, no Tk.
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from dataclasses import dataclass
 
 from core import ass
@@ -17,7 +18,8 @@ class Freeze:
     or "only" (just the frozen moment), for *hold* s.  *audio_mode*: "pause",
     "continue" or "mute"; *flash* fades in from white; *mono* greys the frozen
     picture; *caption_ass* is a subtitle file burned over it; *zoom* pushes in
-    slowly while the picture is held (0.15: 15% closer by the end of the hold)."""
+    slowly while the picture is held (0.15: 15% closer by the end of the hold);
+    *more* are further moments (s) to freeze at in the same way ("insert" only)."""
 
     mode: str
     at: float
@@ -27,6 +29,53 @@ class Freeze:
     mono: bool = False
     caption_ass: str | None = None
     zoom: float = 0.0
+    more: tuple[float, ...] = ()
+
+    def moments(self) -> list[float]:
+        """Where the picture stops, in the source's time, in order."""
+        if self.mode != "insert":
+            return [self.at]
+        return sorted({round(m, 4) for m in (self.at, *self.more)})
+
+    def windows(self, dur: float) -> list[tuple[float, float]]:
+        """(start, end) of each hold in the output's time (*dur*: the source's length)."""
+        if self.mode == "only":
+            return [(0.0, self.hold)]
+        if self.mode == "end":
+            return [(dur, dur + self.hold)]
+        return [(m + k * self.hold, m + (k + 1) * self.hold) for k, m in enumerate(self.moments())]
+
+
+def parse_moments(text: str) -> list[float]:
+    """The moments kept in a page's list ("1.5, 3"), in seconds; anything else is skipped."""
+    out: list[float] = []
+    for part in text.replace(";", ",").split(","):
+        try:
+            out.append(float(part))
+        except ValueError:
+            continue
+    return out
+
+
+def join_moments(moments: Sequence[float]) -> str:
+    """The list as a page keeps it: "1.5, 3" (in order, each once)."""
+    return ", ".join(f"{m:g}" for m in sorted({round(m, 3) for m in moments}))
+
+
+def _during(windows: Sequence[tuple[float, float]]) -> str:
+    """A timeline `enable` for the *windows* (commas escaped for a filter graph)."""
+    return "+".join("between(t\\," + f"{a:.4f}" + "\\," + f"{b:.4f})" for a, b in windows)
+
+
+def _labels(prefix: str, n: int) -> list[str]:
+    return [f"[{prefix}{chr(ord('a') + i)}]" for i in range(n)]
+
+
+def _span(a: float | None, b: float | None) -> str:
+    """trim / atrim's options for the stretch from *a* to *b* (None: the start / the end)."""
+    return ":".join(
+        ([f"start={a:.4f}"] if a is not None else []) + ([f"end={b:.4f}"] if b is not None else [])
+    )
 
 
 def _held_frame(freeze: Freeze, look: list[str]) -> tuple[list[str], float]:
@@ -48,41 +97,60 @@ def _held_end(freeze: Freeze, dur: float, look: list[str]) -> tuple[list[str], s
 
 
 def _held_inside(freeze: Freeze, look: list[str]) -> tuple[list[str], str]:
-    """ "insert": the video stops at *at* for *hold* seconds, then carries on."""
-    at, hold = freeze.at, freeze.hold
-    parts = [
-        "[0:v]setpts=PTS-STARTPTS,split[va][vb]",
-        f"[va]trim=end={at:.4f},setpts=PTS-STARTPTS[v0]",
-        f"[vb]trim=start={at:.4f},setpts=PTS-STARTPTS,tpad=start_mode=clone:start_duration={hold:.4f}[v1]",
-        "[v0][v1]concat=n=2:v=1:a=0[fz]",
-    ]
+    """ "insert": the video stops at each moment for *hold* seconds, then carries on."""
+    hold, moments = freeze.hold, freeze.moments()
+    cuts = _labels("v", len(moments) + 1)
+    split = "split" if len(cuts) == 2 else f"split={len(cuts)}"
+    parts = ["[0:v]setpts=PTS-STARTPTS," + split + "".join(cuts)]
+    bounds = [None, *moments, None]
+    for i, label in enumerate(cuts):
+        a, b = bounds[i], bounds[i + 1]
+        pad = f",tpad=start_mode=clone:start_duration={hold:.4f}" if a is not None else ""
+        parts.append(f"{label}trim={_span(a, b)},setpts=PTS-STARTPTS{pad}[v{i}]")
+    parts.append("".join(f"[v{i}]" for i in range(len(cuts))) + f"concat=n={len(cuts)}:v=1:a=0[fz]")
     if not look:
         return parts, "[fz]"
-    when = ":enable=between(t\\," + f"{at:.4f}" + "\\," + f"{at + hold:.4f})"
+    when = ":enable=" + _during(freeze.windows(0.0))
     return [*parts, "[fz]" + ",".join(f + when for f in look) + "[fl]"], "[fl]"
 
 
 def _freeze_audio(freeze: Freeze) -> list[str]:
-    """The sound carrying on under the hold ("continue", or the end) or pausing with it."""
-    at, hold = freeze.at, freeze.hold
+    """The sound carrying on under the holds ("continue", or the end) or pausing with them."""
+    hold, moments = freeze.hold, freeze.moments()
     if freeze.mode == "end" or freeze.audio_mode == "continue":
-        return [f"[0:a:0]asetpts=PTS-STARTPTS,apad=pad_dur={hold:.4f}[a]"]
+        return [f"[0:a:0]asetpts=PTS-STARTPTS,apad=pad_dur={hold * len(moments):.4f}[a]"]
     ms = round(hold * 1000)
-    return [
-        "[0:a:0]asetpts=PTS-STARTPTS,asplit[xa][xb]",
-        f"[xa]atrim=end={at:.4f},asetpts=PTS-STARTPTS[a0]",
-        f"[xb]atrim=start={at:.4f},asetpts=PTS-STARTPTS,adelay=delays={ms}:all=1[a1]",
-        "[a0][a1]concat=n=2:v=0:a=1[a]",
-    ]
+    cuts = _labels("x", len(moments) + 1)
+    split = "asplit" if len(cuts) == 2 else f"asplit={len(cuts)}"
+    parts = ["[0:a:0]asetpts=PTS-STARTPTS," + split + "".join(cuts)]
+    bounds = [None, *moments, None]
+    for i, label in enumerate(cuts):
+        a, b = bounds[i], bounds[i + 1]
+        pause = f",adelay=delays={ms}:all=1" if a is not None else ""
+        parts.append(f"{label}atrim={_span(a, b)},asetpts=PTS-STARTPTS{pause}[a{i}]")
+    parts.append("".join(f"[a{i}]" for i in range(len(cuts))) + f"concat=n={len(cuts)}:v=0:a=1[a]")
+    return parts
 
 
-def push_in(zoom: float, start: float, hold: float, size: tuple[int, int]) -> str:
-    """A slow zoom towards the middle from *start* for *hold* seconds (the size
-    stays *size*); the picture is back to normal afterwards."""
+def push_in(zoom: float, start: float | Sequence[float], hold: float, size: tuple[int, int]) -> str:
+    """A slow zoom towards the middle from *start* (or from each of several
+    starts) for *hold* seconds (the size stays *size*); the picture is back to
+    normal afterwards."""
     w, h = size
-    k = f"if(between(t,{start:.4f},{start + hold:.4f}),1+{zoom:.4f}*(t-{start:.4f})/{hold:.4f},1)"
+    k = "1"
+    for s0 in reversed([start] if isinstance(start, (int, float)) else list(start)):
+        k = f"if(between(t,{s0:.4f},{s0 + hold:.4f}),1+{zoom:.4f}*(t-{s0:.4f})/{hold:.4f},{k})"
     return (
         f"scale=w='trunc(iw*{k}/2)*2':h='trunc(ih*{k}/2)*2':eval=frame:flags=bicubic,crop={w}:{h}"
+    )
+
+
+def flashes(starts: Sequence[float], length: float = 0.35) -> str:
+    """A white flash fading away at each start - and only then: a fade in left
+    on for the whole video turns everything before its start white."""
+    return ",".join(
+        f"fade=t=in:st={s0:.4f}:d={length}:color=white:enable=" + _during([(s0, s0 + length)])
+        for s0 in starts
     )
 
 
@@ -93,18 +161,19 @@ def freeze_graph(
     look = ["hue=s=0"] if freeze.mono else []
     if freeze.mode == "only":
         parts, total = _held_frame(freeze, look)
-        vlast, start = "[fz]", 0.0
+        vlast = "[fz]"
     elif freeze.mode == "end":
         parts, vlast = _held_end(freeze, dur, look)
-        start, total = dur, dur + freeze.hold
+        total = dur + freeze.hold
     else:
         parts, vlast = _held_inside(freeze, look)
-        start, total = freeze.at, dur + freeze.hold
+        total = dur + freeze.hold * len(freeze.moments())
+    starts = [a for a, _b in freeze.windows(dur)]
     if freeze.zoom > 0 and size[0] > 0:
-        parts.append(f"{vlast}{push_in(freeze.zoom, start, freeze.hold, size)}[fzz]")
+        parts.append(f"{vlast}{push_in(freeze.zoom, starts, freeze.hold, size)}[fzz]")
         vlast = "[fzz]"
     if freeze.flash:
-        parts.append(f"{vlast}fade=t=in:st={start:.4f}:d=0.35:color=white[fx]")
+        parts.append(f"{vlast}{flashes(starts)}[fx]")
         vlast = "[fx]"
     if freeze.caption_ass:
         parts.append(f"{vlast}{ass.subtitles_filter(freeze.caption_ass)}[cap]")
@@ -116,8 +185,11 @@ def freeze_graph(
     return ";".join(parts), total, audio_out
 
 
-def caption_script(text: str, size: tuple[int, int], start: float, hold: float) -> ass.Script:
-    """*text* low in the frame while the picture is held, fading in and out."""
+def caption_script(
+    text: str, size: tuple[int, int], start: float | Sequence[float], hold: float
+) -> ass.Script:
+    """*text* low in the frame while the picture is held (from *start*, or from
+    each of several starts), fading in and out."""
     w, h = size
     u = min(w, h) / 1080
     sc = ass.Script(w, h)
@@ -132,5 +204,6 @@ def caption_script(text: str, size: tuple[int, int], start: float, hold: float) 
         margin_v=round(80 * u),
     )
     sc.style(style)
-    sc.add(start, start + hold, f"{{\\fad(150,150)}}{ass.escape(text)}", "Cap")
+    for s0 in [start] if isinstance(start, (int, float)) else start:
+        sc.add(s0, s0 + hold, f"{{\\fad(150,150)}}{ass.escape(text)}", "Cap")
     return sc

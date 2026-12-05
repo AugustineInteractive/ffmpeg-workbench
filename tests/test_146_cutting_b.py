@@ -50,3 +50,37 @@ def test_reverser_backwards_speed():
     pieces = rv.plan("boomerang", 10.0, 2.0, 6.0, 1)
     assert rv.output_length(pieces, 2.0) == pytest.approx(4 + 2)  # forwards as it was
     assert rv.output_length(pieces) == pytest.approx(8)
+
+
+def test_freeze_at_several_moments():
+    from core.ops import freeze_frame as fz
+
+    freeze = fz.Freeze(mode="insert", at=3.0, hold=2.0, more=(1.0, 3.0))
+    assert freeze.moments() == [1.0, 3.0]  # in order, each once
+    assert freeze.windows(6.0) == [(1.0, 3.0), (5.0, 7.0)]  # the second starts after the first
+    graph, total, audio = fz.freeze_graph(freeze, 6.0, has_audio=True)
+    assert total == 10.0 and audio
+    assert "split=3[va][vb][vc]" in graph and graph.count("tpad=start_mode=clone") == 2
+    assert "[vb]trim=start=1.0000:end=3.0000" in graph
+    assert "asplit=3" in graph and graph.count("adelay=delays=2000") == 2
+    # one moment: exactly the graph it always was
+    one, total, _a = fz.freeze_graph(
+        fz.Freeze(mode="insert", at=1.0, hold=2.0), 6.0, has_audio=True
+    )
+    assert "split[va][vb]" in one and total == 8.0
+    # the other modes ignore the extra moments
+    end = fz.Freeze(mode="end", at=1.0, hold=2.0, more=(4.0,))
+    assert fz.freeze_graph(end, 6.0, has_audio=True)[1] == 8.0
+    assert fz.parse_moments("1.5, x, 3;4") == [1.5, 3.0, 4.0]
+    assert fz.join_moments([3, 1.5, 3.0004]) == "1.5, 3"
+
+
+def test_freeze_flash_only_at_the_freeze():
+    from core.ops import freeze_frame as fz
+
+    assert fz.flashes([2.0, 5.0]) == (
+        "fade=t=in:st=2.0000:d=0.35:color=white:enable=between(t\\,2.0000\\,2.3500),"
+        "fade=t=in:st=5.0000:d=0.35:color=white:enable=between(t\\,5.0000\\,5.3500)"
+    )
+    zoom = fz.push_in(0.2, [1.0, 4.0], 2.0, (640, 360))
+    assert zoom.count("between(t,1.0000,3.0000)") == zoom.count("between(t,4.0000,6.0000)") == 2

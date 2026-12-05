@@ -10,5 +10,9 @@
   "crop.pan_end": "End",
   "reverser.backwards_speed": "Backwards part's speed (×):",
   "reverser.backwards_speed_hint": "2 = twice as fast, 0.5 = half speed",
-  "reverser.backwards_speed_name": "Backwards part's speed"
+  "reverser.backwards_speed_name": "Backwards part's speed",
+  "freeze_frame.also_freeze_at": "Also freeze at:",
+  "freeze_frame.no_more_moments": "(no other moments)",
+  "freeze_frame.add_this_moment": "+ Add the moment in \"At\"",
+  "freeze_frame.clear_moments": "Clear"
 }

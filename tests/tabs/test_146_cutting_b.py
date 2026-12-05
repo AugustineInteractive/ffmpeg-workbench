@@ -156,3 +156,46 @@ def test_reverser_plays_the_backwards_part_faster(ui, media, outdir):
     assert info.duration == pytest.approx(3.0, abs=0.1)  # 2 s forwards + 2 s backwards at 2x
     assert info.require_audio().duration == pytest.approx(3.0, abs=0.1)  # the sound kept up
     assert info.require_video().duration == pytest.approx(3.0, abs=0.1)
+
+
+@pytest.mark.gui
+@pytest.mark.ffmpeg
+def test_freeze_frame_at_several_moments_with_a_flash(ui, media, outdir):
+    tab = ui.open("Freeze Frame")
+    tab.src_var.set(media["h264"])
+    ui.pump(0.6)
+    tab.mode_var.set("end")
+    tab.at.var.set("1")
+    tab._add_moment()
+    assert tab.mode_var.get() == "insert"  # several freezes are inserted ones
+    tab.at.var.set("3")
+    tab._add_moment()
+    tab._add_moment()  # the same moment twice counts once
+    assert tab.more_var.get() == "1, 3"
+    assert "0:01" in tab.more_lbl.cget("text")
+    tab.hold_var.set("1")
+    tab.flash_var.set(True)
+    try:
+        out = str(outdir / "freezes.mp4")
+        tab.out_row.set(out)
+        tab._render()
+        ui.wait_idle(120)
+        _ok(ui)
+    finally:  # the page is shared with later tests: leave it as it was
+        tab.more_var.set("")
+        tab.flash_var.set(False)
+        tab.hold_var.set("2")
+    assert tab.more_lbl.cget("text") == t("freeze_frame.no_more_moments")
+    dur = ff.duration_of(media["h264"])
+    info = ff.probe(out, use_cache=False)
+    assert info.require_video().duration == pytest.approx(dur + 2, abs=0.1)  # two 1 s holds
+    assert info.require_audio().duration == pytest.approx(dur + 2, abs=0.1)
+    assert min(mean_rgb(out, 0.5)) < 200  # not white before the first flash (it once was)
+    assert min(mean_rgb(out, 1.0)) > 220  # the flash, as the picture stops
+    assert min(mean_rgb(out, 4.0)) > 220  # and again at the second (3 s + the first hold)
+
+
+def t(key):
+    from core.i18n import t as translate
+
+    return translate(key)
