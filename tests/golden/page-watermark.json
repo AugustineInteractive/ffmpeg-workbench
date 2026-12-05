@@ -953,7 +953,8 @@
              "Bottom right",
              "Custom spot (%)",
              "Bouncing (DVD style)",
-             "Jumping around"
+             "Jumping around",
+             "Tiled across the picture"
             ],
             "width": 24
            },

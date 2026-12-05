@@ -32,7 +32,11 @@ PLACES = {
     "custom": "Custom spot (%)",
     "bounce": "Bouncing (DVD style)",
     "jump": "Jumping around",
+    "tile": "Tiled across the picture",
 }
+
+#: the most copies a tiled mark draws (a tiny mark on a big video stops here)
+MAX_TILES = 240
 
 
 class _Anchor(NamedTuple):
@@ -164,6 +168,26 @@ def _jumps(
     return out
 
 
+def tile_spots(w: float, h: float, tw: float, th: float) -> list[tuple[float, float]]:
+    """Centres of copies of a *tw* x *th* mark repeated over a *w* x *h* picture:
+    rows three text-heights apart, a text-width and a half between copies, every
+    other row shifted half a step (like bricks), running past the edges so a
+    turned pattern still reaches the corners; at most MAX_TILES of them."""
+    step_x = max(tw * 1.5, w / 16, 24.0)
+    step_y = max(th * 3, h / 12, 24.0)
+    while (w / step_x + 3) * (h / step_y + 3) > MAX_TILES:
+        step_x, step_y = step_x * 1.15, step_y * 1.15
+    spots: list[tuple[float, float]] = []
+    row, y = 0, -step_y
+    while y <= h + step_y:
+        x = -step_x + (step_x / 2 if row % 2 else 0)
+        while x <= w + step_x:
+            spots.append((x, y))
+            x += step_x
+        row, y = row + 1, y + step_y
+    return spots
+
+
 def _placements(
     mark: TextMark, w: int, h: int, duration: float, text_size: tuple[float, float]
 ) -> list[Placement]:
@@ -179,6 +203,11 @@ def _placements(
         ]
     if mark.place == "jump":
         return _jumps(mark, w, h, duration, margin, rot)
+    if mark.place == "tile":
+        return [
+            (0, duration, f"\\an5\\pos({x:.0f},{y:.0f}){rot}")
+            for x, y in tile_spots(w, h, *text_size)
+        ]
     if mark.place == "custom":
         x, y = w * mark.custom[0] / 100, h * mark.custom[1] / 100
         return [(0, duration, f"\\an5\\pos({x:.0f},{y:.0f}){rot}")]

@@ -132,7 +132,7 @@ class TextBurnerTab(BaseTab):
             width=24,
         )
         pb.grid(row=0, column=0, sticky="w")
-        pb.bind("<<ComboboxSelected>>", lambda _e: self._changed())
+        pb.bind("<<ComboboxSelected>>", lambda _e: self._place_picked())
         self.angle_var = tk.StringVar(value="0")
         self.cx_var, self.cy_var = tk.StringVar(value="50"), tk.StringVar(value="50")
         self.every_var, self.rand_var = tk.StringVar(value="3"), tk.BooleanVar(value=False)
@@ -242,6 +242,13 @@ class TextBurnerTab(BaseTab):
         self._changed()
         if not self.out_row.path:
             self.out_row.set(self.suggest_output(path, "watermarked"))
+
+    def _place_picked(self) -> None:
+        """A tiled mark is usually set at a slant (rising to the right): turn it when it is still level."""
+        tiled = PLACE_LABELS.code_of(self.place_var.get(), "br") == "tile"
+        if tiled and self.angle_var.get().strip() in ("", "0"):
+            self.angle_var.set("-30")
+        self._changed()
 
     def _sync_ranges(self) -> None:
         set_enabled(not self.always_var.get(), *self._ranges_widgets)

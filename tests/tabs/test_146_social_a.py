@@ -273,3 +273,67 @@ def test_webm_av1(ui, media, outdir, limited):
     assert info.require_video().codec == "av1" and info.require_audio().codec == "opus"
     if limited:
         assert os.path.getsize(out) <= 0.25 * 1024 * 1024
+
+
+# --- Watermarker: tiled across the picture ----------------------------------------
+
+
+def test_watermark_tile_spots():
+    from core.ops import text_watermark as tw
+
+    spots = tw.tile_spots(1920, 1080, 300, 60)
+    assert 20 < len(spots) <= tw.MAX_TILES
+    xs, ys = [x for x, _ in spots], [y for _, y in spots]
+    assert min(xs) < 0 and max(xs) > 1920 and min(ys) < 0 and max(ys) > 1080  # past every edge
+    rows = sorted({y for y in ys})
+    first = sorted(x for x, y in spots if y == rows[0])
+    second = sorted(x for x, y in spots if y == rows[1])
+    assert second[0] - first[0] == pytest.approx((first[1] - first[0]) / 2)  # brick pattern
+    assert len(tw.tile_spots(3840, 2160, 10, 10)) <= tw.MAX_TILES  # a tiny mark is capped
+    mark = tw.TextMark(text="SAMPLE", place="tile", angle=30, ranges=[(0, 2), (5, 6)])
+    events = len(tw.build_script(mark, 1920, 1080, 10).events)
+    assert events == len(tw.tile_spots(1920, 1080, *_text_size(mark))) * 2
+
+
+def _text_size(mark):
+    from core import ass
+
+    px = max(8, round(mark.size))
+    return ass.text_width(mark.text, px, bold=mark.bold), px * 1.2
+
+
+def _quadrant_change(a, b):
+    """How much each quarter of the picture differs between two images."""
+    import subprocess
+
+    def grey(path):
+        cmd = [ff.ffmpeg_path(), "-v", "error", "-ss", "0.5", "-i", path, "-frames:v", "1"]
+        cmd += ["-vf", "scale=2:2:flags=area,format=gray", "-f", "rawvideo", "-"]
+        return subprocess.run(cmd, capture_output=True, check=True, timeout=60).stdout
+
+    return [abs(x - y) for x, y in zip(grey(a), grey(b), strict=True)]
+
+
+@pytest.mark.gui
+@pytest.mark.ffmpeg
+def test_watermark_tiled(ui, media, outdir):
+    from core.ops import text_watermark as tw
+
+    ui.reset()
+    tab = ui.open("Watermarker")
+    _src(ui, tab, media["h264"])
+    tab.text_var.set("SAMPLE")
+    tab.place_var.set(tw.PLACES["tile"])
+    tab._place_picked()
+    assert tab.angle_var.get() == "-30"  # a tiled mark is set at a slant
+    tab.opacity_var.set(1.0)
+    tab.col_btn.set("#FF00FF")
+    tab.always_var.set(True)
+    out = str(outdir / "wm_tiled.mp4")
+    tab.out_row.set(out)
+    tab._render()
+    ui.wait_idle(240)
+    tab.place_var.set(tw.PLACES["br"])
+    tab.angle_var.set("0")
+    _ok(ui)
+    assert min(_quadrant_change(media["h264"], out)) >= 3  # every quarter is marked
