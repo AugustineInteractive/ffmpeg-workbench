@@ -116,3 +116,29 @@ def faster_audio_args(factor: float, container: str) -> list[str]:
     from core import encoders as enc
 
     return ["-map", "0:a:0", "-af", faster_audio(factor), *enc.default_audio(container)]
+
+
+class LengthPlan(NamedTuple):
+    """How a video becomes the right length: *speed* it plays at, where the
+    output stops (*cut_at*, None: at its end) and how long the result is."""
+
+    speed: float
+    cut_at: float | None
+    duration: float
+
+
+def plan_length(duration: float, limit: float, how: str, start: float = 0.0) -> LengthPlan:
+    """The plan for a *duration* s video started *start* s in, for a platform
+    allowing *limit* s (0: no limit).  *how* is "trim", "speed" or "keep"."""
+    left = max(0.0, duration - max(0.0, start))
+    if how == "keep" or limit <= 0 or left <= limit:
+        return LengthPlan(1.0, None, left)
+    speed = fit_speed(left, limit) if how == "speed" else 1.0
+    if left / speed > limit:
+        return LengthPlan(speed, float(limit), float(limit))
+    return LengthPlan(speed, None, left / speed)
+
+
+def start_args(start: float) -> list[str]:
+    """Input options that begin the video *start* s in (none at the start)."""
+    return ["-ss", f"{start:.3f}"] if start > 0 else []

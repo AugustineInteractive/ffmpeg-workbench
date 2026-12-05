@@ -1,0 +1,6 @@
+{
+  "shortifier.start_at": "Start at",
+  "shortifier.start_at_hint": "(where the short begins; the length limit counts from here)",
+  "shortifier.start_here_tip": "Start where the preview is",
+  "shortifier.start_past_end": "The start is after the end of the video."
+}

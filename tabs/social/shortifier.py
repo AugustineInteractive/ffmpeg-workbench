@@ -20,12 +20,14 @@ from core.ops.shortifier import (
     PLATFORMS,
     faster,
     faster_audio_args,
-    fit_speed,
+    plan_length,
     reframe_graph,
+    start_args,
 )
 from core.scaling import px
 from tabs import common
 from tabs.base_tab import CLR, UI_FONT, BaseTab
+from tabs.kit.time_fields import MomentPicker
 from tabs.kit.tktyped import on_write
 from tabs.kit.widgets import ColourButton
 from tabs.widgets import CompareView, FileRow, output_section, scroll_body
@@ -184,6 +186,23 @@ class ShortifierTab(BaseTab):
             label_width=12,
             pady=2,
         )
+        self.start = MomentPicker(
+            opt,
+            value="0",
+            width=11,
+            source=lambda: self.src_row.path,
+            here=lambda: self.compare.position,
+            tip=t("shortifier.start_here_tip"),
+        )
+        self.form_row(
+            opt,
+            4,
+            t("shortifier.start_at"),
+            self.start,
+            tk.Label(opt, text=t("shortifier.start_at_hint"), fg=CLR["fgdim"], font=(UI_FONT, 8)),
+            label_width=12,
+            pady=2,
+        )
 
     def _build_output(self, body: tk.Frame) -> None:
         """Encoder, where the result goes, the button and the log."""
@@ -258,26 +277,30 @@ class ShortifierTab(BaseTab):
         out = common.output_for(self, self.out_row, src, self._key())
         if not out:
             return
+        try:
+            start = self.start.seconds(0.0, t("shortifier.start_at")) or 0.0
+        except ValueError as exc:
+            messagebox.showwarning(t("common.warning"), str(exc), parent=self)
+            return
+        if start >= info.duration > 0:
+            messagebox.showwarning(t("common.warning"), t("shortifier.start_past_end"), parent=self)
+            return
         limit = PLATFORMS[self._key()].limit
-        cut_at, dur, audio = None, info.duration, None
         how = TOO_LONG.code_of(self.too_long_var.get(), "trim")
-        if how != "keep" and limit and info.duration > limit:
-            speed = fit_speed(info.duration, limit) if how == "speed" else 1.0
-            if speed > 1.0:
-                graph = faster(graph, speed)
-                dur = info.duration / speed
-                self.log(
-                    self.console,
-                    t_or(
-                        "shortifier.speeding_up", "Playing {x:.2f}× as fast to fit {limit} s."
-                    ).format(x=speed, limit=limit),
-                )
-                if info.has_audio:
-                    container = common.container_of(out)
-                    audio = faster_audio_args(speed, container)
-            if dur > limit:
-                cut_at, dur = float(limit), float(limit)
-                self.log(self.console, t("shortifier.trimming_to_the_limit_s_limit", limit=limit))
+        plan = plan_length(info.duration, limit, how, start)
+        audio = None
+        if plan.speed > 1.0:
+            graph = faster(graph, plan.speed)
+            self.log(
+                self.console,
+                t_or("shortifier.speeding_up", "Playing {x:.2f}× as fast to fit {limit} s.").format(
+                    x=plan.speed, limit=limit
+                ),
+            )
+            if info.has_audio:
+                audio = faster_audio_args(plan.speed, common.container_of(out))
+        if plan.cut_at is not None:
+            self.log(self.console, t("shortifier.trimming_to_the_limit_s_limit", limit=limit))
         tw, th = self.size()
         self.log(self.console, f"{PLATFORMS[self._key()].name} · {tw}×{th}")
         common.render(
@@ -288,9 +311,10 @@ class ShortifierTab(BaseTab):
                 out=out,
                 graph=graph,
                 name="Shortifier",
-                limit=cut_at,
-                duration=dur,
+                limit=plan.cut_at,
+                duration=plan.duration,
                 audio=audio,
+                pre_input=start_args(start),
             ),
             encoder=self.encoder,
             console=self.console,
