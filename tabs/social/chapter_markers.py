@@ -22,17 +22,127 @@ import json
 import math
 import os
 import tkinter as tk
+from collections.abc import Callable
 from tkinter import font as tkfont
 from tkinter import messagebox, ttk
 
 from core.i18n import t, t_or
-from core.ops.chapters import Chapter, fmt_srt_tc, fmt_yt, parse_chapter_text, youtube_issues
+from core.ops import chapters as cm
+from core.ops.chapters import Chapter, fmt_yt, parse_chapter_text, youtube_issues
 from core.scaling import px
 from tabs import framestep
 from tabs.base_tab import CLR, MONO_FONT, UI_FONT, BaseTab, make_header
 from tabs.kit import dialogs
 from tabs.kit.tktyped import grab_when_shown, linked_scrollbar, on_write, set_scale
 from tabs.widgets import FlowBar, scroll_body
+
+
+def edit_dialog(owner: tk.Misc, c: Chapter, saved: Callable[[], object]) -> None:
+    """A small window to change chapter *c*'s time and title (*saved* after)."""
+    dlg = tk.Toplevel(owner)
+    dlg.title("Edit Chapter")
+    dlg.geometry(f"{px(400)}x{px(150)}")
+    grab_when_shown(dlg)
+    tk.Label(dlg, text=t("chapter_markers.timestamp_s")).pack(pady=px(14, 2))
+    ts_var = tk.StringVar(value=str(c.time))
+    tk.Entry(dlg, textvariable=ts_var, width=12, relief="flat").pack()
+    tk.Label(dlg, text=t("chapter_markers.title")).pack(pady=px(8, 2))
+    ti_var = tk.StringVar(value=c.title)
+    tk.Entry(dlg, textvariable=ti_var, width=34).pack()
+
+    def _save() -> None:
+        from core import ffmpeg as ff
+
+        try:
+            c.time = ff.parse_time(ts_var.get())
+            c.auto = False
+            c.title = ti_var.get().strip()
+            saved()
+            dlg.destroy()
+        except ValueError:
+            messagebox.showerror(
+                t("common.error"), t("chapter_markers.enter_a_valid_number_for_timestamp")
+            )
+
+    tk.Button(
+        dlg,
+        text=t("btn.save"),
+        command=_save,
+        bg=CLR["green"],
+        fg="white",
+        cursor="hand2",
+        relief="flat",
+    ).pack(pady=px(10))
+
+
+class Scrubber:
+    """The "Timeline" box: the position (a slider, frame-steppable), where it is,
+    a time to jump to, and quick jumps by tenths."""
+
+    def __init__(
+        self, body: tk.Frame, source: Callable[[], str], duration: Callable[[], float]
+    ) -> None:
+        self._duration = duration
+        scrub_lf = tk.LabelFrame(
+            body, text=f"  {t('chapter_markers.timeline_section')}  ", padx=px(14), pady=px(10)
+        )
+        scrub_lf.pack(fill="x", padx=px(16), pady=px(6))
+
+        self.scale = tk.Scale(
+            scrub_lf,
+            from_=0,
+            to=100,
+            orient="horizontal",
+            length=px(700),
+            resolution=0.001,
+            command=self._scrubbed,
+        )
+        self.scale.pack(fill="x")
+        framestep.slider(self.scale, lambda: framestep.fps_of(source()))
+
+        ts_row = tk.Frame(scrub_lf)
+        ts_row.pack(fill="x", pady=px(4))
+        tk.Label(ts_row, text=t("chapter_markers.current_position_label")).pack(side="left")
+        self.pos_lbl = tk.Label(
+            ts_row, text="0:00", fg=CLR["accent"], font=(UI_FONT, 14, "bold"), width=10
+        )
+        self.pos_lbl.pack(side="left", padx=px(8))
+
+        tk.Label(ts_row, text=f"  {t('chapter_markers.jump_to_label')}").pack(side="left")
+        self.jump = tk.StringVar()
+        jump_e = tk.Entry(ts_row, textvariable=self.jump, width=7, relief="flat")
+        jump_e.pack(side="left", padx=px(4))
+        jump_e.bind("<Return>", lambda e: self._jump())
+        tk.Button(
+            ts_row, text="Go", command=self._jump, width=4, cursor="hand2", relief="flat"
+        ).pack(side="left", padx=px(2))
+
+        # Quick jump %
+        for pct in [0, 10, 25, 50, 75, 90, 100]:
+            tk.Button(
+                ts_row,
+                text=f"{pct}%",
+                width=4,
+                bg="#333",
+                fg=CLR["fg"],
+                font=(UI_FONT, 8),
+                command=lambda p=pct: self._jump_pct(p),
+            ).pack(side="left", padx=px(1))
+
+    def _scrubbed(self, val: str) -> None:
+        self.pos_lbl.config(text=fmt_yt(float(val)))
+
+    def _jump(self) -> None:
+        from core import ffmpeg as ff
+
+        try:
+            secs = ff.parse_time(self.jump.get())
+            set_scale(self.scale, min(secs, self._duration()))
+        except ValueError:
+            pass
+
+    def _jump_pct(self, pct: float) -> None:
+        set_scale(self.scale, self._duration() * pct / 100)
 
 
 class ChapterMarkersTab(BaseTab):
@@ -46,7 +156,8 @@ class ChapterMarkersTab(BaseTab):
     def _build_ui(self) -> None:
         body = self._build_header()
         self._build_source_video(body)
-        self._build_timeline_scrubber(body)
+        self.scrub = Scrubber(body, lambda: self.file_path, lambda: self._duration)
+        self.timeline = self.scrub.scale
         self._build_mark_name(body)
         self._build_chapter_list(body)
         self._build_preview_pane(body)
@@ -73,54 +184,6 @@ class ChapterMarkersTab(BaseTab):
         ).pack(side="left")
         self.dur_lbl = tk.Label(sf, text="", fg=CLR["fgdim"])
         self.dur_lbl.pack(side="left", padx=px(8))
-
-    def _build_timeline_scrubber(self, body: tk.Frame) -> None:
-        """Timeline scrubber."""
-        scrub_lf = tk.LabelFrame(
-            body, text=f"  {t('chapter_markers.timeline_section')}  ", padx=px(14), pady=px(10)
-        )
-        scrub_lf.pack(fill="x", padx=px(16), pady=px(6))
-
-        self.timeline = tk.Scale(
-            scrub_lf,
-            from_=0,
-            to=100,
-            orient="horizontal",
-            length=px(700),
-            resolution=0.001,
-            command=self._on_scrub,
-        )
-        self.timeline.pack(fill="x")
-        framestep.slider(self.timeline, lambda: framestep.fps_of(self.file_path))
-
-        ts_row = tk.Frame(scrub_lf)
-        ts_row.pack(fill="x", pady=px(4))
-        tk.Label(ts_row, text=t("chapter_markers.current_position_label")).pack(side="left")
-        self.pos_lbl = tk.Label(
-            ts_row, text="0:00", fg=CLR["accent"], font=(UI_FONT, 14, "bold"), width=10
-        )
-        self.pos_lbl.pack(side="left", padx=px(8))
-
-        tk.Label(ts_row, text=f"  {t('chapter_markers.jump_to_label')}").pack(side="left")
-        self.jump_var = tk.StringVar()
-        jump_e = tk.Entry(ts_row, textvariable=self.jump_var, width=7, relief="flat")
-        jump_e.pack(side="left", padx=px(4))
-        jump_e.bind("<Return>", lambda e: self._jump())
-        tk.Button(
-            ts_row, text="Go", command=self._jump, width=4, cursor="hand2", relief="flat"
-        ).pack(side="left", padx=px(2))
-
-        # Quick jump %
-        for pct in [0, 10, 25, 50, 75, 90, 100]:
-            tk.Button(
-                ts_row,
-                text=f"{pct}%",
-                width=4,
-                bg="#333",
-                fg=CLR["fg"],
-                font=(UI_FONT, 8),
-                command=lambda p=pct: self._jump_pct(p),
-            ).pack(side="left", padx=px(1))
 
     def _build_mark_name(self, body: tk.Frame) -> None:
         """Mark + name."""
@@ -286,21 +349,6 @@ class ChapterMarkersTab(BaseTab):
             self.timeline.config(to=max(self._duration, 0.01))
             self._validate()
 
-    def _on_scrub(self, val: str) -> None:
-        self.pos_lbl.config(text=fmt_yt(float(val)))
-
-    def _jump(self) -> None:
-        from core import ffmpeg as ff
-
-        try:
-            secs = ff.parse_time(self.jump_var.get())
-            set_scale(self.timeline, min(secs, self._duration))
-        except ValueError:
-            pass
-
-    def _jump_pct(self, pct: float) -> None:
-        set_scale(self.timeline, self._duration * pct / 100)
-
     def mark_in(self) -> None:
         """i: a chapter starts at the position shown."""
         self._mark_here()
@@ -362,41 +410,11 @@ class ChapterMarkersTab(BaseTab):
             return
         idx = int(sel[0])
         c = self.chapters[idx]
-        dlg = tk.Toplevel(self)
-        dlg.title("Edit Chapter")
-        dlg.geometry(f"{px(400)}x{px(150)}")
-        grab_when_shown(dlg)
-        tk.Label(dlg, text=t("chapter_markers.timestamp_s")).pack(pady=px(14, 2))
-        ts_var = tk.StringVar(value=str(c.time))
-        tk.Entry(dlg, textvariable=ts_var, width=12, relief="flat").pack()
-        tk.Label(dlg, text=t("chapter_markers.title")).pack(pady=px(8, 2))
-        ti_var = tk.StringVar(value=c.title)
-        tk.Entry(dlg, textvariable=ti_var, width=34).pack()
+        edit_dialog(self, c, self._edited)
 
-        def _save() -> None:
-            from core import ffmpeg as ff
-
-            try:
-                c.time = ff.parse_time(ts_var.get())
-                c.auto = False
-                c.title = ti_var.get().strip()
-                self.chapters.sort(key=lambda x: x.time)
-                self._refresh_tree()
-                dlg.destroy()
-            except ValueError:
-                messagebox.showerror(
-                    t("common.error"), t("chapter_markers.enter_a_valid_number_for_timestamp")
-                )
-
-        tk.Button(
-            dlg,
-            text=t("btn.save"),
-            command=_save,
-            bg=CLR["green"],
-            fg="white",
-            cursor="hand2",
-            relief="flat",
-        ).pack(pady=px(10))
+    def _edited(self) -> None:
+        self.chapters.sort(key=lambda x: x.time)
+        self._refresh_tree()
 
     def _remove_selected(self) -> None:
         sel = self.tree.selection()
@@ -474,10 +492,7 @@ class ChapterMarkersTab(BaseTab):
         if not out:
             return
         dur = self._duration or ff.duration_of(src)
-        chaps: list[tuple[float, float, str]] = []
-        for i, c in enumerate(self.chapters):
-            end = self.chapters[i + 1].time if i + 1 < len(self.chapters) else dur
-            chaps.append((c.time, max(end, c.time + 0.001), c.title))
+        chaps = cm.spans(self.chapters, dur)
         meta = fl.write_ffmetadata(os.path.join(temp_dir("chapters_"), "meta.txt"), chapters=chaps)
         cmd = chapters_cmd(src, meta, out)
         self.run_ffmpeg(
@@ -491,88 +506,42 @@ class ChapterMarkersTab(BaseTab):
         )
 
     # ── Export methods ────────────────────────────────────────────────────
-    def _yt_text(self) -> str:
-        return "\n".join(f"{fmt_yt(c.time)} {c.title}" for c in self.chapters)
-
     def _copy_youtube(self) -> None:
-        txt = self._yt_text()
         self.clipboard_clear()
-        self.clipboard_append(txt)
+        self.clipboard_append(cm.youtube_text(self.chapters))
         messagebox.showinfo(t("msg.copied_title"), t("msg.chapters_copied"))
 
+    def _write(self, ext: str, kind: tuple[str, str], text: str) -> str:
+        """*text* saved where the person says (*kind*: the dialog's file type);
+        the file's name, "" when nothing was chosen."""
+        p = dialogs.asksaveasfilename(defaultextension=ext, filetypes=[kind])
+        if not p:
+            return ""
+        with open(p, "w", encoding="utf-8", newline="\n") as f:
+            f.write(text)
+        return os.path.basename(p)
+
     def _save_txt(self) -> None:
-        p = dialogs.asksaveasfilename(defaultextension=".txt", filetypes=[("Text", "*.txt")])
-        if p:
-            with open(p, "w", encoding="utf-8", newline="\n") as f:
-                f.write(self._yt_text() + "\n")
-            messagebox.showinfo(
-                t("presets.saved"), t("chapter_markers.saved_to_p", p=os.path.basename(p))
-            )
+        name = self._write(".txt", ("Text", "*.txt"), cm.youtube_text(self.chapters) + "\n")
+        if name:
+            messagebox.showinfo(t("presets.saved"), t("chapter_markers.saved_to_p", p=name))
 
     def _save_srt(self) -> None:
-        p = dialogs.asksaveasfilename(defaultextension=".srt", filetypes=[("SRT", "*.srt")])
-        if not p:
-            return
-        lines: list[str] = []
-        for i, c in enumerate(self.chapters):
-            end_t = (
-                self.chapters[i + 1].time - 0.001
-                if i + 1 < len(self.chapters)
-                else self._duration or c.time + 10
+        name = self._write(".srt", ("SRT", "*.srt"), cm.srt_text(self.chapters, self._duration))
+        if name:
+            messagebox.showinfo(
+                t("presets.saved"), t("chapter_markers.srt_saved_to_p", p=name), parent=self
             )
-            lines.append(str(i + 1))
-            lines.append(f"{fmt_srt_tc(c.time)} --> {fmt_srt_tc(end_t)}")
-            lines.append(c.title)
-            lines.append("")
-        with open(p, "w", encoding="utf-8", newline="\n") as f:
-            f.write("\n".join(lines))
-        messagebox.showinfo(
-            t("presets.saved"),
-            t("chapter_markers.srt_saved_to_p", p=os.path.basename(p)),
-            parent=self,
-        )
 
     def _save_vtt(self) -> None:
-        p = dialogs.asksaveasfilename(defaultextension=".vtt", filetypes=[("WebVTT", "*.vtt")])
-        if not p:
-            return
-        lines = ["WEBVTT", ""]
-        for i, c in enumerate(self.chapters):
-            end_t = (
-                self.chapters[i + 1].time - 0.001
-                if i + 1 < len(self.chapters)
-                else self._duration or c.time + 10
+        name = self._write(".vtt", ("WebVTT", "*.vtt"), cm.vtt_text(self.chapters, self._duration))
+        if name:
+            messagebox.showinfo(
+                t("presets.saved"), t("chapter_markers.vtt_saved_to_p", p=name), parent=self
             )
 
-            def vtt_tc(s: float) -> str:
-                h = int(s) // 3600
-                m = (int(s) % 3600) // 60
-                sec = int(s) % 60
-                ms = int((s - int(s)) * 1000)
-                return f"{h:02d}:{m:02d}:{sec:02d}.{ms:03d}"
-
-            lines.append(f"{vtt_tc(c.time)} --> {vtt_tc(end_t)}")
-            lines.append(c.title)
-            lines.append("")
-        with open(p, "w", encoding="utf-8", newline="\n") as f:
-            f.write("\n".join(lines))
-        messagebox.showinfo(
-            t("presets.saved"),
-            t("chapter_markers.vtt_saved_to_p", p=os.path.basename(p)),
-            parent=self,
-        )
-
     def _save_json(self) -> None:
-        p = dialogs.asksaveasfilename(
-            defaultextension=".json", filetypes=[("JSON", t("chapter_markers.json"))]
-        )
-        if not p:
-            return
-        data = [
-            {"time": c.time, "timestamp": fmt_yt(c.time), "title": c.title} for c in self.chapters
-        ]
-        with open(p, "w", encoding="utf-8", newline="\n") as f:
-            json.dump(data, f, indent=2, ensure_ascii=False)
-        messagebox.showinfo(
-            t("presets.saved"), t("chapter_markers.json_saved_to_p", p=os.path.basename(p))
-        )
+        text = json.dumps(cm.json_data(self.chapters), indent=2, ensure_ascii=False)
+        name = self._write(".json", ("JSON", t("chapter_markers.json")), text)
+        if name:
+            messagebox.showinfo(t("presets.saved"), t("chapter_markers.json_saved_to_p", p=name))

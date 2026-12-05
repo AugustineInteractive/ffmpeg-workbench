@@ -38,8 +38,8 @@ def _ev(x: float, y: float) -> SimpleNamespace:
 
 
 def _click(tab, x: float, y: float) -> None:
-    tab._on_press(_ev(x, y))
-    tab._on_release(_ev(x, y))
+    tab.picker.on_press(_ev(x, y))
+    tab.picker.on_release(_ev(x, y))
 
 
 def test_finds_clicks_and_blurs(ui, words, outdir):
@@ -50,9 +50,9 @@ def test_finds_clicks_and_blurs(ui, words, outdir):
     ui.wait_for(lambda: tab.preview.image_box() is not None, timeout=30)
     handle = next(it for it in tab.items if it.sure and it.textlike and it.y > 0.7)
     assert not handle.chosen.get()
-    x, y, w, h = tab._on_canvas(handle)
-    tab._on_hover(_ev(x + w / 2, y + h / 2))
-    assert tab._hovered == tab.items.index(handle)
+    x, y, w, h = tab.picker.on_canvas(handle)
+    tab.picker.on_hover(_ev(x + w / 2, y + h / 2))
+    assert tab.picker.hovered == tab.items.index(handle)
     _click(tab, x + w / 2, y + h / 2)
     assert handle.chosen.get() and len(tab._regions()) == 1
     _click(tab, x + w / 2, y + h / 2)  # again: un-blur
@@ -72,9 +72,9 @@ def test_a_box_drawn_by_hand_is_chosen(ui, words):
     ui.wait_for(lambda: tab.preview.image_box() is not None, timeout=30)
     x0, y0, bw, bh = tab.preview.image_box()
     before = len(tab.items)
-    tab._on_press(_ev(x0 + bw * 0.1, y0 + bh * 0.1))
-    tab._on_drag(_ev(x0 + bw * 0.3, y0 + bh * 0.25))
-    tab._on_release(_ev(x0 + bw * 0.3, y0 + bh * 0.25))
+    tab.picker.on_press(_ev(x0 + bw * 0.1, y0 + bh * 0.1))
+    tab.picker.on_drag(_ev(x0 + bw * 0.3, y0 + bh * 0.25))
+    tab.picker.on_release(_ev(x0 + bw * 0.3, y0 + bh * 0.25))
     mine = [it for it in tab.items if it.by_hand]
     assert len(tab.items) == before + 1 and len(mine) == 1 and mine[0].chosen.get()
 
@@ -133,7 +133,7 @@ def test_quick_fill_removes_the_letters(ui, words, outdir):
     _choose_handle(ui, tab, words)
     tab.kind.value = Hide.FILL
     tab._kind_changed(Hide.FILL)
-    ui.wait_for(lambda: not tab._missing(), timeout=60)
+    ui.wait_for(lambda: not tab.letters.missing(), timeout=60)
     regions = tab._regions()
     assert regions and all(r.mask and os.path.isfile(r.mask) for r in regions)
     out = str(outdir / "filled.mp4")
@@ -157,11 +157,11 @@ def test_best_removal_rebuilds_the_picture(ui, words, outdir):
     _choose_handle(ui, tab, words)
     tab.kind.value = Hide.REMOVE
     tab._kind_changed(Hide.REMOVE)
-    ui.wait_for(lambda: not tab._missing() and bool(tab._patches), timeout=60)
+    ui.wait_for(lambda: not tab.letters.missing() and bool(tab.letters.patches), timeout=60)
     assert tab.preview.make_frame is not None
     png = tab.preview.make_frame(words, 3.0, 320, 180)
     assert png and png.startswith(b"\x89PNG")
-    assert not tab.cover_var.get() and str(tab.cover_check.cget("state")) == "disabled"
+    assert not tab.cover.cover_var.get() and str(tab.cover.cover_check.cget("state")) == "disabled"
     out = str(outdir / "removed.mp4")
     tab.out_row.set(out)
     tab._render()

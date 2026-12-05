@@ -14,17 +14,16 @@ from core.i18n import (
     t,
 )
 from core.scaling import px
-from tabs.base_tab import CLR, MONO_FONT, UI_FONT
-from tabs.system.settings.appearance import AppearancePart
+from tabs.base_tab import CLR, MONO_FONT, UI_FONT, BaseTab
 
 logger = logging.getLogger("crossfader.system.advanced_settings")
 
 
-class SystemPart(AppearancePart):
-    """Settings: the System and Developer pages - the computer's details and a console."""
+class SystemPage:
+    """The System tab: what this computer is, for a bug report."""
 
-    # ─── System Info ──────────────────────────────────────────────────────────
-    def _build_system_tab(self, nb: ttk.Notebook) -> None:
+    def __init__(self, host: BaseTab, nb: ttk.Notebook) -> None:
+        self.host = host
         f = ttk.Frame(nb)
         nb.add(f, text=t("advanced_settings.system_info"))
         self.system_info_page = (nb, f)  # Help → System Info selects it by widget
@@ -67,8 +66,17 @@ class SystemPart(AppearancePart):
         area.insert(tk.END, text)
         area.config(state="disabled")
 
-    # ─── Developer ────────────────────────────────────────────────────────────
-    def _build_dev_tab(self, nb: ttk.Notebook) -> None:
+    def show_system_info(self) -> None:
+        nb, page = getattr(self, "system_info_page", (None, None))
+        if nb is not None:
+            nb.select(page)
+
+
+class DevPage:
+    """The Developer tab: a command line into the app's own tools."""
+
+    def __init__(self, host: BaseTab, nb: ttk.Notebook) -> None:
+        self.host = host
         f = ttk.Frame(nb)
         nb.add(f, text=t("advanced_settings.developer"))
 
@@ -144,14 +152,9 @@ class SystemPart(AppearancePart):
                 parts = cmd_str.split()
             proc = _proc.spawn(parts, stdout=_proc.PIPE, stderr=_proc.STDOUT, text=True)
             for line in _proc.lines(proc):
-                self.after(0, self._dev_print, line)
-            self.after(
+                self.host.after(0, self._dev_print, line)
+            self.host.after(
                 0, lambda: self.dev_console.insert(tk.END, f"\n[Exited {proc.returncode}]\n")
             )
 
         tasks.submit(_work)
-
-    def show_system_info(self) -> None:
-        nb, page = getattr(self, "system_info_page", (None, None))
-        if nb is not None:
-            nb.select(page)

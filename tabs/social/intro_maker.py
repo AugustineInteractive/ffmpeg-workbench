@@ -18,9 +18,9 @@ from __future__ import annotations
 import base64
 import os
 import tkinter as tk
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 from tkinter import messagebox, ttk
-from typing import Literal
+from typing import ClassVar, Literal
 
 from core import ass, tasks
 from core import encoders as enc
@@ -31,7 +31,7 @@ from core.ops.intro_card import Background, Card, card_script
 from core.ops.shared import frame_rate
 from core.scaling import px
 from tabs import common
-from tabs.base_tab import CLR, UI_FONT, BaseTab
+from tabs.base_tab import CLR, UI_FONT, BaseTab, form_row
 from tabs.kit import dialogs
 from tabs.kit.tktyped import draw_image, on_write
 from tabs.kit.widgets import ColourButton
@@ -90,7 +90,305 @@ ATTACH = Labels(
 )
 
 
+class CardDesign:
+    """The "Card" box: the title and subtitle, font and size, animation and place,
+    colours, the background, the length and frame rate, the size made, fading
+    and music (*changed* after any, for the preview)."""
+
+    def __init__(self, left: tk.Frame, changed: Callable[[], object]) -> None:
+        self._changed = changed
+        design = tk.LabelFrame(left, text=t("intro_maker.card"), padx=px(10), pady=px(6))
+        design.pack(fill="x")
+
+        self.title_var = tk.StringVar(value=t_or("intro_maker.sample.my_channel", "My Channel"))
+        self.sub_var = tk.StringVar(
+            value=t_or("intro_maker.sample.subscribe_for_more", "Subscribe for more")
+        )
+        form_row(
+            design,
+            0,
+            t("chapter_markers.title"),
+            tk.Entry(design, textvariable=self.title_var, width=34),
+            label_width=13,
+            pady=2,
+        )
+        form_row(
+            design,
+            1,
+            t("slideshow.subtitle_2"),
+            tk.Entry(design, textvariable=self.sub_var, width=34),
+            label_width=13,
+            pady=2,
+        )
+        self.font_var = tk.StringVar(value="Montserrat")
+        self.size_var = tk.StringVar(value=SIZES.label("Medium"))
+        form_row(
+            design,
+            2,
+            t("hard_subber.font_label"),
+            ttk.Combobox(
+                design,
+                textvariable=self.font_var,
+                values=ass.families(),
+                state="readonly",
+                width=16,
+            ),
+            ttk.Combobox(
+                design, textvariable=self.size_var, values=list(SIZES), state="readonly", width=8
+            ),
+            label_width=13,
+            pady=2,
+        )
+        self.anim_var = tk.StringVar(value=ANIMATIONS["fade"])
+        self.pos_var = tk.StringVar(value=POSITIONS["centre"])
+        form_row(
+            design,
+            3,
+            t("intro_maker.animation"),
+            ttk.Combobox(
+                design,
+                textvariable=self.anim_var,
+                values=list(ANIMATIONS.values()),
+                state="readonly",
+                width=16,
+            ),
+            ttk.Combobox(
+                design,
+                textvariable=self.pos_var,
+                values=list(POSITIONS.values()),
+                state="readonly",
+                width=12,
+            ),
+            label_width=13,
+            pady=2,
+        )
+        self._build_colours(design)
+        self._build_background(design)
+        self._build_size(design)
+
+    def _build_colours(self, design: tk.LabelFrame) -> None:
+        """The text's colours."""
+        self.text_btn = ColourButton(
+            design, "#FFFFFF", text=t("intro_maker.text_colour"), width=12, on_change=self._recolour
+        )
+        self.accent_btn = ColourButton(
+            design,
+            "#FFB300",
+            text=t("intro_maker.subtitle_outline"),
+            width=14,
+            on_change=self._recolour,
+        )
+        form_row(
+            design,
+            4,
+            t("intro_maker.colours"),
+            self.text_btn,
+            self.accent_btn,
+            label_width=13,
+            pady=2,
+        )
+
+    def _build_background(self, design: tk.LabelFrame) -> None:
+        """Black, a colour, a gradient or a picture or video; the length and frame rate."""
+        self.bg_var = tk.StringVar(value=BACKGROUNDS["gradient"])
+        self.grad_var = tk.StringVar(value=GRADIENTS["diagonal"])
+        bg_box = ttk.Combobox(
+            design,
+            textvariable=self.bg_var,
+            values=list(BACKGROUNDS.values()),
+            state="readonly",
+            width=16,
+        )
+        bg_box.bind("<<ComboboxSelected>>", lambda _e: self.bg_changed())
+        self.grad_box = ttk.Combobox(
+            design,
+            textvariable=self.grad_var,
+            values=list(GRADIENTS.values()),
+            state="readonly",
+            width=16,
+        )
+        form_row(
+            design, 5, t("green_key.background"), bg_box, self.grad_box, label_width=13, pady=2
+        )
+        self.c1_btn = ColourButton(
+            design, "#1E1E2E", text=t("intro_maker.colour_1"), width=10, on_change=self._recolour
+        )
+        self.c2_btn = ColourButton(
+            design, "#7C3AED", text=t("intro_maker.colour_2"), width=10, on_change=self._recolour
+        )
+        form_row(design, 6, "", self.c1_btn, self.c2_btn, label_width=13, pady=2)
+        self.bg_row = FileRow(
+            design,
+            t("intro_maker.background_file_label"),
+            kind="visual",
+            label_width=17,
+            width=30,
+            on_change=lambda _p: self._changed(),
+        )
+        self.bg_row.grid(row=7, column=0, columnspan=4, sticky="we")
+        self.dur_var = tk.StringVar(value="5")
+        self.fps_var = tk.StringVar(value="30")
+        form_row(
+            design,
+            8,
+            t("gif_maker.length_s"),
+            tk.Entry(design, textvariable=self.dur_var, width=6),
+            ttk.Combobox(
+                design,
+                textvariable=self.fps_var,
+                values=["24", "25", "30", "50", "60"],
+                state="readonly",
+                width=5,
+            ),
+            label_width=13,
+            pady=2,
+        )
+
+    def _build_size(self, design: tk.LabelFrame) -> None:
+        """The size made, fading from and to black, and music."""
+        self.res_var = tk.StringVar(value=next(iter(RESOLUTIONS)))
+        form_row(
+            design,
+            9,
+            t("hard_subber.size_label"),
+            ttk.Combobox(
+                design,
+                textvariable=self.res_var,
+                values=list(RESOLUTIONS),
+                state="readonly",
+                width=26,
+            ),
+            label_width=13,
+            pady=2,
+        )
+        self.fade_var = tk.BooleanVar(value=True)
+        form_row(
+            design,
+            10,
+            "",
+            tk.Checkbutton(
+                design,
+                text=t("intro_maker.fade_from_to_black"),
+                variable=self.fade_var,
+                command=self._changed,
+            ),
+            label_width=13,
+            pady=2,
+        )
+        self.music_row = FileRow(
+            design, t("intro_maker.music_optional"), kind="audio", label_width=17, width=30
+        )
+        self.music_row.grid(row=11, column=0, columnspan=4, sticky="we")
+        for var in (
+            self.title_var,
+            self.sub_var,
+            self.font_var,
+            self.size_var,
+            self.anim_var,
+            self.pos_var,
+            self.grad_var,
+            self.dur_var,
+            self.res_var,
+        ):
+            on_write(var, lambda: self._changed())
+
+    def surprise(self) -> None:
+        """A random animation, font and place, on a fresh gradient whose colours
+        go together (dark enough for white text)."""
+        import colorsys
+        import random
+
+        def hexed(h: float, s: float, v: float) -> str:
+            r, g, b = colorsys.hsv_to_rgb(h % 1.0, s, v)
+            return f"#{int(r * 255):02X}{int(g * 255):02X}{int(b * 255):02X}"
+
+        hue = random.random()
+        self.c1_btn.set(hexed(hue, 0.65, 0.22))
+        self.c2_btn.set(hexed(hue + random.uniform(0.08, 0.35), 0.7, 0.55))
+        self.accent_btn.set(hexed(hue + 0.5, 0.75, 0.95))
+        self.text_btn.set("#FFFFFF")
+        self.bg_var.set(BACKGROUNDS["gradient"])
+        self.anim_var.set(pick_other(list(ANIMATIONS.values()), self.anim_var.get()))
+        self.pos_var.set(pick_other(list(POSITIONS.values()), self.pos_var.get()))
+        self.font_var.set(pick_other(ass.families(), self.font_var.get()))
+        self.bg_changed()
+        self._changed()
+
+    def _recolour(self, _colour: str) -> None:
+        self._changed()
+
+    def bg_changed(self) -> None:
+        kind = self.bg_kind()
+        states: dict[str, tuple[Literal["normal", "disabled"], ...]] = {
+            "gradient": ("normal", "normal", "normal"),
+            "solid": ("disabled", "normal", "disabled"),
+            "black": ("disabled", "disabled", "disabled"),
+            "file": ("disabled", "disabled", "disabled"),
+        }
+        state = states[kind]
+        self.grad_box.config(state="readonly" if state[0] == "normal" else "disabled")
+        self.c1_btn.config(state=state[1])
+        self.c2_btn.config(state=state[2])
+        self.bg_row.entry.config(state="normal" if kind == "file" else "disabled")
+        self._changed()
+
+    def _key(self, table: Mapping[str, str], var: tk.StringVar, default: str) -> str:
+        return next((k for k, v in table.items() if v == var.get()), default)
+
+    def bg_kind(self) -> str:
+        return self._key(BACKGROUNDS, self.bg_var, "solid")
+
+    def look(self) -> ic.CardLook:
+        bg = Background(
+            self.bg_kind(),
+            self.c1_btn.colour,
+            self.c2_btn.colour,
+            self._key(GRADIENTS, self.grad_var, "horizontal"),
+            self.bg_row.path,
+        )
+        return ic.CardLook(background=bg, fade=self.fade_var.get(), music=self.music_row.path)
+
+    def length(self) -> float:
+        """The card's length (ValueError, said to the person, when it can't be made)."""
+        dur = common.number(self.dur_var.get(), t("intro_maker.length"), 0.5, 120)
+        title = self.title_var.get()
+        if not title.strip() and not self.sub_var.get().strip():
+            raise ValueError("Enter a title or subtitle.")
+        return dur
+
+    def script(self, w: int, h: int, dur: float) -> ass.Script:
+        card = Card(
+            title=self.title_var.get(),
+            subtitle=self.sub_var.get(),
+            font=self.font_var.get(),
+            scale=SIZES.get(self.size_var.get(), 1.0),
+            colour=self.text_btn.colour,
+            accent=self.accent_btn.colour,
+            animation=self._key(ANIMATIONS, self.anim_var, "fade"),
+            position=self._key(POSITIONS, self.pos_var, "centre"),
+        )
+        return card_script(card, w, h, dur)
+
+
 class IntroMakerTab(BaseTab):
+    #: the names Builder recipes saved these settings under before they moved into the card
+    RECIPE_KEYS: ClassVar[dict[str, str]] = {
+        "card.anim_var": "anim_var",
+        "card.bg_var": "bg_var",
+        "card.dur_var": "dur_var",
+        "card.fade_var": "fade_var",
+        "card.font_var": "font_var",
+        "card.fps_var": "fps_var",
+        "card.grad_var": "grad_var",
+        "card.pos_var": "pos_var",
+        "card.res_var": "res_var",
+        "card.size_var": "size_var",
+        "card.sub_var": "sub_var",
+        "card.title_var": "title_var",
+        "card.bg_row.var": "bg_row.var",
+        "card.music_row.var": "music_row.var",
+    }
+
     def __init__(self, parent: tk.Misc) -> None:
         super().__init__(parent)
         self._photo: tk.PhotoImage | None = None
@@ -100,12 +398,12 @@ class IntroMakerTab(BaseTab):
     # ── UI ───────────────────────────────────────────────────────────────────
 
     def _build_ui(self) -> None:
-        body, design = self._build_header()
-        self._build_text(design)
-        self._build_attach_to_a_video_optional(body, design)
+        body, left = self._build_header()
+        self.card = CardDesign(left, self._schedule)
+        self._build_attach(body)
         self._build_render(body)
 
-    def _build_header(self) -> tuple[tk.Frame, tk.LabelFrame]:
+    def _build_header(self) -> tuple[tk.Frame, tk.Frame]:
         header = self.make_header(
             self,
             t("tab.intro_outro_maker"),
@@ -128,198 +426,9 @@ class IntroMakerTab(BaseTab):
             highlightbackground=CLR["border"],
         )
         self.canvas.pack(side="right", padx=px(10, 0))
-        return self._build_card_text(body, left)
+        return body, left
 
-    def _build_card_text(self, body: tk.Frame, left: tk.Frame) -> tuple[tk.Frame, tk.LabelFrame]:
-        """The card's text, font, size, animation and position."""
-        design = tk.LabelFrame(left, text=t("intro_maker.card"), padx=px(10), pady=px(6))
-        design.pack(fill="x")
-
-        self.title_var = tk.StringVar(value=t_or("intro_maker.sample.my_channel", "My Channel"))
-        self.sub_var = tk.StringVar(
-            value=t_or("intro_maker.sample.subscribe_for_more", "Subscribe for more")
-        )
-        self.form_row(
-            design,
-            0,
-            t("chapter_markers.title"),
-            tk.Entry(design, textvariable=self.title_var, width=34),
-            label_width=13,
-            pady=2,
-        )
-        self.form_row(
-            design,
-            1,
-            t("slideshow.subtitle_2"),
-            tk.Entry(design, textvariable=self.sub_var, width=34),
-            label_width=13,
-            pady=2,
-        )
-        self.font_var = tk.StringVar(value="Montserrat")
-        self.size_var = tk.StringVar(value=SIZES.label("Medium"))
-        self.form_row(
-            design,
-            2,
-            t("hard_subber.font_label"),
-            ttk.Combobox(
-                design,
-                textvariable=self.font_var,
-                values=ass.families(),
-                state="readonly",
-                width=16,
-            ),
-            ttk.Combobox(
-                design, textvariable=self.size_var, values=list(SIZES), state="readonly", width=8
-            ),
-            label_width=13,
-            pady=2,
-        )
-        self.anim_var = tk.StringVar(value=ANIMATIONS["fade"])
-        self.pos_var = tk.StringVar(value=POSITIONS["centre"])
-        self.form_row(
-            design,
-            3,
-            t("intro_maker.animation"),
-            ttk.Combobox(
-                design,
-                textvariable=self.anim_var,
-                values=list(ANIMATIONS.values()),
-                state="readonly",
-                width=16,
-            ),
-            ttk.Combobox(
-                design,
-                textvariable=self.pos_var,
-                values=list(POSITIONS.values()),
-                state="readonly",
-                width=12,
-            ),
-            label_width=13,
-            pady=2,
-        )
-        return body, design
-
-    def _build_text(self, design: tk.LabelFrame) -> None:
-        self.text_btn = ColourButton(
-            design, "#FFFFFF", text=t("intro_maker.text_colour"), width=12, on_change=self._recolour
-        )
-        self.accent_btn = ColourButton(
-            design,
-            "#FFB300",
-            text=t("intro_maker.subtitle_outline"),
-            width=14,
-            on_change=self._recolour,
-        )
-        self.form_row(
-            design,
-            4,
-            t("intro_maker.colours"),
-            self.text_btn,
-            self.accent_btn,
-            label_width=13,
-            pady=2,
-        )
-        self.bg_var = tk.StringVar(value=BACKGROUNDS["gradient"])
-        self.grad_var = tk.StringVar(value=GRADIENTS["diagonal"])
-        bg_box = ttk.Combobox(
-            design,
-            textvariable=self.bg_var,
-            values=list(BACKGROUNDS.values()),
-            state="readonly",
-            width=16,
-        )
-        bg_box.bind("<<ComboboxSelected>>", lambda _e: self._bg_changed())
-        self.grad_box = ttk.Combobox(
-            design,
-            textvariable=self.grad_var,
-            values=list(GRADIENTS.values()),
-            state="readonly",
-            width=16,
-        )
-        self.form_row(
-            design, 5, t("green_key.background"), bg_box, self.grad_box, label_width=13, pady=2
-        )
-        self.c1_btn = ColourButton(
-            design, "#1E1E2E", text=t("intro_maker.colour_1"), width=10, on_change=self._recolour
-        )
-        self.c2_btn = ColourButton(
-            design, "#7C3AED", text=t("intro_maker.colour_2"), width=10, on_change=self._recolour
-        )
-        self.form_row(design, 6, "", self.c1_btn, self.c2_btn, label_width=13, pady=2)
-        self.bg_row = FileRow(
-            design,
-            t("intro_maker.background_file_label"),
-            kind="visual",
-            label_width=17,
-            width=30,
-            on_change=lambda _p: self._schedule(),
-        )
-        self.bg_row.grid(row=7, column=0, columnspan=4, sticky="we")
-        self.dur_var = tk.StringVar(value="5")
-        self.fps_var = tk.StringVar(value="30")
-        self.form_row(
-            design,
-            8,
-            t("gif_maker.length_s"),
-            tk.Entry(design, textvariable=self.dur_var, width=6),
-            ttk.Combobox(
-                design,
-                textvariable=self.fps_var,
-                values=["24", "25", "30", "50", "60"],
-                state="readonly",
-                width=5,
-            ),
-            label_width=13,
-            pady=2,
-        )
-
-    def _build_attach_to_a_video_optional(self, body: tk.Frame, design: tk.LabelFrame) -> None:
-        self.res_var = tk.StringVar(value=next(iter(RESOLUTIONS)))
-        self.form_row(
-            design,
-            9,
-            t("hard_subber.size_label"),
-            ttk.Combobox(
-                design,
-                textvariable=self.res_var,
-                values=list(RESOLUTIONS),
-                state="readonly",
-                width=26,
-            ),
-            label_width=13,
-            pady=2,
-        )
-        self.fade_var = tk.BooleanVar(value=True)
-        self.form_row(
-            design,
-            10,
-            "",
-            tk.Checkbutton(
-                design,
-                text=t("intro_maker.fade_from_to_black"),
-                variable=self.fade_var,
-                command=self._schedule,
-            ),
-            label_width=13,
-            pady=2,
-        )
-        self.music_row = FileRow(
-            design, t("intro_maker.music_optional"), kind="audio", label_width=17, width=30
-        )
-        self.music_row.grid(row=11, column=0, columnspan=4, sticky="we")
-        for var in (
-            self.title_var,
-            self.sub_var,
-            self.font_var,
-            self.size_var,
-            self.anim_var,
-            self.pos_var,
-            self.grad_var,
-            self.dur_var,
-            self.res_var,
-        ):
-            on_write(var, lambda: self._schedule())
-
+    def _build_attach(self, body: tk.Frame) -> None:
         att = tk.LabelFrame(
             body, text=t("intro_maker.attach_to_a_video_optional"), padx=px(10), pady=px(6)
         )
@@ -354,47 +463,14 @@ class IntroMakerTab(BaseTab):
         )
         self.btn_render.pack(pady=px(8))
         self.console = self.make_console_block(body, height=5)
-        self._bg_changed()
+        self.card.bg_changed()
 
     def surprise(self) -> None:
-        """🎲 Surprise me: a random animation, font and place, on a fresh
-        gradient whose colours go together (dark enough for white text)."""
-        import colorsys
-        import random
+        """🎲 Surprise me: a random look for the card."""
+        self.card.surprise()
 
-        def hexed(h: float, s: float, v: float) -> str:
-            r, g, b = colorsys.hsv_to_rgb(h % 1.0, s, v)
-            return f"#{int(r * 255):02X}{int(g * 255):02X}{int(b * 255):02X}"
-
-        hue = random.random()
-        self.c1_btn.set(hexed(hue, 0.65, 0.22))
-        self.c2_btn.set(hexed(hue + random.uniform(0.08, 0.35), 0.7, 0.55))
-        self.accent_btn.set(hexed(hue + 0.5, 0.75, 0.95))
-        self.text_btn.set("#FFFFFF")
-        self.bg_var.set(BACKGROUNDS["gradient"])
-        self.anim_var.set(pick_other(list(ANIMATIONS.values()), self.anim_var.get()))
-        self.pos_var.set(pick_other(list(POSITIONS.values()), self.pos_var.get()))
-        self.font_var.set(pick_other(ass.families(), self.font_var.get()))
-        self._bg_changed()
-        self._schedule()
-
-    def _recolour(self, _colour: str) -> None:
-        self._schedule()
-
-    def _bg_changed(self) -> None:
-        kind = self.bg_kind()
-        states: dict[str, tuple[Literal["normal", "disabled"], ...]] = {
-            "gradient": ("normal", "normal", "normal"),
-            "solid": ("disabled", "normal", "disabled"),
-            "black": ("disabled", "disabled", "disabled"),
-            "file": ("disabled", "disabled", "disabled"),
-        }
-        state = states[kind]
-        self.grad_box.config(state="readonly" if state[0] == "normal" else "disabled")
-        self.c1_btn.config(state=state[1])
-        self.c2_btn.config(state=state[2])
-        self.bg_row.entry.config(state="normal" if kind == "file" else "disabled")
-        self._schedule()
+    def attach_key(self) -> str:
+        return next((k for k, v in ATTACH.items() if v == self.attach_var.get()), "none")
 
     def load_file(self, path: str) -> bool:
         """A dropped file: a video becomes the main video (as an intro, unless
@@ -405,11 +481,11 @@ class IntroMakerTab(BaseTab):
             if self.attach_key() == "none":
                 self.attach_var.set(ATTACH["before"])
         elif kind == "image":
-            self.bg_var.set(BACKGROUNDS["file"])
-            self._bg_changed()
-            self.bg_row.var.set(path)
+            self.card.bg_var.set(BACKGROUNDS["file"])
+            self.card.bg_changed()
+            self.card.bg_row.var.set(path)
         elif kind == "audio":
-            self.music_row.var.set(path)
+            self.card.music_row.var.set(path)
         else:
             return False
         self._schedule()
@@ -425,47 +501,6 @@ class IntroMakerTab(BaseTab):
 
         return os.path.join(user_videos_dir(), "title_card.mp4")
 
-    # ── settings ─────────────────────────────────────────────────────────────
-
-    def _key(self, table: Mapping[str, str], var: tk.StringVar, default: str) -> str:
-        return next((k for k, v in table.items() if v == var.get()), default)
-
-    def bg_kind(self) -> str:
-        return self._key(BACKGROUNDS, self.bg_var, "solid")
-
-    def attach_key(self) -> str:
-        return self._key(ATTACH, self.attach_var, "none")
-
-    def _card(self) -> ic.CardLook:
-        bg = Background(
-            self.bg_kind(),
-            self.c1_btn.colour,
-            self.c2_btn.colour,
-            self._key(GRADIENTS, self.grad_var, "horizontal"),
-            self.bg_row.path,
-        )
-        return ic.CardLook(background=bg, fade=self.fade_var.get(), music=self.music_row.path)
-
-    def settings(self) -> float:
-        dur = common.number(self.dur_var.get(), t("intro_maker.length"), 0.5, 120)
-        title = self.title_var.get()
-        if not title.strip() and not self.sub_var.get().strip():
-            raise ValueError("Enter a title or subtitle.")
-        return dur
-
-    def script(self, w: int, h: int, dur: float) -> ass.Script:
-        card = Card(
-            title=self.title_var.get(),
-            subtitle=self.sub_var.get(),
-            font=self.font_var.get(),
-            scale=SIZES.get(self.size_var.get(), 1.0),
-            colour=self.text_btn.colour,
-            accent=self.accent_btn.colour,
-            animation=self._key(ANIMATIONS, self.anim_var, "fade"),
-            position=self._key(POSITIONS, self.pos_var, "centre"),
-        )
-        return card_script(card, w, h, dur)
-
     # ── preview ──────────────────────────────────────────────────────────────
 
     def _schedule(self) -> None:
@@ -476,20 +511,20 @@ class IntroMakerTab(BaseTab):
     def _preview(self) -> None:
         self._preview_job = None
         try:
-            dur = self.settings()
+            dur = self.card.length()
         except ValueError:
             return
-        w, h = RESOLUTIONS.get(self.res_var.get(), (1920, 1080))
+        w, h = RESOLUTIONS.get(self.card.res_var.get(), (1920, 1080))
         from core.paths import temp_dir
 
         work = temp_dir("intro_preview_")
-        path = self.script(w, h, dur).write(os.path.join(work, "card.ass"))
+        path = self.card.script(w, h, dur).write(os.path.join(work, "card.ass"))
         at = min(dur * 0.6, 2.5)
         cmd = ic.preview_cmd(
-            self._card(),
+            self.card.look(),
             w,
             h,
-            str(int(self.fps_var.get() or 30)),
+            str(int(self.card.fps_var.get() or 30)),
             dur,
             path,
             at,
@@ -518,7 +553,7 @@ class IntroMakerTab(BaseTab):
 
     def _render(self) -> None:
         try:
-            dur = self.settings()
+            dur = self.card.length()
         except ValueError as exc:
             messagebox.showwarning(t("common.warning"), str(exc), parent=self)
             return
@@ -530,14 +565,14 @@ class IntroMakerTab(BaseTab):
             if main_info is None:
                 return
         if (
-            self.bg_kind() == "file"
-            and common.check_source(self, self.bg_row.path, need_video=True, what="Background")
+            self.card.bg_kind() == "file"
+            and common.check_source(self, self.card.bg_row.path, need_video=True, what="Background")
             is None
         ):
             return
         out = self.out_row.path or self._suggest()
         out = self.confirm_output(
-            out, [p for p in (main, self.bg_row.path, self.music_row.path) if p]
+            out, [p for p in (main, self.card.bg_row.path, self.card.music_row.path) if p]
         )
         if not out:
             return
@@ -548,13 +583,13 @@ class IntroMakerTab(BaseTab):
             w, h = common.even_size(main_info)
             fps = frame_rate(main_info)
         else:
-            w, h = RESOLUTIONS.get(self.res_var.get(), (1920, 1080))
-            fps = self.fps_var.get() or "30"
-        script = self.script(w, h, dur)
+            w, h = RESOLUTIONS.get(self.card.res_var.get(), (1920, 1080))
+            fps = self.card.fps_var.get() or "30"
+        script = self.card.script(w, h, dur)
         total = dur * (2 if mode == "both" else 1) + (main_info.duration if main_info else 0)
 
         job = ic.IntroJob(
-            look=self._card(),
+            look=self.card.look(),
             script=script,
             attach=mode,
             main=main,
@@ -577,7 +612,7 @@ class IntroMakerTab(BaseTab):
                 out=out,
                 work=job.run,
                 duration=total,
-                inputs=[p for p in (main, self.bg_row.path, self.music_row.path) if p],
+                inputs=[p for p in (main, self.card.bg_row.path, self.card.music_row.path) if p],
             ),
             btn=self.btn_render,
             console=self.console,

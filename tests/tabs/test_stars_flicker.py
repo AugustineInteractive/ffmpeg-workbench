@@ -12,9 +12,9 @@ def test_the_star_layer_only_moves_with_the_window(ui):
     from tabs.kit import stars
 
     tab = ui.open("Settings")
-    tab._on_skin_select("Classic")
+    tab.skins._on_skin_select("Classic")
     ui.pump(0.3)
-    tab._on_skin_select("Mystical")
+    tab.skins._on_skin_select("Mystical")
     ui.pump(0.5)
     field = stars.running()
     assert field is not None
@@ -37,5 +37,5 @@ def test_the_star_layer_only_moves_with_the_window(ui):
             ui.pump(0.5)
         assert len(moves) <= 2, f"the star layer moved {len(moves)} times"
     finally:
-        tab._on_skin_select("Classic")
+        tab.skins._on_skin_select("Classic")
         ui.pump(0.2)

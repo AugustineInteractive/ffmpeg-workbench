@@ -29,7 +29,7 @@ from core.queue_manager import Hooks, TaskContext
 from core.scaling import px
 from core.tools import ToolId
 from tabs import common
-from tabs.base_tab import CLR, UI_FONT, BaseTab
+from tabs.base_tab import CLR, UI_FONT, BaseTab, form_row
 from tabs.kit.contracts import TakesSubtitles
 from tabs.widgets import FileRow, SaveRow, output_box, scroll_body
 
@@ -175,6 +175,196 @@ class _WordCaptions(_Transcription):
         return 0
 
 
+class WordStyle:
+    """How the animated word captions look - style, font and size, colours,
+    position, words per caption, capitals and the encoder (shown for that format only)."""
+
+    def __init__(self, anchor: tk.Frame) -> None:
+
+        box = self.box = tk.LabelFrame(
+            anchor, text=f"  {t_or('auto_subs.caption_style', 'Caption style')}  ", padx=px(10)
+        )
+        self.word_style_var = tk.StringVar(value=WORD_STYLES["highlight"])
+        form_row(
+            box,
+            0,
+            t_or("auto_subs.style", "Style:"),
+            ttk.Combobox(
+                box,
+                textvariable=self.word_style_var,
+                values=list(WORD_STYLES.values()),
+                state="readonly",
+                width=32,
+            ),
+            label_width=16,
+        )
+        self.word_font_var = tk.StringVar(value="Montserrat")
+        self.word_size_var = tk.IntVar(value=72)
+        form_row(
+            box,
+            1,
+            t_or("auto_subs.font", "Font:"),
+            ttk.Combobox(
+                box,
+                textvariable=self.word_font_var,
+                values=ass.families(),
+                state="readonly",
+                width=20,
+            ),
+            tk.Scale(
+                box,
+                variable=self.word_size_var,
+                from_=32,
+                to=140,
+                orient="horizontal",
+                length=px(160),
+            ),
+            label_width=16,
+        )
+        self._build_word_look(box)
+
+    def _build_word_look(self, box: tk.LabelFrame) -> None:
+        """Colours, position, words per caption, capitals and the encoder."""
+        from tabs.kit.widgets import ColourButton
+        from tabs.widgets import EncoderPanel
+
+        self.word_colour = ColourButton(box, "#FFFFFF", show_hex=True, width=9)
+        self.word_highlight = ColourButton(box, "#FFE033", show_hex=True, width=9)
+        form_row(
+            box,
+            2,
+            t_or("auto_subs.colours", "Colours:"),
+            self.word_colour,
+            self.word_highlight,
+            tk.Label(
+                box,
+                text=t_or("auto_subs.text_and_highlight", "text, highlight"),
+                fg=CLR["fgdim"],
+                font=(UI_FONT, 8),
+            ),
+            label_width=16,
+        )
+        self.word_pos_var = tk.StringVar(value=WORD_POSITIONS["bottom"])
+        self.word_count_var = tk.IntVar(value=3)
+        self.word_caps_var = tk.BooleanVar(value=True)
+        form_row(
+            box,
+            3,
+            t_or("auto_subs.position", "Position:"),
+            ttk.Combobox(
+                box,
+                textvariable=self.word_pos_var,
+                values=list(WORD_POSITIONS.values()),
+                state="readonly",
+                width=10,
+            ),
+            tk.Label(box, text=t_or("auto_subs.words_per_caption", "Words per caption:")),
+            tk.Scale(
+                box, variable=self.word_count_var, from_=1, to=6, orient="horizontal", length=px(90)
+            ),
+            tk.Checkbutton(
+                box, text=t_or("auto_subs.all_caps", "ALL CAPS"), variable=self.word_caps_var
+            ),
+            label_width=16,
+        )
+        self.word_encoder = EncoderPanel(box, codecs=("h264", "hevc", "av1", "vp9"))
+        self.word_encoder.grid(row=4, column=0, columnspan=5, sticky="w", pady=px(4))
+
+    def caption_style(self) -> wc.CaptionStyle:
+        return wc.CaptionStyle(
+            style=WORD_STYLES.code_of(self.word_style_var.get(), "highlight"),
+            font=self.word_font_var.get() or "Montserrat",
+            size=int(self.word_size_var.get()),
+            colour=self.word_colour.colour,
+            highlight=self.word_highlight.colour,
+            position=WORD_POSITIONS.code_of(self.word_pos_var.get(), "bottom"),
+            words=int(self.word_count_var.get()),
+            caps=bool(self.word_caps_var.get()),
+        )
+
+
+class ModelPicker:
+    """The speech model: which one, whether it's downloaded, and downloading it
+    (*say* tells the log when one is ready)."""
+
+    def __init__(self, box: tk.LabelFrame, page: BaseTab, say: Callable[[str], object]) -> None:
+        self._page = page
+        self._say = say
+        self.downloading = False
+        self.model_var = tk.StringVar()
+        self.model_box = ttk.Combobox(box, textvariable=self.model_var, state="readonly", width=40)
+        self.model_box.bind("<<ComboboxSelected>>", lambda _e: self._status())
+        self.dl_btn = tk.Button(
+            box, text=t("btn.download"), relief="flat", cursor="hand2", command=self.download
+        )
+        form_row(box, 0, t("common.model"), self.model_box, self.dl_btn, label_width=18)
+        self.model_lbl = tk.Label(box, text="", fg=CLR["fgdim"], font=(UI_FONT, 8))
+        self.model_lbl.grid(row=1, column=1, columnspan=3, sticky="w")
+
+    def fill(self, keep: str | None = None) -> None:
+        labels: list[str] = []
+        for m in whisper.MODELS.values():
+            labels.append(
+                whisper.MODEL_LABELS[m.key] + ("   ✓" if whisper.is_installed(m.key) else "")
+            )
+        self.model_box.config(values=labels)
+        key = keep or self.model_key() or whisper.DEFAULT_MODEL
+        self.model_var.set(labels[list(whisper.MODELS).index(key)])
+        self._status()
+
+    def model_key(self) -> str | None:
+        label = self.model_var.get().replace("   ✓", "")
+        return whisper.MODEL_LABELS.code_of(label) or None
+
+    def _status(self) -> None:
+        key = self.model_key() or whisper.DEFAULT_MODEL
+        if whisper.is_installed(key):
+            self.model_lbl.config(text=t("auto_subs.downloaded_ready_to_use_offline"))
+            self.dl_btn.config(state="disabled")
+        else:
+            m = whisper.MODELS[key]
+            self.model_lbl.config(
+                text=t("auto_subs.not_downloaded_yet_size_mb_mb_once", size_mb=m.size_mb)
+            )
+            self.dl_btn.config(state="normal" if not self.downloading else "disabled")
+
+    def download(self, then: Callable[[], object] | None = None) -> None:
+        key = self.model_key() or whisper.DEFAULT_MODEL
+        if self.downloading:
+            return
+        self.downloading = True
+        self.dl_btn.config(state="disabled", text=t("auto_subs.downloading_0"))
+
+        def progress(f: float) -> None:
+            self._page.call_ui(
+                lambda: self.dl_btn.config(text=t("auto_subs.downloading_f_0f", f=f * 100))
+            )
+
+        def done(_path: str) -> None:
+            self.downloading = False
+            self.dl_btn.config(text=t("btn.download"))
+            self.fill(key)
+            self._say(t("auto_subs.model_ready_label", label=whisper.MODEL_LABELS[key]))
+            if then is not None:
+                then()
+
+        def failed(exc: BaseException) -> None:
+            self.downloading = False
+            self.dl_btn.config(text=t("btn.download"), state="normal")
+            messagebox.showerror(
+                t("common.error"),
+                t("auto_subs.could_not_download_the_model_exc", exc=exc),
+                parent=self._page,
+            )
+
+        tasks.submit(
+            partial(whisper.download_model, key, progress),
+            on_done=done,
+            on_error=failed,
+            name="WhisperModelDownload",
+        )
+
+
 class AutoSubsTab(BaseTab):
     def __init__(self, parent: tk.Misc) -> None:
         super().__init__(parent)
@@ -182,7 +372,6 @@ class AutoSubsTab(BaseTab):
         self._info: ff.MediaInfo | None = None
         self._last_subs = None
         self._last_lang = ""
-        self._downloading = False
         self._build_ui()
 
     def _build_ui(self) -> None:
@@ -209,15 +398,9 @@ class AutoSubsTab(BaseTab):
         eng = tk.LabelFrame(body, text=t("auto_subs.speech_recognition"), padx=px(12), pady=px(8))
         eng.pack(fill="x", padx=px(20), pady=px(6))
 
-        self.model_var = tk.StringVar()
-        self.model_box = ttk.Combobox(eng, textvariable=self.model_var, state="readonly", width=40)
-        self.model_box.bind("<<ComboboxSelected>>", lambda _e: self._model_status())
-        self.dl_btn = tk.Button(
-            eng, text=t("btn.download"), relief="flat", cursor="hand2", command=self._download
+        self.models = ModelPicker(
+            eng, self, say=lambda m: self.log_tagged(self.console, m, "success")
         )
-        self.form_row(eng, 0, t("common.model"), self.model_box, self.dl_btn, label_width=18)
-        self.model_lbl = tk.Label(eng, text="", fg=CLR["fgdim"], font=(UI_FONT, 8))
-        self.model_lbl.grid(row=1, column=1, columnspan=3, sticky="w")
         self.lang_var = tk.StringVar(value=whisper.LANGUAGE_LABELS["auto"])
         self.form_row(
             eng,
@@ -290,7 +473,7 @@ class AutoSubsTab(BaseTab):
         fmt_box.bind("<<ComboboxSelected>>", lambda _e: self._fmt_changed())
         self._words_anchor = tk.Frame(out)
         self._words_anchor.pack(fill="x")
-        self._build_word_style(self._words_anchor)
+        self.words = WordStyle(self._words_anchor)
         self.out_row = SaveRow(
             out,
             t_or("auto_subs.save_as", "Save as:"),
@@ -324,7 +507,7 @@ class AutoSubsTab(BaseTab):
         self.mux_btn.pack(side="left", padx=px(6))
 
         self.console = self.make_console_block(body, height=8)
-        self._fill_models()
+        self.models.fill()
         if not whisper.cli_path():
             self.log_tagged(
                 self.console,
@@ -332,185 +515,14 @@ class AutoSubsTab(BaseTab):
                 "error",
             )
 
-    def _build_word_style(self, anchor: tk.Frame) -> None:
-        """How the animated word captions look (shown for that format only)."""
-
-        box = self.words_box = tk.LabelFrame(
-            anchor, text=f"  {t_or('auto_subs.caption_style', 'Caption style')}  ", padx=px(10)
-        )
-        self.word_style_var = tk.StringVar(value=WORD_STYLES["highlight"])
-        self.form_row(
-            box,
-            0,
-            t_or("auto_subs.style", "Style:"),
-            ttk.Combobox(
-                box,
-                textvariable=self.word_style_var,
-                values=list(WORD_STYLES.values()),
-                state="readonly",
-                width=32,
-            ),
-            label_width=16,
-        )
-        self.word_font_var = tk.StringVar(value="Montserrat")
-        self.word_size_var = tk.IntVar(value=72)
-        self.form_row(
-            box,
-            1,
-            t_or("auto_subs.font", "Font:"),
-            ttk.Combobox(
-                box,
-                textvariable=self.word_font_var,
-                values=ass.families(),
-                state="readonly",
-                width=20,
-            ),
-            tk.Scale(
-                box,
-                variable=self.word_size_var,
-                from_=32,
-                to=140,
-                orient="horizontal",
-                length=px(160),
-            ),
-            label_width=16,
-        )
-        self._build_word_look(box)
-
-    def _build_word_look(self, box: tk.LabelFrame) -> None:
-        """Colours, position, words per caption, capitals and the encoder."""
-        from tabs.kit.widgets import ColourButton
-        from tabs.widgets import EncoderPanel
-
-        self.word_colour = ColourButton(box, "#FFFFFF", show_hex=True, width=9)
-        self.word_highlight = ColourButton(box, "#FFE033", show_hex=True, width=9)
-        self.form_row(
-            box,
-            2,
-            t_or("auto_subs.colours", "Colours:"),
-            self.word_colour,
-            self.word_highlight,
-            tk.Label(
-                box,
-                text=t_or("auto_subs.text_and_highlight", "text, highlight"),
-                fg=CLR["fgdim"],
-                font=(UI_FONT, 8),
-            ),
-            label_width=16,
-        )
-        self.word_pos_var = tk.StringVar(value=WORD_POSITIONS["bottom"])
-        self.word_count_var = tk.IntVar(value=3)
-        self.word_caps_var = tk.BooleanVar(value=True)
-        self.form_row(
-            box,
-            3,
-            t_or("auto_subs.position", "Position:"),
-            ttk.Combobox(
-                box,
-                textvariable=self.word_pos_var,
-                values=list(WORD_POSITIONS.values()),
-                state="readonly",
-                width=10,
-            ),
-            tk.Label(box, text=t_or("auto_subs.words_per_caption", "Words per caption:")),
-            tk.Scale(
-                box, variable=self.word_count_var, from_=1, to=6, orient="horizontal", length=px(90)
-            ),
-            tk.Checkbutton(
-                box, text=t_or("auto_subs.all_caps", "ALL CAPS"), variable=self.word_caps_var
-            ),
-            label_width=16,
-        )
-        self.word_encoder = EncoderPanel(box, codecs=("h264", "hevc", "av1", "vp9"))
-        self.word_encoder.grid(row=4, column=0, columnspan=5, sticky="w", pady=px(4))
-
     def _fmt_changed(self) -> None:
         if self._fmt() == "words":
-            self.words_box.pack(fill="x", pady=px(6, 0))
+            self.words.box.pack(fill="x", pady=px(6, 0))
         else:
-            self.words_box.pack_forget()
+            self.words.box.pack_forget()
         self.out_row.set(self._suggest())
 
-    def caption_style(self) -> wc.CaptionStyle:
-        return wc.CaptionStyle(
-            style=WORD_STYLES.code_of(self.word_style_var.get(), "highlight"),
-            font=self.word_font_var.get() or "Montserrat",
-            size=int(self.word_size_var.get()),
-            colour=self.word_colour.colour,
-            highlight=self.word_highlight.colour,
-            position=WORD_POSITIONS.code_of(self.word_pos_var.get(), "bottom"),
-            words=int(self.word_count_var.get()),
-            caps=bool(self.word_caps_var.get()),
-        )
-
     # ── models ───────────────────────────────────────────────────────────────
-
-    def _fill_models(self, keep: str | None = None) -> None:
-        labels: list[str] = []
-        for m in whisper.MODELS.values():
-            labels.append(
-                whisper.MODEL_LABELS[m.key] + ("   ✓" if whisper.is_installed(m.key) else "")
-            )
-        self.model_box.config(values=labels)
-        key = keep or self.model_key() or whisper.DEFAULT_MODEL
-        self.model_var.set(labels[list(whisper.MODELS).index(key)])
-        self._model_status()
-
-    def model_key(self) -> str | None:
-        label = self.model_var.get().replace("   ✓", "")
-        return whisper.MODEL_LABELS.code_of(label) or None
-
-    def _model_status(self) -> None:
-        key = self.model_key() or whisper.DEFAULT_MODEL
-        if whisper.is_installed(key):
-            self.model_lbl.config(text=t("auto_subs.downloaded_ready_to_use_offline"))
-            self.dl_btn.config(state="disabled")
-        else:
-            m = whisper.MODELS[key]
-            self.model_lbl.config(
-                text=t("auto_subs.not_downloaded_yet_size_mb_mb_once", size_mb=m.size_mb)
-            )
-            self.dl_btn.config(state="normal" if not self._downloading else "disabled")
-
-    def _download(self, then: Callable[[], object] | None = None) -> None:
-        key = self.model_key() or whisper.DEFAULT_MODEL
-        if self._downloading:
-            return
-        self._downloading = True
-        self.dl_btn.config(state="disabled", text=t("auto_subs.downloading_0"))
-
-        def progress(f: float) -> None:
-            self.call_ui(
-                lambda: self.dl_btn.config(text=t("auto_subs.downloading_f_0f", f=f * 100))
-            )
-
-        def done(_path: str) -> None:
-            self._downloading = False
-            self.dl_btn.config(text=t("btn.download"))
-            self._fill_models(key)
-            self.log_tagged(
-                self.console,
-                t("auto_subs.model_ready_label", label=whisper.MODEL_LABELS[key]),
-                "success",
-            )
-            if then is not None:
-                then()
-
-        def failed(exc: BaseException) -> None:
-            self._downloading = False
-            self.dl_btn.config(text=t("btn.download"), state="normal")
-            messagebox.showerror(
-                t("common.error"),
-                t("auto_subs.could_not_download_the_model_exc", exc=exc),
-                parent=self,
-            )
-
-        tasks.submit(
-            partial(whisper.download_model, key, progress),
-            on_done=done,
-            on_error=failed,
-            name="WhisperModelDownload",
-        )
 
     # ── source ───────────────────────────────────────────────────────────────
 
@@ -574,7 +586,7 @@ class AutoSubsTab(BaseTab):
         outputs = self._outputs(src, fmt)
         if outputs is None:
             return
-        key = self.model_key() or whisper.DEFAULT_MODEL
+        key = self.models.model_key() or whisper.DEFAULT_MODEL
         lang = whisper.LANGUAGE_LABELS.code_of(self.lang_var.get(), "auto")
         tracks = list(self.track_box.cget("values"))
         stream = tracks.index(self.track_var.get()) if self.track_var.get() in tracks else 0
@@ -601,8 +613,8 @@ class AutoSubsTab(BaseTab):
                 outputs,
                 opts,
                 share=0.6,
-                style=self.caption_style(),
-                venc=self.word_encoder.video_encode(container),
+                style=self.words.caption_style(),
+                venc=self.words.word_encoder.video_encode(container),
                 info=info,
             )
         else:
@@ -651,7 +663,7 @@ class AutoSubsTab(BaseTab):
         self.btn_render.config(
             text=t("auto_subs.generate_subtitles_2"), command=self._run, state="normal"
         )
-        self._fill_models(key)
+        self.models.fill(key)
         self.last_task = self.task(tid)
         outputs = job.outputs
         if rc == 0:

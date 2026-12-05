@@ -6,8 +6,9 @@ The project and its rendering are core/timeline.py; the tracks are drawn by
 tabs/kit/timeline_canvas.py and the chosen clip's settings by
 tabs/kit/timeline_inspector.py.
 
-The page is built from parts, one file each, each class adding to the one
-before it: state (what the parts share) -> playback -> history -> editing -> files -> layout -> tab (the page itself).
+The page (tab.py) holds its parts, one file each: session.py (the project,
+undo and redo, autosave), files.py (new, open, save, restore), playback.py
+(the preview and playing live) and editing.py (everything done to clips).
 """
 
 from tabs.timeline_editor.shared import autosave_path

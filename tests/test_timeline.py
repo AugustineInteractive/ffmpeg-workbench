@@ -152,19 +152,19 @@ def test_speed_changes_length_and_sound_tempo():
 
 def _page_project(ui, media, still):
     tab = ui.open("Timeline Editor")
-    tab.stop()
-    tab._restore(tl.Project.new(1280, 720, 30).to_json())
+    tab.player.stop()
+    tab.session.replace(tl.Project.new(1280, 720, 30).to_json())
     tab.canvas.set_playhead(0.0)
     assert tab.load_file(media["h264"])  # the first file goes onto the main track
     ui.wait_for(lambda: any(c for tr in tab.project.tracks for c in tr.clips), 30)
-    tab.add_to_bin(media["h264_b"])
-    tab.place(media["h264_b"], "main")
-    tab.add_to_bin(still)
-    pic = tab.place(still, "overlay")
+    tab.edits.add_to_bin(media["h264_b"])
+    tab.edits.place(media["h264_b"], "main")
+    tab.edits.add_to_bin(still)
+    pic = tab.edits.place(still, "overlay")
     assert pic is not None and pic.kind == "image"
-    title = tab.add_text()
+    title = tab.edits.add_text()
     assert title is not None
-    tab.edit_clip(lambda c: setattr(c, "text", "It's 100% {working}"))
+    tab.edits.edit_clip(lambda c: setattr(c, "text", "It's 100% {working}"))
     return tab, next(t for t in tab.project.tracks if t.kind == "main")
 
 
@@ -176,12 +176,12 @@ def test_the_page_edits_with_undo(ui, media, still):
     before = tab.project.to_json()
     tab.canvas.selected = main.clips[1].id
     tab.canvas.playhead = 8.0
-    tab.split()
+    tab.edits.split()
     assert len(main.clips) == 3
-    tab.undo()
+    tab.session.undo()
     assert len(next(t for t in tab.project.tracks if t.kind == "main").clips) == 2
-    tab.redo()
-    tab.undo()
+    tab.session.redo()
+    tab.session.undo()
     assert tab.project.to_json() == before
 
 
@@ -189,12 +189,12 @@ def test_the_page_edits_with_undo(ui, media, still):
 @pytest.mark.ffmpeg
 def test_the_page_previews_plays_and_renders(ui, media, outdir, still):
     tab, _main = _page_project(ui, media, still)
-    tab._photo = None
+    tab.player.photo = None
     tab.canvas.set_playhead(1.0)
-    ui.wait_for(lambda: tab._photo is not None, 60)
-    tab.play()
+    ui.wait_for(lambda: tab.player.photo is not None, 60)
+    tab.player.play()
     ui.wait_for(lambda: tab.canvas.playhead > 1.3, 30)  # it plays, moving the playhead
-    tab.stop()
+    tab.player.stop()
     out = str(outdir / "timeline.mp4")
     tab.out_row.set(out)
     tab.render()

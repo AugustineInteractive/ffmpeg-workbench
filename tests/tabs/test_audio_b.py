@@ -522,10 +522,10 @@ def test_waveform_editor(ui, media, outdir):
     ui.pump(0.3)
     ui.wait_idle(60)
     for _ in range(100):
-        if tab._peaks:
+        if tab.view.peaks:
             break
         ui.pump(0.1)
-    assert len(tab._peaks) >= 200 and max(tab._peaks) > 0.01
+    assert len(tab.view.peaks) >= 200 and max(tab.view.peaks) > 0.01
     tab._regions.append((0.5, 1.5, "mute", 0.0))
     tab._export_mode.set("audio")
     out = str(outdir / "wave.wav")

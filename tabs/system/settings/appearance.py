@@ -5,6 +5,7 @@ from __future__ import annotations
 import contextlib
 import logging
 import tkinter as tk
+from collections.abc import Callable
 from functools import partial
 from tkinter import ttk
 
@@ -25,21 +26,20 @@ from core.skins import (
     save_custom_colour,
     save_skin_name,
 )
-from tabs.base_tab import CLR, MONO_FONT, UI_FONT
+from tabs.base_tab import CLR, MONO_FONT, UI_FONT, BaseTab
 from tabs.kit.stars import set_star_count, set_star_speed
 from tabs.kit.widgets import ColourButton, normal_colour
-from tabs.system.settings.network import NetworkPart
 from tabs.system.settings.shared import THEME_BLURBS, THEME_NAMES, custom_sections, theme_code
 from tabs.widgets import scroll_body
 
 logger = logging.getLogger("crossfader.system.advanced_settings")
 
 
-class AppearancePart(NetworkPart):
-    """Settings: the Appearance pages - themes, custom colours and the falling stars."""
+class SkinsPage:
+    """The Appearance tab: the skins (with their stars) and a custom skin's colours."""
 
-    # ─── Skins ────────────────────────────────────────────────────────────────
-    def _build_skins_tab(self, nb: ttk.Notebook) -> None:
+    def __init__(self, host: BaseTab, nb: ttk.Notebook) -> None:
+        self.host = host
         outer = ttk.Frame(nb)
         nb.add(outer, text=t("advanced_settings.skins"))
 
@@ -48,9 +48,8 @@ class AppearancePart(NetworkPart):
         inner_nb.pack(fill="both", expand=True, padx=px(8), pady=px(8))
 
         self._build_themes_subtab(inner_nb)
-        self._build_custom_subtab(inner_nb)
+        self.custom = CustomSkin(inner_nb, self._apply_custom_skin)
 
-    # ── Themes sub-tab ────────────────────────────────────────────────────────
     def _build_themes_subtab(self, inner_nb: ttk.Notebook) -> None:
         current_skin, f = self._build_skin_cards(inner_nb)
         self._build_skin_apply(f)
@@ -266,143 +265,16 @@ class AppearancePart(NetworkPart):
 
         self._update_star_speed_visibility(current_skin)
 
-    # ── Custom skin sub-tab ───────────────────────────────────────────────────
-    def _build_custom_subtab(self, inner_nb: ttk.Notebook) -> None:
-        """Scrollable color-property editor for the 'Custom' skin."""
-        current_custom, inner, sections = self._build_custom_header(inner_nb)
-        self._build_custom_colour_rows(current_custom, inner, sections)
-        self._build_custom_reset(inner)
-
-    def _build_custom_header(
-        self, inner_nb: ttk.Notebook
-    ) -> tuple[Skin, tk.Frame, list[tuple[str, list[tuple[str, ColourKey]]]]]:
-        f = ttk.Frame(inner_nb)
-        inner_nb.add(f, text=t("advanced_settings.custom"))
-
-        # Header
-        hdr = tk.Frame(f)
-        hdr.pack(fill="x", padx=px(16), pady=px(14, 4))
-        tk.Label(hdr, text=t("adv.custom_title"), font=(UI_FONT, 12, "bold")).pack(side="left")
-        tk.Button(
-            hdr,
-            text=t("advanced_settings.apply_custom_skin"),
-            bg=CLR["accent"],
-            fg="black",
-            font=(UI_FONT, 10, "bold"),
-            command=self._apply_custom_skin,
-        ).pack(side="right", padx=px(4))
-        self._custom_status = tk.Label(hdr, text="", fg=CLR["green"])
-        self._custom_status.pack(side="right", padx=px(8))
-
-        tk.Label(f, text=t("adv.custom_subtitle"), fg=CLR["fgdim"], font=(UI_FONT, 9)).pack(
-            pady=px(0, 8)
-        )
-
-        # Scrollable area
-        wrapper = tk.Frame(f)
-        wrapper.pack(fill="both", expand=True, padx=px(12))
-
-        inner = scroll_body(wrapper)
-
-        # Load current custom colors
-        current_custom = get_skin("Custom")
-        self._custom_vars: dict[str, tk.StringVar] = {}
-        self._custom_swatches: dict[str, ColourButton] = {}
-
-        sections = custom_sections()
-        return current_custom, inner, sections
-
-    def _build_custom_colour_rows(
-        self,
-        current_custom: Skin,
-        inner: tk.Frame,
-        sections: list[tuple[str, list[tuple[str, ColourKey]]]],
-    ) -> None:
-        for section_title, props in sections:
-            sec_frame = tk.LabelFrame(inner, text=f"  {section_title}  ", padx=px(12), pady=px(10))
-            sec_frame.pack(fill="x", padx=px(8), pady=px(8, 4))
-            for label_text, key in props:
-                initial = current_custom.get(key) or CUSTOM_DEFAULTS.get(key) or "#222222"
-                self._custom_colour_row(sec_frame, key, label_text, initial)
-
-    def _custom_colour_row(self, parent: tk.Misc, key: str, label_text: str, initial: str) -> None:
-        """One colour of the custom skin: name, swatch (click to pick), hex field."""
-        row = tk.Frame(parent)
-        row.pack(fill="x", pady=px(3))
-        var = tk.StringVar(value=initial)
-        self._custom_vars[key] = var
-        tk.Label(row, text=label_text, width=26, anchor="w", font=(UI_FONT, 9)).pack(side="left")
-        swatch = ColourButton(
-            row,
-            initial,
-            text=t("advanced_settings.pick"),
-            on_change=partial(self._custom_picked, key),
-        )
-        swatch.pack(side="left", padx=px(4, 2))
-        self._custom_swatches[key] = swatch
-        entry = tk.Entry(row, textvariable=var, width=9, font=(MONO_FONT, 9))
-        entry.pack(side="left", padx=px(2))
-        entry.bind("<FocusOut>", partial(self._custom_typed, key))
-        entry.bind("<Return>", partial(self._custom_typed, key))
-
-    def _custom_picked(self, key: str, colour: str) -> None:
-        self._custom_vars[key].set(colour)
-        self._save_custom(key, colour)
-
-    def _custom_typed(self, key: str, _event: object = None) -> None:
-        """A hex colour typed in the field (ignored until it is one)."""
-        try:
-            colour = normal_colour(self._custom_vars[key].get())
-        except ValueError:
-            return
-        self._custom_swatches[key].set(colour)
-        self._save_custom(key, colour)
-
-    def _save_custom(self, key: str, colour: str) -> None:
-        save_custom_colour(key, colour)
-        self._custom_status.config(text=t("advanced_settings.saved"), fg=CLR["green"])
-
-    def _build_custom_reset(self, inner: tk.Frame) -> None:
-        # Reset to defaults button
-        reset_row = tk.Frame(inner)
-        reset_row.pack(fill="x", padx=px(8), pady=px(12, 8))
-        tk.Button(
-            reset_row,
-            text=t("advanced_settings.reset_to_defaults"),
-            bg=CLR["panel"],
-            fg=CLR["fgdim"],
-            font=(UI_FONT, 9),
-            command=self._reset_custom_defaults,
-        ).pack(side="left")
-
     def _apply_custom_skin(self) -> None:
         """Select 'Custom' and apply it live."""
         self._skin_var.set("Custom")
         self._on_skin_select("Custom")
 
-    def _reset_custom_defaults(self) -> None:
-        """Reset all custom color vars to CUSTOM_DEFAULTS."""
-        prefix = "custom_color_"
-        changes: dict[str, object] = {}
-        for key, val in CUSTOM_DEFAULTS.items():
-            if isinstance(val, str) and val.startswith("#"):
-                self._custom_vars[key].set(val)
-                if key in self._custom_swatches:
-                    self._custom_swatches[key].set(val)
-                changes[f"{prefix}{key}"] = val
-        update(changes)
-        try:
-            self._custom_status.config(
-                text=t("advanced_settings.reset_to_defaults_2"), fg=CLR["green"]
-            )
-        except tk.TclError:
-            logger.debug("_reset_custom_defaults: best-effort step failed", exc_info=True)
-
     def _on_skin_select(self, name: str) -> None:
         """Save and apply the selected skin live, immediately."""
         save_skin_name(name)
         self._update_star_speed_visibility(name)
-        shell = self.shell()
+        shell = self.host.shell()
         if shell is not None:
             shell.apply_theme(name)
             self._skin_status.config(
@@ -455,6 +327,135 @@ class AppearancePart(NetworkPart):
             self._star_count_lbl.config(text=t("advanced_settings.count_stars", count=count))
         settings.STAR_COUNT.set(count)
         # restart the stars so the new density shows at once
-        shell = self.shell()
+        shell = self.host.shell()
         if shell is not None and get_skin(load_skin_name()).get("stars"):
             shell.apply_theme(load_skin_name())
+
+
+class CustomSkin:
+    """The Custom tab: every colour of the custom skin (a swatch to pick it, a
+    box to type it), saved as it changes; *apply* switches the app to it."""
+
+    def __init__(self, inner_nb: ttk.Notebook, apply: Callable[[], object]) -> None:
+        self._apply = apply
+        current_custom, inner, sections = self._build_header(inner_nb)
+        self._build_colour_rows(current_custom, inner, sections)
+        self._build_reset(inner)
+
+    def _build_header(
+        self, inner_nb: ttk.Notebook
+    ) -> tuple[Skin, tk.Frame, list[tuple[str, list[tuple[str, ColourKey]]]]]:
+        f = ttk.Frame(inner_nb)
+        inner_nb.add(f, text=t("advanced_settings.custom"))
+
+        # Header
+        hdr = tk.Frame(f)
+        hdr.pack(fill="x", padx=px(16), pady=px(14, 4))
+        tk.Label(hdr, text=t("adv.custom_title"), font=(UI_FONT, 12, "bold")).pack(side="left")
+        tk.Button(
+            hdr,
+            text=t("advanced_settings.apply_custom_skin"),
+            bg=CLR["accent"],
+            fg="black",
+            font=(UI_FONT, 10, "bold"),
+            command=lambda: self._apply(),
+        ).pack(side="right", padx=px(4))
+        self._status = tk.Label(hdr, text="", fg=CLR["green"])
+        self._status.pack(side="right", padx=px(8))
+
+        tk.Label(f, text=t("adv.custom_subtitle"), fg=CLR["fgdim"], font=(UI_FONT, 9)).pack(
+            pady=px(0, 8)
+        )
+
+        # Scrollable area
+        wrapper = tk.Frame(f)
+        wrapper.pack(fill="both", expand=True, padx=px(12))
+
+        inner = scroll_body(wrapper)
+
+        # Load current custom colors
+        current_custom = get_skin("Custom")
+        self._vars: dict[str, tk.StringVar] = {}
+        self._swatches: dict[str, ColourButton] = {}
+
+        sections = custom_sections()
+        return current_custom, inner, sections
+
+    def _build_colour_rows(
+        self,
+        current_custom: Skin,
+        inner: tk.Frame,
+        sections: list[tuple[str, list[tuple[str, ColourKey]]]],
+    ) -> None:
+        for section_title, props in sections:
+            sec_frame = tk.LabelFrame(inner, text=f"  {section_title}  ", padx=px(12), pady=px(10))
+            sec_frame.pack(fill="x", padx=px(8), pady=px(8, 4))
+            for label_text, key in props:
+                initial = current_custom.get(key) or CUSTOM_DEFAULTS.get(key) or "#222222"
+                self._colour_row(sec_frame, key, label_text, initial)
+
+    def _colour_row(self, parent: tk.Misc, key: str, label_text: str, initial: str) -> None:
+        """One colour of the custom skin: name, swatch (click to pick), hex field."""
+        row = tk.Frame(parent)
+        row.pack(fill="x", pady=px(3))
+        var = tk.StringVar(value=initial)
+        self._vars[key] = var
+        tk.Label(row, text=label_text, width=26, anchor="w", font=(UI_FONT, 9)).pack(side="left")
+        swatch = ColourButton(
+            row,
+            initial,
+            text=t("advanced_settings.pick"),
+            on_change=partial(self._picked, key),
+        )
+        swatch.pack(side="left", padx=px(4, 2))
+        self._swatches[key] = swatch
+        entry = tk.Entry(row, textvariable=var, width=9, font=(MONO_FONT, 9))
+        entry.pack(side="left", padx=px(2))
+        entry.bind("<FocusOut>", partial(self._typed, key))
+        entry.bind("<Return>", partial(self._typed, key))
+
+    def _picked(self, key: str, colour: str) -> None:
+        self._vars[key].set(colour)
+        self._save(key, colour)
+
+    def _typed(self, key: str, _event: object = None) -> None:
+        """A hex colour typed in the field (ignored until it is one)."""
+        try:
+            colour = normal_colour(self._vars[key].get())
+        except ValueError:
+            return
+        self._swatches[key].set(colour)
+        self._save(key, colour)
+
+    def _save(self, key: str, colour: str) -> None:
+        save_custom_colour(key, colour)
+        self._status.config(text=t("advanced_settings.saved"), fg=CLR["green"])
+
+    def _build_reset(self, inner: tk.Frame) -> None:
+        # Reset to defaults button
+        reset_row = tk.Frame(inner)
+        reset_row.pack(fill="x", padx=px(8), pady=px(12, 8))
+        tk.Button(
+            reset_row,
+            text=t("advanced_settings.reset_to_defaults"),
+            bg=CLR["panel"],
+            fg=CLR["fgdim"],
+            font=(UI_FONT, 9),
+            command=self.reset_defaults,
+        ).pack(side="left")
+
+    def reset_defaults(self) -> None:
+        """Reset all custom color vars to CUSTOM_DEFAULTS."""
+        prefix = "custom_color_"
+        changes: dict[str, object] = {}
+        for key, val in CUSTOM_DEFAULTS.items():
+            if isinstance(val, str) and val.startswith("#"):
+                self._vars[key].set(val)
+                if key in self._swatches:
+                    self._swatches[key].set(val)
+                changes[f"{prefix}{key}"] = val
+        update(changes)
+        try:
+            self._status.config(text=t("advanced_settings.reset_to_defaults_2"), fg=CLR["green"])
+        except tk.TclError:
+            logger.debug("_reset_custom_defaults: best-effort step failed", exc_info=True)

@@ -19,6 +19,7 @@ from __future__ import annotations
 
 import os
 import tkinter as tk
+from collections.abc import Callable
 from functools import partial
 from tkinter import messagebox, ttk
 
@@ -37,7 +38,7 @@ from core.ops.crossfader import (
     validate,
 )
 from core.scaling import px
-from tabs.base_tab import CLR, MONO_FONT, UI_FONT, BaseTab
+from tabs.base_tab import CLR, MONO_FONT, UI_FONT, BaseTab, make_section
 from tabs.kit import dialogs
 from tabs.kit.tktyped import on_write
 from tabs.widgets import EncoderPanel, SaveRow, scroll_body, surprise_choice
@@ -92,6 +93,203 @@ class _ClipRow:
         self.frame = frame
         self.clip = None
 
+    @classmethod
+    def build(
+        cls,
+        parent: tk.Misc,
+        number: int,
+        path: str,
+        transition: str,
+        *,
+        typed: Callable[[_ClipRow], object],
+        browse: Callable[[_ClipRow], object],
+        move: Callable[[_ClipRow, int], object],
+        remove: Callable[[_ClipRow], object],
+    ) -> _ClipRow:
+        """Clip *number*'s row at the end of *parent* (its transition *transition*)."""
+        frame = tk.Frame(parent, relief="groove", bd=px(1), bg=CLR["panel"])
+        frame.pack(fill="x", pady=px(2))
+        row = cls(frame)
+        row.num_lbl = tk.Label(
+            frame,
+            text=str(number),
+            width=3,
+            font=(UI_FONT, 9, "bold"),
+            fg=CLR["accent"],
+            bg=CLR["panel"],
+        )
+        row.num_lbl.pack(side="left", padx=px(4))
+        row.var = tk.StringVar(value=path)
+        entry = tk.Entry(
+            frame,
+            textvariable=row.var,
+            width=48,
+            font=(MONO_FONT, 9),
+            relief="flat",
+            bg=CLR["input_bg"],
+            fg=CLR["input_fg"],
+        )
+        entry.pack(side="left", padx=px(4), pady=px(3))
+        entry.bind("<FocusOut>", lambda _e, r=row: typed(r))
+        entry.bind("<Return>", lambda _e, r=row: typed(r))
+        tk.Button(frame, text="…", width=3, relief="flat", command=lambda r=row: browse(r)).pack(
+            side="left"
+        )
+        row.lbl = tk.Label(
+            frame,
+            text=t("common.no_file_loaded"),
+            fg=CLR["fgdim"],
+            bg=CLR["panel"],
+            font=(UI_FONT, 8),
+            anchor="w",
+        )
+        row.lbl.pack(side="left", padx=px(6), fill="x", expand=True)
+        ctrl = tk.Frame(frame, bg=CLR["panel"])
+        ctrl.pack(side="right", padx=px(4))
+        row.ctrl = ctrl
+        row.trans_var = tk.StringVar(value=transition)
+        row.trans_cb = ttk.Combobox(
+            frame, textvariable=row.trans_var, values=TRANSITIONS, state="readonly", width=13
+        )
+        for txt, cmd in (
+            ("↑", partial(move, row, -1)),
+            ("↓", partial(move, row, +1)),
+            ("✕", partial(remove, row)),
+        ):
+            tk.Button(
+                ctrl,
+                text=txt,
+                width=2,
+                relief="flat",
+                command=cmd,
+                fg=CLR["red"] if txt == "✕" else CLR["fg"],
+                bg=CLR["panel"],
+            ).pack(side="left", padx=px(1))
+        return row
+
+
+class TransitionBox:
+    """The "Transition" box: its length, the type for every cut and the sound's
+    curve, a different one at each cut, and overlapping or freezing (the
+    settings stay the page's: its summary and the clips' rows read them)."""
+
+    def __init__(
+        self,
+        parent: tk.Misc,
+        page: CrossfaderTab,
+        *,
+        per_clip: Callable[[], object],
+        changed: Callable[[], object],
+        apply_all: Callable[[], object],
+    ) -> None:
+        self._page = page
+        self._per_clip = per_clip
+        self._changed = changed
+        self._apply_all = apply_all
+        lf = make_section(parent, "\U0001f39e  " + t("section.transition"), padx=16)
+        self._transition_length_and_type(lf)
+        self._transition_per_clip(lf)
+        self._transition_behaviour(lf)
+
+    def _transition_length_and_type(self, lf: tk.LabelFrame) -> None:
+        """Transition length, the type for every cut, and the audio curve."""
+        row1 = tk.Frame(lf, bg=CLR["bg"])
+        row1.pack(fill="x", pady=px(2))
+        tk.Label(
+            row1,
+            text=t("gif_maker.duration_label"),
+            font=(UI_FONT, 10, "bold"),
+            bg=CLR["bg"],
+            fg=CLR["fg"],
+        ).pack(side="left")
+        tk.Spinbox(
+            row1,
+            from_=0.1,
+            to=10,
+            increment=0.1,
+            format="%.1f",
+            textvariable=self._page.trans_dur_var,
+            width=6,
+            font=(UI_FONT, 11),
+        ).pack(side="left", padx=px(8))
+        tk.Label(
+            row1,
+            text=t("crossfader.video_type"),
+            font=(UI_FONT, 10, "bold"),
+            bg=CLR["bg"],
+            fg=CLR["fg"],
+        ).pack(side="left", padx=px(12, 0))
+        self.global_cb = ttk.Combobox(
+            row1,
+            textvariable=self._page.trans_type_var,
+            values=TRANSITIONS,
+            state="readonly",
+            width=16,
+        )
+        self.global_cb.pack(side="left", padx=px(8))
+        on_write(self._page.trans_type_var, lambda: self._apply_all())
+        tk.Label(
+            row1,
+            text=t("crossfader.audio_curve"),
+            font=(UI_FONT, 10, "bold"),
+            bg=CLR["bg"],
+            fg=CLR["fg"],
+        ).pack(side="left", padx=px(12, 0))
+        ttk.Combobox(
+            row1,
+            textvariable=self._page.audio_curve_var,
+            values=AUDIO_CURVES,
+            state="readonly",
+            width=8,
+        ).pack(side="left", padx=px(8))
+
+    def _transition_per_clip(self, lf: tk.LabelFrame) -> None:
+        """A different transition at each cut."""
+        row2 = tk.Frame(lf, bg=CLR["bg"])
+        row2.pack(fill="x", pady=px(4, 0))
+        tk.Checkbutton(
+            row2,
+            text=t("crossfader.use_different_transition_for_each_clip_pair"),
+            variable=self._page.per_clip_trans,
+            command=self._per_clip,
+            bg=CLR["bg"],
+            fg=CLR["fg"],
+            selectcolor=CLR["input_bg"],
+            activebackground=CLR["bg"],
+            font=(UI_FONT, 10),
+        ).pack(side="left")
+
+    def _transition_behaviour(self, lf: tk.LabelFrame) -> None:
+        """Overlap the clips, or freeze their ends while the transition plays."""
+        row3 = tk.Frame(lf, bg=CLR["bg"])
+        row3.pack(fill="x", pady=px(6, 0))
+        tk.Label(
+            row3,
+            text=t("crossfader.behavior"),
+            font=(UI_FONT, 10, "bold"),
+            bg=CLR["bg"],
+            fg=CLR["fg"],
+        ).pack(side="left")
+        choices = tk.Frame(row3, bg=CLR["bg"])  # one under the other: long in some languages
+        choices.pack(side="left")
+        for value, key in (
+            ("overlap", "crossfader.overlap_standard_merges_action_consumes_time"),
+            ("freeze", "crossfader.freeze_frame_preserves_action_freezes_video_at_c"),
+        ):
+            tk.Radiobutton(
+                choices,
+                text=t(key),
+                variable=self._page.trans_behavior_var,
+                value=value,
+                command=self._changed,
+                bg=CLR["bg"],
+                fg=CLR["fg"],
+                selectcolor=CLR["input_bg"],
+                activebackground=CLR["bg"],
+                font=(UI_FONT, 10),
+            ).pack(anchor="w", padx=px(8))
+        on_write(self._page.trans_dur_var, lambda: self._changed())
+
 
 class CrossfaderTab(BaseTab):
     TOOL_NAME = "Crossfader"
@@ -123,7 +321,14 @@ class CrossfaderTab(BaseTab):
         self._inner = scroll_body(self)
 
         self._build_clips_section(self._inner)
-        self._build_transition_section(self._inner)
+        self.transition = TransitionBox(
+            self._inner,
+            self,
+            per_clip=self._toggle_per_clip_trans,
+            changed=self._update_summary,
+            apply_all=self._apply_global_trans,
+        )
+        self._global_trans_cb = self.transition.global_cb
         surprise_choice(header, self._global_trans_cb)
         self._build_encoding_section(self._inner)
         self._build_output_section(self._inner)
@@ -163,103 +368,6 @@ class CrossfaderTab(BaseTab):
         ).pack(side="left", padx=px(8))
         self._add_clip_row()
         self._add_clip_row()
-
-    def _build_transition_section(self, parent: tk.Misc) -> None:
-        lf = self.make_section(parent, "\U0001f39e  " + t("section.transition"), padx=16)
-        self._transition_length_and_type(lf)
-        self._transition_per_clip(lf)
-        self._transition_behaviour(lf)
-
-    def _transition_length_and_type(self, lf: tk.LabelFrame) -> None:
-        """Transition length, the type for every cut, and the audio curve."""
-        row1 = tk.Frame(lf, bg=CLR["bg"])
-        row1.pack(fill="x", pady=px(2))
-        tk.Label(
-            row1,
-            text=t("gif_maker.duration_label"),
-            font=(UI_FONT, 10, "bold"),
-            bg=CLR["bg"],
-            fg=CLR["fg"],
-        ).pack(side="left")
-        tk.Spinbox(
-            row1,
-            from_=0.1,
-            to=10,
-            increment=0.1,
-            format="%.1f",
-            textvariable=self.trans_dur_var,
-            width=6,
-            font=(UI_FONT, 11),
-        ).pack(side="left", padx=px(8))
-        tk.Label(
-            row1,
-            text=t("crossfader.video_type"),
-            font=(UI_FONT, 10, "bold"),
-            bg=CLR["bg"],
-            fg=CLR["fg"],
-        ).pack(side="left", padx=px(12, 0))
-        self._global_trans_cb = ttk.Combobox(
-            row1, textvariable=self.trans_type_var, values=TRANSITIONS, state="readonly", width=16
-        )
-        self._global_trans_cb.pack(side="left", padx=px(8))
-        on_write(self.trans_type_var, lambda: self._apply_global_trans())
-        tk.Label(
-            row1,
-            text=t("crossfader.audio_curve"),
-            font=(UI_FONT, 10, "bold"),
-            bg=CLR["bg"],
-            fg=CLR["fg"],
-        ).pack(side="left", padx=px(12, 0))
-        ttk.Combobox(
-            row1, textvariable=self.audio_curve_var, values=AUDIO_CURVES, state="readonly", width=8
-        ).pack(side="left", padx=px(8))
-
-    def _transition_per_clip(self, lf: tk.LabelFrame) -> None:
-        """A different transition at each cut."""
-        row2 = tk.Frame(lf, bg=CLR["bg"])
-        row2.pack(fill="x", pady=px(4, 0))
-        tk.Checkbutton(
-            row2,
-            text=t("crossfader.use_different_transition_for_each_clip_pair"),
-            variable=self.per_clip_trans,
-            command=self._toggle_per_clip_trans,
-            bg=CLR["bg"],
-            fg=CLR["fg"],
-            selectcolor=CLR["input_bg"],
-            activebackground=CLR["bg"],
-            font=(UI_FONT, 10),
-        ).pack(side="left")
-
-    def _transition_behaviour(self, lf: tk.LabelFrame) -> None:
-        """Overlap the clips, or freeze their ends while the transition plays."""
-        row3 = tk.Frame(lf, bg=CLR["bg"])
-        row3.pack(fill="x", pady=px(6, 0))
-        tk.Label(
-            row3,
-            text=t("crossfader.behavior"),
-            font=(UI_FONT, 10, "bold"),
-            bg=CLR["bg"],
-            fg=CLR["fg"],
-        ).pack(side="left")
-        choices = tk.Frame(row3, bg=CLR["bg"])  # one under the other: long in some languages
-        choices.pack(side="left")
-        for value, key in (
-            ("overlap", "crossfader.overlap_standard_merges_action_consumes_time"),
-            ("freeze", "crossfader.freeze_frame_preserves_action_freezes_video_at_c"),
-        ):
-            tk.Radiobutton(
-                choices,
-                text=t(key),
-                variable=self.trans_behavior_var,
-                value=value,
-                command=self._update_summary,
-                bg=CLR["bg"],
-                fg=CLR["fg"],
-                selectcolor=CLR["input_bg"],
-                activebackground=CLR["bg"],
-                font=(UI_FONT, 10),
-            ).pack(anchor="w", padx=px(8))
-        on_write(self.trans_dur_var, lambda: self._update_summary())
 
     def _build_encoding_section(self, parent: tk.Misc) -> None:
         lf = self.make_section(parent, "⚙  " + t("section.encoding"), padx=16)
@@ -329,64 +437,16 @@ class CrossfaderTab(BaseTab):
     def _add_clip_row(self, path: str = "") -> _ClipRow | None:
         if len(self.clip_rows) >= MAX_CLIPS:
             return None
-        frame = tk.Frame(self._clips_frame, relief="groove", bd=px(1), bg=CLR["panel"])
-        frame.pack(fill="x", pady=px(2))
-        row = _ClipRow(frame)
-        row.num_lbl = tk.Label(
-            frame,
-            text=str(len(self.clip_rows) + 1),
-            width=3,
-            font=(UI_FONT, 9, "bold"),
-            fg=CLR["accent"],
-            bg=CLR["panel"],
+        row = _ClipRow.build(
+            self._clips_frame,
+            len(self.clip_rows) + 1,
+            path,
+            self.trans_type_var.get(),
+            typed=self._on_entry_update,
+            browse=self._browse_clip,
+            move=self._move_clip,
+            remove=self._remove_clip,
         )
-        row.num_lbl.pack(side="left", padx=px(4))
-        row.var = tk.StringVar(value=path)
-        entry = tk.Entry(
-            frame,
-            textvariable=row.var,
-            width=48,
-            font=(MONO_FONT, 9),
-            relief="flat",
-            bg=CLR["input_bg"],
-            fg=CLR["input_fg"],
-        )
-        entry.pack(side="left", padx=px(4), pady=px(3))
-        entry.bind("<FocusOut>", lambda e, r=row: self._on_entry_update(r))
-        entry.bind("<Return>", lambda e, r=row: self._on_entry_update(r))
-        tk.Button(
-            frame, text="…", width=3, relief="flat", command=lambda r=row: self._browse_clip(r)
-        ).pack(side="left")
-        row.lbl = tk.Label(
-            frame,
-            text=t("common.no_file_loaded"),
-            fg=CLR["fgdim"],
-            bg=CLR["panel"],
-            font=(UI_FONT, 8),
-            anchor="w",
-        )
-        row.lbl.pack(side="left", padx=px(6), fill="x", expand=True)
-        ctrl = tk.Frame(frame, bg=CLR["panel"])
-        ctrl.pack(side="right", padx=px(4))
-        row.ctrl = ctrl
-        row.trans_var = tk.StringVar(value=self.trans_type_var.get())
-        row.trans_cb = ttk.Combobox(
-            frame, textvariable=row.trans_var, values=TRANSITIONS, state="readonly", width=13
-        )
-        for txt, cmd in (
-            ("↑", partial(self._move_clip, row, -1)),
-            ("↓", partial(self._move_clip, row, +1)),
-            ("✕", partial(self._remove_clip, row)),
-        ):
-            tk.Button(
-                ctrl,
-                text=txt,
-                width=2,
-                relief="flat",
-                command=cmd,
-                fg=CLR["red"] if txt == "✕" else CLR["fg"],
-                bg=CLR["panel"],
-            ).pack(side="left", padx=px(1))
         self.clip_rows.append(row)
         if len(self.clip_rows) >= MAX_CLIPS:
             self.btn_add_clip.config(state="disabled")

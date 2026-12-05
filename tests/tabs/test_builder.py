@@ -67,10 +67,10 @@ def _blur_a_box(page: Any) -> None:
     it = Item(0.1, 0.1, 0.3, 0.2, 0.0, None, textlike=True, sure=True, by_hand=True)
     it.chosen.set(True)
     page.items.append(it)
-    page.cover_var.set(True)
-    page.cover_kind.set("text")
-    page.cover_text_var.set("HELLO")
-    page._cover_toggled()
+    page.cover.cover_var.set(True)
+    page.cover.cover_kind.set("text")
+    page.cover.cover_text_var.set("HELLO")
+    page.cover.toggled()
 
 
 def test_steps_render_in_one_go(ui, media, outdir):

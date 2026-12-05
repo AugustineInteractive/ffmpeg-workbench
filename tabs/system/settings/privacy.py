@@ -1,23 +1,22 @@
-"""Settings: Tor and Tails - the system's own anonymity network."""
+"""Settings: on Tails or Whonix, what this system does with the network - and on
+Tails, letting downloads go direct for a session (not anonymous)."""
 
 from __future__ import annotations
 
 import tkinter as tk
 from tkinter import messagebox
 
-from core.i18n import (
-    t,
-)
+from core.i18n import t
 from core.scaling import px
-from tabs.base_tab import CLR
+from tabs.base_tab import CLR, BaseTab
 from tabs.kit.tktyped import grab_when_shown
-from tabs.system.settings.tools import ToolsPart
 
 
-class PrivacyPart(ToolsPart):
-    """Settings: Tor and Tails - the system's own anonymity network."""
+class TailsSection:
+    """The Tails (or Whonix) box at the top of the Network tab."""
 
-    def _build_tor_system_section(self, body: tk.Frame, special: str) -> None:
+    def __init__(self, body: tk.Frame, host: BaseTab, special: str) -> None:
+        self.host = host
         lf = tk.LabelFrame(
             body,
             text="  " + ("Tails" if special == "tails" else "Whonix") + "  ",
@@ -39,23 +38,23 @@ class PrivacyPart(ToolsPart):
             wraplength=px(760),
             justify="left",
         ).pack(anchor="w")
-        self._tails_lbl = tk.Label(lf, text="", fg=CLR["fgdim"], wraplength=px(760), justify="left")
-        self._tails_lbl.pack(anchor="w", pady=px(4))
+        self._lbl = tk.Label(lf, text="", fg=CLR["fgdim"], wraplength=px(760), justify="left")
+        self._lbl.pack(anchor="w", pady=px(4))
         r = tk.Frame(lf)
         r.pack(anchor="w")
-        self._tails_on_btn = tk.Button(
+        self._on_btn = tk.Button(
             r,
             text=t("advanced_settings.allow_direct_downloads_not_anonymous"),
             fg=CLR["red"],
-            command=self._tails_enable,
+            command=self._enable,
         )
-        self._tails_on_btn.pack(side="left")
-        tk.Button(r, text=t("advanced_settings.turn_off"), command=self._tails_disable).pack(
+        self._on_btn.pack(side="left")
+        tk.Button(r, text=t("advanced_settings.turn_off"), command=self._disable).pack(
             side="left", padx=px(6)
         )
-        self._tails_refresh()
+        self.refresh()
 
-    def _tails_refresh(self) -> None:
+    def refresh(self) -> None:
         from core import tails
 
         if tails.direct_enabled():
@@ -68,26 +67,26 @@ class PrivacyPart(ToolsPart):
                 else "Not available right now:\n• " + "\n• ".join(issues)
             )
             colour = CLR["fgdim"]
-        self._tails_lbl.config(text=text, fg=colour)
+        self._lbl.config(text=text, fg=colour)
 
-    def _tails_enable(self) -> None:
+    def _enable(self) -> None:
         from core import tails
 
         issues = tails.problems()
         if issues:
-            messagebox.showinfo(t("advanced_settings.tails"), "\n\n".join(issues), parent=self)
+            messagebox.showinfo(t("advanced_settings.tails"), "\n\n".join(issues), parent=self.host)
             return
         if not messagebox.askyesno(
             t("advanced_settings.not_anonymous"),
             t("advanced_settings.downloads_will_connect_directly_not_through_tor"),
             icon="warning",
             default="no",
-            parent=self,
+            parent=self.host,
         ):
             return
-        dlg = tk.Toplevel(self)
+        dlg = tk.Toplevel(self.host)
         dlg.title("Administration password")
-        dlg.transient(self.winfo_toplevel())
+        dlg.transient(self.host.winfo_toplevel())
         tk.Label(
             dlg, text=t("advanced_settings.tails_administration_password_set_at_the_welcome")
         ).pack(padx=px(14), pady=px(12, 4))
@@ -106,8 +105,8 @@ class PrivacyPart(ToolsPart):
             pw.set("")
             if done:
                 dlg.destroy()
-                self._tails_refresh()
-                messagebox.showinfo(t("advanced_settings.tails"), text, parent=self)
+                self.refresh()
+                messagebox.showinfo(t("advanced_settings.tails"), text, parent=self.host)
             else:
                 msg.config(text=text)
 
@@ -124,8 +123,8 @@ class PrivacyPart(ToolsPart):
         entry.focus_set()
         grab_when_shown(dlg)
 
-    def _tails_disable(self) -> None:
+    def _disable(self) -> None:
         from core import tails
 
         tails.disable()
-        self._tails_refresh()
+        self.refresh()

@@ -89,15 +89,15 @@ def test_titles_render(ui, media, outdir, source):
 def test_intro_maker(ui, media, outdir, mode, bg, anim):
     ui.reset()
     tab = ui.open("Intro/Outro Maker")
-    tab.title_var.set(NASTY_TEXT)
-    tab.sub_var.set("Subscribe")
-    tab.bg_var.set(intro_maker.BACKGROUNDS[bg])
-    tab._bg_changed()
+    tab.card.title_var.set(NASTY_TEXT)
+    tab.card.sub_var.set("Subscribe")
+    tab.card.bg_var.set(intro_maker.BACKGROUNDS[bg])
+    tab.card.bg_changed()
     if bg == "file":
-        tab.bg_row.set(media["png"])
-        tab.music_row.set(media["mp3"])
-    tab.anim_var.set(intro_maker.ANIMATIONS[anim])
-    tab.dur_var.set("2")
+        tab.card.bg_row.set(media["png"])
+        tab.card.music_row.set(media["mp3"])
+    tab.card.anim_var.set(intro_maker.ANIMATIONS[anim])
+    tab.card.dur_var.set("2")
     tab.attach_var.set(intro_maker.ATTACH[mode])
     if mode != "none":
         tab.main_row.set(media["hevc10"])

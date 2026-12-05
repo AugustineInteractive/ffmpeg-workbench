@@ -1,6 +1,6 @@
 """
 tabs/kit/webcam_layer.py - Webcam Studio's settings for one layer (the page,
-tabs/social/webcam.py, has two): its look, effect, face stickers, beauty and
+tabs/social/webcam/, has two): its look, effect, face stickers, beauty and
 face replacing, background cut-out, and where it sits.
 
 One set of controls serves whichever layer is chosen: :meth:`load` fills

@@ -1,5 +1,5 @@
 """
-tabs/social/webcam.py - Webcam Studio: record yourself (and take photos)
+tabs/social/webcam/ - Webcam Studio: record yourself (and take photos)
 from a camera, live, with two layers - each a camera, a video or a picture -
 their looks, effects, face stickers, beauty, face replacing, background
 cut-out and scene-matched lighting, a title and logo, a teleprompter, and a
@@ -7,7 +7,8 @@ voice changer.  Reaction mode plays a video full screen while you react.
 
 Recordings are editable by default: the camera and microphone are kept as
 they came, and the look can still be changed before the video is saved.
-The work is core/webcam/; the settings panels are tabs/kit/webcam_*.py.
+The work is core/webcam/; the settings panels are tabs/kit/webcam_*.py.  The
+page (tab.py) shows the studio; recording is takes.py's, photos shots.py's.
 """
 
 from __future__ import annotations
@@ -15,18 +16,14 @@ from __future__ import annotations
 import os
 import time
 import tkinter as tk
-from tkinter import messagebox, ttk
+from tkinter import ttk
 from typing import TYPE_CHECKING, Any
 
-from core import paths, tasks, ui
+from core import paths, tasks
 from core.i18n import Labels, t, t_or
-from core.queue_manager import TaskContext
 from core.scaling import px
 from core.webcam import names
-from tabs import common
 from tabs.base_tab import CLR, UI_FONT, BaseTab
-from tabs.kit.reaction_window import ReactionWindow
-from tabs.kit.tktyped import draw_image
 from tabs.kit.vision_gate import with_vision
 from tabs.kit.webcam_layer import LayerEditor
 from tabs.kit.webcam_panels import (
@@ -37,14 +34,14 @@ from tabs.kit.webcam_panels import (
     SoundPanel,
     SourceRow,
 )
+from tabs.social.webcam.shots import PREVIEW, LivePreview, Shots
+from tabs.social.webcam.takes import Output, Takes, TakeWidgets, kinds
 from tabs.widgets import output_section, scroll_body
 
 if TYPE_CHECKING:
     from core.webcam.compose import Layer, Scene
-    from core.webcam.record import Take, TakeRecorder
     from core.webcam.studio import Studio
 
-PREVIEW = (640, 360)
 MODES = Labels(
     "webcam.mode",
     {
@@ -65,17 +62,34 @@ class WebcamStudioTab(BaseTab):
         ]
         self.chosen = 0  # the layer the Look/Effects/Face/... tabs change
         self.restarts = [0, 0]
-        self.take: Take | None = None
-        self.recording: TakeRecorder | None = None
-        self.instant_out = ""
-        self._record_started = 0.0
-        self._photo: tk.PhotoImage | None = None
-        self._seen = -1
         self._picking = False
-        self._reaction: ReactionWindow | None = None
-        self._prompter_y = 0.0
-        self._before_take: list[tuple[int, str, list[str]]] = []
         self._build_ui()
+        out = Output(self.out_row, self.encoder, self.console, self._suggest)
+        self.takes = Takes(
+            self,
+            studio=lambda: self.studio,
+            sound=self.sound,
+            sources=self.source_rows,
+            widgets=TakeWidgets(self.btn_record, self.btn_save, self.take_bar, self.take_lbl),
+            out=out,
+            look=(self.mode, self.scene, self.changed),
+            restarts=self.restarts,
+        )
+        self.shots = Shots(
+            self,
+            studio=lambda: self.studio,
+            photos=self.photos,
+            sound=self.sound,
+            show=(self.screen, self.state_lbl),
+            out=out,
+        )
+        self.live = LivePreview(
+            self,
+            lambda: self.studio,
+            (self.screen, self.state_lbl),
+            self.overlays,
+            lambda: (self.takes.recording is not None, self.takes.record_started),
+        )
         self.bind("<Map>", lambda e: self._shown() if e.widget is self else None)
         self.bind("<Unmap>", lambda e: self._hidden() if e.widget is self else None)
 
@@ -127,7 +141,7 @@ class WebcamStudioTab(BaseTab):
             fg="#E53935",
             font=(UI_FONT, 11, "bold"),
             relief="flat",
-            command=self.toggle_record,
+            command=lambda: self.takes.toggle_record(),
         )
         self.btn_record.pack(anchor="w", pady=px(2))
         tk.Button(
@@ -135,14 +149,14 @@ class WebcamStudioTab(BaseTab):
             text=t_or("webcam.photo", "📷 Photo"),
             relief="flat",
             font=(UI_FONT, 11),
-            command=self.photo,
+            command=lambda: self.shots.photo(),
         ).pack(anchor="w", pady=px(2))
         tk.Button(
             bar,
             text=t_or("webcam.react", "🎬 React full screen"),
             relief="flat",
             font=(UI_FONT, 11),
-            command=self.react,
+            command=lambda: self.takes.react(),
         ).pack(anchor="w", pady=px(2))
         self.state_lbl = tk.Label(bar, text="", fg=CLR["fgdim"], font=(UI_FONT, 9), anchor="w")
         self.state_lbl.pack(anchor="w", pady=px(6, 0))
@@ -170,14 +184,14 @@ class WebcamStudioTab(BaseTab):
             text=t_or("webcam.save_take", "💾 Save the video"),
             font=(UI_FONT, 10, "bold"),
             relief="flat",
-            command=self.save_take,
+            command=lambda: self.takes.save_take(),
         )
         self.btn_save.pack(side="left")
         tk.Button(
             row,
             text=t_or("webcam.discard_take", "🗑 Discard and go live again"),
             relief="flat",
-            command=self.discard_take,
+            command=lambda: self.takes.discard_take(),
         ).pack(side="left", padx=px(6))
 
     def _build_settings(self, right: tk.Frame) -> None:
@@ -205,7 +219,7 @@ class WebcamStudioTab(BaseTab):
         self.editor = LayerEditor(notebook, self._layer_changed, self._pick_face)
         self.overlays = OverlayPanel(notebook, self.changed)
         notebook.add(self.overlays, text=t_or("webcam.tab_overlays", "Title & logo"))
-        self.sound = SoundPanel(notebook, self.try_voice)
+        self.sound = SoundPanel(notebook, lambda: self.shots.try_voice())
         notebook.add(self.sound, text=t_or("webcam.tab_sound", "Sound"))
         self.photos = PhotoPanel(notebook)
         notebook.add(self.photos, text=t_or("webcam.tab_photo", "Photo"))
@@ -268,10 +282,10 @@ class WebcamStudioTab(BaseTab):
             tasks.submit(_find_devices, on_done=self._devices_found, name="WebcamDevices")
         self.changed()
         self.studio.start()
-        self._poll()
+        self.live.poll()
 
     def _hidden(self) -> None:
-        if self.recording is None and self._reaction is None and self.studio is not None:
+        if self.takes.recording is None and self.takes.reaction is None and self.studio is not None:
             self.studio.stop()
 
     def on_app_closing(self) -> None:
@@ -310,7 +324,7 @@ class WebcamStudioTab(BaseTab):
         first, second = self.source_rows
         a, b = first.values(), second.values()
         for row, v in ((first, b), (second, a)):
-            row.kind.set(next(label for code, label in _kinds() if code == v["kind"]))
+            row.kind.set(next(label for code, label in kinds() if code == v["kind"]))
             row.paths = list(v["paths"])
             row.set_paths(row.paths) if row.paths else None
         self.editor.load(self.layer_values[self.chosen])
@@ -370,62 +384,6 @@ class WebcamStudioTab(BaseTab):
         stamp = time.strftime("%Y-%m-%d_%H-%M-%S")
         return os.path.join(paths.user_videos_dir(), f"webcam_{stamp}.mp4")
 
-    # ── the preview ──────────────────────────────────────────────────────────
-
-    def _poll(self) -> None:
-        studio = self.studio
-        if studio is None or not studio.running or not self.winfo_exists():
-            return
-        data, n = studio.preview()
-        if data and n != self._seen:
-            self._seen = n
-            try:
-                self._photo = tk.PhotoImage(master=self, data=data, format="ppm")
-            except tk.TclError:
-                self._photo = None
-            if self._photo is not None:
-                self.screen.delete("all")
-                draw_image(self.screen, px(PREVIEW[0]) // 2, px(PREVIEW[1]) // 2, self._photo)
-                self._extras()
-        self._status(studio)
-        self.after(33, self._poll)
-
-    def _status(self, studio: Studio) -> None:
-        bits = [f"{studio.fps_seen:.0f} fps"]
-        if self.recording is not None or studio.instant is not None:
-            secs = time.monotonic() - self._record_started
-            bits.insert(0, f"● {int(secs // 60)}:{int(secs % 60):02d}")
-        problems = studio.errors()
-        if problems:
-            bits.append(problems[0][:70])
-        self.state_lbl.config(text="   ".join(bits))
-
-    def _extras(self) -> None:
-        """The framing grid and the teleprompter: on the preview, never recorded."""
-        w, h = px(PREVIEW[0]), px(PREVIEW[1])
-        if self.overlays.grid_on.get():
-            for k in (1, 2):
-                self.screen.create_line(w * k / 3, 0, w * k / 3, h, fill="#FFFFFF", dash=(2, 4))
-                self.screen.create_line(0, h * k / 3, w, h * k / 3, fill="#FFFFFF", dash=(2, 4))
-        script = self.overlays.script()
-        if self.overlays.prompter_on.get() and script:
-            self._prompter_y -= float(self.overlays.prompter_speed.get()) * px(1)
-            height = px(30) * (1 + script.count("\n") + len(script) // 45)
-            if self._prompter_y < -height:
-                self._prompter_y = float(h)
-            self.screen.create_rectangle(
-                0, 0, w, h * 0.4, fill="#000000", stipple="gray50", outline=""
-            )
-            self.screen.create_text(
-                w / 2,
-                self._prompter_y,
-                text=script,
-                fill="#FFFFFF",
-                width=w - px(40),
-                font=(UI_FONT, 15, "bold"),
-                anchor="n",
-            )
-
     def _pick_face(self) -> None:
         self._picking = True
         self.state_lbl.config(
@@ -447,163 +405,8 @@ class WebcamStudioTab(BaseTab):
 
     # ── recording ────────────────────────────────────────────────────────────
 
-    @property
     def mode(self) -> str:
         return MODES.code_of(self.mode_var.get(), "editable")
-
-    def toggle_record(self) -> None:
-        if self.studio is None:
-            return
-        if self.recording is not None:
-            self._stop_take()
-        elif self.studio.instant is not None:
-            self._stop_instant()
-        elif self.mode == "instant":
-            self._start_instant()
-        else:
-            self._start_take()
-
-    def _folder(self) -> str:
-        return paths.temp_dir("webcam_")
-
-    def _start_take(self) -> None:
-        assert self.studio is not None
-        self.discard_take(quiet=True)
-        self.recording = self.studio.record_take(self._folder(), self.sound.mic_id())
-        self._record_started = time.monotonic()
-        self.btn_record.config(text=t_or("webcam.stop", "■ Stop"))
-
-    def _stop_take(self) -> None:
-        recording, self.recording = self.recording, None
-        self.btn_record.config(text=t_or("webcam.record", "● Record"))
-        if recording is not None:
-            tasks.submit(recording.finish, on_done=self._take_ready, name="WebcamTake")
-
-    def _take_ready(self, take: Take) -> None:
-        """An editable take: show it, replaying, with every setting still open
-        (each camera layer now plays what it recorded)."""
-        self.take = take
-        self._before_take = [
-            (i, row.kind.get(), list(row.paths)) for i, row in enumerate(self.source_rows)
-        ]
-        video = next(label for code, label in _kinds() if code == "video")
-        for i, feed in enumerate(take.feeds):
-            if feed and i < len(self.source_rows) and feed[0].path.startswith(take.folder):
-                row = self.source_rows[i]
-                row.kind.set(video)
-                row.loop.set(True)
-                row.set_paths([feed[0].path])
-        minutes, seconds = divmod(int(take.length), 60)
-        self.take_lbl.config(
-            text=t_or(
-                "webcam.take_ready",
-                "{length} recorded.  Change anything you like - look, effects, stickers, layout, voice - "
-                "then save it.  The preview replays it.",
-            ).format(length=f"{minutes}:{seconds:02d}")
-        )
-        self.take_bar.pack(fill="x", pady=px(6))
-        self.changed()
-
-    def discard_take(self, quiet: bool = False) -> None:
-        if self.take is None:
-            return
-        if not quiet and not messagebox.askyesno(
-            t_or("webcam.take", "Your recording"),
-            t_or("webcam.discard_ask", "Throw this recording away?"),
-            parent=self,
-        ):
-            return
-        self.take = None
-        self.take_bar.pack_forget()
-        for i, kind, files in self._before_take:
-            row = self.source_rows[i]
-            row.kind.set(kind)
-            row.paths = files
-            row.set_paths(files)
-        self._before_take = []
-        self.changed()
-
-    def save_take(self) -> None:
-        from core.vision.frames import Output
-        from core.webcam import record
-
-        take = self.take
-        if take is None:
-            return
-        out = self.confirm_output(self.out_row.path or self._suggest(), [], default_ext=".mp4")
-        if not out:
-            return
-        self.out_row.set(out)
-        scene = self.scene()
-        sound = record.Sound(
-            self.sound.mic_id() and "mic",
-            self.sound.voice_filter(),
-            float(self.sound.mic_volume.get()),
-            float(self.sound.video_volume.get()),
-        )
-        how = Output.using(self.encoder.video_encode(common.container_of(out)))
-
-        def work(ctx: TaskContext) -> None:
-            ctx.log(t_or("webcam.rendering", "Making the video with your chosen look…"))
-            record.render_take(
-                take,
-                scene,
-                sound,
-                ctx.output(out),
-                how,
-                progress=ctx.progress,
-                cancelled=ctx.cancelled,
-            )
-
-        self.run_worker(
-            work,
-            self.console,
-            on_done=lambda rc: self.show_result(rc, out),
-            btn=self.btn_save,
-            output=out,
-            name="Webcam Studio",
-        )
-
-    def _start_instant(self) -> None:
-        from core.vision.frames import Output
-
-        assert self.studio is not None
-        out = self.confirm_output(self.out_row.path or self._suggest(), [], default_ext=".mp4")
-        if not out:
-            return
-        self.out_row.set(out)
-        self.instant_out = out
-        how = Output.using(self.encoder.video_encode("mkv"))
-        self.studio.record_instant(self._folder(), self.sound.mic_id(), how)
-        self._record_started = time.monotonic()
-        self.btn_record.config(text=t_or("webcam.stop", "■ Stop"))
-
-    def _stop_instant(self) -> None:
-        from core.webcam import record
-
-        assert self.studio is not None
-        self.btn_record.config(text=t_or("webcam.record", "● Record"))
-        started = self._record_started
-        result = self.studio.stop_instant()
-        if result is None:
-            return
-        video, mic, length = result
-        videos = self.studio.video_segments(started, started + length)
-        sound = record.Sound(
-            self.sound.mic_id(),
-            self.sound.voice_filter(),
-            float(self.sound.mic_volume.get()),
-            float(self.sound.video_volume.get()),
-        )
-        out = self.instant_out
-        cmd = record.finish_instant(video, mic, sound, videos, length, out)
-        self.run_ffmpeg(
-            cmd,
-            self.console,
-            on_done=lambda rc: self.show_result(rc, out),
-            output=out,
-            name="Webcam Studio",
-        )
 
     def load_file(self, path: str) -> bool:
         """A dropped file: a video or picture for the layer whose box it was
@@ -616,7 +419,7 @@ class WebcamStudioTab(BaseTab):
             if row is first and first.code != "camera" and first.paths:
                 row = second
         kind = "picture" if picture else "video"
-        row.kind.set(next(label for code, label in _kinds() if code == kind))
+        row.kind.set(next(label for code, label in kinds() if code == kind))
         row.set_paths([path])
         return True
 
@@ -633,117 +436,6 @@ class WebcamStudioTab(BaseTab):
             widget = widget.master
         return None
 
-    # ── reaction mode ────────────────────────────────────────────────────────
-
-    def react(self) -> None:
-        if self.studio is None:
-            return
-        video = next(
-            (i for i, row in enumerate(self.source_rows) if row.code == "video" and row.paths), None
-        )
-        if video is None:
-            messagebox.showinfo(
-                t_or("webcam.react", "🎬 React full screen"),
-                t_or(
-                    "webcam.react_how",
-                    "Choose the video to react to for one layer (Sources), and a camera for the other.",
-                ),
-                parent=self,
-            )
-            return
-        self.restarts[video] += 1  # start it from the beginning
-        self.changed()
-        self.after(300, lambda: self._react_go(video))
-
-    def _react_go(self, video: int) -> None:
-        from core.webcam.studio import ppm
-
-        studio = self.studio
-        assert studio is not None
-        self.discard_take(quiet=True)
-        self.recording = studio.record_take(self._folder(), self.sound.mic_id())
-        self._record_started = time.monotonic()
-        if not self.source_rows[video].loop.get():
-            studio.on_video_end = lambda: ui.call_soon(self._react_end)
-
-        def frame(size: tuple[int, int]) -> bytes:
-            src = studio.source(video)
-            return ppm(src.latest()[0] if src is not None else None, size)
-
-        def me(size: tuple[int, int]) -> bytes:
-            return ppm(studio.preview_image(), size)
-
-        self._reaction = ReactionWindow(self, frame, self._react_closed, me)
-
-    def _react_end(self) -> None:
-        if self._reaction is not None:
-            self._reaction.close()
-
-    def _react_closed(self) -> None:
-        self._reaction = None
-        if self.studio is not None:
-            self.studio.on_video_end = None
-        self._stop_take()
-
-    # ── photos and the voice test ────────────────────────────────────────────
-
-    def photo(self) -> None:
-        delay = int(self.photos.timer.get() or 0)
-        if delay:
-            self._countdown(delay)
-        else:
-            self._shoot(int(self.photos.burst.get()), [])
-
-    def _countdown(self, left: int) -> None:
-        if left <= 0:
-            self._shoot(int(self.photos.burst.get()), [])
-            return
-        self.state_lbl.config(text=f"📷 {left}…")
-        self.after(1000, lambda: self._countdown(left - 1))
-
-    def _shoot(self, left: int, shots: list[Any]) -> None:
-        from core.webcam import record
-
-        image = self.studio.photo() if self.studio is not None else None
-        if image is None:
-            return
-        shots.append(image)
-        if self.photos.flash.get():
-            self.screen.create_rectangle(
-                0, 0, px(PREVIEW[0]), px(PREVIEW[1]), fill="#FFFFFF", outline=""
-            )
-        folder = os.path.dirname(self.out_row.path or self._suggest())
-        stamp = time.strftime("%Y-%m-%d_%H-%M-%S")
-        path = os.path.join(folder, f"photo_{stamp}_{len(shots)}{self.photos.ext()}")
-        if record.save_photo(image, path, int(self.photos.quality.get())):
-            self.log(self.console, t_or("webcam.photo_saved", "Saved {path}").format(path=path))
-        if left > 1:
-            self.after(700, lambda: self._shoot(left - 1, shots))
-        elif self.photos.strip.get() and len(shots) > 1:
-            strip = os.path.join(folder, f"photo_strip_{stamp}{self.photos.ext()}")
-            if record.save_photo(record.photo_strip(shots), strip, int(self.photos.quality.get())):
-                self.log(
-                    self.console, t_or("webcam.photo_saved", "Saved {path}").format(path=strip)
-                )
-
-    def try_voice(self) -> None:
-        from core.webcam import record
-
-        mic = self.sound.mic_id()
-        if not mic:
-            return
-        wav = os.path.join(paths.temp_dir("voice_"), "try.wav")
-        grab, play = record.voice_test(mic, wav, self.sound.voice_filter())
-        self.log(self.console, t_or("webcam.voice_listening", "Speak now - recording 5 seconds…"))
-
-        def run() -> None:
-            from core import proc
-
-            proc.run(grab, timeout=20)
-            proc.run(play, timeout=30)
-
-        tasks.submit(run, name="VoiceTest")
-
 
 def _find_devices() -> tuple[list[Any], list[tuple[str, str]]]:
     from core import recorder
@@ -751,9 +443,3 @@ def _find_devices() -> tuple[list[Any], list[tuple[str, str]]]:
 
     mics = [m for m in recorder.audio_sources() if not m[0].endswith(".monitor")]
     return devices.cameras(), mics
-
-
-def _kinds() -> list[tuple[str, str]]:
-    from tabs.kit.webcam_panels import KINDS
-
-    return list(KINDS.items())

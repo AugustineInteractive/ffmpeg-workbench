@@ -93,11 +93,16 @@ Every test also fails if it leaves a program running (`tests/conftest.py`).
 
 One module per tool under `tabs/<section>/`, each a `BaseTab`.
 A big page is a package instead (`tabs/social/youtube/`, `tabs/visuals/effects/`,
-`tabs/system/settings/`, the Timeline Editor...): one file per job - each a class
-adding to the one before it - with `state.py` declaring what the parts share
-(so every part is type-checked) and `tab.py` the page itself. No class may
-exceed 800 lines, a new one stays under 400, and the bigger ones already there
-may only shrink **(enforced: `tests/test_architecture.py`, `CLASS_LINE_BUDGET`)**.
+`tabs/system/settings/`, the Timeline Editor...): `tab.py` is the page, made of
+parts - one file per job, each a plain class that builds its own widgets and
+owns its own settings, and is handed what it needs from the rest of the page
+(a callback, another part) when it is made rather than reaching into it. What
+the settings mean - a number typed, a size budget, the command they make - is
+plain functions in `core/` with their own tests; the parts only read the
+widgets. A page never inherits from mixins of shared state, and no class may
+exceed 400 lines **(enforced: `tests/test_architecture.py`)**. When a setting
+of a Builder step moves into a part, the page's `RECIPE_KEYS` maps its new
+name to the one recipes saved it under, so old recipes still load.
 Every page is snapshotted in `tests/golden/` - its widgets and layout, their
 colours and fonts, which setting each one shows, their key bindings, the settings
 a Builder recipe saves and the command each Builder step makes - and CI checks

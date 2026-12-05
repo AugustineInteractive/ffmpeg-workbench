@@ -5,9 +5,12 @@ from __future__ import annotations
 
 import os
 import tkinter as tk
+from collections.abc import Callable
 from tkinter import messagebox, scrolledtext, ttk
+from typing import Any
 
-from core import settings, tasks
+from core import settings as prefs
+from core import tasks
 from core.hardware import (
     binaries_dir,
     get_local_version,
@@ -19,19 +22,19 @@ from core.i18n import (
 )
 from core.scaling import px
 from core.settings import update
-from tabs.base_tab import CLR, MONO_FONT, UI_FONT
+from tabs.base_tab import CLR, MONO_FONT, UI_FONT, BaseTab
 from tabs.kit import dialogs
 from tabs.kit.widgets import ChoiceBox
 from tabs.system.settings.shared import START_CHOICES
-from tabs.system.settings.state import SettingsState
 from tabs.widgets import FolderRow
 
 
-class ToolsPart(SettingsState):
-    """Settings: the FFmpeg page (which programs the app uses, their versions) and the"""
+class ToolsPage:
+    """The FFmpeg tab: where the tools are, their versions, and checking for newer ones."""
 
-    # ─── FFmpeg Management ────────────────────────────────────────────────────
-    def _build_ffmpeg_tab(self, nb: ttk.Notebook) -> None:
+    def __init__(self, host: BaseTab, nb: ttk.Notebook, settings: dict[str, Any]) -> None:
+        self.host = host
+        self.settings = settings  # the page's loaded settings
         f = ttk.Frame(nb)
         nb.add(f, text=t("advanced_settings.ffmpeg"))
 
@@ -103,13 +106,13 @@ class ToolsPart(SettingsState):
             if updater.is_app_managed(path)
             else f"your own copy: {path}"
         )
-        self.after(
+        self.host.after(
             0,
             lambda: self.local_ver_lbl.config(
                 text=t("advanced_settings.ffmpeg_local", local=local)
             ),
         )
-        self.after(0, lambda: self.online_ver_lbl.config(text=where))
+        self.host.after(0, lambda: self.online_ver_lbl.config(text=where))
 
     def _open_bin(self) -> None:
         bin_dir = binaries_dir()
@@ -125,8 +128,20 @@ class ToolsPart(SettingsState):
             self.settings[key] = p
             update({key: p})
 
-    # ─── Defaults ─────────────────────────────────────────────────────────────
-    def _build_defaults_tab(self, nb: ttk.Notebook) -> None:
+
+class DefaultsPage:
+    """The Defaults tab: the output folder, opening it after a render, the start page."""
+
+    def __init__(
+        self,
+        host: BaseTab,
+        nb: ttk.Notebook,
+        settings: dict[str, Any],
+        own_binary: Callable[[], str],
+    ) -> None:
+        self._own_binary = own_binary  # the path typed on the FFmpeg tab, saved with these
+        self.host = host
+        self.settings = settings  # the page's loaded settings
         f = ttk.Frame(nb)
         nb.add(f, text=t("advanced_settings.defaults"))
         tk.Label(f, text=t("adv.encoding_defaults"), font=(UI_FONT, 12, "bold")).pack(
@@ -137,7 +152,16 @@ class ToolsPart(SettingsState):
             f, text=f"  {t('advanced_settings.default_encode_section')}  ", padx=px(20), pady=px(12)
         )
         opts.pack(fill="x", padx=px(20), pady=px(8))
+        n = self._build_encoding(opts)
+        self._build_folder_and_start(opts, n)
+        self.host.make_render_btn(
+            f, t("advanced_settings.save_settings"), self._save_settings
+        ).pack(pady=px(15))
+        self.save_lbl = tk.Label(f, text="", fg=CLR["green"])
+        self.save_lbl.pack()
 
+    def _build_encoding(self, opts: tk.LabelFrame) -> int:
+        """The default quality, speed and sound bit rate (how many rows they took)."""
         rows = [
             (t("settings.default_crf_label"), "default_crf", "18", None),
             (
@@ -174,40 +198,38 @@ class ToolsPart(SettingsState):
                 )
             else:
                 box = tk.Entry(opts, textvariable=var, width=8, relief="flat")
-            self.form_row(opts, i, label, box, label_width=24, pady=6)
+            self.host.form_row(opts, i, label, box, label_width=24, pady=6)
+        return len(rows)
 
+    def _build_folder_and_start(self, opts: tk.LabelFrame, first_row: int) -> None:
+        """Where renders go, opening them after, and the page the app starts on."""
         self.out_folder_var = tk.StringVar(value=self.settings.get("default_output_folder", ""))
         FolderRow(
             opts, t("adv.default_out_folder"), self.out_folder_var, width=40, label_width=24
-        ).grid(row=len(rows), column=0, columnspan=3, sticky="w", pady=px(6))
+        ).grid(row=first_row, column=0, columnspan=3, sticky="w", pady=px(6))
 
         self.auto_open_var = tk.BooleanVar(value=self.settings.get("auto_open_output", False))
         tk.Checkbutton(opts, text=t("adv.auto_open_output"), variable=self.auto_open_var).grid(
-            row=len(rows) + 1, column=0, columnspan=3, sticky="w", pady=px(4)
+            row=first_row + 1, column=0, columnspan=3, sticky="w", pady=px(4)
         )
-        self.start_box = ChoiceBox(opts, START_CHOICES, settings.START_PAGE.get())
-        self.form_row(
+        self.start_box = ChoiceBox(opts, START_CHOICES, prefs.START_PAGE.get())
+        self.host.form_row(
             opts,
-            len(rows) + 2,
+            first_row + 2,
             t("settings.start_the_app_on"),
             self.start_box,
             label_width=24,
             pady=6,
         )
 
-        self.make_render_btn(f, t("advanced_settings.save_settings"), self._save_settings).pack(
-            pady=px(15)
-        )
-        self.save_lbl = tk.Label(f, text="", fg=CLR["green"])
-        self.save_lbl.pack()
-
     def _save_settings(self) -> None:
         changes: dict[str, object] = {key: var.get() for key, var in self._settings_vars.items()}
         changes["default_output_folder"] = self.out_folder_var.get()
         changes["auto_open_output"] = self.auto_open_var.get()
         changes["start_page"] = self.start_box.value.value
-        changes["ffmpeg_path_override"] = self.ffmpeg_path_var.get()
-        override = changes["ffmpeg_path_override"].strip()
+        override = self._own_binary()
+        changes["ffmpeg_path_override"] = override
+        override = override.strip()
         if override and not os.path.isfile(override):
             self.save_lbl.config(
                 text=t("advanced_settings.ffmpeg_not_found_at_override", override=override),

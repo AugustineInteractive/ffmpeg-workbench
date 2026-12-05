@@ -1,5 +1,5 @@
 """
-core/webcam - Webcam Studio (tabs/social/webcam.py): cameras, videos and
+core/webcam - Webcam Studio (tabs/social/webcam/): cameras, videos and
 pictures as live layers; their looks, effects, face stickers, cut-outs and
 face replacing; composing them; recording with a voice changer; photos.
 

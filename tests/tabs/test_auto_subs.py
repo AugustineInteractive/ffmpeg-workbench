@@ -85,7 +85,7 @@ def test_transcribe_mux_and_burn(ui, outdir, media):
     tab = ui.open("Auto-Subtitles")
     tab.src_var.set(video)
     ui.pump(0.6)
-    tab._fill_models("base")
+    tab.models.fill("base")
     tab._run()
     ui.wait_idle(300)
     assert not ui.dialogs.errors(), ui.dialogs.errors()
@@ -116,7 +116,7 @@ def test_karaoke_from_audio(ui, outdir):
     ui.reset()
     tab = ui.open("Karaoke Generator")
     tab._src_var.set(os.path.join(ASSETS, "jfk.wav"))
-    tab._model_var.set(
+    tab.models.model_var.set(
         next(
             k
             for k, v in __import__("tabs.audio.karaoke", fromlist=["MODELS"]).MODELS.items()
@@ -192,10 +192,10 @@ def test_animated_word_captions_are_burned_in(ui, outdir):
     tab = ui.open("Auto-Subtitles")
     tab.src_var.set(video)
     ui.pump(0.6)
-    tab._fill_models("base")
+    tab.models.fill("base")
     tab.fmt_var.set(FORMATS["words"])
     tab._fmt_changed()
-    tab.word_style_var.set(WORD_STYLES["pop"])
+    tab.words.word_style_var.set(WORD_STYLES["pop"])
     tab._run()
     ui.wait_idle(300)
     tab.fmt_var.set(FORMATS["srt"])

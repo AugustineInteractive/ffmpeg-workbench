@@ -90,7 +90,7 @@ def test_settings_pages_do_not_revert_other_changes(ui):
     ui.reset()
     page = ui.open("Settings")
     settings.update({"favourites": ["Audio Mixer"], "test_marker": "kept"})
-    page._save_settings()
+    page.defaults._save_settings()
     assert settings.load_settings().get("test_marker") == "kept"
     assert settings.load_settings().get("favourites") == ["Audio Mixer"]
 
@@ -109,7 +109,7 @@ def test_system_info_has_no_addresses(ui, monkeypatch):
     ui.reset()
     page = ui.open("Settings")
     area = tk.Text(page)
-    page._load_sysinfo(area)  # in the background, then shown
+    page.system._load_sysinfo(area)  # in the background, then shown
     ui.wait_for(lambda: "PYTHON" in area.get("1.0", "end").upper(), timeout=60)
     text = area.get("1.0", "end")
     assert "PYTHON" in text.upper()
@@ -200,12 +200,12 @@ def test_network_page_situations(ui):
 
     ui.reset()
     page = ui.open("Settings")
-    clash = next(t for t, sid in page._net_app_labels.items() if sid == "clash")
-    page._net_app_var.set(clash)
-    page._net_situation_var.set("app")
-    page._net_choose("app")
-    page._net_vars["network.tor_retries"].set("5")
-    page._net_save()
+    clash = next(t for t, sid in page.network._net_app_labels.items() if sid == "clash")
+    page.network._net_app_var.set(clash)
+    page.network._net_situation_var.set("app")
+    page.network._net_choose("app")
+    page.network._net_vars["network.tor_retries"].set("5")
+    page.network._net_save()
     c = net.get()
     assert (net.mode(c), c["network.proxy_port"], c["network.proxy_scheme"]) == (
         "manual",
@@ -213,7 +213,7 @@ def test_network_page_situations(ui):
         "http",
     )
     assert net.tor_retries(c) == 5
-    page._net_situation_var.set("auto")
-    page._net_choose("auto")
-    page._net_save()
+    page.network._net_situation_var.set("auto")
+    page.network._net_choose("auto")
+    page.network._net_save()
     assert net.mode() == "auto" and not net.strict()

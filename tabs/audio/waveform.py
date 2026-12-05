@@ -18,6 +18,7 @@ import os
 import shutil
 import tempfile
 import tkinter as tk
+from collections.abc import Callable
 from functools import partial
 from tkinter import messagebox
 
@@ -39,19 +40,182 @@ def _fmt(seconds: float) -> str:
     return f"{Timecode.of(seconds):.2}"
 
 
+class WaveView:
+    """The waveform: *duration()* long, coloured where a region is; drag to
+    select (In and Out), click for In, Shift+click for Out, the wheel zooms
+    (with Shift it scrolls).  *marked()* after the marks move."""
+
+    def __init__(
+        self,
+        box: tk.Misc,
+        duration: Callable[[], float],
+        regions: list[wf.Region],
+        marked: Callable[[], object],
+        has_file: Callable[[], bool],
+    ) -> None:
+        self._duration = duration
+        self._has_file = has_file
+        self._regions = regions
+        self._marked = marked
+        self.peaks: list[float] = []  # linear 0..1, one per slice
+        self.span = (0.0, 0.0)  # visible time range
+        self.mark_in = 0.0
+        self.mark_out = 0.0
+        self._from: float | None = None
+        self._prev_out = 0.0
+        self.canvas = tk.Canvas(
+            box, bg=CLR["console_bg"], height=px(160), highlightthickness=0, cursor="xterm"
+        )
+        self.canvas.pack(fill="x")
+        c = self.canvas
+        c.bind("<ButtonPress-1>", self._press)
+        c.bind("<B1-Motion>", self._drag)
+        c.bind("<ButtonRelease-1>", self._release)
+        c.bind("<Shift-ButtonPress-1>", self._shift_click)
+        c.bind("<Configure>", lambda _e: self.draw())
+        wheel = [("<MouseWheel>", None)]
+        if tk.TkVersion < 9:  # X11 wheel on Tk 8.6; Tk 9 uses 4/5 for the back/forward buttons
+            wheel += [("<Button-4>", 1), ("<Button-5>", -1)]
+        for seq, step in wheel:
+            c.bind(seq, lambda e, s=step: self._wheel(e, s))
+            c.bind(
+                "<Shift-" + seq.strip("<>") + ">", lambda e, s=step: self._wheel(e, s, scroll=True)
+            )
+
+    # ── Drawing ───────────────────────────────────────────────────────
+    def _x(self, sec: float, w: int) -> float:
+        a, b = self.span
+        return (sec - a) / max(b - a, 1e-6) * w
+
+    def _sec(self, x: float) -> float:
+        a, b = self.span
+        w = max(1, self.canvas.winfo_width())
+        return max(0.0, min(self._duration(), a + (x / w) * (b - a)))
+
+    def draw(self) -> None:
+        c = self.canvas
+        c.delete("all")
+        w, h = c.winfo_width(), c.winfo_height()
+        if w < px(10):
+            return
+        mid = h // 2
+        if not self.peaks or self._duration() <= 0:
+            c.create_text(
+                w // 2,
+                mid,
+                text="Choose a file to see its waveform" if not self._has_file() else "Reading…",
+                fill=CLR["fgdim"],
+                font=(UI_FONT, 11),
+            )
+            return
+        a, b = self.span
+        n = len(self.peaks)
+        per = self._duration() / n
+        c.create_line(0, mid, w, mid, fill="#333333", width=px(1))
+        for x in range(w):  # one column per pixel: max of its slices
+            t0, t1 = a + (b - a) * x / w, a + (b - a) * (x + 1) / w
+            i0, i1 = int(t0 / per), max(int(t0 / per) + 1, math.ceil(t1 / per))
+            chunk = self.peaks[max(0, i0) : min(n, i1)]
+            if not chunk:
+                continue
+            amp = int(max(chunk) * (mid - px(6)))
+            colour = CLR["accent"]
+            tm = (t0 + t1) / 2
+            for rs, re_, act, _db in self._regions:
+                if rs <= tm <= re_:
+                    colour = CLR[COLOURS[act]]
+                    break
+            c.create_line(x, mid - amp, x, mid + amp + 1, fill=colour)
+        x_in, x_out = self._x(self.mark_in, w), self._x(self.mark_out, w)
+        if x_out > x_in:
+            c.create_rectangle(x_in, 0, x_out, h, outline=CLR["accent"], dash=px(4, 2), width=px(1))
+        c.create_line(x_in, 0, x_in, h, fill=CLR["green"], width=px(2))
+        c.create_line(x_out, 0, x_out, h, fill=CLR["red"], width=px(2))
+        for i in range(11):  # time ruler for the visible range
+            tx = int(i * w / 10)
+            c.create_line(tx, h - px(12), tx, h - px(4), fill="#555555", width=px(1))
+            c.create_text(
+                min(max(tx, px(24)), w - px(24)),
+                h - px(2),
+                text=_fmt(a + (b - a) * i / 10),
+                fill="#666666",
+                font=(UI_FONT, 6),
+                anchor="s",
+            )
+
+    # ── Mouse / marks ─────────────────────────────────────────────────
+    def _press(self, ev: tk.Event[tk.Misc]) -> None:
+        if self._duration() <= 0:
+            return
+        self._from = self._sec(ev.x)
+        self._prev_out = self.mark_out
+
+    def _drag(self, ev: tk.Event[tk.Misc]) -> None:
+        if self._from is None:
+            return
+        cur = self._sec(ev.x)
+        self.mark_in, self.mark_out = min(self._from, cur), max(self._from, cur)
+        self._marked()
+
+    def _release(self, ev: tk.Event[tk.Misc]) -> None:
+        if self._from is None:
+            return
+        if abs(self._sec(ev.x) - self._from) < 1e-3:  # a plain click moves In only
+            self.mark_in = self._from
+            self.mark_out = self._prev_out if self._prev_out > self.mark_in else self._duration()
+            self._marked()
+        self._from = None
+
+    def _shift_click(self, ev: tk.Event[tk.Misc]) -> str:
+        if self._duration() > 0:
+            self.mark_out = self._sec(ev.x)
+            if self.mark_out < self.mark_in:
+                self.mark_in, self.mark_out = self.mark_out, self.mark_in
+            self._marked()
+        return "break"
+
+    def _wheel(self, ev: tk.Event[tk.Misc], step: int | None, scroll: bool = False) -> str:
+        if self._duration() <= 0:
+            return "break"
+        direction = step if step is not None else (1 if ev.delta > 0 else -1)
+        a, b = self.span
+        span = b - a
+        if scroll:
+            shift = -direction * span * 0.15
+            a, b = a + shift, b + shift
+        else:
+            pivot = self._sec(ev.x)
+            min_span = max(0.05, self._duration() / max(1, len(self.peaks)) * 20)
+            new = max(min_span, min(self._duration(), span * (0.8 if direction > 0 else 1.25)))
+            frac = (pivot - a) / span if span else 0.5
+            a = pivot - frac * new
+            b = a + new
+        if a < 0:
+            a, b = 0.0, b - a
+        if b > self._duration():
+            a, b = max(0.0, a - (b - self._duration())), self._duration()
+        self.span = (a, b)
+        self.draw()
+        return "break"
+
+    def zoom_sel(self) -> None:
+        if self.mark_out - self.mark_in > 0.05:
+            pad = (self.mark_out - self.mark_in) * 0.1
+            self.span = (max(0.0, self.mark_in - pad), min(self._duration(), self.mark_out + pad))
+            self.draw()
+
+    def zoom_all(self) -> None:
+        self.span = (0.0, self._duration())
+        self.draw()
+
+
 class WaveformEditorTab(BaseTab):
     def __init__(self, parent: tk.Misc) -> None:
         super().__init__(parent)
         self.file_path = ""
         self.duration = 0.0
         self._info: ff.MediaInfo | None = None
-        self._peaks: list[float] = []  # linear 0..1, one per slice
-        self._view = (0.0, 0.0)  # visible time range
-        self._mark_in = 0.0
-        self._mark_out = 0.0
         self._regions: list[wf.Region] = []  # (start, end, action, dB)
-        self._drag_from = None
-        self._prev_out = 0.0
         self._load_id = 0
         self._build_ui()
 
@@ -81,24 +245,13 @@ class WaveformEditorTab(BaseTab):
             font=(UI_FONT, 9, "bold"),
         )
         wf_lf.pack(fill="x", padx=px(20), pady=px(6))
-        self._canvas = tk.Canvas(
-            wf_lf, bg=CLR["console_bg"], height=px(160), highlightthickness=0, cursor="xterm"
+        self.view = WaveView(
+            wf_lf,
+            lambda: self.duration,
+            self._regions,
+            self._sync_marks,
+            lambda: bool(self.file_path),
         )
-        self._canvas.pack(fill="x")
-        c = self._canvas
-        c.bind("<ButtonPress-1>", self._press)
-        c.bind("<B1-Motion>", self._drag)
-        c.bind("<ButtonRelease-1>", self._release)
-        c.bind("<Shift-ButtonPress-1>", self._shift_click)
-        c.bind("<Configure>", lambda _e: self._draw())
-        wheel = [("<MouseWheel>", None)]
-        if tk.TkVersion < 9:  # X11 wheel on Tk 8.6; Tk 9 uses 4/5 for the back/forward buttons
-            wheel += [("<Button-4>", 1), ("<Button-5>", -1)]
-        for seq, step in wheel:
-            c.bind(seq, lambda e, s=step: self._wheel(e, s))
-            c.bind(
-                "<Shift-" + seq.strip("<>") + ">", lambda e, s=step: self._wheel(e, s, scroll=True)
-            )
         tk.Label(
             wf_lf,
             text=t("waveform.drag_to_select_click_in_shift_click"),
@@ -128,12 +281,12 @@ class WaveformEditorTab(BaseTab):
         self._sel_lbl = tk.Label(mk, text="0.00s", font=(MONO_FONT, 10), fg=CLR["accent"], width=10)
         self._sel_lbl.pack(side="left")
         tk.Button(
-            mk, text=t("waveform.zoom_to_selection"), relief="flat", command=self._zoom_sel
+            mk, text=t("waveform.zoom_to_selection"), relief="flat", command=self.view.zoom_sel
         ).pack(side="left", padx=px(4))
         return mk
 
     def _build_region_actions(self, mk: tk.Frame) -> None:
-        tk.Button(mk, text=t("waveform.show_all"), relief="flat", command=self._zoom_all).pack(
+        tk.Button(mk, text=t("waveform.show_all"), relief="flat", command=self.view.zoom_all).pack(
             side="left"
         )
 
@@ -242,13 +395,13 @@ class WaveformEditorTab(BaseTab):
         """New file: forget everything about the previous one, then analyse."""
         self._load_id += 1
         my_id = self._load_id
-        self.file_path, self.duration, self._info, self._peaks = path, 0.0, None, []
+        self.file_path, self.duration, self._info, self.view.peaks = path, 0.0, None, []
         self._regions.clear()
         self._region_list.delete(0, "end")
-        self._mark_in = self._mark_out = 0.0
-        self._view = (0.0, 0.0)
+        self.view.mark_in = self.view.mark_out = 0.0
+        self.view.span = (0.0, 0.0)
         self._info_lbl.config(text=t("waveform.reading_the_file"))
-        self._draw()
+        self.view.draw()
         tasks.submit(
             partial(self._analyse, path),
             on_done=lambda res: self._loaded(my_id, res),
@@ -282,10 +435,10 @@ class WaveformEditorTab(BaseTab):
         if my_id != self._load_id:
             return  # a newer file was chosen meanwhile
         info, peaks, slice_s = res
-        self._info, self._peaks = info, peaks
+        self._info, self.view.peaks = info, peaks
         self.duration = info.duration or len(peaks) * slice_s
-        self._mark_out = self.duration
-        self._view = (0.0, self.duration)
+        self.view.mark_out = self.duration
+        self.view.span = (0.0, self.duration)
         a = info.require_audio()
         self._info_lbl.config(
             text=t(
@@ -313,101 +466,9 @@ class WaveformEditorTab(BaseTab):
             return
         self.file_path = ""
         self._info_lbl.config(text="")
-        self._draw()
+        self.view.draw()
         self.log(self.console, f"❌ {exc}")
         messagebox.showwarning(t("common.warning"), str(exc), parent=self)
-
-    # ── Drawing ───────────────────────────────────────────────────────
-    def _x(self, sec: float, w: int) -> float:
-        a, b = self._view
-        return (sec - a) / max(b - a, 1e-6) * w
-
-    def _sec(self, x: float) -> float:
-        a, b = self._view
-        w = max(1, self._canvas.winfo_width())
-        return max(0.0, min(self.duration, a + (x / w) * (b - a)))
-
-    def _draw(self) -> None:
-        c = self._canvas
-        c.delete("all")
-        w, h = c.winfo_width(), c.winfo_height()
-        if w < px(10):
-            return
-        mid = h // 2
-        if not self._peaks or self.duration <= 0:
-            c.create_text(
-                w // 2,
-                mid,
-                text="Choose a file to see its waveform" if not self.file_path else "Reading…",
-                fill=CLR["fgdim"],
-                font=(UI_FONT, 11),
-            )
-            return
-        a, b = self._view
-        n = len(self._peaks)
-        per = self.duration / n
-        c.create_line(0, mid, w, mid, fill="#333333", width=px(1))
-        for x in range(w):  # one column per pixel: max of its slices
-            t0, t1 = a + (b - a) * x / w, a + (b - a) * (x + 1) / w
-            i0, i1 = int(t0 / per), max(int(t0 / per) + 1, math.ceil(t1 / per))
-            chunk = self._peaks[max(0, i0) : min(n, i1)]
-            if not chunk:
-                continue
-            amp = int(max(chunk) * (mid - px(6)))
-            colour = CLR["accent"]
-            tm = (t0 + t1) / 2
-            for rs, re_, act, _db in self._regions:
-                if rs <= tm <= re_:
-                    colour = CLR[COLOURS[act]]
-                    break
-            c.create_line(x, mid - amp, x, mid + amp + 1, fill=colour)
-        x_in, x_out = self._x(self._mark_in, w), self._x(self._mark_out, w)
-        if x_out > x_in:
-            c.create_rectangle(x_in, 0, x_out, h, outline=CLR["accent"], dash=px(4, 2), width=px(1))
-        c.create_line(x_in, 0, x_in, h, fill=CLR["green"], width=px(2))
-        c.create_line(x_out, 0, x_out, h, fill=CLR["red"], width=px(2))
-        for i in range(11):  # time ruler for the visible range
-            tx = int(i * w / 10)
-            c.create_line(tx, h - px(12), tx, h - px(4), fill="#555555", width=px(1))
-            c.create_text(
-                min(max(tx, px(24)), w - px(24)),
-                h - px(2),
-                text=_fmt(a + (b - a) * i / 10),
-                fill="#666666",
-                font=(UI_FONT, 6),
-                anchor="s",
-            )
-
-    # ── Mouse / marks ─────────────────────────────────────────────────
-    def _press(self, ev: tk.Event[tk.Misc]) -> None:
-        if self.duration <= 0:
-            return
-        self._drag_from = self._sec(ev.x)
-        self._prev_out = self._mark_out
-
-    def _drag(self, ev: tk.Event[tk.Misc]) -> None:
-        if self._drag_from is None:
-            return
-        cur = self._sec(ev.x)
-        self._mark_in, self._mark_out = min(self._drag_from, cur), max(self._drag_from, cur)
-        self._sync_marks()
-
-    def _release(self, ev: tk.Event[tk.Misc]) -> None:
-        if self._drag_from is None:
-            return
-        if abs(self._sec(ev.x) - self._drag_from) < 1e-3:  # a plain click moves In only
-            self._mark_in = self._drag_from
-            self._mark_out = self._prev_out if self._prev_out > self._mark_in else self.duration
-            self._sync_marks()
-        self._drag_from = None
-
-    def _shift_click(self, ev: tk.Event[tk.Misc]) -> str:
-        if self.duration > 0:
-            self._mark_out = self._sec(ev.x)
-            if self._mark_out < self._mark_in:
-                self._mark_in, self._mark_out = self._mark_out, self._mark_in
-            self._sync_marks()
-        return "break"
 
     def _typed_marks(self) -> None:
         try:
@@ -417,52 +478,18 @@ class WaveformEditorTab(BaseTab):
             self._sync_marks()
             return
         a, b = max(0.0, min(a, self.duration)), max(0.0, min(b, self.duration))
-        self._mark_in, self._mark_out = min(a, b), max(a, b)
+        self.view.mark_in, self.view.mark_out = min(a, b), max(a, b)
         self._sync_marks()
 
     def _sync_marks(self) -> None:
-        self._in_var.set(_fmt(self._mark_in))
-        self._out_var_t.set(_fmt(self._mark_out))
-        self._sel_lbl.config(text=f"{self._mark_out - self._mark_in:.2f}s")
-        self._draw()
-
-    def _wheel(self, ev: tk.Event[tk.Misc], step: int | None, scroll: bool = False) -> str:
-        if self.duration <= 0:
-            return "break"
-        direction = step if step is not None else (1 if ev.delta > 0 else -1)
-        a, b = self._view
-        span = b - a
-        if scroll:
-            shift = -direction * span * 0.15
-            a, b = a + shift, b + shift
-        else:
-            pivot = self._sec(ev.x)
-            min_span = max(0.05, self.duration / max(1, len(self._peaks)) * 20)
-            new = max(min_span, min(self.duration, span * (0.8 if direction > 0 else 1.25)))
-            frac = (pivot - a) / span if span else 0.5
-            a = pivot - frac * new
-            b = a + new
-        if a < 0:
-            a, b = 0.0, b - a
-        if b > self.duration:
-            a, b = max(0.0, a - (b - self.duration)), self.duration
-        self._view = (a, b)
-        self._draw()
-        return "break"
-
-    def _zoom_sel(self) -> None:
-        if self._mark_out - self._mark_in > 0.05:
-            pad = (self._mark_out - self._mark_in) * 0.1
-            self._view = (max(0.0, self._mark_in - pad), min(self.duration, self._mark_out + pad))
-            self._draw()
-
-    def _zoom_all(self) -> None:
-        self._view = (0.0, self.duration)
-        self._draw()
+        self._in_var.set(_fmt(self.view.mark_in))
+        self._out_var_t.set(_fmt(self.view.mark_out))
+        self._sel_lbl.config(text=f"{self.view.mark_out - self.view.mark_in:.2f}s")
+        self.view.draw()
 
     # ── Regions ───────────────────────────────────────────────────────
     def _add_region(self, action: str) -> None:
-        s, e = self._mark_in, self._mark_out
+        s, e = self.view.mark_in, self.view.mark_out
         if e - s < 0.01:
             messagebox.showwarning(
                 t("waveform.no_selection_title"), t("waveform.no_selection_message"), parent=self
@@ -482,7 +509,7 @@ class WaveformEditorTab(BaseTab):
         self._regions.append((s, e, action, db))
         label = {"mute": "MUTE", "boost": f"BOOST +{db:g} dB", "duck": f"DUCK -{db:g} dB"}[action]
         self._region_list.insert("end", f"  {_fmt(s)} → {_fmt(e)}  [{label}]")
-        self._draw()
+        self.view.draw()
         self.log(
             self.console, t("waveform.region_added_label_at_s_e", label=label, s=_fmt(s), e=_fmt(e))
         )
@@ -492,12 +519,12 @@ class WaveformEditorTab(BaseTab):
         if sel and sel[0] < len(self._regions):
             self._region_list.delete(sel[0])
             self._regions.pop(sel[0])
-            self._draw()
+            self.view.draw()
 
     def _clear_regions(self) -> None:
         self._regions.clear()
         self._region_list.delete(0, "end")
-        self._draw()
+        self.view.draw()
 
     # ── Export ────────────────────────────────────────────────────────
     def _render(self) -> None:

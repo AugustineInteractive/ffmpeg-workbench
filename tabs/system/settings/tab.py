@@ -15,14 +15,17 @@ from core.i18n import (
 )
 from core.scaling import px
 from core.settings import load_settings
-from tabs.base_tab import CLR, UI_FONT, make_header
+from tabs.base_tab import CLR, UI_FONT, BaseTab, make_header
 from tabs.kit.hotkeys_panel import HotkeysPanel
 from tabs.kit.settings_panels import BehaviourPanel, StoragePanel
 from tabs.kit.tktyped import show_tab
-from tabs.system.settings.system import SystemPart
+from tabs.system.settings.appearance import SkinsPage
+from tabs.system.settings.network import NetworkPage
+from tabs.system.settings.system import DevPage, SystemPage
+from tabs.system.settings.tools import DefaultsPage, ToolsPage
 
 
-class SettingsTab(SystemPart):
+class SettingsTab(BaseTab):
     """The Settings page: every part together, plus what the app asks of a page."""
 
     def __init__(self, parent: tk.Misc) -> None:
@@ -37,19 +40,25 @@ class SettingsTab(SystemPart):
         nb.pack(fill="both", expand=True, padx=px(15), pady=px(10))
 
         self.notebook = nb
-        self._build_ffmpeg_tab(nb)
-        self._build_defaults_tab(nb)
+        self.tools = ToolsPage(self, nb, self.settings)
+        self.defaults = DefaultsPage(
+            self, nb, self.settings, lambda: self.tools.ffmpeg_path_var.get()
+        )
         self.behaviour = BehaviourPanel(nb, self.form_row)
         nb.add(self.behaviour, text=t_or("settings.tab_behaviour", "Behaviour"))
         self.hotkeys = HotkeysPanel(nb)
         nb.add(self.hotkeys, text=t_or("settings.tab_hotkeys", "Hotkeys"))
-        self._build_networking_tab(nb)
-        self._build_skins_tab(nb)
+        self.network = NetworkPage(self, nb)
+        self.skins = SkinsPage(self, nb)
         self._build_language_tab(nb)
         self.storage = StoragePanel(nb)
         nb.add(self.storage, text=t_or("settings.tab_storage", "Storage"))
-        self._build_system_tab(nb)
-        self._build_dev_tab(nb)
+        self.system = SystemPage(self, nb)
+        self.dev = DevPage(self, nb)
+
+    def show_system_info(self) -> None:
+        """Help > System info: the System tab, its facts filled in."""
+        self.system.show_system_info()
 
     def show_hotkeys(self) -> None:
         """Ctrl+Shift+K: straight to the Hotkeys page."""

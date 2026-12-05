@@ -661,27 +661,13 @@ def test_no_function_is_longer_than_a_screen_or_two():
     assert not long, "Split these into named steps:\n" + "\n".join(long)
 
 
-MAX_CLASS_LINES = 800
-#: the size a new class may reach; the classes already bigger may not grow (and
-#: their budget comes down as they are split into parts that do one job each)
-NEW_CLASS_LINES = 400
-CLASS_LINE_BUDGET: dict[str, int] = {
-    "tabs/audio/waveform.py:WaveformEditorTab": 491,
-    "tabs/cutting/crossfader.py:CrossfaderTab": 537,
-    "tabs/social/auto_subs.py:AutoSubsTab": 523,
-    "tabs/social/chapter_markers.py:ChapterMarkersTab": 541,
-    "tabs/social/intro_maker.py:IntroMakerTab": 492,
-    "tabs/social/webcam.py:WebcamStudioTab": 688,
-    "tabs/system/settings/appearance.py:AppearancePart": 423,
-    "tabs/system/settings/network.py:NetworkPart": 553,
-    "tabs/visuals/text_blur.py:TextBlurTab": 791,
-}
+MAX_CLASS_LINES = 400
 
 
 def test_no_class_is_a_whole_program():
-    """A class over 800 lines holds several jobs: a big page becomes a package of
-    parts, one file per job, each class adding to the one before it (see
-    tabs/social/youtube/), with what the parts share declared in its state class."""
+    """A class over 400 lines holds several jobs: a big page becomes a package of
+    parts, one file per job, each a plain class that builds its own widgets and
+    owns its own settings (see tabs/social/youtube/)."""
     big: list[str] = []
     for rel, path in _py_files("main.py", "core", "shell", "tabs", "scripts", "devtools"):
         with open(path, encoding="utf-8") as fh:
@@ -694,29 +680,21 @@ def test_no_class_is_a_whole_program():
     assert not big, "Split these into parts:\n" + "\n".join(big)
 
 
-def test_no_class_grows():
-    """A class over 400 lines may not grow past its budget; a new one stays under 400.
-    When one shrinks, its budget comes down with it (so it can't creep back)."""
-    grown: list[str] = []
-    seen: dict[str, int] = {}
-    for rel, path in _py_files("main.py", "core", "shell", "tabs", "scripts", "devtools"):
+def test_pages_hold_their_parts():
+    """A page holds its parts instead of inheriting them: no class in tabs/ has two
+    bases (besides typing's Generic) or a base that is a part or shared state, so
+    each part's settings and callbacks are its own, passed to it when it's made."""
+    mixed: list[str] = []
+    for rel, path in _py_files("tabs"):
         with open(path, encoding="utf-8") as fh:
             tree = ast.parse(fh.read())
         for node in ast.walk(tree):
-            if isinstance(node, ast.ClassDef):
-                key = f"{rel}:{node.name}"
-                lines = (node.end_lineno or node.lineno) - node.lineno + 1
-                seen[key] = lines
-                limit = CLASS_LINE_BUDGET.get(key, NEW_CLASS_LINES)
-                if lines > limit:
-                    grown.append(f"{key} has {lines} lines (budget {limit})")
-    assert not grown, "Split these into parts instead of growing them:\n" + "\n".join(grown)
-    slack = [
-        f"{k}: {seen[k]} lines now, budget {b}" if k in seen else f"{k}: gone, remove its budget"
-        for k, b in CLASS_LINE_BUDGET.items()
-        if seen.get(k, 0) < b
-    ]
-    assert not slack, "Bring these budgets down to the new sizes:\n" + "\n".join(slack)
+            if not isinstance(node, ast.ClassDef):
+                continue
+            bases = [ast.unparse(b) for b in node.bases if not ast.unparse(b).startswith("Generic")]
+            if len(bases) > 1 or any(re.search(r"(Part|State|Mixin)$", b) for b in bases):
+                mixed.append(f"{rel}:{node.lineno} {node.name}({', '.join(bases)})")
+    assert not mixed, "Give these their parts as attributes instead:\n" + "\n".join(mixed)
 
 
 def _busy_lambda(node: ast.Lambda) -> str | None:

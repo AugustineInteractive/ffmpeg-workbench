@@ -224,11 +224,11 @@ def test_recent_tools_and_home_link(ui):
 @pytest.mark.gui
 def test_settings_choice_is_saved(ui):
     page = ui.open("Settings")
-    page.start_box.value = StartPage.LAST
-    page._save_settings()
+    page.defaults.start_box.value = StartPage.LAST
+    page.defaults._save_settings()
     assert settings.get("start_page") == "last"
-    page.start_box.value = StartPage.START
-    page._save_settings()
+    page.defaults.start_box.value = StartPage.START
+    page.defaults._save_settings()
     assert settings.get("start_page") == "start"
 
 
