@@ -27,7 +27,7 @@ from core.scaling import px
 from tabs.base_tab import CLR, MONO_FONT, UI_FONT, BaseTab, make_header
 from tabs.kit import dialogs
 from tabs.kit.tktyped import add_pane, linked_scrollbar
-from tabs.widgets import FileRow, SaveRow, scroll_body
+from tabs.widgets import FileRow, SaveRow, scroll_body, side_by_side
 
 if TYPE_CHECKING:
     from core.queue_manager import RenderTask
@@ -89,8 +89,7 @@ class EncodeQueueTab(BaseTab):
         make_header(self, t("tab.encode_queue"), t("encode_queue.subtitle"), icon="📋")
 
         # Paned layout
-        paned = tk.PanedWindow(self, orient="horizontal", sashwidth=px(6), bg="#AAAAAA")
-        paned.pack(fill="both", expand=True, padx=px(10), pady=px(8))
+        paned = side_by_side(self)
 
         left = tk.Frame(paned, width=px(540))
         add_pane(paned, left, px(340))

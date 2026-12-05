@@ -25,7 +25,7 @@ from core.scaling import px
 from tabs.base_tab import CLR, MONO_FONT, UI_FONT, BaseTab, make_header
 from tabs.kit import dialogs
 from tabs.kit.tktyped import add_pane, linked_scrollbar, on_write
-from tabs.widgets import SaveRow
+from tabs.widgets import SaveRow, side_by_side
 
 #: the category filter's "show every category" entry (the others are the presets' own)
 ALL_CATEGORIES = "All"
@@ -71,8 +71,7 @@ class PresetManagerTab(BaseTab):
         make_header(self, t("tab.preset_manager"), t("presets.subtitle"), icon="💾")
 
         # ── Main paned layout ─────────────────────────────────────────────
-        paned = tk.PanedWindow(self, orient="horizontal", sashwidth=px(6), bg="#AAAAAA")
-        paned.pack(fill="both", expand=True, padx=px(10), pady=px(8))
+        paned = side_by_side(self)
 
         left = tk.Frame(paned, width=px(420))
         right = tk.Frame(paned, width=px(560))

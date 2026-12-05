@@ -1066,6 +1066,17 @@ def surprise_choice(header: tk.Misc, combo: ttk.Combobox, skip: Sequence[str] = 
     return surprise_button(header, pick)
 
 
+def side_by_side(parent: tk.Misc) -> tk.PanedWindow:
+    """Two panes side by side with a line to drag between them, filling *parent*.
+    It asks for a set width: left to add up its panes, it can keep asking for the
+    size they were last stretched to and push the page wider than the window."""
+    paned = tk.PanedWindow(
+        parent, orient="horizontal", sashwidth=px(6), bg="#AAAAAA", width=px(900)
+    )
+    paned.pack(fill="both", expand=True, padx=px(10), pady=px(8))
+    return paned
+
+
 class FlowBar(tk.Frame):
     """A row of buttons that wraps onto more rows when it doesn't fit - in a
     narrow window, or a language with longer words.  Make each button with
