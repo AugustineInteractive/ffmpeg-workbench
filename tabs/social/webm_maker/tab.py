@@ -253,7 +253,7 @@ class WebMTab(BaseTab):
         _, vp9_cpu, vp9_deadline, vp8_cpu, _crf = self.target.preset()
         return webm.Advanced(
             codec=codec,
-            cpu_used=vp9_cpu if codec == "VP9" else vp8_cpu,
+            cpu_used=vp8_cpu if codec == "VP8" else vp9_cpu,
             deadline=vp9_deadline,
             two_pass=self.codec.two_pass.get(),
             tile_columns=self.extras.tile_cols.get(),

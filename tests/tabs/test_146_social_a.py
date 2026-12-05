@@ -202,3 +202,74 @@ def test_gif_smooth_loop(ui, media, outdir):
         assert length == pytest.approx(1.5 if smooth else 2.0, abs=0.15)
     tab.seamless_var.set(False)
     assert jumps[True] < 1.2 < jumps[False], jumps  # smooth: no bigger than a frame's step
+
+
+# --- WebM Maker: AV1 ----------------------------------------------------------------
+
+
+def _av1(**kw):
+    from core.ops import webm
+
+    choices = webm.Advanced(
+        codec="AV1",
+        cpu_used=3,
+        deadline="good",
+        two_pass=True,
+        tile_columns="2",
+        row_mt=True,
+        pixfmt=kw.pop("pixfmt", "source"),
+    )
+    src = webm.Source(width=1280, height=720, fps=30, pixfmt="yuv420p", has_audio=True)
+    return webm.advanced_job(choices, 0, 4, src, **kw)
+
+
+def test_webm_av1_job():
+    from core.ops import webm
+
+    job, warn = _av1(crf=31)
+    assert warn is None
+    assert job.video[:2] == ("-c:v", "libsvtav1")
+    assert job.video[2:4] == ("-crf", "31") and "-b:v" not in job.video
+    assert not job.two_pass  # SVT-AV1 has no two-pass at a quality
+    assert job.video[job.video.index("-preset") + 1] == "6"
+    assert "-tile-columns" not in job.video and "-cpu-used" not in job.video
+    capped, _ = _av1(bitrate=300, cap_bytes=200_000)
+    assert capped.video[2:4] == ("-b:v", "{BITRATE}k") and capped.cap_bytes == 200_000
+    assert capped.two_pass
+    assert webm.svt_preset(0) == 2 and webm.svt_preset(8) == 12
+    # AV1 has no transparency or 4:4:4: said, and 4:2:0 used
+    job, warn = _av1(crf=31, pixfmt="yuva420p")
+    assert warn and job.video[job.video.index("-pix_fmt") + 1] == "yuv420p"
+    assert webm.resolve_pixfmt("source", "yuv420p10le", "AV1") == ("yuv420p10le", None)
+    assert webm.resolve_pixfmt("source", "yuv444p", "AV1")[0] == "yuv420p"
+    assert webm.resolve_pixfmt("yuv444p", "", "VP9") == ("yuv444p", None)  # VP9 unchanged
+
+
+@pytest.mark.gui
+@pytest.mark.ffmpeg
+@pytest.mark.parametrize("limited", [True, False])
+def test_webm_av1(ui, media, outdir, limited):
+    import os
+
+    ui.reset()
+    tab = ui.open("WebM Maker")
+    tab.src_var.set(media["h264"])
+    ui.wait_for(lambda: tab.loaded.duration > 0, 30)
+    tab.notebook.select(1)
+    tab.codec.codec.set("AV1")
+    tab.target.limit_on.set(limited)
+    tab.target.size_mb.set("0.25")
+    tab.target.quality.set(tab.target.quality.get())
+    out = str(outdir / f"av1_{limited}.webm")
+    tab.out_row.set(out)
+    tab._start_render()
+    ui.wait_idle(300)
+    tab.codec.codec.set("VP9")
+    tab.target.limit_on.set(True)
+    tab.target.size_mb.set("8")
+    tab.notebook.select(0)
+    _ok(ui)
+    info = ff.probe(out, use_cache=False)
+    assert info.require_video().codec == "av1" and info.require_audio().codec == "opus"
+    if limited:
+        assert os.path.getsize(out) <= 0.25 * 1024 * 1024

@@ -35,6 +35,16 @@ VP9_PIXFMTS = frozenset(
 
 VP8_PIXFMTS = frozenset({"yuv420p", "yuva420p"})
 
+AV1_PIXFMTS = frozenset({"yuv420p", "yuv420p10le"})
+
+#: SVT-AV1's -preset for each VP9 -cpu-used of the speed presets (0 slowest)
+_SVT_PRESETS = {0: 2, 1: 4, 2: 5, 3: 6, 4: 8, 5: 10}
+
+
+def svt_preset(cpu_used: int) -> int:
+    """SVT-AV1's preset (2 slow and best .. 12 fastest) for a speed preset's VP9 *cpu_used*."""
+    return _SVT_PRESETS.get(cpu_used, 12)
+
 
 def resolve_pixfmt(user_choice: str, source_pixfmt: str, codec: str) -> tuple[str, str | None]:
     """Resolve the effective FFmpeg `-pix_fmt` value.
@@ -43,20 +53,23 @@ def resolve_pixfmt(user_choice: str, source_pixfmt: str, codec: str) -> tuple[st
         user_choice: dropdown value. Either "source" (case-insensitive) for
             auto-detect, or an explicit pix_fmt name like "yuv420p".
         source_pixfmt: pix_fmt detected from ffprobe ("" if unknown).
-        codec: "VP9" or "VP8".
+        codec: "VP9", "VP8" or "AV1".
 
     Returns:
         (effective_pixfmt, warning_msg_or_None). Warning is non-None only
         when the user requested "source" but the detected pix_fmt is
-        unsupported by the chosen codec — never when source is unknown.
+        unsupported by the chosen codec — never when source is unknown —
+        or asked AV1 for a format it can't keep (transparency, 4:4:4).
     """
     if user_choice.strip().lower() != "source":
+        if codec == "AV1" and user_choice not in AV1_PIXFMTS:
+            return "yuv420p", f"⚠ AV1 can't keep {user_choice}; using yuv420p."
         return user_choice, None
 
     if not source_pixfmt:
         return "yuv420p", None
 
-    supported = VP9_PIXFMTS if codec == "VP9" else VP8_PIXFMTS
+    supported = {"VP9": VP9_PIXFMTS, "AV1": AV1_PIXFMTS}.get(codec, VP8_PIXFMTS)
     if source_pixfmt in supported:
         return source_pixfmt, None
 
@@ -404,7 +417,7 @@ class Advanced:
     """The advanced mode's choices.  *size* (w, h) None keeps the source's;
     *fps* "" or "0" keeps its rate; *audio_codec* None: no sound."""
 
-    codec: str  # "VP9" or "VP8"
+    codec: str  # "VP9", "VP8" or "AV1"
     cpu_used: int
     deadline: str  # VP9's
     two_pass: bool
@@ -465,6 +478,10 @@ def advanced_job(
             pixfmt,
         ]
         video += ["-undershoot-pct", "0", "-overshoot-pct", "0"] if size_limited else []
+    elif a.codec == "AV1":
+        rate = ["-b:v", "{BITRATE}k"] if size_limited else ["-crf", str(crf)]
+        video = ["-c:v", "libsvtav1", *rate, "-preset", str(svt_preset(a.cpu_used))]
+        video += ["-pix_fmt", pixfmt]
     else:
         video = ["-c:v", "libvpx", *rate, "-cpu-used", str(a.cpu_used), "-pix_fmt", pixfmt]
     vf = advanced_filters(a)
@@ -483,7 +500,7 @@ def advanced_job(
         video=tuple(video),
         audio=tuple(audio),
         extra=tuple(extra),
-        two_pass=a.two_pass,
+        two_pass=a.two_pass and (size_limited or a.codec != "AV1"),  # SVT-AV1: no CRF 2-pass
         bitrate=bitrate,
         cap_bytes=cap_bytes,
     )

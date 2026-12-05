@@ -1495,6 +1495,35 @@
                     "activebackground": "#1A1A1A",
                     "activeforeground": "#3A8EE6",
                     "background": "#1A1A1A",
+                    "class": "Radiobutton",
+                    "disabledforeground": "#2C2C2C",
+                    "font": "<ui> 10",
+                    "foreground": "#E2E2E2",
+                    "has_command": true,
+                    "has_image": false,
+                    "highlightthickness": 0,
+                    "pack": {
+                     "anchor": "w",
+                     "expand": "0",
+                     "fill": "none",
+                     "ipadx": "0",
+                     "ipady": "0",
+                     "padx": "0",
+                     "pady": "1",
+                     "side": "top"
+                    },
+                    "selectcolor": "#3A8EE6",
+                    "text": "AV1  (smallest files at the same quality; newer browsers and players)",
+                    "value": "AV1",
+                    "variable": [
+                     "var9",
+                     "VP9"
+                    ]
+                   },
+                   {
+                    "activebackground": "#1A1A1A",
+                    "activeforeground": "#3A8EE6",
+                    "background": "#1A1A1A",
                     "class": "Checkbutton",
                     "disabledforeground": "#2C2C2C",
                     "font": "<ui> 10",
@@ -1536,7 +1565,8 @@
                   "pack_order": [
                    0,
                    1,
-                   2
+                   2,
+                   3
                   ],
                   "padx": 14,
                   "pady": 10,

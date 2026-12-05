@@ -165,7 +165,7 @@ class TargetBox:
 
 
 class CodecBox:
-    """VP9 or VP8 (*on_codec* when it changes), and two passes."""
+    """VP9, VP8 or AV1 (*on_codec* when it changes), and two passes."""
 
     def __init__(self, left: tk.Misc, on_codec: Callable[[], object]) -> None:
         box = section(left, "webm_maker.video_codec_section")
@@ -184,6 +184,7 @@ class CodecBox:
                 ),
                 "VP8",
             ),
+            (t("webm_maker.av1_smallest_files"), "AV1"),
         ]:
             tk.Radiobutton(
                 box, text=label, variable=self.codec, value=value, command=on_codec
