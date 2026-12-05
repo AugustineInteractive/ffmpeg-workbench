@@ -712,3 +712,75 @@ def test_titles_from_chapters(ui, media, outdir, tmp_path):
     assert not tab.rows and ui.dialogs.log
     for card in kept:
         tab.add_card(card)
+
+
+# --- Frame Extractor: the sharpest frame nearby -----------------------------------
+
+BLUR_LOG = """frame:0    pts:0       pts_time:0
+lavfi.blur=4.80
+frame:1    pts:512     pts_time:0.04
+lavfi.blur=2.10
+frame:2    pts:1024    pts_time:0.08
+lavfi.blur=2.10
+frame:3    pts:1536    pts_time:0.12
+lavfi.blur=5.00
+"""
+
+
+def test_sharpest_time():
+    from core.ops import frame_extractor as fe
+
+    # the least blurred; of two equally sharp, the one nearer the moment asked for
+    assert fe.sharpest_time(BLUR_LOG, 10.0, 10.1) == pytest.approx(10.08)
+    assert fe.sharpest_time(BLUR_LOG, 10.0, 10.0) == pytest.approx(10.04)
+    assert fe.sharpest_time("", 10.0, 10.0) is None
+    assert fe.sharp_window(0.2, 30) == (0.0, 0.7)
+    assert fe.sharp_window(10, 10.2) == (9.5, pytest.approx(0.7))
+    cmd = fe.sharpness_cmd("in.mp4", 9.5, 1.0)
+    assert any("blurdetect" in a for a in cmd)
+
+
+def _grey_small(path, at=None):
+    import subprocess
+
+    pre = ["-ss", f"{at:.3f}"] if at is not None else []
+    cmd = [ff.ffmpeg_path(), "-v", "error", *pre, "-i", path, "-frames:v", "1"]
+    cmd += ["-vf", "scale=64:36,format=gray", "-f", "rawvideo", "-"]
+    return subprocess.run(cmd, capture_output=True, check=True, timeout=60).stdout
+
+
+def _diff(a, b):
+    return sum(abs(x - y) for x, y in zip(a, b, strict=True)) / len(a)
+
+
+@pytest.mark.gui
+@pytest.mark.ffmpeg
+def test_frame_extractor_sharpest_frame(ui, outdir, tmp_path):
+    from core.ops import frame_extractor as fe
+
+    clip = str(tmp_path / "blurry.mp4")  # 25 fps, blurred except the frame at 1.20 s
+    blur = "gblur=sigma=10:enable='not(between(t,1.19,1.21))'"
+    ff.check(
+        [
+            *[ff.ffmpeg_path(), "-y", "-f", "lavfi", "-i", "testsrc2=s=640x360:r=25:d=3"],
+            *["-vf", blur, "-c:v", "libx264", "-crf", "12", "-pix_fmt", "yuv420p", clip],
+        ]
+    )
+    ui.reset()
+    tab = ui.open("Frame Extractor")
+    _src(ui, tab, clip)
+    tab.mode_var.set("single")
+    tab._mode_changed()
+    tab.moment.set(1.0)
+    tab.sharp_var.set(True)
+    folder = outdir / "stills"
+    tab.dir_var.set(str(folder))
+    tab._render()
+    ui.wait_idle(120)
+    tab.sharp_var.set(False)
+    _ok(ui)
+    saved = [str(p) for p in folder.iterdir() if p.suffix == ".png"]
+    assert len(saved) == 1 and not any(".part" in p for p in saved)
+    got = _grey_small(saved[0])
+    assert _diff(got, _grey_small(clip, 1.2)) < _diff(got, _grey_small(clip, 1.0)) / 2
+    assert fe.SHARP_WINDOW == 0.5

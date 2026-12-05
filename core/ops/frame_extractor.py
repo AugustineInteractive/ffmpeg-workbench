@@ -6,6 +6,8 @@ Pure functions: values in, FFmpeg arguments out - no widgets, no Tk.
 
 from __future__ import annotations
 
+import os
+import re
 from collections.abc import Sequence
 from dataclasses import dataclass
 
@@ -50,6 +52,66 @@ def interval_cmd(
     pick = f"select='isnan(prev_selected_t)+gte(t-prev_selected_t,{every - 0.5 / fps:.4f})'"
     head = [ff.ffmpeg_path(), "-y", "-ss", ff.ts(start), "-to", ff.ts(end), "-i", src, "-an"]
     return [*head, "-vf", pick, "-fps_mode", "passthrough", *quality, pattern]
+
+
+#: how far either side of the chosen moment "the sharpest frame nearby" looks (s)
+SHARP_WINDOW = 0.5
+BLUR_FILE = "blur.txt"
+
+
+def sharpness_cmd(src: str, start: float, length: float) -> list[str]:
+    """Measure how blurred each frame of *length* s from *start* is (on a small
+    copy); run it in a folder: the numbers go to BLUR_FILE there."""
+    look = "scale=640:-2,blurdetect=block_width=32:block_height=32"
+    look += f",metadata=print:key=lavfi.blur:file={BLUR_FILE}"
+    head = [ff.ffmpeg_path(), "-ss", ff.ts(start), "-t", ff.ts(length), "-i", src]
+    return [*head, "-an", "-sn", "-dn", "-vf", look, "-fps_mode", "passthrough", "-f", "null", "-"]
+
+
+_BLUR = re.compile(r"pts_time:\s*(-?[\d.]+)\s*\n\s*lavfi\.blur=([\d.]+)")
+
+
+def sharpest_time(measured: str, start: float, near: float) -> float | None:
+    """The time of the least blurred frame in what sharpness_cmd wrote (its
+    times counted from *start*); of equally sharp ones, the nearest to *near*.
+    None when nothing was measured."""
+    ranked = [
+        (round(float(b), 3), abs(start + float(t) - near), start + float(t))
+        for t, b in _BLUR.findall(measured)
+    ]
+    return min(ranked)[2] if ranked else None
+
+
+def sharp_window(at: float, duration: float) -> tuple[float, float]:
+    """(start, length) of the stretch around *at* searched for its sharpest frame."""
+    start = max(0.0, at - SHARP_WINDOW)
+    end = min(duration, at + SHARP_WINDOW) if duration > 0 else at + SHARP_WINDOW
+    return start, max(0.05, end - start)
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class SharpestFrame:
+    """The queued job: the least blurred frame within SHARP_WINDOW of *at*, as one picture."""
+
+    src: str
+    at: float
+    duration: float
+    out: str
+    quality: tuple[str, ...]
+
+    def run(self, _p: object, _c: object, ctx: TaskContext) -> int:
+        tmp = ctx.tempdir()
+        start, length = sharp_window(self.at, self.duration)
+        ctx.span(0.0, 0.8).run(sharpness_cmd(self.src, start, length), duration=length, cwd=tmp)
+        try:
+            with open(os.path.join(tmp, BLUR_FILE), encoding="utf-8", errors="replace") as fh:
+                best = sharpest_time(fh.read(), start, self.at)
+        except OSError:
+            best = None
+        at = self.at if best is None else best
+        ctx.log(f"Sharpest frame: {ff.format_time(at)} (asked for {ff.format_time(self.at)})")
+        ctx.span(0.8, 1.0).run(single_cmd(self.src, at, ctx.output(self.out), self.quality))
+        return 0
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)

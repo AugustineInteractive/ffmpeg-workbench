@@ -13,6 +13,7 @@
   "quality_var": 92,
   "rows_var": "4",
   "scene_var": 0.3,
+  "sharp_var": false,
   "src_row.var": "",
   "stamp_var": true,
   "tile_w_var": "320"
@@ -760,6 +761,39 @@
                "side": "left"
               },
               "text": "(follows the slider; type m:ss.ms to jump)"
+             },
+             {
+              "activebackground": "#1A1A1A",
+              "activeforeground": "#3A8EE6",
+              "background": "#1A1A1A",
+              "binds": [
+               "<Button>",
+               "<Enter>",
+               "<Leave>"
+              ],
+              "class": "Checkbutton",
+              "disabledforeground": "#2C2C2C",
+              "font": "<ui> 10",
+              "foreground": "#E2E2E2",
+              "has_command": false,
+              "has_image": false,
+              "highlightthickness": 0,
+              "pack": {
+               "anchor": "center",
+               "expand": "0",
+               "fill": "none",
+               "ipadx": "0",
+               "ipady": "0",
+               "padx": "(8, 0)",
+               "pady": "0",
+               "side": "left"
+              },
+              "selectcolor": "#212121",
+              "text": "The sharpest frame nearby",
+              "variable": [
+               "var4",
+               0
+              ]
              }
             ],
             "class": "Frame",
@@ -776,7 +810,8 @@
             "pack_order": [
              0,
              1,
-             2
+             2,
+             3
             ]
            },
            {
@@ -828,7 +863,7 @@
               "selectbackground": "#3A8EE6",
               "selectforeground": "#FFFFFF",
               "textvariable": [
-               "var4",
+               "var5",
                "1"
               ],
               "width": 6
@@ -885,7 +920,7 @@
                   "selectbackground": "#3A8EE6",
                   "selectforeground": "#FFFFFF",
                   "textvariable": [
-                   "var5",
+                   "var6",
                    "0"
                   ],
                   "width": 9
@@ -988,7 +1023,7 @@
                   "selectbackground": "#3A8EE6",
                   "selectforeground": "#FFFFFF",
                   "textvariable": [
-                   "var6",
+                   "var7",
                    ""
                   ],
                   "width": 9
@@ -1145,7 +1180,7 @@
               "to": 0.8,
               "troughcolor": "#6c6c6c",
               "variable": [
-               "var7",
+               "var8",
                0.3
               ]
              },
@@ -1195,7 +1230,7 @@
               "selectbackground": "#3A8EE6",
               "selectforeground": "#FFFFFF",
               "textvariable": [
-               "var8",
+               "var9",
                "2"
               ],
               "width": 5
@@ -1258,7 +1293,7 @@
               "selectbackground": "#3A8EE6",
               "selectforeground": "#FFFFFF",
               "textvariable": [
-               "var9",
+               "var10",
                "5"
               ],
               "width": 5
@@ -1309,7 +1344,7 @@
               "selectbackground": "#3A8EE6",
               "selectforeground": "#FFFFFF",
               "textvariable": [
-               "var10",
+               "var11",
                "4"
               ],
               "width": 5
@@ -1360,7 +1395,7 @@
               "selectbackground": "#3A8EE6",
               "selectforeground": "#FFFFFF",
               "textvariable": [
-               "var11",
+               "var12",
                "320"
               ],
               "width": 5
@@ -1389,7 +1424,7 @@
               "selectcolor": "#212121",
               "text": "Timestamps",
               "variable": [
-               "var12",
+               "var13",
                1
               ]
              }
@@ -1448,7 +1483,7 @@
               },
               "state": "readonly",
               "textvariable": [
-               "var13",
+               "var14",
                "PNG (lossless)"
               ],
               "ttk_state": [
@@ -1512,7 +1547,7 @@
               "to": 100.0,
               "troughcolor": "#6c6c6c",
               "variable": [
-               "var14",
+               "var15",
                92
               ]
              }
@@ -1612,7 +1647,7 @@
               "selectbackground": "#3A8EE6",
               "selectforeground": "#FFFFFF",
               "textvariable": [
-               "var15",
+               "var16",
                ""
               ],
               "width": 50

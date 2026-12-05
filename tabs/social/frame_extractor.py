@@ -130,6 +130,10 @@ class FrameExtractorTab(BaseTab):
             fg=CLR["fgdim"],
             font=(UI_FONT, 8),
         ).pack(side="left")
+        self.sharp_var = tk.BooleanVar(value=False)
+        sharp = tk.Checkbutton(p, text=t("frame_extractor.sharpest"), variable=self.sharp_var)
+        sharp.pack(side="left", padx=px(8, 0))
+        add_tooltip(sharp, t("frame_extractor.sharpest_tip"))
 
         p = self.panels["interval"] = tk.Frame(opts)
         self.every_var = tk.StringVar(value="1")
@@ -297,6 +301,15 @@ class FrameExtractorTab(BaseTab):
         from core.outputs import unique_path
 
         out = unique_path(os.path.join(folder, f"{base}_{stamp}.{ext}"))
+        if self.sharp_var.get():  # look either side for a less blurred frame first
+            job = fe.SharpestFrame(src=src, at=at, duration=info.duration, out=out, quality=(*q,))
+            common.queue_job(
+                self,
+                common.Job(name="Frame Extractor", out=out, work=job.run, inputs=[src]),
+                btn=self.btn_render,
+                console=self.console,
+            )
+            return
         cmd = fe.single_cmd(src, at, out, q)
         self.run_ffmpeg(
             cmd,
