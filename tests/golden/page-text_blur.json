@@ -18,7 +18,8 @@
   "pos_var": 0.0,
   "result_var": true,
   "src_row.var": "",
-  "strength_var": 0.7
+  "strength_var": 0.7,
+  "timing.var": 0.0
  },
  "tree": {
   "children": [
@@ -818,6 +819,40 @@
             ]
            },
            {
+            "activebackground": "#3A8EE6",
+            "background": "#1A1A1A",
+            "bigincrement": 0.0,
+            "borderwidth": 0,
+            "class": "Scale",
+            "font": "<ui> 10",
+            "foreground": "#E2E2E2",
+            "from": 0.0,
+            "grid": {
+             "column": "3",
+             "columnspan": "1",
+             "ipadx": "0",
+             "ipady": "0",
+             "padx": "10",
+             "pady": "0",
+             "row": "0",
+             "rowspan": "1",
+             "sticky": "w"
+            },
+            "has_command": true,
+            "highlightthickness": 0,
+            "label": "Extra time (s)",
+            "length": 150,
+            "orient": "horizontal",
+            "resolution": 0.1,
+            "tickinterval": 0.0,
+            "to": 2.0,
+            "troughcolor": "#6c6c6c",
+            "variable": [
+             "var6",
+             0.0
+            ]
+           },
+           {
             "activebackground": "#E2E2E2",
             "activeforeground": "#1A1A1A",
             "background": "#1A1A1A",
@@ -855,7 +890,7 @@
             "selectcolor": "#212121",
             "text": "Show the result in the preview",
             "variable": [
-             "var6",
+             "var7",
              1
             ]
            },
@@ -884,7 +919,7 @@
             "selectcolor": "#212121",
             "text": "Also put my own logo or text on top (optional)",
             "variable": [
-             "var7",
+             "var8",
              0
             ]
            },
@@ -919,7 +954,7 @@
                 "text": "A logo (picture)",
                 "value": "image",
                 "variable": [
-                 "var8",
+                 "var9",
                  "image"
                 ]
                },
@@ -948,7 +983,7 @@
                 "text": "Text",
                 "value": "text",
                 "variable": [
-                 "var8",
+                 "var9",
                  "image"
                 ]
                }
@@ -1046,7 +1081,7 @@
                 "selectbackground": "#3A8EE6",
                 "selectforeground": "#FFFFFF",
                 "textvariable": [
-                 "var9",
+                 "var10",
                  ""
                 ],
                 "width": 56
@@ -1111,7 +1146,7 @@
                 "selectbackground": "#3A8EE6",
                 "selectforeground": "#FFFFFF",
                 "textvariable": [
-                 "var10",
+                 "var11",
                  ""
                 ],
                 "width": 30
@@ -1155,7 +1190,7 @@
                 "to": 1.0,
                 "troughcolor": "#6c6c6c",
                 "variable": [
-                 "var11",
+                 "var12",
                  "0.85"
                 ]
                },
@@ -1188,7 +1223,7 @@
                 "to": 1.0,
                 "troughcolor": "#6c6c6c",
                 "variable": [
-                 "var12",
+                 "var13",
                  1.0
                 ]
                }
@@ -1286,7 +1321,7 @@
               "has_xscrollcommand": false,
               "state": "readonly",
               "textvariable": [
-               "var13",
+               "var14",
                "H.264 / AVC (most compatible)"
               ],
               "ttk_state": [
@@ -1345,7 +1380,7 @@
               "has_xscrollcommand": false,
               "state": "readonly",
               "textvariable": [
-               "var14",
+               "var15",
                "High"
               ],
               "ttk_state": [
@@ -1405,7 +1440,7 @@
               "has_xscrollcommand": false,
               "state": "readonly",
               "textvariable": [
-               "var15",
+               "var16",
                "Balanced"
               ],
               "ttk_state": [
@@ -1465,7 +1500,7 @@
               "has_xscrollcommand": false,
               "state": "readonly",
               "textvariable": [
-               "var16",
+               "var17",
                "Auto (use GPU if available)"
               ],
               "ttk_state": [
@@ -1502,7 +1537,7 @@
               "selectcolor": "#1E1E1E",
               "text": "10-bit colour (HDR-safe, less compatible)",
               "variable": [
-               "var17",
+               "var18",
                0
               ]
              },
@@ -1620,7 +1655,7 @@
               "selectbackground": "#3A8EE6",
               "selectforeground": "#FFFFFF",
               "textvariable": [
-               "var18",
+               "var19",
                ""
               ],
               "width": 56

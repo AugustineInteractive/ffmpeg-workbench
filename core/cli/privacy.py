@@ -116,6 +116,12 @@ def _blur_text_options(p: argparse.ArgumentParser) -> None:
     p.add_argument(
         "--margin", type=float, default=0.3, help="extra room around the text, share of its height"
     )
+    p.add_argument(
+        "--time-margin",
+        type=float,
+        default=0.0,
+        help="seconds each box stays hidden before and after it was found (for fading text)",
+    )
     video_opts(p)
 
 
@@ -162,7 +168,9 @@ def op_blur_text(ctx: Ctx) -> Result:
         chosen = found
     if not chosen:
         raise CliError("no text found that stays on screen - use blur-region for a box of your own")
-    padded = [f.padded(ctx.args.margin) for f in chosen]
+    padded = [
+        f.padded(ctx.args.margin).lengthened(ctx.args.time_margin, info.duration) for f in chosen
+    ]
     blurred = [d for d, f in zip(listed, found, strict=True) if f in chosen]
     removing = ctx.args.type in ("fill", "remove")
     out = output_path(ctx, [src], "cleaned" if removing else "blurred")

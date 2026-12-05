@@ -26,5 +26,6 @@
   "pip.crop_bottom": "bottom",
   "region_blur.shape": "Shape:",
   "region_blur.shape_rect": "Rectangle",
-  "region_blur.shape_oval": "Oval (faces)"
+  "region_blur.shape_oval": "Oval (faces)",
+  "text_blur.time_margin": "Extra time (s)"
 }

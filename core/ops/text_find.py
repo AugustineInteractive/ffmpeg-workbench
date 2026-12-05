@@ -100,6 +100,18 @@ class Found:
         h = min(1.0, self.y + self.h + p) - y
         return Found(x, y, w, h, self.start, self.end, self.textlike, self.sure)
 
+    def lengthened(self, seconds: float, duration: float = 0.0) -> Found:
+        """Hidden *seconds* earlier and later too (text that fades in and out is
+        readable for a moment either side of where it was found), kept inside
+        the video's *duration* when it is known."""
+        if seconds <= 0:
+            return self
+        start = max(0.0, self.start - seconds)
+        end = None if self.end is None else self.end + seconds
+        if end is not None and duration > 0:
+            end = min(duration, end)
+        return Found(self.x, self.y, self.w, self.h, start, end, self.textlike, self.sure)
+
 
 def grid_size(width: int, height: int) -> tuple[int, int]:
     gh = max(8, round(GRID_W * height / max(1, width)))

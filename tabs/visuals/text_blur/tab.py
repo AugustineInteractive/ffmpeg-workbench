@@ -11,7 +11,7 @@ anything the finder missed.  Rendering reuses Privacy Blur's engine
 
 The page is here; the boxes on the preview are picker.py's, the list of
 what was found found.py's, the cover cover.py's, removing the letters
-removal.py's.
+removal.py's, how much longer each box stays hidden timing.py's.
 """
 
 from __future__ import annotations
@@ -38,6 +38,7 @@ from tabs.visuals.text_blur.found import FoundList
 from tabs.visuals.text_blur.items import HIDE_LABELS, PH, PW, Hide, Item
 from tabs.visuals.text_blur.picker import BoxPicker
 from tabs.visuals.text_blur.removal import Letters
+from tabs.visuals.text_blur.timing import TimeMargin
 from tabs.widgets import FileRow, FramePreview, output_section, scroll_body
 
 
@@ -159,6 +160,7 @@ class TextBlurTab(BaseTab):
             orient="horizontal", length=px(150), label=t("text_blur.margin"),
             command=lambda _v: self._refresh_result(),
         ).grid(row=0, column=2, sticky="w", padx=px(10))  # fmt: skip
+        self.timing = TimeMargin(box, self._duration, self._refresh_result)
         self.kind_note = tk.Label(
             box, text="", fg=CLR["fgdim"], font=(UI_FONT, 8), justify="left",
             wraplength=px(560),
@@ -278,7 +280,7 @@ class TextBlurTab(BaseTab):
         for it in self.items:
             if not it.chosen.get():
                 continue
-            box = tf.Found(it.x, it.y, it.w, it.h, it.start, it.end).padded(pad)
+            box = self.timing.widen(tf.Found(it.x, it.y, it.w, it.h, it.start, it.end).padded(pad))
             r = Region(box.x, box.y, box.w, box.h, kind.value, strength, box.start, box.end)
             if kind == Hide.FILL:
                 r.mask = self.letters.fill_mask(r)

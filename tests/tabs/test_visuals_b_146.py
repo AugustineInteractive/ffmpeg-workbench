@@ -188,3 +188,34 @@ def test_privacy_blur_oval_region(ui, media, outdir):
     corner = _frame(out, 1.0, "crop=4:4:1146:434,format=gray,scale=1:1")[0]
     middle = _frame(out, 1.0, "crop=4:4:958:538,format=gray,scale=1:1")[0]
     assert corner > 100 and middle < 20
+
+
+@pytest.mark.gui
+@pytest.mark.ffmpeg
+def test_text_blurrer_extra_time(ui, media, outdir):
+    from tabs.visuals.text_blur.items import Hide
+
+    ui.reset()
+    tab = ui.open("Text Blurrer")
+    tab.src_var.set(media["h264"])
+    ui.wait_for(lambda: tab._info is not None, 10)
+    item = {"x": 0.1, "y": 0.1, "w": 0.2, "h": 0.1, "start": 2.0, "end": 3.0,
+            "textlike": True, "sure": True, "by_hand": True, "chosen": True}  # fmt: skip
+    tab.set_step_state({"items": [item]})
+    tab.kind.value = Hide.BOX
+    assert [(r.start, r.end) for r in tab._regions()] == [(2.0, 3.0)]
+    tab.timing.var.set(0.5)
+    assert [(r.start, r.end) for r in tab._regions()] == [(1.5, 3.5)]
+    out = str(outdir / "tb_time.mp4")
+    tab.out_row.set(out)
+    tab._render()
+    ui.wait_idle(240)
+    tab.timing.var.set(0.0)
+    tab.kind.value = Hide.BLUR
+    tab.set_step_state({"items": []})
+    _ok(ui)
+
+    def luma(at):
+        return _frame(out, at, "crop=4:4:254:106,format=gray,scale=1:1")[0]
+
+    assert luma(1.2) > 100 and luma(1.7) < 20 and luma(3.3) < 20 and luma(3.8) > 100

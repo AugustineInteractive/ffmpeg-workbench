@@ -291,3 +291,26 @@ def test_cli_blur_region_oval(media, tmp_path, capsys):
     corner = _raw("[0:v]crop=4:4:1146:434,format=gray,scale=1:1", str(out))[0]
     middle = _raw("[0:v]crop=4:4:958:538,format=gray,scale=1:1", str(out))[0]
     assert corner > 100 and middle < 20
+
+
+# ── Text Blurrer: extra time ─────────────────────────────────────────────────
+
+
+def test_found_lengthened():
+    from core.ops.text_find import Found
+
+    f = Found(0.1, 0.1, 0.2, 0.1, 2.0, 3.0)
+    assert f.lengthened(0) is f
+    longer = f.lengthened(0.5, 10.0)
+    assert (longer.start, longer.end) == (1.5, 3.5) and longer.x == f.x
+    assert Found(0, 0, 1, 1, 0.2, 5.8).lengthened(0.5, 6.0).start == 0.0
+    assert Found(0, 0, 1, 1, 0.2, 5.8).lengthened(0.5, 6.0).end == 6.0
+    assert Found(0, 0, 1, 1, 1.0, None).lengthened(0.5, 6.0).end is None
+
+
+def test_cli_blur_text_offers_extra_time(capsys):
+    from core import cli
+
+    with pytest.raises(SystemExit):
+        cli.main(["blur-text", "--help"])
+    assert "--time-margin" in capsys.readouterr().out
