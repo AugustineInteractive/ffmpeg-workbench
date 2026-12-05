@@ -145,12 +145,106 @@ class Scrubber:
         set_scale(self.scale, self._duration() * pct / 100)
 
 
+class ExportBox:
+    """The "Export" box: the chapter list copied for a description, saved as
+    text, subtitles, WebVTT or JSON, or written into the video (*embed*)."""
+
+    def __init__(
+        self,
+        body: tk.Misc,
+        chapters: Callable[[], list[Chapter]],
+        duration: Callable[[], float],
+        *,
+        embed: Callable[[], object],
+    ) -> None:
+        self._owner = body
+        self._chapters = chapters
+        self._duration = duration
+        export_lf = tk.LabelFrame(
+            body, text=f"  {t('chapter_markers.export_section')}  ", padx=px(14), pady=px(8)
+        )
+        export_lf.pack(fill="x", padx=px(16), pady=px(6))
+
+        exp_row = FlowBar(export_lf, gap=8)  # wraps when the labels run long
+        exp_row.pack(fill="x")
+        buttons = [
+            (f"📋  {t('chapter_markers.copy_youtube_button')}", self._copy_youtube),
+            (f"📄  {t('chapter_markers.save_txt_button')}", self._save_txt),
+            (f"📄  {t('chapter_markers.save_srt_button')}", self._save_srt),
+            ("📄  Save .vtt", self._save_vtt),
+            ("📄  Save .json", self._save_json),
+            (t_or("chapter_markers.embed_into_video", "🎞  Embed into video…"), embed),
+        ]
+        font = tkfont.Font(family=UI_FONT, size=9, weight="bold")
+        # all one width: 18 characters, or the widest label as this font draws it
+        width = max(
+            18, *(math.ceil(font.measure(text) / font.measure("0")) + 2 for text, _ in buttons)
+        )
+        for fmt, cmd in buttons:
+            exp_row.add(
+                tk.Button(
+                    exp_row,
+                    text=fmt,
+                    bg=CLR["accent"],
+                    fg="black",
+                    font=(UI_FONT, 9, "bold"),
+                    width=width,
+                    command=cmd,
+                )
+            )
+
+    def _copy_youtube(self) -> None:
+        self._owner.clipboard_clear()
+        self._owner.clipboard_append(cm.youtube_text(self._chapters()))
+        messagebox.showinfo(t("msg.copied_title"), t("msg.chapters_copied"))
+
+    def _write(self, ext: str, kind: tuple[str, str], text: str) -> str:
+        """*text* saved where the person says (*kind*: the dialog's file type);
+        the file's name, "" when nothing was chosen."""
+        p = dialogs.asksaveasfilename(defaultextension=ext, filetypes=[kind])
+        if not p:
+            return ""
+        with open(p, "w", encoding="utf-8", newline="\n") as f:
+            f.write(text)
+        return os.path.basename(p)
+
+    def _save_txt(self) -> None:
+        name = self._write(".txt", ("Text", "*.txt"), cm.youtube_text(self._chapters()) + "\n")
+        if name:
+            messagebox.showinfo(t("presets.saved"), t("chapter_markers.saved_to_p", p=name))
+
+    def _save_srt(self) -> None:
+        name = self._write(
+            ".srt", ("SRT", "*.srt"), cm.srt_text(self._chapters(), self._duration())
+        )
+        if name:
+            messagebox.showinfo(
+                t("presets.saved"), t("chapter_markers.srt_saved_to_p", p=name), parent=self._owner
+            )
+
+    def _save_vtt(self) -> None:
+        name = self._write(
+            ".vtt", ("WebVTT", "*.vtt"), cm.vtt_text(self._chapters(), self._duration())
+        )
+        if name:
+            messagebox.showinfo(
+                t("presets.saved"), t("chapter_markers.vtt_saved_to_p", p=name), parent=self._owner
+            )
+
+    def _save_json(self) -> None:
+        text = json.dumps(cm.json_data(self._chapters()), indent=2, ensure_ascii=False)
+        name = self._write(".json", ("JSON", t("chapter_markers.json")), text)
+        if name:
+            messagebox.showinfo(t("presets.saved"), t("chapter_markers.json_saved_to_p", p=name))
+
+
 class ChapterMarkersTab(BaseTab):
     def __init__(self, parent: tk.Misc) -> None:
         super().__init__(parent)
         self.file_path = ""
         self._duration = 0.0
         self.chapters: list[Chapter] = []
+        self._own: list[tuple[float, str]] = []  # the chapters the video already has
         self._build_ui()
 
     def _build_ui(self) -> None:
@@ -267,6 +361,7 @@ class ChapterMarkersTab(BaseTab):
             (f"⬇  {t('chapter_markers.move_down_button')}", self._move_down, "#3A3A3A"),
             (f"🧹  {t('chapter_markers.clear_all_button')}", self._clear_all, "#3A3A3A"),
             ("📂  Import .srt", self._import_srt, "#3A3A3A"),
+            (f"📥  {t('chapter_markers.from_the_video')}", self._from_video, "#3A3A3A"),
         ]:
             tk.Button(list_btns, text=txt, bg=bg, fg=CLR["fg"], width=16, command=cmd).pack(
                 pady=px(2)
@@ -281,41 +376,10 @@ class ChapterMarkersTab(BaseTab):
         self.valid_lbl.pack(anchor="w", padx=px(16))
 
     def _build_export(self, body: tk.Frame) -> None:
-        """Export."""
-        export_lf = tk.LabelFrame(
-            body, text=f"  {t('chapter_markers.export_section')}  ", padx=px(14), pady=px(8)
+        """The export buttons, then the preview of the description text."""
+        self.export = ExportBox(
+            body, lambda: self.chapters, lambda: self._duration, embed=self._embed
         )
-        export_lf.pack(fill="x", padx=px(16), pady=px(6))
-
-        exp_row = FlowBar(export_lf, gap=8)  # wraps when the labels run long
-        exp_row.pack(fill="x")
-        buttons = [
-            (f"📋  {t('chapter_markers.copy_youtube_button')}", self._copy_youtube),
-            (f"📄  {t('chapter_markers.save_txt_button')}", self._save_txt),
-            (f"📄  {t('chapter_markers.save_srt_button')}", self._save_srt),
-            ("📄  Save .vtt", self._save_vtt),
-            ("📄  Save .json", self._save_json),
-            (t_or("chapter_markers.embed_into_video", "🎞  Embed into video…"), self._embed),
-        ]
-        font = tkfont.Font(family=UI_FONT, size=9, weight="bold")
-        # all one width: 18 characters, or the widest label as this font draws it
-        width = max(
-            18, *(math.ceil(font.measure(text) / font.measure("0")) + 2 for text, _ in buttons)
-        )
-        for fmt, cmd in buttons:
-            exp_row.add(
-                tk.Button(
-                    exp_row,
-                    text=fmt,
-                    bg=CLR["accent"],
-                    fg="black",
-                    font=(UI_FONT, 9, "bold"),
-                    width=width,
-                    command=cmd,
-                )
-            )
-
-        # Output preview
         preview_lf = tk.LabelFrame(
             body, text=f"  {t('chapter_markers.preview_section')}  ", padx=px(10), pady=px(6)
         )
@@ -342,10 +406,16 @@ class ChapterMarkersTab(BaseTab):
         if p and os.path.isfile(p) and (force or p != getattr(self, "file_path", "")):
             from core import ffmpeg as ff
 
+            info = ff.try_probe(p)
             self.file_path = p
-            self._duration = ff.duration_of(p)
+            self._duration = info.duration if info else 0.0
+            self._own = cm.from_video(info) if info else []
             m, sec = divmod(int(self._duration), 60)
-            self.dur_lbl.config(text=f"{m}m {sec}s", fg=CLR["fgdim"])
+            text = f"{m}m {sec}s"
+            if self._own and not self.chapters:  # a fresh list starts from the video's own
+                self._merge(self._own)
+                text += "  ·  " + t("chapter_markers.n_read_from_the_video", n=len(self._own))
+            self.dur_lbl.config(text=text, fg=CLR["fgdim"])
             self.timeline.config(to=max(self._duration, 0.01))
             self._validate()
 
@@ -463,11 +533,31 @@ class ChapterMarkersTab(BaseTab):
                 parent=self,
             )
             return
+        self._merge(found)
+
+    def _merge(self, found: list[tuple[float, str]]) -> None:
+        """*found* (seconds, title) added to the list, leaving out any within half
+        a second of one already there; an untitled one is numbered."""
+        prefix = self.prefix_var.get().strip() or "Chapter"
         for secs, title in found:
             if not any(abs(c.time - secs) < 0.5 for c in self.chapters):
-                self.chapters.append(Chapter(secs, title))
+                self.chapters.append(Chapter(secs, title or prefix, auto=not title))
         self.chapters.sort(key=lambda x: x.time)
         self._refresh_tree()
+
+    def _from_video(self) -> None:
+        """The chapters the video already has, added to the list."""
+        if not self.file_path:
+            messagebox.showwarning(t("common.warning"), t("common.no_input"), parent=self)
+            return
+        if not self._own:
+            messagebox.showinfo(
+                t("tab.chapter_markers"),
+                t("chapter_markers.this_video_has_no_chapters"),
+                parent=self,
+            )
+            return
+        self._merge(self._own)
 
     def _embed(self) -> None:
         """Write the chapters into a copy of the video (lossless remux)."""
@@ -504,44 +594,3 @@ class ChapterMarkersTab(BaseTab):
             inputs=[src],
             name="Embed chapters",
         )
-
-    # ── Export methods ────────────────────────────────────────────────────
-    def _copy_youtube(self) -> None:
-        self.clipboard_clear()
-        self.clipboard_append(cm.youtube_text(self.chapters))
-        messagebox.showinfo(t("msg.copied_title"), t("msg.chapters_copied"))
-
-    def _write(self, ext: str, kind: tuple[str, str], text: str) -> str:
-        """*text* saved where the person says (*kind*: the dialog's file type);
-        the file's name, "" when nothing was chosen."""
-        p = dialogs.asksaveasfilename(defaultextension=ext, filetypes=[kind])
-        if not p:
-            return ""
-        with open(p, "w", encoding="utf-8", newline="\n") as f:
-            f.write(text)
-        return os.path.basename(p)
-
-    def _save_txt(self) -> None:
-        name = self._write(".txt", ("Text", "*.txt"), cm.youtube_text(self.chapters) + "\n")
-        if name:
-            messagebox.showinfo(t("presets.saved"), t("chapter_markers.saved_to_p", p=name))
-
-    def _save_srt(self) -> None:
-        name = self._write(".srt", ("SRT", "*.srt"), cm.srt_text(self.chapters, self._duration))
-        if name:
-            messagebox.showinfo(
-                t("presets.saved"), t("chapter_markers.srt_saved_to_p", p=name), parent=self
-            )
-
-    def _save_vtt(self) -> None:
-        name = self._write(".vtt", ("WebVTT", "*.vtt"), cm.vtt_text(self.chapters, self._duration))
-        if name:
-            messagebox.showinfo(
-                t("presets.saved"), t("chapter_markers.vtt_saved_to_p", p=name), parent=self
-            )
-
-    def _save_json(self) -> None:
-        text = json.dumps(cm.json_data(self.chapters), indent=2, ensure_ascii=False)
-        name = self._write(".json", ("JSON", t("chapter_markers.json")), text)
-        if name:
-            messagebox.showinfo(t("presets.saved"), t("chapter_markers.json_saved_to_p", p=name))

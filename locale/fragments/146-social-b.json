@@ -16,5 +16,8 @@
   "intro_maker.logo_places.top_right": "Top-right corner",
   "intro_maker.logo_places.bottom_right": "Bottom-right corner",
   "slideshow.start_and_end": "Start and end:",
-  "slideshow.fade_in_and_out": "Fade in from black, and out to black at the end (picture and sound)"
+  "slideshow.fade_in_and_out": "Fade in from black, and out to black at the end (picture and sound)",
+  "chapter_markers.from_the_video": "From the video",
+  "chapter_markers.n_read_from_the_video": "Chapters read from the video: {n}",
+  "chapter_markers.this_video_has_no_chapters": "This video has no chapters of its own."
 }

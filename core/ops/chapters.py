@@ -56,6 +56,20 @@ def parse_chapter_text(content: str) -> list[tuple[float, str]]:
     return out
 
 
+def from_video(info: ff.MediaInfo) -> list[tuple[float, str]]:
+    """[(seconds, title)] of the chapters a video already has, in order (a
+    chapter without a title gets "", for the page to number)."""
+    out: list[tuple[float, str]] = []
+    for c in info.chapters:
+        try:
+            start = max(0.0, float(c.get("start_time", "")))
+        except (TypeError, ValueError):
+            continue
+        title = str(ff.json_object(c.get("tags")).get("title") or "").strip()
+        out.append((round(start, 3), title))
+    return sorted(out, key=lambda x: x[0])
+
+
 def _parse_tc(tc: str) -> float:
     return ff.parse_time(tc.replace(",", "."))
 

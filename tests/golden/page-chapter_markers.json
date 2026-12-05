@@ -1,9 +1,9 @@
 {
  "settings": {
   "autonumber_var": true,
-  "jump_var": "",
   "new_title_var": "Chapter",
   "prefix_var": "Chapter",
+  "scrub.jump": "",
   "src_var": ""
  },
  "tree": {
@@ -1165,6 +1165,33 @@
               "relief": "flat",
               "text": "📂  Import .srt",
               "width": 16
+             },
+             {
+              "activebackground": "#1C1C1C",
+              "activeforeground": "#FFFFFF",
+              "background": "#3A3A3A",
+              "borderwidth": 0,
+              "class": "Button",
+              "cursor": "hand2",
+              "disabledforeground": "#2C2C2C",
+              "font": "<ui> 10",
+              "foreground": "#E2E2E2",
+              "has_command": true,
+              "has_image": false,
+              "highlightthickness": 0,
+              "pack": {
+               "anchor": "center",
+               "expand": "0",
+               "fill": "none",
+               "ipadx": "0",
+               "ipady": "0",
+               "padx": "0",
+               "pady": "2",
+               "side": "top"
+              },
+              "relief": "flat",
+              "text": "📥  From the video",
+              "width": 16
              }
             ],
             "class": "Frame",
@@ -1184,7 +1211,8 @@
              2,
              3,
              4,
-             5
+             5,
+             6
             ]
            }
           ],

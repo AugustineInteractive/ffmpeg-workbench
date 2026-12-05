@@ -46,3 +46,33 @@ def test_json_and_spans():
     ]
     # an unknown length: the last chapter still lasts a moment
     assert spans(_three(), 0.0)[-1] == (3725.0, 3725.001, "End")
+
+
+# ── The chapters a video already has ─────────────────────────────────────────
+
+
+def _with_chapters(tmp_path, src: str, chapters) -> str:
+    """A copy of *src* with *chapters* ((start, end, title)) written in."""
+    from core import ffmpeg as ff
+    from core import filters as fl
+    from core import proc
+    from core.ops.shared import chapters_cmd
+
+    meta = fl.write_ffmetadata(str(tmp_path / "meta.txt"), chapters=chapters)
+    out = str(tmp_path / "chaptered.mkv")
+    assert proc.run(chapters_cmd(src, meta, out), timeout=60).ok
+    ff.probe(out, use_cache=False)  # forget any earlier file of that name
+    return out
+
+
+def test_a_videos_own_chapters_are_read_in_order(tmp_path, media):
+    from core import ffmpeg as ff
+    from core.ops.chapters import from_video
+
+    path = _with_chapters(tmp_path, media["h264"], [(0, 2, "Opening"), (2, 4, ""), (4, 6, "End")])
+    assert from_video(ff.probe(path, use_cache=False)) == [
+        (0.0, "Opening"),
+        (2.0, ""),
+        (4.0, "End"),
+    ]
+    assert from_video(ff.probe(media["h264"])) == []
