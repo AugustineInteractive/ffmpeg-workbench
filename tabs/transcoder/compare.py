@@ -4,7 +4,8 @@ tabs/transcoder/compare.py  -  Compare & Quality
 How much quality did an encode lose?  Measures VMAF (what viewers notice),
 SSIM and PSNR between an original and a copy (encoded, compressed, scaled,
 uploaded and downloaded again...), shows the score over time, the worst
-moments, and both videos side by side at any moment.  See core/quality.py.
+moments, and both videos side by side at any moment - which can be saved as a
+picture, side by side or as the difference between them.  See core/quality.py.
 """
 
 from __future__ import annotations
@@ -14,6 +15,7 @@ import math
 import os
 import tkinter as tk
 from collections.abc import Callable
+from functools import partial
 from tkinter import messagebox, ttk
 from typing import TYPE_CHECKING
 
@@ -94,6 +96,11 @@ class ABView(tk.Frame):
 
     def _dist_time(self, at: float) -> float:
         return max(0.0, at - self.skip_ref + self.skip_dist)
+
+    def times(self) -> tuple[float, float]:
+        """(the original's moment shown, the copy's)."""
+        at = max(0.0, min(float(self.pos.get()), self.duration))
+        return at, self._dist_time(at)
 
     def show(self, at: float) -> None:
         at = max(0.0, min(float(at), self.duration))
@@ -197,6 +204,24 @@ class ScoreGraph:
         self._pick(t0 + max(0.0, min(1.0, frac)) * (t1 - t0))
 
 
+class MomentPictures:
+    """ "Save this moment: [Side by side] [Difference]" - what the A/B view shows, as a
+    picture; *save(kind)* does it ("side" or "difference")."""
+
+    def __init__(self, parent: tk.Misc, save: Callable[[str], object]) -> None:
+        self.frame = tk.Frame(parent, bg=CLR["bg"])
+        tk.Label(
+            self.frame, text=t("compare.save_this_moment"), bg=CLR["bg"], fg=CLR["fgdim"]
+        ).pack(side="left")
+        for kind, label in (
+            ("side", t("compare.side_by_side")),
+            ("difference", t("compare.difference")),
+        ):
+            tk.Button(
+                self.frame, text=label, relief="flat", cursor="hand2", command=partial(save, kind)
+            ).pack(side="left", padx=px(6, 0))
+
+
 class CompareQualityTab(BaseTab):
     def __init__(self, parent: tk.Misc) -> None:
         super().__init__(parent)
@@ -297,6 +322,8 @@ class CompareQualityTab(BaseTab):
         on_write(self.limit_on, lambda: set_enabled(self.limit_on.get(), *self._limit_widgets))
         set_enabled(False, *self._limit_widgets)
 
+        self.pictures = MomentPictures(body, self._save_picture)
+        self.pictures.frame.pack(after=self.ab, pady=px(2, 4))
         self.btn = self.make_render_btn(body, t("compare.measure_quality"), self._run, width=24)
         self.btn.pack(pady=px(8))
         self._build_scores(body)
@@ -454,6 +481,41 @@ class CompareQualityTab(BaseTab):
     def show_result(self, returncode: int, out_path: str = "") -> None:
         if returncode != 0:  # success: the scores are shown in the page
             super().show_result(returncode, out_path)
+
+    # ── A moment as a picture ────────────────────────────────────────
+    def _save_picture(self, kind: str) -> None:
+        """Save the moment shown as a picture: *kind* "side" (by side) or "difference"."""
+        ref, dist = self.ref_row.path, self.dist_row.path
+        if not (ref and dist):
+            messagebox.showwarning(
+                t("compare.compare_quality"), t("compare.choose_both_first"), parent=self
+            )
+            return
+        ri = common.check_source(self, ref, what=t_or("compare.original_4", "Original"))
+        di = (
+            common.check_source(self, dist, what=t_or("compare.encoded", "Encoded")) if ri else None
+        )
+        if ri is None or di is None:
+            return
+        at = self.ab.times()
+        name = f"{os.path.splitext(dist)[0]} ({kind} {at[0]:.1f}s).png"
+        path = dialogs.ask_save(name, kind="image", defaultextension=".png", parent=self)
+        if not path:
+            return
+        self.run_ffmpeg(
+            q.moment_picture(ref, dist, ri, di, at, path, kind),
+            self.console,
+            on_done=partial(self._picture_saved, path),
+            output=path,
+            inputs=[ref, dist],
+            name="Compare & Quality picture",
+        )
+
+    def _picture_saved(self, path: str, returncode: int) -> None:
+        if returncode == 0:
+            self.log(self.console, t("compare.picture_saved", name=os.path.basename(path)))
+        else:
+            self.show_result(returncode, path)
 
     # ── Results ───────────────────────────────────────────────────────
     def _show(self, res: q.Result) -> None:

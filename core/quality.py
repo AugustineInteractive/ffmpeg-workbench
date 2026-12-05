@@ -10,6 +10,10 @@ was trimmed, and an optional time limit.
 ``build(...)`` -> (argv, log files); run it in a scratch folder (cwd) so the
 log paths need no escaping; ``read(...)`` -> :class:`Result` with per-frame
 scores, averages, 1% lows and the worst moments.
+
+``moment_picture(...)`` saves one moment of both as a picture: side by side, or
+the difference between them made bright enough to see (where the encode lost
+detail or added blocks).
 """
 
 from __future__ import annotations
@@ -23,6 +27,7 @@ from dataclasses import dataclass, field
 from typing import Any
 
 from core import ffmpeg as ff
+from core import filters as fl
 
 MODELS = {
     "hd": ("Standard - HD screens and laptops", "version=vmaf_v0.6.1"),
@@ -30,6 +35,12 @@ MODELS = {
     "neg": ("Ignore sharpening tricks (NEG)", "version=vmaf_v0.6.1neg"),
 }
 METRICS = ("vmaf", "ssim", "psnr")
+
+#: what moment_picture() can make: both side by side, or the difference between them
+PICTURES = ("side", "difference")
+
+#: how much a difference picture brightens what differs (8: a change of 4 levels shows as 32)
+DIFF_GAIN = 8
 
 
 def verdict(vmaf: float) -> str:
@@ -145,6 +156,55 @@ def build(
         "-",
     ]
     return argv, files
+
+
+def moment_picture(
+    ref: str,
+    dist: str,
+    ref_info: ff.MediaInfo,
+    dist_info: ff.MediaInfo,
+    at: tuple[float, float],
+    out: str,
+    kind: str = "side",
+) -> list[str]:
+    """argv saving the original *ref* at ``at[0]`` and the copy *dist* at ``at[1]`` as one
+    picture: "side" by side (the copy scaled to the original's size), or their
+    "difference" in grey - black where they match, brighter where the copy differs."""
+    if kind not in PICTURES:
+        raise ValueError(f"unknown picture: {kind}")
+    if ref_info.video is None or dist_info.video is None:
+        raise ValueError("Both files need a picture.")
+    w, h = ref_info.video.display_size
+    w, h = max(2, w // 2 * 2), max(2, h // 2 * 2)
+    tags = shared_tags(ref_info.video, dist_info.video)
+    tag = ("setparams=" + ":".join(f"{k}={v}" for k, v in tags.items()) + ",") if tags else ""
+    fit = f"{tag}scale={w}:{h}:flags=bicubic,setsar=1,format=rgb24"
+    if kind == "side":
+        join = "hstack=inputs=2"
+    else:
+        amplify = fl.filter_value(f"clip(val*{DIFF_GAIN},0,255)")
+        join = f"blend=all_mode=difference,format=gray,lut=y={amplify}"
+    return [
+        ff.ffmpeg_path(),
+        "-hide_banner",
+        "-nostdin",
+        "-y",
+        "-ss",
+        f"{max(0.0, at[0]):.3f}",
+        "-i",
+        ref,
+        "-ss",
+        f"{max(0.0, at[1]):.3f}",
+        "-i",
+        dist,
+        "-filter_complex",
+        f"[0:v]{fit}[a];[1:v]{fit}[b];[a][b]{join}",
+        "-frames:v",
+        "1",
+        "-update",
+        "1",
+        out,
+    ]
 
 
 def shared_tags(a: ff.Stream, b: ff.Stream) -> dict[str, str]:

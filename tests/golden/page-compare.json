@@ -1173,6 +1173,101 @@
           "text": "  Measure  "
          },
          {
+          "background": "#1A1A1A",
+          "children": [
+           {
+            "activebackground": "#E2E2E2",
+            "activeforeground": "#1A1A1A",
+            "background": "#1A1A1A",
+            "borderwidth": 0,
+            "class": "Label",
+            "disabledforeground": "#2C2C2C",
+            "font": "<ui> 10",
+            "foreground": "#7A7A7A",
+            "has_image": false,
+            "pack": {
+             "anchor": "center",
+             "expand": "0",
+             "fill": "none",
+             "ipadx": "0",
+             "ipady": "0",
+             "padx": "0",
+             "pady": "0",
+             "side": "left"
+            },
+            "text": "Save this moment as a picture:"
+           },
+           {
+            "activebackground": "#1C1C1C",
+            "activeforeground": "#FFFFFF",
+            "background": "#212121",
+            "borderwidth": 0,
+            "class": "Button",
+            "cursor": "hand2",
+            "disabledforeground": "#2C2C2C",
+            "font": "<ui> 10",
+            "foreground": "#E2E2E2",
+            "has_command": true,
+            "has_image": false,
+            "highlightthickness": 0,
+            "pack": {
+             "anchor": "center",
+             "expand": "0",
+             "fill": "none",
+             "ipadx": "0",
+             "ipady": "0",
+             "padx": "(6, 0)",
+             "pady": "0",
+             "side": "left"
+            },
+            "relief": "flat",
+            "text": "Side by side"
+           },
+           {
+            "activebackground": "#1C1C1C",
+            "activeforeground": "#FFFFFF",
+            "background": "#212121",
+            "borderwidth": 0,
+            "class": "Button",
+            "cursor": "hand2",
+            "disabledforeground": "#2C2C2C",
+            "font": "<ui> 10",
+            "foreground": "#E2E2E2",
+            "has_command": true,
+            "has_image": false,
+            "highlightthickness": 0,
+            "pack": {
+             "anchor": "center",
+             "expand": "0",
+             "fill": "none",
+             "ipadx": "0",
+             "ipady": "0",
+             "padx": "(6, 0)",
+             "pady": "0",
+             "side": "left"
+            },
+            "relief": "flat",
+            "text": "The difference"
+           }
+          ],
+          "class": "Frame",
+          "pack": {
+           "anchor": "center",
+           "expand": "0",
+           "fill": "none",
+           "ipadx": "0",
+           "ipady": "0",
+           "padx": "0",
+           "pady": "(2, 4)",
+           "side": "top"
+          },
+          "pack_order": [
+           0,
+           1,
+           2
+          ]
+         },
+         {
           "activebackground": "#2ECC71",
           "activeforeground": "white",
           "background": "#2ECC71",
@@ -1678,10 +1773,11 @@
          1,
          2,
          3,
-         4,
          5,
+         4,
          6,
-         7
+         7,
+         8
         ]
        }
       ],

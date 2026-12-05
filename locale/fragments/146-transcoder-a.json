@@ -21,5 +21,10 @@
   "hdr.reset_look": "Reset",
   "tracks.languages": "Languages:",
   "tracks.untick_a_language": "(untick a language to leave out its sound and subtitles)",
-  "tracks.no_languages": "(no languages are set in this file)"
+  "tracks.no_languages": "(no languages are set in this file)",
+  "compare.save_this_moment": "Save this moment as a picture:",
+  "compare.side_by_side": "Side by side",
+  "compare.difference": "The difference",
+  "compare.choose_both_first": "Choose the original and the copy first.",
+  "compare.picture_saved": "Saved {name}"
 }

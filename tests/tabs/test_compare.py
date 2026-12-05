@@ -140,3 +140,70 @@ def test_cli(capsys, media, copies, tmp_path):
         and 1 <= len(res["worst_moments"]) <= 5
     )
     assert os.path.isfile(res["csv"])
+
+
+def _grey(path):
+    """The picture at *path* as 16x9 grey levels."""
+    r = subprocess.run(
+        [
+            ff.ffmpeg_path(),
+            "-v",
+            "error",
+            "-i",
+            path,
+            "-vf",
+            "scale=16:9,format=gray",
+            "-f",
+            "rawvideo",
+            "-",
+        ],
+        capture_output=True,
+        check=True,
+        timeout=60,
+    )
+    return r.stdout
+
+
+@pytest.mark.ffmpeg
+def test_moment_pictures(media, copies, tmp_path):
+    src = media["h264"]
+    ri = ff.probe(src)
+
+    def picture(dist, kind):
+        out = str(tmp_path / f"{kind}-{os.path.basename(dist)}.png")
+        argv = q.moment_picture(src, dist, ri, ff.probe(dist), (3.0, 3.0), out, kind)
+        subprocess.run(argv, check=True, capture_output=True, timeout=60)
+        return out
+
+    side = ff.probe(picture(copies["small"], "side")).require_video()
+    assert (side.width, side.height) == (2560, 720)  # the smaller copy scaled to match
+    same = _grey(picture(src, "difference"))
+    assert max(same) <= 2  # the same picture: black
+    bad = _grey(picture(copies["bad"], "difference"))
+    assert sum(bad) / len(bad) > sum(same) / len(same) + 3  # a poor copy shows where it differs
+    with pytest.raises(ValueError):
+        q.moment_picture(src, src, ri, ri, (0, 0), "x.png", "sideways")
+
+
+@pytest.mark.gui
+@pytest.mark.ffmpeg
+def test_page_saves_a_moment(ui, media, copies, tmp_path):
+    ui.reset()
+    tab = ui.open("Compare & Quality")
+    tab.ref_row.set("")
+    tab.dist_row.set("")
+    tab._save_picture("side")  # nothing chosen yet: said so
+    assert ui.dialogs.warnings()
+    ui.dialogs.reset()
+    tab.load_file(media["h264"])
+    tab.load_file(copies["bad"])
+    tab.ab.show(2.0)
+    assert tab.ab.times() == (2.0, 2.0)
+    out = str(tmp_path / "moment.png")
+    ui.answer_save_as(out)
+    tab._save_picture("difference")
+    ui.wait_idle(60)
+    assert not ui.dialogs.errors() and not [d for d in ui.dialogs.log if d[0] == "showinfo"]
+    pic = ff.probe(out, use_cache=False).require_video()
+    assert (pic.width, pic.height) == (1280, 720)
+    assert "moment.png" in ui.console_text(tab)
