@@ -2,16 +2,30 @@
 core/ops/codec.py - the Codec Cruncher (tabs/transcoder/codec.py): re-encode (or
 copy) the picture, convert or copy every sound and subtitle track that fits the
 container, tone-map HDR for 8-bit outputs; metadata and chapters kept.
+
+A test encode of a few seconds from the middle (:func:`sample_window`,
+:func:`run_sample`) tells, before the real one, how big the result will be and
+how long it will take.
 """
 
 from __future__ import annotations
 
-from typing import NamedTuple
+import contextlib
+import os
+import time
+from dataclasses import dataclass
+from typing import TYPE_CHECKING, NamedTuple
 
 from core import encoders as enc
 from core import ffmpeg as ff
 from core import filters as fl
 from core.i18n import t
+
+if TYPE_CHECKING:
+    from core.queue_manager import TaskContext
+
+#: how long the test encode is
+SAMPLE_SECONDS = 10.0
 
 DEFAULT_CONTAINER = {
     "h264": "mp4",
@@ -136,10 +150,57 @@ def crunch_cmd(
     container: str,
     *,
     keep_all: bool,
+    window: tuple[float, float] | None = None,
 ) -> tuple[list[str], list[str]]:
-    """(command, notes for the user); *keep_all* keeps every sound and subtitle track."""
+    """(command, notes for the user); *keep_all* keeps every sound and subtitle track;
+    *window* (start, length) encodes only that piece (a test encode)."""
     pre, v_args, notes = video_args(info, venc, container)
     a_args, a_notes = audio_args(info, audio_key, container, keep_all)
-    cmd = [ff.ffmpeg_path(), "-y", *pre, "-i", src, *v_args, *a_args]
+    piece = ["-ss", f"{window[0]:.3f}", "-t", f"{window[1]:.3f}"] if window else []
+    cmd = [ff.ffmpeg_path(), "-y", *pre, *piece, "-i", src, *v_args, *a_args]
     cmd += subtitle_args(info, container) if keep_all else []
     return [*cmd, "-map_metadata", "0", "-map_chapters", "0", out], [*a_notes, *notes]
+
+
+def sample_window(duration: float, seconds: float = SAMPLE_SECONDS) -> tuple[float, float]:
+    """(start, length) of the test encode: *seconds* from the middle of the video (where
+    it's usually busier than the titles), or all of a short one."""
+    if duration <= seconds * 1.5:
+        return 0.0, max(0.0, duration)
+    return (duration - seconds) / 2, seconds
+
+
+@dataclass(frozen=True, slots=True)
+class Estimate:
+    """What a test encode says about the whole: its size, the bit rate, how long the
+    encode takes, and how long the piece was."""
+
+    size_bytes: int
+    kbps: int
+    encode_seconds: float
+    sample_seconds: float
+
+
+def estimate(sample_bytes: int, sample_seconds: float, duration: float, took: float) -> Estimate:
+    """Scale a test encode of *sample_seconds* (*sample_bytes*, done in *took* seconds)
+    up to the whole *duration*."""
+    share = duration / max(0.001, sample_seconds)
+    return Estimate(
+        size_bytes=int(sample_bytes * share),
+        kbps=int(sample_bytes * 8 / 1000 / max(0.001, sample_seconds)),
+        encode_seconds=took * share,
+        sample_seconds=sample_seconds,
+    )
+
+
+def run_sample(ctx: TaskContext, cmd: list[str], length: float, duration: float) -> Estimate:
+    """Run the test encode *cmd* (made with a *window* of *length* seconds, its output
+    in a scratch folder) and scale what it gave up to the whole video."""
+    out = cmd[-1]
+    started = time.monotonic()
+    ctx.run(cmd, duration=length)
+    took = time.monotonic() - started
+    size = os.path.getsize(out)
+    with contextlib.suppress(OSError):
+        os.remove(out)
+    return estimate(size, length, duration, took)

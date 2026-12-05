@@ -5,7 +5,9 @@ Re-encode a video with any codec - H.264, HEVC, AV1, VP9, ProRes, DNxHR,
 FFV1 - on the GPU when available, at a chosen quality and speed.  The
 container follows the codec (or your choice when it can hold it), every
 audio track and subtitle can be kept, HDR is kept for 10-bit HEVC/AV1 and
-tone-mapped for 8-bit outputs.
+tone-mapped for 8-bit outputs.  "Test 10 seconds first" encodes a piece from
+the middle with the same settings and says how big the whole file will be and
+how long it will take.
 """
 
 from __future__ import annotations
@@ -13,16 +15,25 @@ from __future__ import annotations
 import os
 import tkinter as tk
 from tkinter import ttk
+from typing import TYPE_CHECKING
 
+from core import encoders as enc
 from core import ffmpeg as ff
 from core.i18n import Labels, t
+from core.media_notes import human_bytes, human_rate
 from core.ops import codec as co
 from core.scaling import px
 from tabs import common
 from tabs.base_tab import CLR, BaseTab
 from tabs.widgets import EncoderPanel, FileRow, save_section, scroll_body
 
+if TYPE_CHECKING:
+    from core.queue_manager import TaskContext
+
 CONTAINERS = ("auto", "mp4", "mkv", "mov", "webm")
+
+#: the queue's name for a test encode (its result is shown on the page, not in a dialog)
+SAMPLE_JOB = "Codec Cruncher (test)"
 
 
 #: how co.AUDIO is shown (in the current language)
@@ -95,7 +106,19 @@ class CodecCruncherTab(BaseTab):
         self.out_var = self.out_row.var
         self.btn_render = self.make_render_btn(body, t("codec.btn_encode"), self._render, width=28)
         self.btn_render.pack(pady=px(8))
+        self._build_sample(body)
         self.console = self.make_console_block(body, height=7)
+
+    def _build_sample(self, body: tk.Frame) -> None:
+        """The test-encode button and what it found."""
+        self.btn_sample = tk.Button(
+            body, text=t("codec.test_first"), relief="flat", cursor="hand2", command=self._sample
+        )
+        self.btn_sample.pack()
+        self.sample_lbl = tk.Label(
+            body, text="", fg=CLR["accent"], justify="center", wraplength=px(700)
+        )
+        self.sample_lbl.pack(pady=px(2, 6))
 
     def _codec(self) -> str:
         if self.copy_video.get() and self._info is not None and self._info.has_video:
@@ -157,8 +180,7 @@ class CodecCruncherTab(BaseTab):
         if not out:
             return
         self.out_row.set(out)
-        key = AUDIO_LABELS.code_of(self.audio_var.get(), "aac256")
-        venc = None if self.copy_video.get() else self.encoder.video_encode(container)
+        key, venc = self._encodes(container)
         cmd, notes = co.crunch_cmd(
             src, out, info, venc, key, container, keep_all=self.keep_all.get()
         )
@@ -179,3 +201,68 @@ class CodecCruncherTab(BaseTab):
             inputs=[src],
             name="Codec Cruncher",
         )
+
+    def _encodes(self, container: str) -> tuple[str, enc.VideoEncode | None]:
+        """(the audio choice, the video encode - None to copy) the page is set to."""
+        key = AUDIO_LABELS.code_of(self.audio_var.get(), "aac256")
+        venc = None if self.copy_video.get() else self.encoder.video_encode(container)
+        return key, venc
+
+    # ── Test encode ───────────────────────────────────────────────────
+    def _sample(self) -> None:
+        """Encode a few seconds from the middle with these settings, then say how big
+        the whole file will be and how long it will take."""
+        src = self.src_row.path
+        info = common.check_source(self, src)
+        if info is None:
+            return
+        self._info = info
+        container = self._container()
+        key, venc = self._encodes(container)
+        keep_all = self.keep_all.get()
+        start, length = co.sample_window(info.duration)
+        self.sample_lbl.config(text=t("codec.testing", seconds=round(length)), fg=CLR["fgdim"])
+
+        def work(_p: object, _c: object, ctx: TaskContext) -> int:
+            out = os.path.join(ctx.tempdir(), "test." + container)
+            cmd, _notes = co.crunch_cmd(
+                src, out, info, venc, key, container, keep_all=keep_all, window=(start, length)
+            )
+            est = co.run_sample(ctx, cmd, length, info.duration)
+            self.call_ui(self._show_sample, est, info.size)
+            return 0
+
+        common.queue_job(
+            self,
+            common.Job(name=SAMPLE_JOB, out="", work=work, duration=length, inputs=[src]),
+            btn=self.btn_sample,
+            console=self.console,
+        )
+
+    def _show_sample(self, est: co.Estimate, original: int) -> None:
+        text = t(
+            "codec.test_result",
+            seconds=round(est.sample_seconds),
+            rate=human_rate(est.kbps * 1000),
+            size=human_bytes(est.size_bytes),
+            time=self._rough_time(est.encode_seconds),
+        )
+        if original:
+            text += "  " + t("codec.of_the_original", percent=est.size_bytes / original * 100)
+        self.sample_lbl.config(text=text, fg=CLR["accent"])
+        self.log(self.console, text)
+
+    @staticmethod
+    def _rough_time(seconds: float) -> str:
+        """ "40 seconds", "12 minutes", "1.5 hours"."""
+        if seconds < 90:
+            return t("codec.n_seconds", n=max(2, round(seconds)))
+        if seconds < 90 * 60:
+            return t("codec.n_minutes", n=round(seconds / 60))
+        return t("codec.n_hours", n=f"{seconds / 3600:.1f}")
+
+    def show_result(self, returncode: int, out_path: str = "") -> None:
+        task = getattr(self, "last_task", None)
+        if returncode == 0 and task is not None and task.name == SAMPLE_JOB:
+            return  # a test encode: its result is on the page
+        super().show_result(returncode, out_path)

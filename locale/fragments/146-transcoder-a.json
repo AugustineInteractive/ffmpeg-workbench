@@ -7,5 +7,12 @@
   "proxy.burn_in": "Burn in the clip name and timecode",
   "proxy.skip_existing": "Skip clips that already have a proxy",
   "proxy.skipped_has_one": "Skipped {name}: it already has a proxy.",
-  "proxy.all_have_proxies": "Every clip in the list already has a proxy - nothing to do."
+  "proxy.all_have_proxies": "Every clip in the list already has a proxy - nothing to do.",
+  "codec.test_first": "⏱  Test 10 seconds first - how big, how long?",
+  "codec.testing": "Encoding a {seconds}-second test from the middle…",
+  "codec.test_result": "A {seconds}-second test came out at {rate}: the whole video will be about {size} and take about {time} to encode.",
+  "codec.of_the_original": "({percent:.0f}% of the original's size)",
+  "codec.n_seconds": "{n} seconds",
+  "codec.n_minutes": "{n} minutes",
+  "codec.n_hours": "{n} hours"
 }

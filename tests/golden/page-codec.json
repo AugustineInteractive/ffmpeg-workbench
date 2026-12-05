@@ -1007,6 +1007,54 @@
           "width": 28
          },
          {
+          "activebackground": "#1C1C1C",
+          "activeforeground": "#FFFFFF",
+          "background": "#212121",
+          "borderwidth": 0,
+          "class": "Button",
+          "cursor": "hand2",
+          "disabledforeground": "#2C2C2C",
+          "font": "<ui> 10",
+          "foreground": "#E2E2E2",
+          "has_command": true,
+          "has_image": false,
+          "highlightthickness": 0,
+          "pack": {
+           "anchor": "center",
+           "expand": "0",
+           "fill": "none",
+           "ipadx": "0",
+           "ipady": "0",
+           "padx": "0",
+           "pady": "0",
+           "side": "top"
+          },
+          "relief": "flat",
+          "text": "⏱  Test 10 seconds first - how big, how long?"
+         },
+         {
+          "activebackground": "#E2E2E2",
+          "activeforeground": "#1A1A1A",
+          "background": "#1A1A1A",
+          "borderwidth": 0,
+          "class": "Label",
+          "disabledforeground": "#2C2C2C",
+          "font": "<ui> 10",
+          "foreground": "#3A8EE6",
+          "has_image": false,
+          "pack": {
+           "anchor": "center",
+           "expand": "0",
+           "fill": "none",
+           "ipadx": "0",
+           "ipady": "0",
+           "padx": "0",
+           "pady": "(2, 6)",
+           "side": "top"
+          },
+          "wraplength": 700
+         },
+         {
           "background": "#1A1A1A",
           "children": [
            {
@@ -1080,7 +1128,9 @@
          3,
          4,
          5,
-         6
+         6,
+         7,
+         8
         ]
        }
       ],

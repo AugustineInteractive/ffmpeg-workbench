@@ -66,6 +66,60 @@ def test_cruncher_copies_video(ui, media, outdir):
     assert (info.require_video().codec, info.require_audio().codec) == ("vp9", "opus")
 
 
+def test_cruncher_sample_maths():
+    assert co.sample_window(600) == (295.0, 10.0)  # from the middle
+    assert co.sample_window(12) == (0.0, 12)  # a short video: all of it
+    est = co.estimate(1_000_000, 10, 600, 4.0)
+    assert (est.size_bytes, est.kbps, est.encode_seconds) == (60_000_000, 800, 240.0)
+
+
+@pytest.mark.ffmpeg
+def test_cruncher_test_piece_is_only_that_piece(media, tmp_path):
+    import subprocess
+
+    from core import encoders as enc
+
+    info = ff.probe(media["h264"])
+    out = str(tmp_path / "piece.mp4")
+    venc = enc.video("h264", "high", hw="off", container="mp4")
+    cmd, _notes = co.crunch_cmd(
+        media["h264"], out, info, venc, "aac192", "mp4", keep_all=True, window=(2.0, 1.5)
+    )
+    assert cmd.index("-ss") < cmd.index("-i")
+    subprocess.run(cmd, check=True, capture_output=True, timeout=120)
+    assert ff.probe(out, use_cache=False).duration == pytest.approx(1.5, abs=0.1)
+
+
+@pytest.mark.gui
+@pytest.mark.ffmpeg
+def test_cruncher_test_encode_predicts_the_size(ui, media, outdir):
+    ui.reset()
+    tab = ui.open("Codec Cruncher")
+    tab.src_row.set(media["h264"])
+    tab._source_changed(media["h264"])
+    tab.copy_video.set(False)
+    tab.encoder.set_codec("h264")
+    tab.encoder._ten_bit.set(False)
+    tab.container_var.set("auto")
+    tab.audio_var.set(co.AUDIO["aac192"].label)
+    out = outdir / "full.mp4"
+    tab.out_row.set(str(out))
+    tab._sample()
+    ui.wait_idle(300)
+    _ok(ui)
+    assert not [d for d in ui.dialogs.log if d[0] == "showinfo"]  # the answer is on the page
+    text = tab.sample_lbl.cget("text")
+    assert "whole video will be about" in text and "original" in text, text
+    assert os.listdir(outdir) == []  # the test piece leaves nothing behind
+    sizes = re.search(r"about ([\d.]+) (KB|MB)", text)
+    assert sizes
+    guess = float(sizes.group(1)) * (1024 if sizes.group(2) == "KB" else 1024 * 1024)
+    tab._render()
+    ui.wait_idle(300)
+    _ok(ui)
+    assert guess == pytest.approx(os.path.getsize(out), rel=0.1)  # a short video: all of it
+
+
 # ── Audio Sync Shifter ───────────────────────────────────────────────────────
 
 
