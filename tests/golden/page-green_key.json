@@ -13,7 +13,9 @@
   "loop_var": true,
   "method_var": "Chroma key (green / blue screens)",
   "out_row.var": "",
+  "shrink_var": 0,
   "sim_var": 0.12,
+  "soften_var": 0.0,
   "src_row.var": ""
  },
  "tree": {
@@ -1180,6 +1182,204 @@
             ]
            },
            {
+            "background": "#1A1A1A",
+            "children": [
+             {
+              "activebackground": "#E2E2E2",
+              "activeforeground": "#1A1A1A",
+              "anchor": "w",
+              "background": "#1A1A1A",
+              "borderwidth": 0,
+              "class": "Label",
+              "disabledforeground": "#2C2C2C",
+              "font": "<ui> 10",
+              "foreground": "#E2E2E2",
+              "has_image": false,
+              "pack": {
+               "anchor": "center",
+               "expand": "0",
+               "fill": "none",
+               "ipadx": "0",
+               "ipady": "0",
+               "padx": "0",
+               "pady": "0",
+               "side": "left"
+              },
+              "text": "Shrink edge:",
+              "width": 14
+             },
+             {
+              "activebackground": "#3A8EE6",
+              "background": "#1A1A1A",
+              "bigincrement": 0.0,
+              "borderwidth": 0,
+              "class": "Scale",
+              "font": "<ui> 10",
+              "foreground": "#E2E2E2",
+              "from": 0.0,
+              "has_command": true,
+              "highlightthickness": 0,
+              "length": 260,
+              "orient": "horizontal",
+              "pack": {
+               "anchor": "center",
+               "expand": "0",
+               "fill": "none",
+               "ipadx": "0",
+               "ipady": "0",
+               "padx": "6",
+               "pady": "0",
+               "side": "left"
+              },
+              "resolution": 1.0,
+              "tickinterval": 0.0,
+              "to": 8.0,
+              "troughcolor": "#6c6c6c",
+              "variable": [
+               "var8",
+               0
+              ]
+             },
+             {
+              "activebackground": "#E2E2E2",
+              "activeforeground": "#1A1A1A",
+              "background": "#1A1A1A",
+              "borderwidth": 0,
+              "class": "Label",
+              "disabledforeground": "#2C2C2C",
+              "font": "<ui> 8",
+              "foreground": "#7A7A7A",
+              "has_image": false,
+              "pack": {
+               "anchor": "center",
+               "expand": "0",
+               "fill": "none",
+               "ipadx": "0",
+               "ipady": "0",
+               "padx": "0",
+               "pady": "0",
+               "side": "left"
+              },
+              "text": "(pixels trimmed off the outline; removes a coloured fringe)"
+             }
+            ],
+            "class": "Frame",
+            "pack": {
+             "anchor": "center",
+             "expand": "0",
+             "fill": "x",
+             "ipadx": "0",
+             "ipady": "0",
+             "padx": "0",
+             "pady": "2",
+             "side": "top"
+            },
+            "pack_order": [
+             0,
+             1,
+             2
+            ]
+           },
+           {
+            "background": "#1A1A1A",
+            "children": [
+             {
+              "activebackground": "#E2E2E2",
+              "activeforeground": "#1A1A1A",
+              "anchor": "w",
+              "background": "#1A1A1A",
+              "borderwidth": 0,
+              "class": "Label",
+              "disabledforeground": "#2C2C2C",
+              "font": "<ui> 10",
+              "foreground": "#E2E2E2",
+              "has_image": false,
+              "pack": {
+               "anchor": "center",
+               "expand": "0",
+               "fill": "none",
+               "ipadx": "0",
+               "ipady": "0",
+               "padx": "0",
+               "pady": "0",
+               "side": "left"
+              },
+              "text": "Soften edge:",
+              "width": 14
+             },
+             {
+              "activebackground": "#3A8EE6",
+              "background": "#1A1A1A",
+              "bigincrement": 0.0,
+              "borderwidth": 0,
+              "class": "Scale",
+              "font": "<ui> 10",
+              "foreground": "#E2E2E2",
+              "from": 0.0,
+              "has_command": true,
+              "highlightthickness": 0,
+              "length": 260,
+              "orient": "horizontal",
+              "pack": {
+               "anchor": "center",
+               "expand": "0",
+               "fill": "none",
+               "ipadx": "0",
+               "ipady": "0",
+               "padx": "6",
+               "pady": "0",
+               "side": "left"
+              },
+              "resolution": 0.25,
+              "tickinterval": 0.0,
+              "to": 6.0,
+              "troughcolor": "#6c6c6c",
+              "variable": [
+               "var9",
+               0.0
+              ]
+             },
+             {
+              "activebackground": "#E2E2E2",
+              "activeforeground": "#1A1A1A",
+              "background": "#1A1A1A",
+              "borderwidth": 0,
+              "class": "Label",
+              "disabledforeground": "#2C2C2C",
+              "font": "<ui> 8",
+              "foreground": "#7A7A7A",
+              "has_image": false,
+              "pack": {
+               "anchor": "center",
+               "expand": "0",
+               "fill": "none",
+               "ipadx": "0",
+               "ipady": "0",
+               "padx": "0",
+               "pady": "0",
+               "side": "left"
+              },
+              "text": "(feathers the outline so it blends in)"
+             }
+            ],
+            "class": "Frame",
+            "pack": {
+             "anchor": "center",
+             "expand": "0",
+             "fill": "x",
+             "ipadx": "0",
+             "ipady": "0",
+             "padx": "0",
+             "pady": "2",
+             "side": "top"
+            },
+            "pack_order": [
+             0,
+             1,
+             2
+            ]
+           },
+           {
             "activebackground": "#1A1A1A",
             "activeforeground": "#3A8EE6",
             "background": "#1A1A1A",
@@ -1203,7 +1403,7 @@
             "selectcolor": "#212121",
             "text": "Remove colour spill from the subject (green/blue screens)",
             "variable": [
-             "var8",
+             "var10",
              1
             ]
            }
@@ -1225,7 +1425,9 @@
            0,
            1,
            2,
-           3
+           3,
+           4,
+           5
           ],
           "padx": 12,
           "pady": 8,
@@ -1282,7 +1484,7 @@
               "has_xscrollcommand": false,
               "state": "readonly",
               "textvariable": [
-               "var9",
+               "var11",
                "H.264 / AVC (most compatible)"
               ],
               "ttk_state": [
@@ -1343,7 +1545,7 @@
               "has_xscrollcommand": false,
               "state": "readonly",
               "textvariable": [
-               "var10",
+               "var12",
                "High"
               ],
               "ttk_state": [
@@ -1403,7 +1605,7 @@
               "has_xscrollcommand": false,
               "state": "readonly",
               "textvariable": [
-               "var11",
+               "var13",
                "Balanced"
               ],
               "ttk_state": [
@@ -1463,7 +1665,7 @@
               "has_xscrollcommand": false,
               "state": "readonly",
               "textvariable": [
-               "var12",
+               "var14",
                "Auto (use GPU if available)"
               ],
               "ttk_state": [
@@ -1500,7 +1702,7 @@
               "selectcolor": "#1E1E1E",
               "text": "10-bit colour (HDR-safe, less compatible)",
               "variable": [
-               "var13",
+               "var15",
                0
               ]
              },
@@ -1618,7 +1820,7 @@
               "selectbackground": "#3A8EE6",
               "selectforeground": "#FFFFFF",
               "textvariable": [
-               "var14",
+               "var16",
                ""
               ],
               "width": 56

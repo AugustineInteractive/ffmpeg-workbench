@@ -162,10 +162,14 @@ class GreenKeyerTab(BaseTab):
 
         self.sim_var = tk.DoubleVar(value=0.12)
         self.blend_var = tk.DoubleVar(value=0.08)
-        for label, var, hi, hint in (
-            (t("green_key.similarity_label"), self.sim_var, 0.6, t("green_key.similarity_hint")),
-            (t("green_key.blend_label"), self.blend_var, 0.5, t("green_key.blend_hint")),
-        ):
+        self.shrink_var = tk.IntVar(value=0)  # the matte's edge: pixels eaten, then feathered
+        self.soften_var = tk.DoubleVar(value=0.0)
+        for label, var, hi, step, hint in (
+            (t("green_key.similarity_label"), self.sim_var, 0.6, 0.005, t("green_key.similarity_hint")),
+            (t("green_key.blend_label"), self.blend_var, 0.5, 0.005, t("green_key.blend_hint")),
+            (t("green_key.shrink_edge"), self.shrink_var, gk.MAX_SHRINK, 1, t("green_key.shrink_edge_hint")),
+            (t("green_key.soften_edge"), self.soften_var, 6.0, 0.25, t("green_key.soften_edge_hint")),
+        ):  # fmt: skip
             row = tk.Frame(opts)
             row.pack(fill="x", pady=px(2))
             tk.Label(row, text=label, width=14, anchor="w").pack(side="left")
@@ -174,7 +178,7 @@ class GreenKeyerTab(BaseTab):
                 variable=var,
                 from_=0.0,
                 to=hi,
-                resolution=0.005,
+                resolution=step,
                 orient="horizontal",
                 length=px(260),
                 command=lambda _v: self._schedule(),
@@ -219,13 +223,14 @@ class GreenKeyerTab(BaseTab):
         return next((k for k, v in BACKGROUNDS.items() if v == label), "file")
 
     def keyer(self) -> str:
-        return gk.key_chain(
+        chain = gk.key_chain(
             self.method(),
             self.key_colour,
             self.sim_var.get(),
             self.blend_var.get(),
             self.despill_var.get(),
         )
+        return gk.edge_chain(chain, int(self.shrink_var.get()), float(self.soften_var.get()))
 
     def preview_chain(self) -> str:
         info = self._info

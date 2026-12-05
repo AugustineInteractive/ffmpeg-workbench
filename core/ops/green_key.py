@@ -54,6 +54,25 @@ def key_chain(method: str, colour: str, similarity: float, blend: float, despill
     return chain
 
 
+#: the most the edge can be shrunk, in pixels (one erosion pass each)
+MAX_SHRINK = 8
+
+
+def edge_chain(keyer: str, shrink: int = 0, soften: float = 0.0) -> str:
+    """*keyer* with its matte's edge refined: shrunk by *shrink* pixels (eats
+    the coloured fringe a key leaves round hair and shoulders) and softened
+    by a blur of *soften* pixels (a feathered outline instead of a hard,
+    stair-stepped one).  Unchanged when both are 0, so old results match."""
+    passes = max(0, min(MAX_SHRINK, int(shrink)))
+    blur = max(0.0, min(10.0, soften))
+    if not passes and blur < 0.05:
+        return keyer
+    steps = ["alphaextract", *(["erosion"] * passes)]
+    if blur >= 0.05:
+        steps.append(f"gblur=sigma={blur:.2f}")
+    return f"{keyer},split[gkm0][gkm1];[gkm1]{','.join(steps)}[gka];[gkm0][gka]alphamerge"
+
+
 def background_chain(width: int, height: int, fps: str) -> str:
     """Cover-fit a background stream to WxH at *fps* (no distortion)."""
     return (

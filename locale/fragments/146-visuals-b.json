@@ -1,0 +1,7 @@
+{
+  "_meta": "FFmpeg Workbench 1.4.6, group visuals-b: new English strings, merged into en_US.json at release.",
+  "green_key.shrink_edge": "Shrink edge:",
+  "green_key.shrink_edge_hint": "(pixels trimmed off the outline; removes a coloured fringe)",
+  "green_key.soften_edge": "Soften edge:",
+  "green_key.soften_edge_hint": "(feathers the outline so it blends in)"
+}
