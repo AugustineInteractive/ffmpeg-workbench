@@ -29,22 +29,28 @@ def test_audio_exporter_size_limit_and_bitrate(ui):
     from core.ops import audio_export as ae
 
     tab = ui.open("exporter")
-    tab.fmt_box.value = ae.AudioFormat.MP3
-    tab._on_format_change()
-    tab.limit_enabled.set(False)
+    tab.fmt.box.value = ae.AudioFormat.MP3
+    tab._format_changed()
+    tab.limit.on.set(False)
     tab._sync_size_limit()
-    assert _enabled(tab._size_row) and _enabled(tab._cbr_row) and _enabled(tab._rb_vbr)
-    tab.limit_enabled.set(True)  # the size decides the bitrate
+    assert (
+        _enabled(tab.limit.row) and _enabled(tab.quality.cbr_row) and _enabled(tab.quality.rb_vbr)
+    )
+    tab.limit.on.set(True)  # the size decides the bitrate
     tab._sync_size_limit()
-    assert not _enabled(tab._cbr_row) and not _enabled(tab._rb_cbr) and not _enabled(tab._rb_vbr)
-    assert str(tab._br_cb.cget("state")) == "readonly"  # still read-only underneath
-    tab.fmt_box.value = ae.AudioFormat.FLAC  # lossless: no size limit
-    tab._on_format_change()
-    assert not _enabled(tab._size_row)
-    tab.limit_enabled.set(False)
-    tab.fmt_box.value = ae.AudioFormat.MP3
-    tab._on_format_change()
-    assert _enabled(tab._size_row) and _enabled(tab._cbr_row)
+    assert (
+        not _enabled(tab.quality.cbr_row)
+        and not _enabled(tab.quality.rb_cbr)
+        and not _enabled(tab.quality.rb_vbr)
+    )
+    assert str(tab.quality._bitrates.cget("state")) == "readonly"  # still read-only underneath
+    tab.fmt.box.value = ae.AudioFormat.FLAC  # lossless: no size limit
+    tab._format_changed()
+    assert not _enabled(tab.limit.row)
+    tab.limit.on.set(False)
+    tab.fmt.box.value = ae.AudioFormat.MP3
+    tab._format_changed()
+    assert _enabled(tab.limit.row) and _enabled(tab.quality.cbr_row)
 
 
 @pytest.mark.gui
@@ -199,16 +205,16 @@ def test_text_to_speech_format_and_original_volume(ui):
     from core.tools import ToolId
 
     tab = ui.open(ToolId.TTS_VOICE_OVER)
-    tab.mode_var.set("standalone")
-    assert _enabled(tab._fmt_row)
-    tab.mode_var.set("video")  # into a video the speech is always AAC
-    assert not _enabled(tab._fmt_row)
-    tab.mix_mode_var.set("replace")
-    assert not _enabled(tab._orig_row)
-    tab.mix_mode_var.set("mix")
-    assert _enabled(tab._orig_row)
-    tab.mode_var.set("standalone")
-    assert _enabled(tab._fmt_row)
+    tab.output.mode.set("standalone")
+    assert _enabled(tab.output.fmt_row)
+    tab.output.mode.set("video")  # into a video the speech is always AAC
+    assert not _enabled(tab.output.fmt_row)
+    tab.video.mix_mode.set("replace")
+    assert not _enabled(tab.video.orig_row)
+    tab.video.mix_mode.set("mix")
+    assert _enabled(tab.video.orig_row)
+    tab.output.mode.set("standalone")
+    assert _enabled(tab.output.fmt_row)
 
 
 @pytest.mark.gui

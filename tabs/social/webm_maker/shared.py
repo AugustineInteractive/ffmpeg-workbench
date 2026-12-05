@@ -2,10 +2,12 @@
 
 from __future__ import annotations
 
+from dataclasses import dataclass
 from enum import StrEnum
 from typing import NamedTuple
 
 from core.i18n import Labels, t, t_or
+from core.ops import webm
 
 
 class QualityPreset(NamedTuple):
@@ -72,3 +74,26 @@ PIX_FORMATS = Labels(
         PixFmt.GBRP: "gbrp",
     },
 )
+
+
+@dataclass(slots=True)
+class Loaded:
+    """What the source turned out to be (set when it's read; the boxes read it)."""
+
+    path: str = ""
+    width: int = 0
+    height: int = 0
+    duration: float = 0.0
+    fps: float = 0.0
+    pixfmt: str = ""
+    has_audio: bool = False
+    aspect: float = 1.0
+
+    def source(self) -> webm.Source:
+        return webm.Source(
+            width=self.width,
+            height=self.height,
+            fps=self.fps,
+            pixfmt=self.pixfmt,
+            has_audio=self.has_audio,
+        )

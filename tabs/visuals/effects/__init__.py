@@ -16,9 +16,10 @@ All effects use FFmpeg filter chains. The video is never cropped or
 shortened unless the user explicitly chooses to trim - intro and outro
 effects overlay onto the existing video so no content is lost.
 
-The page is built from parts, one file each, each class adding to the one
-before it: state (what the parts share) -> engine -> intros -> outros ->
-overlays -> glitch -> motion -> branding -> tab (the page itself).
+Each effect is a class of its own (an EffectPage, page.py) that builds its
+inner tab, keeps its settings and renders them; a tab of effects is a group
+(intros.py, outros.py, overlays.py, glitch.py, motion.py, branding.py).  The
+page (tab.py) is an EffectsHost: the services every effect uses.
 """
 
 from tabs.visuals.effects.tab import SpecialEffectsTab

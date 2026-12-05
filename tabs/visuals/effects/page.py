@@ -1,5 +1,6 @@
-"""Special Effects: what every effect uses - reading its settings, starting the render,
-the effect pages and the Surprise me button."""
+"""Special Effects: what every effect's page uses - the page's services (an
+overwrite-checked render, typed numbers read, the x264 encode) and the base of
+each effect (its own inner tab with a source and an output)."""
 
 from __future__ import annotations
 
@@ -17,16 +18,17 @@ from core.ops import effects as fx
 from core.ops.shared import RenderJob
 from core.scaling import px
 from tabs import common
-from tabs.base_tab import CLR, UI_FONT
-from tabs.kit.effect_lab import EffectLab
-from tabs.kit.tktyped import show_tab, shown_name, shown_tab, tab_names
-from tabs.visuals.effects.shared import add_hint, inner_notebook
-from tabs.visuals.effects.state import EffectsState
-from tabs.widgets import FileRow, SaveRow, pick_other, scroll_body
+from tabs.base_tab import CLR, UI_FONT, BaseTab
+from tabs.visuals.effects.shared import add_hint
+from tabs.widgets import FileRow, SaveRow, scroll_body
 
 
-class EnginePart(EffectsState):
-    """Special Effects: what every effect uses - reading its settings, starting the render,"""
+class EffectsHost(BaseTab):
+    """The Special Effects page as its effects see it."""
+
+    def __init__(self, parent: tk.Misc) -> None:
+        super().__init__(parent)
+        self.sources: list[tk.StringVar] = []  # every effect page's source video
 
     def run_ffmpeg(
         self,
@@ -59,23 +61,15 @@ class EnginePart(EffectsState):
             cmd, console, on_done, btn, duration=duration, output=output, inputs=inputs, name=name
         )
 
-    def _fx_num(
-        self, var: tk.StringVar, label: str, lo: float | None = None, hi: int | None = None
+    @staticmethod
+    def fx_num(
+        var: tk.StringVar, label: str, lo: float | None = None, hi: int | None = None
     ) -> float:
         """Parse a numeric field ('1,5', '00:12.5' accepted); raises ValueError
         with a message naming the field."""
-        try:
-            val = ff.parse_time(str(var.get()).strip())
-        except ValueError:
-            try:
-                val = float(str(var.get()).replace(",", "."))
-            except ValueError:
-                raise ValueError(f"'{label}' must be a number.") from None
-        if (lo is not None and val < lo) or (hi is not None and val > hi):
-            raise ValueError(f"'{label}' must be between {lo} and {hi}.")
-        return val
+        return fx.typed_number(str(var.get()), label, lo, hi)
 
-    def _fx_begin(
+    def fx_begin(
         self, src_var: tk.StringVar, out_var: tk.StringVar, suffix: str = "fx"
     ) -> tuple[str, str, ff.MediaInfo] | None:
         """Validate source/output; returns (src, out, info) or None."""
@@ -96,7 +90,7 @@ class EnginePart(EffectsState):
         out_var.set(out)
         return src, out, info
 
-    def _fx_run(
+    def fx_run(
         self, job: RenderJob, crf_var: tk.StringVar, btn: tk.Button, console: tk.Text
     ) -> None:
         """Queue *job* encoded with x264 at the CRF in *crf_var* (the audio is
@@ -108,44 +102,7 @@ class EnginePart(EffectsState):
         venc = VideoEncode("libx264", "h264", args=fx.x264_args(str(crf_var.get())))
         common.render(self, job, encoder=venc, console=console, btn=btn)
 
-    def _effect_pages(self) -> list[tuple[tk.Misc, ttk.Notebook | None, str]]:
-        """Every effect on the page: (its tab, the tab's own notebook, the page
-        in it) - or (an effect lab, None, an effect id)."""
-        out: list[tuple[tk.Misc, ttk.Notebook | None, str]] = []
-        for name in tab_names(self.notebook):
-            page = self.nametowidget(name)
-            if isinstance(page, EffectLab):
-                out += [(page, None, e.id) for e in page.effects]
-                continue
-            inner = inner_notebook(page)
-            if inner is not None:
-                out += [(page, inner, sub) for sub in tab_names(inner)]
-        return out
-
-    def surprise(self) -> None:
-        """🎲 Surprise me: a random effect from anywhere on the page, shown."""
-        here = shown_tab(self.notebook)
-        current: tuple[tk.Misc, ttk.Notebook | None, str] | None = None
-        if isinstance(here, EffectLab):
-            current = (here, None, here.effect.id)
-        elif here is not None:
-            inner = inner_notebook(here)
-            if inner is not None and shown_name(inner):
-                current = (here, inner, shown_name(inner))
-        page, inner, which = pick_other(self._effect_pages(), current)
-        show_tab(self.notebook, str(page))
-        if isinstance(page, EffectLab):
-            page.choose(which)
-        elif inner is not None:
-            show_tab(inner, which)
-
-    def _lab_do(self, what: Callable[[EffectLab], object]) -> None:
-        """Run *what* on the effects page on show (not on the older tabs)."""
-        page = shown_tab(self.notebook)
-        if isinstance(page, EffectLab):
-            what(page)
-
-    def _effect_page(
+    def effect_page(
         self, nb: ttk.Notebook, tab: str, title: str, hint: str, suffix: str
     ) -> tuple[tk.Frame, tk.StringVar, tk.StringVar]:
         """One effect's tab: its title and what it does, the source video and
@@ -159,15 +116,27 @@ class EnginePart(EffectsState):
         ).pack(anchor="w", padx=px(18), pady=px(14, 2))
         add_hint(inner, hint)
         src, out = tk.StringVar(), tk.StringVar()
-        self._sources.append(src)
+        self.sources.append(src)
         FileRow(
-            inner, t("common.source_video"), src, on_change=partial(self._suggest_out, out, suffix)
+            inner, t("common.source_video"), src, on_change=partial(_suggest_out, out, suffix)
         ).pack(fill="x", padx=px(18), pady=px(12, 4))
         SaveRow(inner, t("common.output_file"), out).pack(fill="x", padx=px(18), pady=px(4))
         return inner, src, out
 
-    @staticmethod
-    def _suggest_out(out_var: tk.StringVar, suffix: str, src: str) -> None:
-        """Name the output after a new source, unless one is already chosen."""
-        if not out_var.get():
-            out_var.set(os.path.splitext(src)[0] + suffix + ".mp4")
+
+def _suggest_out(out_var: tk.StringVar, suffix: str, src: str) -> None:
+    """Name the output after a new source, unless one is already chosen."""
+    if not out_var.get():
+        out_var.set(os.path.splitext(src)[0] + suffix + ".mp4")
+
+
+class EffectPage:
+    """One effect: its inner tab (*tab_title*), with *title*, *hint*, the source
+    and the output (named with *suffix*); the effect adds its settings below and
+    renders them."""
+
+    def __init__(
+        self, tab: EffectsHost, nb: ttk.Notebook, tab_title: str, title: str, hint: str, suffix: str
+    ) -> None:
+        self.tab = tab
+        self.inner, self.src, self.out = tab.effect_page(nb, tab_title, title, hint, suffix)

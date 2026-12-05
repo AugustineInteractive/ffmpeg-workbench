@@ -280,13 +280,13 @@ def test_tts_offline_standalone(ui, outdir):
 
     ui.reset()
     tab = ui.open("TTS Voice-Over")
-    tab._engine_var.set(tts_tab.engine_system())
-    tab.text_box.delete("1.0", "end")
-    tab.text_box.insert("1.0", "Testing the offline voice. One, two, three.")
-    tab.mode_var.set("standalone")
-    tab.audio_fmt.value = vo.SpeechFormat.WAV
+    tab.engine.var.set(tts_tab.engine_system())
+    tab.script.box.delete("1.0", "end")
+    tab.script.box.insert("1.0", "Testing the offline voice. One, two, three.")
+    tab.output.mode.set("standalone")
+    tab.output.fmt.value = vo.SpeechFormat.WAV
     out = str(outdir / "speech.wav")
-    tab.out_var.set(out)
+    tab.output.out.set(out)
     tab._render()
     ui.wait_idle(120)
     _ok(ui)
@@ -336,13 +336,17 @@ def test_converter_helpers():
 
 
 def _converter(ui, src, fmt, out, **opts):
+    """Convert with *opts* set: each by its place on the page, "trim.start" -
+    written with __ for the dots (trim__start)."""
     ui.reset()
     tab = ui.open("Audio Converter")
     tab.src_var.set(src)
-    tab.fmt_box.value = fmt
-    tab._on_format_change()
+    tab.fmt.box.value = fmt
+    tab._format_changed()
     for name, value in opts.items():
-        target = getattr(tab, name)
+        target = tab
+        for part in name.split("__"):
+            target = getattr(target, part)
         if isinstance(target, ChoiceBox):
             target.value = value
         else:
@@ -362,8 +366,8 @@ def test_converter_trim_is_start_to_end(ui, media, outdir):
         media["h264"],
         ae.AudioFormat.WAV,
         str(outdir / "trim.wav"),
-        trim_start="1",
-        trim_end="3",
+        trim__start="1",
+        trim__end="3",
     )
     assert info.duration == pytest.approx(2.0, abs=0.05) and not info.has_video
 
@@ -379,7 +383,7 @@ def test_converter_trim_is_start_to_end(ui, media, outdir):
 )
 def test_converter_24_bit(ui, media, outdir, fmt, ext, want):
     out = str(outdir / f"deep{ext}")
-    _converter(ui, media["mp3"], fmt, out, depth_var="24-bit")
+    _converter(ui, media["mp3"], fmt, out, quality__depth="24-bit")
     r = subprocess.run(
         [
             ff.ffprobe_path(),
@@ -433,11 +437,13 @@ def test_converter_keeps_cover_and_rate_when_normalising(ui, media, outdir, tmp_
     )
     rate = ff.probe(src).require_audio().sample_rate
     out = str(outdir / "norm.flac")
-    info = _converter(ui, src, ae.AudioFormat.FLAC, out, norm_box=ae.Normalise.LOUDNESS)
+    info = _converter(ui, src, ae.AudioFormat.FLAC, out, effects__norm=ae.Normalise.LOUDNESS)
     assert info.require_audio().sample_rate == rate  # no silent 192 kHz upsample
     assert any(s.attached_pic for s in info.streams)  # cover art kept
     peak_out = str(outdir / "peak.wav")
-    _converter(ui, src, ae.AudioFormat.WAV, peak_out, norm_box=ae.Normalise.PEAK, tp_var="-3")
+    _converter(
+        ui, src, ae.AudioFormat.WAV, peak_out, effects__norm=ae.Normalise.PEAK, effects__tp="-3"
+    )
     assert _volume(peak_out)[1] == pytest.approx(-3.0, abs=0.3)
 
 

@@ -14,8 +14,9 @@ video-with-audio) file and re-save it with full control over:
   • Max file-size targeting (auto-calculates bitrate)
   • ReplayGain tagging
 
-The page is built from parts, one file each, each class adding to the one
-before it: state (what the parts share) -> export -> quality -> effects -> tab (the page itself).
+The page (tab.py) is made of sections that own their settings: the format,
+quality and sample rate (quality.py), and the trim, effects, size limit and
+metadata (effects.py).  core/ops/audio_export.py checks what's typed.
 """
 
 from tabs.audio.exporter.tab import AudioExporterTab

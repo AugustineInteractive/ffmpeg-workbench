@@ -14,43 +14,34 @@ from core.ops import effects as fx
 from core.ops.shared import RenderJob
 from core.scaling import px
 from tabs.base_tab import CLR, UI_FONT
-from tabs.visuals.effects.outros import OutrosPart
+from tabs.visuals.effects.page import EffectPage, EffectsHost
 from tabs.visuals.effects.shared import combo, lf, probe_wh, spin
 
 
-class OverlaysPart(OutrosPart):
-    """Special Effects: the Overlays pages - emoji, lower third, subscribe, countdown,"""
+class EmojiBurst(EffectPage):
+    """Emoji burst: its settings and its render."""
 
-    def _build_overlays_tab(self, nb: ttk.Notebook) -> None:
-        outer = ttk.Frame(nb)
-        nb.add(outer, text=t("effects.overlays"))
-        ov_nb = ttk.Notebook(outer)
-        ov_nb.pack(fill="both", expand=True, padx=px(8), pady=px(8))
-        self._build_ov_emoji(ov_nb)
-        self._build_ov_lowerthird(ov_nb)
-        self._build_ov_subscribe(ov_nb)
-        self._build_ov_countdown(ov_nb)
-        self._build_ov_progressbar(ov_nb)
-
-    def _build_ov_emoji(self, nb: ttk.Notebook) -> None:
-        inner, self._em_src, self._em_out = self._effect_page(
+    def __init__(self, tab: EffectsHost, nb: ttk.Notebook) -> None:
+        super().__init__(
+            tab,
             nb,
             t("effects.emoji_burst"),
             t("effects.emoji_text_burst"),
             t("effects.slam_a_large_emoji_or_short_text"),
             "_emoji",
         )
+        inner = self.inner
 
         opts = lf(inner, t("effects.emoji_text_options"))
         opts.pack(fill="x", padx=px(18), pady=px(8))
 
-        self._em_text = tk.StringVar(value="😂")
-        self._em_size = tk.StringVar(value="96")
-        self._em_x = tk.StringVar(value="50")
-        self._em_y = tk.StringVar(value="30")
-        self._em_start = tk.StringVar(value="3.0")
-        self._em_hold = tk.StringVar(value="2.0")
-        self._em_crf = tk.StringVar(value="18")
+        self.text = tk.StringVar(value="😂")
+        self.size = tk.StringVar(value="96")
+        self.x = tk.StringVar(value="50")
+        self.y = tk.StringVar(value="30")
+        self.start = tk.StringVar(value="3.0")
+        self.hold = tk.StringVar(value="2.0")
+        self.crf = tk.StringVar(value="18")
         self._build_emoji_text_row(opts)
         self._build_emoji_timing(inner, opts)
 
@@ -61,7 +52,7 @@ class OverlaysPart(OutrosPart):
         tk.Label(r0, text=t("effects.text_emoji"), bg=CLR["bg"], fg=CLR["fg"]).pack(side="left")
         tk.Entry(
             r0,
-            textvariable=self._em_text,
+            textvariable=self.text,
             width=24,
             font=(UI_FONT, 14),
             bg=CLR["panel"],
@@ -76,9 +67,7 @@ class OverlaysPart(OutrosPart):
             font=(UI_FONT, 8),
         ).pack(side="left")
 
-        spin(opts, t("effects.font_size_px"), self._em_size, 24, 256, 8).pack(
-            anchor="w", pady=px(3)
-        )
+        spin(opts, t("effects.font_size_px"), self.size, 24, 256, 8).pack(anchor="w", pady=px(3))
 
         r1 = tk.Frame(opts, bg=CLR["bg"])
         r1.pack(anchor="w", pady=px(3))
@@ -89,7 +78,7 @@ class OverlaysPart(OutrosPart):
             r1,
             from_=0,
             to=100,
-            textvariable=self._em_x,
+            textvariable=self.x,
             width=5,
             bg=CLR["panel"],
             fg=CLR["fg"],
@@ -101,7 +90,7 @@ class OverlaysPart(OutrosPart):
             r1,
             from_=0,
             to=100,
-            textvariable=self._em_y,
+            textvariable=self.y,
             width=5,
             bg=CLR["panel"],
             fg=CLR["fg"],
@@ -114,26 +103,24 @@ class OverlaysPart(OutrosPart):
         spin(
             opts,
             t("effects.appear_at_s"),
-            self._em_start,
+            self.start,
             0,
             3600,
             0.5,
-            source=lambda: self._em_src.get().strip(),
+            source=lambda: self.src.get().strip(),
         ).pack(anchor="w", pady=px(3))
-        spin(opts, t("effects.hold_for_s"), self._em_hold, 0.2, 30, 0.5).pack(
-            anchor="w", pady=px(3)
-        )
-        spin(opts, "CRF:", self._em_crf, 12, 30, 1).pack(anchor="w", pady=px(3))
+        spin(opts, t("effects.hold_for_s"), self.hold, 0.2, 30, 0.5).pack(anchor="w", pady=px(3))
+        spin(opts, "CRF:", self.crf, 12, 30, 1).pack(anchor="w", pady=px(3))
 
-        self._em_btn = self.make_render_btn(
-            inner, t("effects.burn_emoji_onto_video"), self._render_emoji, width=30
+        self.btn = self.tab.make_render_btn(
+            inner, t("effects.burn_emoji_onto_video"), self.render, width=30
         )
-        self._em_btn.pack(pady=px(10))
-        self._em_console = self.make_console_block(inner, height=7, bg=CLR["bg"])
+        self.btn.pack(pady=px(10))
+        self.console = self.tab.make_console_block(inner, height=7, bg=CLR["bg"])
 
-    def _render_emoji(self) -> None:
-        src = self._em_src.get().strip()
-        out = self._em_out.get().strip()
+    def render(self) -> None:
+        src = self.src.get().strip()
+        out = self.out.get().strip()
         if not src or not os.path.exists(src):
             messagebox.showwarning(t("common.warning"), t("common.no_input"))
             return
@@ -143,55 +130,61 @@ class OverlaysPart(OutrosPart):
 
         # read the settings here, on the UI thread; only the probe runs in the background
         try:
-            size = int(self._em_size.get())
-            xpct = float(self._em_x.get()) / 100.0
-            ypct = float(self._em_y.get()) / 100.0
-            start = float(self._em_start.get())
-            hold = float(self._em_hold.get())
+            size = int(self.size.get())
+            xpct = float(self.x.get()) / 100.0
+            ypct = float(self.y.get()) / 100.0
+            start = float(self.start.get())
+            hold = float(self.hold.get())
         except ValueError:
             size, xpct, ypct, start, hold = 96, 0.5, 0.3, 3.0, 2.0
 
-        text = self._em_text.get()
-        crf = self._em_crf.get()
+        text = self.text.get()
+        crf = self.crf.get()
 
         pop = fx.Pop(text=text, size=size, xpct=xpct, ypct=ypct, start=start, hold=hold, crf=crf)
 
         def _start(probed: tuple[int, int]) -> None:
             cmd = fx.emoji_cmd(src, out, probed, pop)
-            self.run_ffmpeg(
+            self.tab.run_ffmpeg(
                 cmd,
-                self._em_console,
-                on_done=lambda rc: self.show_result(rc, out),
-                btn=self._em_btn,
+                self.console,
+                on_done=lambda rc: self.tab.show_result(rc, out),
+                btn=self.btn,
             )
 
         tasks.submit(lambda: probe_wh(src), on_done=_start, name="render_emoji")
 
-    def _build_ov_lowerthird(self, nb: ttk.Notebook) -> None:
-        inner, self._lt_src, self._lt_out = self._effect_page(
+
+class LowerThird(EffectPage):
+    """Lower third: its settings and its render."""
+
+    def __init__(self, tab: EffectsHost, nb: ttk.Notebook) -> None:
+        super().__init__(
+            tab,
             nb,
             t("effects.lower_third"),
             t("effects.lower_third_banner"),
             t("effects.a_professional_name_title_bar_that_slides"),
             "_lt",
         )
+        inner = self.inner
 
         opts = lf(inner, t("effects.banner_options"))
         opts.pack(fill="x", padx=px(18), pady=px(8))
 
-        self._lt_title = tk.StringVar(value=t_or("effects.sample.john_smith", "John Smith"))
-        self._lt_subtitle = tk.StringVar(
+        self.title = tk.StringVar(value=t_or("effects.sample.john_smith", "John Smith"))
+        self.subtitle = tk.StringVar(
             value=t_or("effects.sample.content_creator", "Content Creator")
         )
-        self._lt_colour = tk.StringVar(value="#1565C0")
-        self._lt_start = tk.StringVar(value="2.0")
-        self._lt_hold = tk.StringVar(value="4.0")
-        self._lt_crf = tk.StringVar(value="18")
+        self.colour = tk.StringVar(value="#1565C0")
+        self.start = tk.StringVar(value="2.0")
+        self.hold = tk.StringVar(value="4.0")
+        self.crf = tk.StringVar(value="18")
 
         for lbl, var, w in [
-            (t_or("effects.title", "Title:"), self._lt_title, 28),
-            (t_or("effects.subtitle", "Subtitle:"), self._lt_subtitle, 28),
-            (t_or("effects.bar_colour_hex", "Bar colour (hex):"), self._lt_colour, 10),
+            (t_or("effects.title", "Title:"), self.title, 28),
+            (t_or("effects.subtitle", "Subtitle:"), self.subtitle, 28),
+            (t_or("effects.bar_colour_hex", "Bar colour (hex):"), self.colour, 10),
         ]:
             r = tk.Frame(opts, bg=CLR["bg"])
             r.pack(anchor="w", pady=px(3))
@@ -210,45 +203,43 @@ class OverlaysPart(OutrosPart):
         spin(
             opts,
             t("effects.appear_at_s"),
-            self._lt_start,
+            self.start,
             0,
             3600,
             0.5,
-            source=lambda: self._lt_src.get().strip(),
+            source=lambda: self.src.get().strip(),
         ).pack(anchor="w", pady=px(3))
-        spin(opts, t("effects.hold_for_s"), self._lt_hold, 0.5, 60, 0.5).pack(
-            anchor="w", pady=px(3)
-        )
-        spin(opts, "CRF:", self._lt_crf, 12, 30, 1).pack(anchor="w", pady=px(3))
+        spin(opts, t("effects.hold_for_s"), self.hold, 0.5, 60, 0.5).pack(anchor="w", pady=px(3))
+        spin(opts, "CRF:", self.crf, 12, 30, 1).pack(anchor="w", pady=px(3))
 
-        self._lt_btn = self.make_render_btn(
-            inner, t("effects.burn_lower_third"), self._render_lowerthird, width=30
+        self.btn = self.tab.make_render_btn(
+            inner, t("effects.burn_lower_third"), self.render, width=30
         )
-        self._lt_btn.pack(pady=px(10))
-        self._lt_console = self.make_console_block(inner, height=7, bg=CLR["bg"])
+        self.btn.pack(pady=px(10))
+        self.console = self.tab.make_console_block(inner, height=7, bg=CLR["bg"])
 
-    def _render_lowerthird(self) -> None:
-        begun = self._fx_begin(self._lt_src, self._lt_out, "lowerthird")
+    def render(self) -> None:
+        begun = self.tab.fx_begin(self.src, self.out, "lowerthird")
         if not begun:
             return
         src, out, info = begun
         try:
-            start = self._fx_num(self._lt_start, t("btn.start"), 0)
-            hold = self._fx_num(self._lt_hold, t("effects.hold"), 0.1)
+            start = self.tab.fx_num(self.start, t("btn.start"), 0)
+            hold = self.tab.fx_num(self.hold, t("effects.hold"), 0.1)
         except ValueError as exc:
-            messagebox.showwarning(t("common.warning"), str(exc), parent=self)
+            messagebox.showwarning(t("common.warning"), str(exc), parent=self.tab)
             return
         w, h, fps, _dur = fx.geometry(info)
         bar_h = max(40, int(h * 0.14)) // 2 * 2
         y0 = h - bar_h - int(h * 0.08)
-        colour = self._lt_colour.get().strip().lstrip("#") or "1565C0"
+        colour = self.colour.get().strip().lstrip("#") or "1565C0"
         slide = f"if(lt(t-{start:.3f},0.3),{y0}+{bar_h}*(1-(t-{start:.3f})/0.3),{y0})"
         enable = f"between(t,{start:.3f},{start + hold:.3f})"
         from core.paths import temp_dir
 
         tmp = temp_dir("lowerthird_")
         title = fl.DrawText(
-            textfile=fl.drawtext_text_file(self._lt_title.get(), tmp),
+            textfile=fl.drawtext_text_file(self.title.get(), tmp),
             font="sans bold",
             fontsize=int(bar_h * 0.42),
             fontcolor="white",
@@ -257,7 +248,7 @@ class OverlaysPart(OutrosPart):
             enable=enable,
         ).filter()
         sub = fl.DrawText(
-            textfile=fl.drawtext_text_file(self._lt_subtitle.get(), tmp),
+            textfile=fl.drawtext_text_file(self.subtitle.get(), tmp),
             font="sans",
             fontsize=int(bar_h * 0.26),
             fontcolor="white@0.85",
@@ -266,40 +257,46 @@ class OverlaysPart(OutrosPart):
             enable=enable,
         ).filter()
         graph = fx.lowerthird_graph(bar_h, colour, enable, fps, slide, sub, title, w)
-        self._fx_run(
+        self.tab.fx_run(
             RenderJob(src=src, out=out, info=info, name="Special Effects", graph=graph),
-            self._lt_crf,
-            self._lt_btn,
-            self._lt_console,
+            self.crf,
+            self.btn,
+            self.console,
         )
 
-    def _build_ov_subscribe(self, nb: ttk.Notebook) -> None:
-        inner, self._sub_src, self._sub_out = self._effect_page(
+
+class Subscribe(EffectPage):
+    """Subscribe: its settings and its render."""
+
+    def __init__(self, tab: EffectsHost, nb: ttk.Notebook) -> None:
+        super().__init__(
+            tab,
             nb,
             t("effects.subscribe_bump"),
             t("effects.subscribe_like_reminder"),
             t("effects.burns_a_customisable_call_to_action_reminder"),
             "_subscribe",
         )
+        inner = self.inner
 
         opts = lf(inner, t("section.options"))
         opts.pack(fill="x", padx=px(18), pady=px(8))
 
-        self._sub_text = tk.StringVar(
+        self.text = tk.StringVar(
             value=t_or("effects.sample.like_subscribe", "👍 Like & Subscribe! 🔔")
         )
-        self._sub_size = tk.StringVar(value="52")
-        self._sub_pos = tk.StringVar(value="Bottom Centre")
-        self._sub_start = tk.StringVar(value="5.0")
-        self._sub_hold = tk.StringVar(value="4.0")
-        self._sub_crf = tk.StringVar(value="18")
+        self.size = tk.StringVar(value="52")
+        self.pos = tk.StringVar(value="Bottom Centre")
+        self.start = tk.StringVar(value="5.0")
+        self.hold = tk.StringVar(value="4.0")
+        self.crf = tk.StringVar(value="18")
 
         r0 = tk.Frame(opts, bg=CLR["bg"])
         r0.pack(anchor="w", pady=px(3))
         tk.Label(r0, text=t("effects.message"), bg=CLR["bg"], fg=CLR["fg"]).pack(side="left")
         tk.Entry(
             r0,
-            textvariable=self._sub_text,
+            textvariable=self.text,
             width=36,
             font=(UI_FONT, 12),
             bg=CLR["panel"],
@@ -307,39 +304,37 @@ class OverlaysPart(OutrosPart):
             insertbackground=CLR["fg"],
         ).pack(side="left", padx=px(6))
 
-        spin(opts, t("intro_maker.font_size_label"), self._sub_size, 24, 120, 4).pack(
+        spin(opts, t("intro_maker.font_size_label"), self.size, 24, 120, 4).pack(
             anchor="w", pady=px(3)
         )
         combo(
             opts,
             t("side_by_side.label_position_label"),
-            self._sub_pos,
+            self.pos,
             list(fx.BANNER_PLACES),
             width=16,
         ).pack(anchor="w", pady=px(3))
         spin(
             opts,
             t("effects.appear_at_s"),
-            self._sub_start,
+            self.start,
             0,
             3600,
             0.5,
-            source=lambda: self._sub_src.get().strip(),
+            source=lambda: self.src.get().strip(),
         ).pack(anchor="w", pady=px(3))
-        spin(opts, t("effects.hold_for_s"), self._sub_hold, 0.5, 60, 0.5).pack(
-            anchor="w", pady=px(3)
-        )
-        spin(opts, "CRF:", self._sub_crf, 12, 30, 1).pack(anchor="w", pady=px(3))
+        spin(opts, t("effects.hold_for_s"), self.hold, 0.5, 60, 0.5).pack(anchor="w", pady=px(3))
+        spin(opts, "CRF:", self.crf, 12, 30, 1).pack(anchor="w", pady=px(3))
 
-        self._sub_btn = self.make_render_btn(
-            inner, t("effects.burn_subscribe_reminder"), self._render_subscribe, width=30
+        self.btn = self.tab.make_render_btn(
+            inner, t("effects.burn_subscribe_reminder"), self.render, width=30
         )
-        self._sub_btn.pack(pady=px(10))
-        self._sub_console = self.make_console_block(inner, height=7, bg=CLR["bg"])
+        self.btn.pack(pady=px(10))
+        self.console = self.tab.make_console_block(inner, height=7, bg=CLR["bg"])
 
-    def _render_subscribe(self) -> None:
-        src = self._sub_src.get().strip()
-        out = self._sub_out.get().strip()
+    def render(self) -> None:
+        src = self.src.get().strip()
+        out = self.out.get().strip()
         if not src or not os.path.exists(src):
             messagebox.showwarning(t("common.warning"), t("common.no_input"))
             return
@@ -349,73 +344,79 @@ class OverlaysPart(OutrosPart):
 
         # read the settings here, on the UI thread; only the probe runs in the background
         try:
-            size = int(self._sub_size.get())
-            start = float(self._sub_start.get())
-            hold = float(self._sub_hold.get())
+            size = int(self.size.get())
+            start = float(self.start.get())
+            hold = float(self.hold.get())
         except ValueError:
             size, start, hold = 52, 5.0, 4.0
 
         end = start + hold
-        crf = self._sub_crf.get()
-        text = self._sub_text.get()
-        pos = self._sub_pos.get()
+        crf = self.crf.get()
+        text = self.text.get()
+        pos = self.pos.get()
 
         banner = fx.Banner(text=text, size=size, start=start, end=end, position=pos, crf=crf)
 
         def _start(_probed: tuple[int, int]) -> None:
             cmd = fx.subscribe_cmd(src, out, banner)
-            self.run_ffmpeg(
+            self.tab.run_ffmpeg(
                 cmd,
-                self._sub_console,
-                on_done=lambda rc: self.show_result(rc, out),
-                btn=self._sub_btn,
+                self.console,
+                on_done=lambda rc: self.tab.show_result(rc, out),
+                btn=self.btn,
             )
 
         tasks.submit(lambda: probe_wh(src), on_done=_start, name="render_subscribe")
 
-    def _build_ov_countdown(self, nb: ttk.Notebook) -> None:
-        inner, self._cd_src, self._cd_out = self._effect_page(
+
+class Countdown(EffectPage):
+    """Countdown: its settings and its render."""
+
+    def __init__(self, tab: EffectsHost, nb: ttk.Notebook) -> None:
+        super().__init__(
+            tab,
             nb,
             t("effects.countdown"),
             t("effects.countdown_timer_overlay"),
             t("effects.burns_a_live_countdown_clock_onto_the"),
             "_countdown",
         )
+        inner = self.inner
 
         opts = lf(inner, t("effects.countdown_options"))
         opts.pack(fill="x", padx=px(18), pady=px(8))
 
-        self._cd_from = tk.StringVar(value="10")
-        self._cd_start = tk.StringVar(value="2.0")
-        self._cd_size = tk.StringVar(value="80")
-        self._cd_crf = tk.StringVar(value="18")
+        self.count_from = tk.StringVar(value="10")
+        self.start = tk.StringVar(value="2.0")
+        self.size = tk.StringVar(value="80")
+        self.crf = tk.StringVar(value="18")
 
-        spin(opts, t("effects.count_from_s"), self._cd_from, 3, 3600, 1).pack(
+        spin(opts, t("effects.count_from_s"), self.count_from, 3, 3600, 1).pack(
             anchor="w", pady=px(3)
         )
         spin(
             opts,
             t("effects.start_at_s"),
-            self._cd_start,
+            self.start,
             0,
             3600,
             0.5,
-            source=lambda: self._cd_src.get().strip(),
+            source=lambda: self.src.get().strip(),
         ).pack(anchor="w", pady=px(3))
-        spin(opts, t("intro_maker.font_size_label"), self._cd_size, 24, 200, 8).pack(
+        spin(opts, t("intro_maker.font_size_label"), self.size, 24, 200, 8).pack(
             anchor="w", pady=px(3)
         )
-        spin(opts, "CRF:", self._cd_crf, 12, 30, 1).pack(anchor="w", pady=px(3))
+        spin(opts, "CRF:", self.crf, 12, 30, 1).pack(anchor="w", pady=px(3))
 
-        self._cd_btn = self.make_render_btn(
-            inner, t("effects.burn_countdown"), self._render_countdown, width=30
+        self.btn = self.tab.make_render_btn(
+            inner, t("effects.burn_countdown"), self.render, width=30
         )
-        self._cd_btn.pack(pady=px(10))
-        self._cd_console = self.make_console_block(inner, height=7, bg=CLR["bg"])
+        self.btn.pack(pady=px(10))
+        self.console = self.tab.make_console_block(inner, height=7, bg=CLR["bg"])
 
-    def _render_countdown(self) -> None:
-        src = self._cd_src.get().strip()
-        out = self._cd_out.get().strip()
+    def render(self) -> None:
+        src = self.src.get().strip()
+        out = self.out.get().strip()
         if not src or not os.path.exists(src):
             messagebox.showwarning(t("common.warning"), t("common.no_input"))
             return
@@ -424,40 +425,46 @@ class OverlaysPart(OutrosPart):
             return
 
         try:
-            count_from = int(self._cd_from.get())
-            start = float(self._cd_start.get())
-            size = int(self._cd_size.get())
+            count_from = int(self.count_from.get())
+            start = float(self.start.get())
+            size = int(self.size.get())
         except ValueError:
             count_from, start, size = 10, 2.0, 80
 
-        crf = self._cd_crf.get()
+        crf = self.crf.get()
         end = start + count_from
 
         # drawtext with a time-based expression that counts down
         cmd = fx.countdown_cmd(count_from, crf, end, out, size, src, start)
-        self.run_ffmpeg(
+        self.tab.run_ffmpeg(
             cmd,
-            self._cd_console,
-            on_done=lambda rc: self.show_result(rc, out),
-            btn=self._cd_btn,
+            self.console,
+            on_done=lambda rc: self.tab.show_result(rc, out),
+            btn=self.btn,
         )
 
-    def _build_ov_progressbar(self, nb: ttk.Notebook) -> None:
-        inner, self._pb_src, self._pb_out = self._effect_page(
+
+class ProgressBar(EffectPage):
+    """Progress bar: its settings and its render."""
+
+    def __init__(self, tab: EffectsHost, nb: ttk.Notebook) -> None:
+        super().__init__(
+            tab,
             nb,
             t("effects.progress_bar"),
             t("effects.video_progress_bar"),
             t("effects.adds_a_youtube_style_thin_progress_bar"),
             "_progress",
         )
+        inner = self.inner
 
         opts = lf(inner, t("effects.bar_options"))
         opts.pack(fill="x", padx=px(18), pady=px(8))
 
-        self._pb_colour = tk.StringVar(value="FF0000")
-        self._pb_height = tk.StringVar(value="8")
-        self._pb_pos = tk.StringVar(value="Bottom")
-        self._pb_crf = tk.StringVar(value="18")
+        self.colour = tk.StringVar(value="FF0000")
+        self.height = tk.StringVar(value="8")
+        self.pos = tk.StringVar(value="Bottom")
+        self.crf = tk.StringVar(value="18")
 
         r0 = tk.Frame(opts, bg=CLR["bg"])
         r0.pack(anchor="w", pady=px(3))
@@ -466,44 +473,57 @@ class OverlaysPart(OutrosPart):
         )
         tk.Entry(
             r0,
-            textvariable=self._pb_colour,
+            textvariable=self.colour,
             width=10,
             bg=CLR["panel"],
             fg=CLR["fg"],
             insertbackground=CLR["fg"],
         ).pack(side="left", padx=px(6))
 
-        spin(opts, t("effects.bar_height_px"), self._pb_height, 2, 40, 2).pack(
-            anchor="w", pady=px(3)
-        )
+        spin(opts, t("effects.bar_height_px"), self.height, 2, 40, 2).pack(anchor="w", pady=px(3))
         combo(
-            opts, t("side_by_side.label_position_label"), self._pb_pos, ["Bottom", "Top"], width=10
+            opts, t("side_by_side.label_position_label"), self.pos, ["Bottom", "Top"], width=10
         ).pack(anchor="w", pady=px(3))
-        spin(opts, "CRF:", self._pb_crf, 12, 30, 1).pack(anchor="w", pady=px(3))
+        spin(opts, "CRF:", self.crf, 12, 30, 1).pack(anchor="w", pady=px(3))
 
-        self._pb_btn = self.make_render_btn(
-            inner, t("effects.burn_progress_bar"), self._render_progressbar, width=30
+        self.btn = self.tab.make_render_btn(
+            inner, t("effects.burn_progress_bar"), self.render, width=30
         )
-        self._pb_btn.pack(pady=px(10))
-        self._pb_console = self.make_console_block(inner, height=7, bg=CLR["bg"])
+        self.btn.pack(pady=px(10))
+        self.console = self.tab.make_console_block(inner, height=7, bg=CLR["bg"])
 
-    def _render_progressbar(self) -> None:
-        begun = self._fx_begin(self._pb_src, self._pb_out, "progress")
+    def render(self) -> None:
+        begun = self.tab.fx_begin(self.src, self.out, "progress")
         if not begun:
             return
         src, out, info = begun
         try:
-            bar_h = int(self._fx_num(self._pb_height, t("region_blur.height_col"), 1, 200))
+            bar_h = int(self.tab.fx_num(self.height, t("region_blur.height_col"), 1, 200))
         except ValueError as exc:
-            messagebox.showwarning(t("common.warning"), str(exc), parent=self)
+            messagebox.showwarning(t("common.warning"), str(exc), parent=self.tab)
             return
         w, h, fps, dur = fx.geometry(info)
-        colour = self._pb_colour.get().strip().lstrip("#") or "FF0000"
-        y = 0 if self._pb_pos.get() == "Top" else h - bar_h
+        colour = self.colour.get().strip().lstrip("#") or "FF0000"
+        y = 0 if self.pos.get() == "Top" else h - bar_h
         graph = fx.progressbar_graph(bar_h, colour, dur, fps, w, y)
-        self._fx_run(
+        self.tab.fx_run(
             RenderJob(src=src, out=out, info=info, name="Special Effects", graph=graph),
-            self._pb_crf,
-            self._pb_btn,
-            self._pb_console,
+            self.crf,
+            self.btn,
+            self.console,
         )
+
+
+class Overlays:
+    """The Overlays pages - emoji, lower third, subscribe, countdown, progress bar: one tab, with an inner tab each."""
+
+    def __init__(self, tab: EffectsHost, nb: ttk.Notebook) -> None:
+        outer = ttk.Frame(nb)
+        nb.add(outer, text=t("effects.overlays"))
+        ov_nb = ttk.Notebook(outer)
+        ov_nb.pack(fill="both", expand=True, padx=px(8), pady=px(8))
+        self.emoji = EmojiBurst(tab, ov_nb)
+        self.lower_third = LowerThird(tab, ov_nb)
+        self.subscribe = Subscribe(tab, ov_nb)
+        self.countdown = Countdown(tab, ov_nb)
+        self.progress_bar = ProgressBar(tab, ov_nb)
