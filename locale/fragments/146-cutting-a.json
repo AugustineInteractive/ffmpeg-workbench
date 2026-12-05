@@ -10,5 +10,13 @@
   "splitter.from_clipboard_tip": "Copy a list of times first, one per line, such as '0:00 Intro' or '12:30 - Part two'. Each clip runs from its time to the next one and is named after its title.",
   "splitter.too_many_cues": "That would make {n} clips - at most {max} at a time.",
   "splitter.no_chapters": "This video has no chapters.",
-  "splitter.no_times_on_clipboard": "No times found on the clipboard. Copy a list with one time per line, such as '0:00 Intro' or '12:30 - Part two', then try again."
+  "splitter.no_times_on_clipboard": "No times found on the clipboard. Copy a list with one time per line, such as '0:00 Intro' or '12:30 - Part two', then try again.",
+  "splicer.start_label": "Start:",
+  "splicer.end_label": "End:",
+  "splicer.invalid": "⚠ invalid",
+  "splicer.total": "{n} segments to splice · {total} in all",
+  "splicer.duplicate_button": "⧉  Same clip again",
+  "splicer.duplicate_tip": "Adds the selected clip again, just after it, starting where that segment ends - to take several parts of one video without finding the file each time.",
+  "splicer.remove_selected_button": "✕  Remove",
+  "splicer.playhead_range": "Playhead: {playhead:.2f}s  |  Range: {start:.2f}s – {end:.2f}s"
 }

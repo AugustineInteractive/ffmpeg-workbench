@@ -8,7 +8,9 @@ from __future__ import annotations
 
 import os
 import tkinter as tk
+from collections.abc import Callable
 from dataclasses import dataclass
+from functools import partial
 from tkinter import messagebox
 
 from core import concat
@@ -16,11 +18,21 @@ from core import encoders as enc
 from core import ffmpeg as ff
 from core.hardware import get_video_duration
 from core.i18n import t, t_or
+from core.ops.splicer import following_part, segment_length
 from core.scaling import px
 from tabs import framestep
-from tabs.base_tab import CLR, MONO_FONT, UI_FONT, BaseTab, VideoTimeline, make_header
+from tabs.base_tab import (
+    CLR,
+    MONO_FONT,
+    UI_FONT,
+    BaseTab,
+    VideoTimeline,
+    add_tooltip,
+    make_header,
+)
 from tabs.kit import dialogs
 from tabs.kit.contracts import Transport
+from tabs.kit.time_fields import seconds_text
 from tabs.kit.tktyped import on_write
 from tabs.widgets import SaveRow, scroll_body
 
@@ -36,6 +48,38 @@ class _Segment:
     include: tk.BooleanVar
     row: tk.Frame | None = None
     dur_lbl: tk.Label | None = None
+
+    def draw(self, parent: tk.Misc, idx: int, select: Callable[[int], object]) -> None:
+        """Segment *idx*'s row at the end of *parent*; clicking it calls *select(idx)*."""
+        row = tk.Frame(parent, relief="groove", bd=px(1))
+        row.pack(fill="x", pady=px(2))
+        self.row = row
+        tk.Label(row, text=str(idx + 1), width=3, anchor="w").pack(side="left", padx=px(2))
+        fname = os.path.basename(self.path)
+        tk.Label(row, text=fname, width=38, anchor="w", fg=CLR["accent"]).pack(
+            side="left", padx=px(2)
+        )
+        for var, key in ((self.start, "splicer.start_label"), (self.end, "splicer.end_label")):
+            tk.Label(row, text=t(key)).pack(side="left")
+            tk.Entry(row, textvariable=var, width=8, relief="flat").pack(side="left", padx=px(2))
+        self.dur_lbl = tk.Label(row, width=9, fg=CLR["fgdim"])
+        self.dur_lbl.pack(side="left", padx=px(4))
+        self.refresh()
+        sel_btn = tk.Checkbutton(row, text=t("splicer.include"), variable=self.include)
+        sel_btn.pack(side="left", padx=px(4))
+        row.bind("<Button-1>", lambda _e: select(idx))
+
+    @property
+    def length(self) -> float | None:
+        """Its length in seconds (None when the times can't be used)."""
+        return segment_length(self.start.get(), self.end.get())
+
+    def refresh(self) -> None:
+        """Show the length (or that the times are wrong)."""
+        if self.dur_lbl is not None and self.dur_lbl.winfo_exists():
+            length = self.length
+            text = t("splicer.invalid") if length is None else f"{length:.2f}s"
+            self.dur_lbl.config(text=text)
 
 
 class SplicerTab(BaseTab):
@@ -89,6 +133,13 @@ class SplicerTab(BaseTab):
 
         # Scrollable segment rows
         self.seg_frame = scroll_body(list_outer, height=280)
+        self.total_lbl = tk.Label(
+            list_outer,
+            text=t("splicer.total", n=0, total=ff.format_time(0)),
+            font=(MONO_FONT, 9),
+            fg=CLR["accent"],
+        )
+        self.total_lbl.pack(anchor="w", pady=px(4, 0))
 
         # Timeline
         tl_frame = tk.LabelFrame(
@@ -110,38 +161,20 @@ class SplicerTab(BaseTab):
 
     def _build_out(self, btn_row: tk.Frame) -> None:
         btn_row.pack(pady=px(8))
-        tk.Button(
-            btn_row,
-            text=t("splicer.add_segment_button"),
-            bg=CLR["panel"],
-            fg=CLR["fg"],
-            width=18,
-            command=self._add_segment,
-        ).pack(side="left", padx=px(6))
-        tk.Button(
-            btn_row,
-            text=t("splicer.remove_last_button"),
-            bg=CLR["panel"],
-            fg=CLR["fg"],
-            width=18,
-            command=self._remove_last,
-        ).pack(side="left", padx=px(6))
-        tk.Button(
-            btn_row,
-            text=t("splicer.move_up_button"),
-            bg=CLR["panel"],
-            fg=CLR["fg"],
-            width=14,
-            command=lambda: self._move(-1),
-        ).pack(side="left", padx=px(6))
-        tk.Button(
-            btn_row,
-            text=t("splicer.move_down_button"),
-            bg=CLR["panel"],
-            fg=CLR["fg"],
-            width=14,
-            command=lambda: self._move(1),
-        ).pack(side="left", padx=px(6))
+        for key, command, width in (
+            ("splicer.add_segment_button", self._add_segment, 18),
+            ("splicer.remove_last_button", self._remove_last, 18),
+            ("splicer.move_up_button", partial(self._move, -1), 14),
+            ("splicer.move_down_button", partial(self._move, 1), 14),
+            ("splicer.duplicate_button", self._duplicate, 18),
+            ("splicer.remove_selected_button", self._remove_selected, 14),
+        ):
+            btn = tk.Button(
+                btn_row, text=t(key), bg=CLR["panel"], fg=CLR["fg"], width=width, command=command
+            )
+            btn.pack(side="left", padx=px(6))
+            if key == "splicer.duplicate_button":
+                add_tooltip(btn, t("splicer.duplicate_tip"))
 
         # Output row
         self.out_var = tk.StringVar()
@@ -187,57 +220,70 @@ class SplicerTab(BaseTab):
         if not path:
             return
         dur = get_video_duration(path)
-        idx = len(self.segments)
+        self._insert(len(self.segments), path, dur, (0.0, dur))
+
+    def _insert(self, idx: int, path: str, dur: float, span: tuple[float, float]) -> None:
+        """A segment of *path* (*dur* s long) from *span* (start, end), at *idx*; selected."""
         seg = _Segment(
             path,
             dur,
-            tk.StringVar(value="0"),
-            tk.StringVar(value=f"{dur:.3f}"),
+            tk.StringVar(value=seconds_text(span[0])),
+            tk.StringVar(value=f"{span[1]:.3f}"),
             tk.BooleanVar(value=True),
         )
-        self.segments.append(seg)
-        self._draw_row(idx, seg)
+        for var in (seg.start, seg.end):
+            on_write(var, partial(self._changed, seg))
+        on_write(seg.include, self._update_total)
+        self.segments.insert(idx, seg)
+        if idx == len(self.segments) - 1:
+            seg.draw(self.seg_frame, idx, self._select_row)
+        else:
+            self._rebuild_rows()
         self._select_row(idx)
+        self._update_total()
 
-    def _draw_row(self, idx: int, seg: _Segment) -> None:
-        row = tk.Frame(self.seg_frame, relief="groove", bd=px(1))
-        row.pack(fill="x", pady=px(2))
-        seg.row = row
+    def _changed(self, seg: _Segment) -> None:
+        seg.refresh()
+        self._update_total()
 
-        tk.Label(row, text=str(idx + 1), width=3, anchor="w").pack(side="left", padx=px(2))
-        fname = os.path.basename(seg.path)
-        tk.Label(row, text=fname, width=38, anchor="w", fg=CLR["accent"]).pack(
-            side="left", padx=px(2)
-        )
+    def _duplicate(self) -> None:
+        """The selected clip again, just after it, from where that segment ends:
+        the next part of the same clip without looking for the file again."""
+        if self._sel_idx is None or self._sel_idx >= len(self.segments):
+            messagebox.showinfo(
+                t("splicer.select_row_title"), t("splicer.select_row_message"), parent=self
+            )
+            return
+        seg = self.segments[self._sel_idx]
+        span = following_part(seg.end.get(), seg.dur)
+        self._insert(self._sel_idx + 1, seg.path, seg.dur, span)
 
-        for var, tip in [(seg.start, "Start"), (seg.end, "End")]:
-            tk.Label(row, text=tip + ":").pack(side="left")
-            tk.Entry(row, textvariable=var, width=8, relief="flat").pack(side="left", padx=px(2))
-            on_write(var, lambda: self._refresh_dur(seg))
+    def _remove_selected(self) -> None:
+        if self._sel_idx is None or self._sel_idx >= len(self.segments):
+            messagebox.showinfo(
+                t("splicer.select_row_title"), t("splicer.select_row_message"), parent=self
+            )
+            return
+        idx = self._sel_idx
+        self.segments.pop(idx)
+        self._sel_idx = None
+        self._rebuild_rows()
+        if self.segments:
+            self._select_row(min(idx, len(self.segments) - 1))
+        self._update_total()
 
-        seg.dur_lbl = tk.Label(row, text=self._calc_dur(seg), width=9, fg=CLR["fgdim"])
-        seg.dur_lbl.pack(side="left", padx=px(4))
-
-        sel_btn = tk.Checkbutton(row, text=t("splicer.include"), variable=seg.include)
-        sel_btn.pack(side="left", padx=px(4))
-        row.bind("<Button-1>", lambda e, i=idx: self._select_row(i))
-
-    def _calc_dur(self, seg: _Segment) -> str:
-        try:
-            d = float(seg.end.get()) - float(seg.start.get())
-            return f"{d:.2f}s" if d > 0 else "⚠ invalid"
-        except (tk.TclError, ValueError, TypeError):
-            return "-"
-
-    def _refresh_dur(self, seg: _Segment) -> None:
-        if seg.dur_lbl is not None:
-            seg.dur_lbl.config(text=self._calc_dur(seg))
+    def _update_total(self) -> None:
+        """How many segments are included, and how long the result will be."""
+        active = [s for s in self.segments if s.include.get()]
+        total = sum(s.length or 0.0 for s in active)
+        self.total_lbl.config(text=t("splicer.total", n=len(active), total=ff.format_time(total)))
 
     def _remove_last(self) -> None:
         if self.segments:
             seg = self.segments.pop()
             if seg.row is not None:
                 seg.row.destroy()
+            self._update_total()
 
     def _select_row(self, idx: int) -> None:
         if self._sel_idx is not None and self._sel_idx < len(self.segments):
@@ -252,7 +298,7 @@ class SplicerTab(BaseTab):
 
     def _on_timeline_change(self, start: float, end: float, playhead: float) -> None:
         """Called when the user interacts with the timeline widget."""
-        self._tl_pos_var.set(f"Playhead: {playhead:.2f}s  |  Range: {start:.2f}s – {end:.2f}s")
+        self._tl_pos_var.set(t("splicer.playhead_range", playhead=playhead, start=start, end=end))
         # Sync the timeline range back into the selected segment's in/out fields
         if self._sel_idx is not None and self._sel_idx < len(self.segments):
             seg = self.segments[self._sel_idx]
@@ -265,8 +311,8 @@ class SplicerTab(BaseTab):
             seg = self.segments[idx]
             self._timeline.set_duration(seg.dur, framestep.fps_of(seg.path))
             try:
-                s = float(seg.start.get())
-                e = float(seg.end.get())
+                s = ff.parse_time(seg.start.get())
+                e = ff.parse_time(seg.end.get())
             except ValueError:
                 s, e = 0, seg.dur
             self._timeline.set_range(s, e)
@@ -278,7 +324,7 @@ class SplicerTab(BaseTab):
                 seg.row.destroy()
             seg.row = seg.dur_lbl = None
         for i, seg in enumerate(self.segments):
-            self._draw_row(i, seg)
+            seg.draw(self.seg_frame, i, self._select_row)
 
     def _move(self, direction: int) -> None:
         if self._sel_idx is None:

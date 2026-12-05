@@ -8,8 +8,8 @@ import pytest
 from core import encoders as enc
 from core import ffmpeg as ff
 from core.ops import crossfader as xf
+from core.ops import splicer, trim
 from core.ops import splitter as sp
-from core.ops import trim
 
 
 def _luma(path: str, at: float) -> float:
@@ -176,3 +176,27 @@ def test_splitter_clips_from_chapters():
 )
 def test_splitter_names_clips_after_their_titles(n, title, want):
     assert sp.suffix_for(n, title) == want
+
+
+# ── The Splicer: segment lengths, and the next part of a clip ────────────────
+
+
+@pytest.mark.parametrize(
+    ("start", "end", "want"),
+    [("0", "2.5", 2.5), ("00:01", "01:02.5", 61.5), ("1:00:00", "1:00:01", 1.0)],
+)
+def test_splicer_segment_length_reads_any_time(start, end, want):
+    assert splicer.segment_length(start, end) == pytest.approx(want)
+
+
+@pytest.mark.parametrize(("start", "end"), [("3", "2"), ("2", "2"), ("x", "2"), ("1", "")])
+def test_splicer_segment_length_of_unusable_times(start, end):
+    assert splicer.segment_length(start, end) is None
+
+
+@pytest.mark.parametrize(
+    ("end", "want"),
+    [("2.5", (2.5, 10.0)), ("00:04", (4.0, 10.0)), ("10.000", (0.0, 10.0)), ("x", (0.0, 10.0))],
+)
+def test_splicer_following_part(end, want):
+    assert splicer.following_part(end, 10.0) == want

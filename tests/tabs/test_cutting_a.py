@@ -129,3 +129,38 @@ def test_splitter_fills_from_a_copied_list_and_says_when_it_cannot(ui, media):
     assert len(ui.dialogs.warnings()) == 1 and len(tab.split_rows) == 3  # said so; list stays
     tab.fill_bar.fill_chapters()  # a video without chapters says so too
     assert len(ui.dialogs.warnings()) == 2 and len(tab.split_rows) == 3
+
+
+def _span(seg):
+    from core import ffmpeg as ff
+
+    return ff.parse_time(seg.start.get()), ff.parse_time(seg.end.get())
+
+
+@pytest.mark.gui
+@pytest.mark.ffmpeg
+def test_splicer_takes_the_next_part_of_a_clip_and_shows_the_total(ui, media, outdir):
+    tab = ui.open("The Splicer")
+    for _ in range(len(tab.segments)):
+        tab._remove_last()
+    assert tab.load_file(media["h264"])
+    tab.segments[0].end.set("00:02")  # any time format; the row's length follows
+    assert tab.segments[0].dur_lbl.cget("text") == "2.00s"
+    tab._duplicate()  # the same clip again, from where the first part ends
+    assert [s.path for s in tab.segments] == [media["h264"]] * 2
+    assert _span(tab.segments[1]) == (2.0, 6.0)
+    tab.segments[1].start.set("3")
+    tab.segments[1].end.set("4.5")
+    total = tab.total_lbl.cget("text")
+    assert "2 segments" in total and "00:03.500" in total
+    tab._select_row(0)
+    tab._duplicate()  # a new part goes straight after the one it follows
+    assert len(tab.segments) == 3 and _span(tab.segments[1]) == (2.0, 6.0)
+    tab._remove_selected()
+    assert [_span(s) for s in tab.segments] == [(0.0, 2.0), (3.0, 4.5)]
+    out = str(outdir / "parts.mp4")
+    tab.out_var.set(out)
+    tab._render()
+    ui.wait_idle(180)
+    assert not ui.dialogs.errors(), ui.dialogs.errors()
+    ui.assert_media(out, video=True, audio=True, min_duration=3.4, max_duration=3.65)

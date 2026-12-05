@@ -374,6 +374,28 @@
        1,
        0
       ]
+     },
+     {
+      "activebackground": "#E2E2E2",
+      "activeforeground": "#1A1A1A",
+      "background": "#1A1A1A",
+      "borderwidth": 0,
+      "class": "Label",
+      "disabledforeground": "#2C2C2C",
+      "font": "<mono> 9",
+      "foreground": "#3A8EE6",
+      "has_image": false,
+      "pack": {
+       "anchor": "w",
+       "expand": "0",
+       "fill": "none",
+       "ipadx": "0",
+       "ipady": "0",
+       "padx": "0",
+       "pady": "(4, 0)",
+       "side": "top"
+      },
+      "text": "0 segments to splice · 00:00.000 in all"
      }
     ],
     "class": "Labelframe",
@@ -391,7 +413,8 @@
     },
     "pack_order": [
      0,
-     1
+     1,
+     2
     ],
     "padx": 10,
     "pady": 8,
@@ -673,6 +696,65 @@
       "relief": "flat",
       "text": "⬇  Move Down",
       "width": 14
+     },
+     {
+      "activebackground": "#1C1C1C",
+      "activeforeground": "#FFFFFF",
+      "background": "#212121",
+      "binds": [
+       "<Button>",
+       "<Enter>",
+       "<Leave>"
+      ],
+      "borderwidth": 0,
+      "class": "Button",
+      "cursor": "hand2",
+      "disabledforeground": "#2C2C2C",
+      "font": "<ui> 10",
+      "foreground": "#E2E2E2",
+      "has_command": true,
+      "has_image": false,
+      "highlightthickness": 0,
+      "pack": {
+       "anchor": "center",
+       "expand": "0",
+       "fill": "none",
+       "ipadx": "0",
+       "ipady": "0",
+       "padx": "6",
+       "pady": "0",
+       "side": "left"
+      },
+      "relief": "flat",
+      "text": "⧉  Same clip again",
+      "width": 18
+     },
+     {
+      "activebackground": "#1C1C1C",
+      "activeforeground": "#FFFFFF",
+      "background": "#212121",
+      "borderwidth": 0,
+      "class": "Button",
+      "cursor": "hand2",
+      "disabledforeground": "#2C2C2C",
+      "font": "<ui> 10",
+      "foreground": "#E2E2E2",
+      "has_command": true,
+      "has_image": false,
+      "highlightthickness": 0,
+      "pack": {
+       "anchor": "center",
+       "expand": "0",
+       "fill": "none",
+       "ipadx": "0",
+       "ipady": "0",
+       "padx": "6",
+       "pady": "0",
+       "side": "left"
+      },
+      "relief": "flat",
+      "text": "✕  Remove",
+      "width": 14
      }
     ],
     "class": "Frame",
@@ -690,7 +772,9 @@
      0,
      1,
      2,
-     3
+     3,
+     4,
+     5
     ]
    },
    {
