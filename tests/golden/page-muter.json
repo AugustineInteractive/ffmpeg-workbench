@@ -1,6 +1,7 @@
 {
  "settings": {
   "fade_var": "0.05",
+  "level_var": "20",
   "mode_var": "silence",
   "out_row.var": "",
   "pos_var": 0.0,
@@ -813,6 +814,35 @@
              "side": "top"
             },
             "selectcolor": "#3A8EE6",
+            "text": "Turn the chosen moments down (keep some sound)",
+            "value": "lower",
+            "variable": [
+             "var4",
+             "silence"
+            ]
+           },
+           {
+            "activebackground": "#1A1A1A",
+            "activeforeground": "#3A8EE6",
+            "background": "#1A1A1A",
+            "class": "Radiobutton",
+            "disabledforeground": "#2C2C2C",
+            "font": "<ui> 10",
+            "foreground": "#E2E2E2",
+            "has_command": false,
+            "has_image": false,
+            "highlightthickness": 0,
+            "pack": {
+             "anchor": "w",
+             "expand": "0",
+             "fill": "none",
+             "ipadx": "0",
+             "ipady": "0",
+             "padx": "0",
+             "pady": "0",
+             "side": "top"
+            },
+            "selectcolor": "#3A8EE6",
             "text": "Replace all sound with silence (keeps a silent track)",
             "value": "silent_track",
             "variable": [
@@ -902,6 +932,57 @@
                "0.05"
               ],
               "width": 6
+             },
+             {
+              "activebackground": "#E2E2E2",
+              "activeforeground": "#1A1A1A",
+              "background": "#1A1A1A",
+              "borderwidth": 0,
+              "class": "Label",
+              "disabledforeground": "#2C2C2C",
+              "font": "<ui> 10",
+              "foreground": "#E2E2E2",
+              "has_image": false,
+              "pack": {
+               "anchor": "center",
+               "expand": "0",
+               "fill": "none",
+               "ipadx": "0",
+               "ipady": "0",
+               "padx": "(12, 0)",
+               "pady": "0",
+               "side": "left"
+              },
+              "text": "Turn down to (%)"
+             },
+             {
+              "background": "#1E1E1E",
+              "class": "Entry",
+              "disabledforeground": "#2C2C2C",
+              "font": "<ui> 10",
+              "foreground": "#E2E2E2",
+              "has_validatecommand": false,
+              "has_xscrollcommand": false,
+              "highlightthickness": 0,
+              "insertbackground": "#E2E2E2",
+              "pack": {
+               "anchor": "center",
+               "expand": "0",
+               "fill": "none",
+               "ipadx": "0",
+               "ipady": "0",
+               "padx": "4",
+               "pady": "0",
+               "side": "left"
+              },
+              "relief": "flat",
+              "selectbackground": "#3A8EE6",
+              "selectforeground": "#FFFFFF",
+              "textvariable": [
+               "var6",
+               "20"
+              ],
+              "width": 5
              }
             ],
             "class": "Frame",
@@ -917,7 +998,9 @@
             },
             "pack_order": [
              0,
-             1
+             1,
+             2,
+             3
             ]
            }
           ],
@@ -939,7 +1022,8 @@
            1,
            2,
            3,
-           4
+           4,
+           5
           ],
           "padx": 12,
           "pady": 6,
@@ -1025,7 +1109,7 @@
               "selectbackground": "#3A8EE6",
               "selectforeground": "#FFFFFF",
               "textvariable": [
-               "var6",
+               "var7",
                ""
               ],
               "width": 56

@@ -12,5 +12,8 @@
   "loudness.one_track_file": "This type of file holds only one sound track. Save as a video, .mka or .m4a to keep every track.",
   "sync.drift_by_the_end": "Drift by the end (seconds)",
   "sync.drift_hint": "how far off it still is at the end: + late, − early (re-encodes the sound)",
-  "sync.fixing_drift": "Fixing a drift of {drift} s by the end (the sound is re-encoded)"
+  "sync.fixing_drift": "Fixing a drift of {drift} s by the end (the sound is re-encoded)",
+  "muter.modes.lower": "Turn the chosen moments down (keep some sound)",
+  "muter.turn_down_to": "Turn down to (%)",
+  "muter.level": "Turned-down level"
 }

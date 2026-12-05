@@ -1,6 +1,7 @@
 """Audio tools, part 1 - what 1.4.6 added: sped-up pauses (Silence Remover),
 every track at once (Audio Extractor), the new sound as an extra track
-(Audio Replacer), every track normalised (Loudness Normalizer), drift fixed (Audio Sync Shifter)."""
+(Audio Replacer), every track normalised (Loudness Normalizer), drift fixed (Audio Sync Shifter),
+moments turned down (The Muter)."""
 
 import subprocess
 
@@ -11,6 +12,7 @@ from core import loudness as ln
 from core.ops import audio_replace as ar
 from core.ops import extractor as xo
 from core.ops import loudness as lo
+from core.ops import mute
 from core.ops import silence as sil
 from core.ops import sync as sy
 
@@ -102,6 +104,17 @@ def test_drift_tempo():
         sy.drift_tempo(0, 1)
     assert sy.reencode_filter(0.25, 1.002) == "adelay=delays=250:all=1,atempo=1.002000"
     assert sy.reencode_filter(-0.5) == "atrim=start=0.500,asetpts=PTS-STARTPTS"
+
+
+# ── The Muter: turned down, not silenced ────────────────────────────────────
+
+
+def test_mute_filter_turns_down_to_a_level():
+    g = mute.gain_expr([(1.0, 2.0)], 0.05)
+    assert mute.mute_filter([(1.0, 2.0)], 0.05, False, 0.2) == (
+        f"aeval=val(ch)*(0.2000+0.8000*({g})):c=same"
+    )
+    assert mute.mute_filter([(1.0, 2.0)], 0.05, False) == f"aeval=val(ch)*({g}):c=same"
 
 
 # ── The pages ────────────────────────────────────────────────────────────────
@@ -303,3 +316,31 @@ def test_sync_fixes_a_drift(ui, outdir, tmp_path):
     assert after[1] - after[0] == pytest.approx(4.0, abs=0.01)
     assert after[0] == pytest.approx(before[0] - 0.01, abs=0.02)
     assert ff.probe(out, use_cache=False).duration == pytest.approx(10, abs=0.1)
+
+
+def _mean_volume(path, start, seconds):
+    cmd = [ff.ffmpeg_path(), "-hide_banner", "-ss", str(start), "-t", str(seconds), "-i", path]
+    cmd += ["-vn", "-af", "volumedetect", "-f", "null", "-"]
+    log = subprocess.run(cmd, check=True, capture_output=True, text=True).stderr
+    return float(log.split("mean_volume:")[1].split("dB")[0])
+
+
+@pytest.mark.gui
+@pytest.mark.ffmpeg
+def test_muter_turns_a_moment_down(ui, media, outdir):
+    """Turned down to 20%: about 14 dB quieter inside the moment, unchanged outside."""
+    ui.reset()
+    tab = ui.open("The Muter")
+    _src(ui, tab, media["h264"])
+    tab.ranges.clear()
+    tab.add_range(1.0, 3.0)
+    tab.mode_var.set("lower")
+    tab.level_var.set("20")
+    out = str(outdir / "lowered.mp4")
+    tab.out_row.set(out)
+    tab._render()
+    ui.wait_idle(120)
+    _ok(ui)
+    inside, outside = _mean_volume(out, 1.5, 1.0), _mean_volume(out, 4.0, 1.0)
+    assert inside - outside == pytest.approx(-14.0, abs=1.0)
+    assert outside == pytest.approx(_mean_volume(media["h264"], 4.0, 1.0), abs=0.5)

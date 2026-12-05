@@ -16,9 +16,15 @@ def gain_expr(ranges: Iterable[tuple[float, float]], fade: float) -> str:
     return "*".join(terms) if terms else "1"
 
 
-def mute_filter(ranges: Iterable[tuple[float, float]], fade: float, bleep: bool) -> str:
-    """Silence (or bleep over, with a 1 kHz tone) each range, with *fade*-second ramps."""
+def mute_filter(
+    ranges: Iterable[tuple[float, float]], fade: float, bleep: bool, level: float = 0.0
+) -> str:
+    """Silence (or bleep over, with a 1 kHz tone) each range, with *fade*-second
+    ramps; with a *level* (0..1) the ranges are turned down to it instead."""
     g = gain_expr(ranges, fade)
     if bleep:
         return f"aeval=val(ch)*({g})+0.25*sin(2*PI*1000*t)*(1-({g})):c=same"
+    if level > 0:
+        keep = min(level, 1.0)
+        return f"aeval=val(ch)*({keep:.4f}+{1 - keep:.4f}*({g})):c=same"
     return f"aeval=val(ch)*({g}):c=same"

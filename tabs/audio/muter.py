@@ -2,7 +2,8 @@
 tabs/audio/muter.py  -  The Muter
 
 Silence (or bleep) chosen moments - swearing, names, background music -
-with short fades so cuts don't click, or mute / remove the whole track.
+with short fades so cuts don't click, turn them down to a level (keeping
+some of the sound), or mute / remove the whole track.
 The muting is sample-accurate: one aeval expression with a gain envelope
 built from the ranges.  The picture is copied untouched.
 """
@@ -32,6 +33,18 @@ MODES = Labels(
         "remove": "Remove the audio track completely",
     },
 )
+
+
+def modes() -> dict[str, str]:
+    """Every mode by its code, as shown (in the current language)."""
+    shown = dict(MODES.items())
+    return {
+        "silence": shown["silence"],
+        "bleep": shown["bleep"],
+        "lower": t("muter.modes.lower"),
+        "silent_track": shown["silent_track"],
+        "remove": shown["remove"],
+    }
 
 
 class MuterTab(BaseTab):
@@ -98,13 +111,16 @@ class MuterTab(BaseTab):
         opt = tk.LabelFrame(body, text=t("muter.what_to_do"), padx=px(12), pady=px(6))
         opt.pack(fill="x", padx=px(20), pady=px(4))
         self.mode_var = tk.StringVar(value="silence")
-        for key, label in MODES.items():
+        for key, label in modes().items():
             tk.Radiobutton(opt, text=label, value=key, variable=self.mode_var).pack(anchor="w")
         fr = tk.Frame(opt)
         fr.pack(anchor="w", pady=px(4, 0))
         tk.Label(fr, text=t("muter.fade_s")).pack(side="left")
         self.fade_var = tk.StringVar(value="0.05")
         tk.Entry(fr, textvariable=self.fade_var, width=6).pack(side="left", padx=px(4))
+        tk.Label(fr, text=t("muter.turn_down_to")).pack(side="left", padx=px(12, 0))
+        self.level_var = tk.StringVar(value="20")
+        tk.Entry(fr, textvariable=self.level_var, width=5).pack(side="left", padx=px(4))
 
     def _build_output(self, body: tk.Frame) -> None:
         """Where the result goes, the button and the log."""
@@ -165,13 +181,18 @@ class MuterTab(BaseTab):
         if info is None:
             return
         mode = self.mode_var.get()
-        if mode in ("silence", "bleep") and not self.ranges:
+        if mode in ("silence", "bleep", "lower") and not self.ranges:
             messagebox.showwarning(
                 t("common.warning"), t("muter.add_at_least_one_moment_to_mute"), parent=self
             )
             return
         try:
             fade = common.number(self.fade_var.get() or "0", t("muter.fade"), 0, 5)
+            level = (
+                common.number(self.level_var.get() or "0", t("muter.level"), 0, 100) / 100
+                if mode == "lower"
+                else 0.0
+            )
         except ValueError as exc:
             messagebox.showwarning(t("common.warning"), str(exc), parent=self)
             return
@@ -183,9 +204,8 @@ class MuterTab(BaseTab):
         elif mode == "silent_track":
             cmd = audio_filter_cmd(src, mute.SILENCE, out, info)
         else:
-            cmd = audio_filter_cmd(
-                src, mute.mute_filter(self.ranges, fade, mode == "bleep"), out, info
-            )
+            af = mute.mute_filter(self.ranges, fade, mode == "bleep", level)
+            cmd = audio_filter_cmd(src, af, out, info)
         self.run_ffmpeg(
             cmd,
             self.console,
