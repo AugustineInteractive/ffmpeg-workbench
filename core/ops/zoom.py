@@ -54,6 +54,34 @@ def zoom_exprs(mode: str, p: Mapping[str, Any], duration: float) -> tuple[str, s
     )
 
 
+#: the most a handheld shake moves the picture, as a share of the frame (at amount 10)
+SHAKE_MAX = 0.04
+
+
+def _wobble(freqs: tuple[float, float, float], phases: tuple[float, float, float]) -> str:
+    """A smooth, never-repeating wander between -1 and 1 in T (three sines whose
+    rates don't line up, like a hand's tremor, sway and drift)."""
+    weights = (1.0, 0.6, 0.3)
+    terms = "+".join(
+        f"{w}*sin(2*PI*{f}*T+{p})" for w, f, p in zip(weights, freqs, phases, strict=True)
+    )
+    return f"(({terms})/{sum(weights)})"
+
+
+def with_shake(exprs: tuple[str, str, str], amount: float) -> tuple[str, str, str]:
+    """*exprs* (zoom, focus x, focus y) with a handheld camera's wobble on top:
+    *amount* 0 (none) to 10 moves the point in view by up to :data:`SHAKE_MAX` of
+    the frame, zoomed in just enough that the wobble never shows an edge."""
+    a = max(0.0, min(10.0, amount)) / 10 * SHAKE_MAX
+    if a < 1e-4:
+        return exprs
+    z, fx, fy = exprs
+    room = 1 / (1 - 2 * a)
+    dx = _wobble((0.83, 2.17, 5.3), (0.0, 1.3, 0.7))
+    dy = _wobble((0.71, 1.93, 4.7), (2.1, 0.4, 2.9))
+    return f"({z})*{room:.4f}", f"({fx})+{a:.4f}*{dx}", f"({fy})+{a:.4f}*{dy}"
+
+
 def zoom_filter(
     exprs: tuple[str, str, str],
     size: tuple[int, int],

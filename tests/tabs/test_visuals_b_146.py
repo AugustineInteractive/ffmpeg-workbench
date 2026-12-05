@@ -219,3 +219,33 @@ def test_text_blurrer_extra_time(ui, media, outdir):
         return _frame(out, at, "crop=4:4:254:106,format=gray,scale=1:1")[0]
 
     assert luma(1.2) > 100 and luma(1.7) < 20 and luma(3.3) < 20 and luma(3.8) > 100
+
+
+@pytest.mark.gui
+@pytest.mark.ffmpeg
+@pytest.mark.parametrize("gpu", [False, True])
+def test_animated_zoom_with_shake(ui, media, outdir, monkeypatch, gpu):
+    from core import filters as fl
+    from tabs.visuals.zoom import MODES
+
+    if gpu and not fl.vulkan_ok():
+        pytest.skip("no Vulkan GPU")
+    monkeypatch.setattr(fl, "vulkan_ok", lambda: gpu)
+    ui.reset()
+    tab = ui.open("Animated Zoom")
+    tab.src_row.set(media["h264"])
+    ui.pump(0.3)
+    tab.mode_var.set(MODES["kenburns"])
+    tab._mode_changed()
+    tab.shake_var.set(5)
+    assert "sin(2*PI*" in tab._exprs(6.0)[1]
+    out = str(outdir / f"zoom_shake_{gpu}.mp4")
+    tab.out_row.set(out)
+    tab._render()
+    ui.wait_idle(240)
+    tab.shake_var.set(0)
+    tab.mode_var.set(MODES["punch"])
+    tab._mode_changed()
+    _ok(ui)
+    info = ff.probe(out, use_cache=False)
+    assert info.duration == pytest.approx(ff.duration_of(media["h264"]), abs=0.15)

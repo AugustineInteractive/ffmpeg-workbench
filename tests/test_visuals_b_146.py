@@ -314,3 +314,52 @@ def test_cli_blur_text_offers_extra_time(capsys):
     with pytest.raises(SystemExit):
         cli.main(["blur-text", "--help"])
     assert "--time-margin" in capsys.readouterr().out
+
+
+# ── Animated Zoom: handheld shake ────────────────────────────────────────────
+
+
+def test_with_shake():
+    from core.ops import zoom as zm
+
+    still = ("1", "0.5", "0.5")
+    assert zm.with_shake(still, 0) == still
+    z, fx, fy = zm.with_shake(still, 10)
+    assert z == "(1)*1.0870"  # room for 4% either way: 1 / (1 - 0.08)
+    assert fx.startswith("(0.5)+0.0400*((") and "sin(2*PI*" in fy and fx != fy
+
+
+@pytest.mark.ffmpeg
+def test_shake_moves_a_still_picture_without_showing_an_edge():
+    import statistics
+
+    from core.ops import zoom as zm
+
+    card = "smptehdbars=s=320x180:r=25:d=2,format=yuv420p"
+
+    def frames(exprs, n=(5, 30)):
+        chain = zm.zoom_filter(exprs, (320, 180), "25", gpu=False, supersample=False)
+        out = []
+        for k in n:
+            r = subprocess.run(
+                [ff.ffmpeg_path(), "-v", "error", "-f", "lavfi", "-i", card, "-vf",
+                 f"{chain},trim=start_frame={k},format=gray", "-frames:v", "1",
+                 "-f", "rawvideo", "-"],
+                capture_output=True, check=True,
+            )  # fmt: skip
+            out.append(r.stdout)
+        return out
+
+    still = ("1", "0.5", "0.5")
+    a, b = frames(still)
+    assert a == b
+    a, b = frames(zm.with_shake(still, 10))
+    assert statistics.fmean(abs(x - y) for x, y in zip(a, b, strict=True)) > 1
+    white = "color=c=white:s=320x180:r=25:d=2,format=yuv420p"
+    chain = zm.zoom_filter(zm.with_shake(still, 10), (320, 180), "25", gpu=False)
+    r = subprocess.run(
+        [ff.ffmpeg_path(), "-v", "error", "-f", "lavfi", "-i", white, "-vf",
+         f"{chain},format=gray", "-f", "rawvideo", "-"],
+        capture_output=True, check=True,
+    )  # fmt: skip
+    assert min(r.stdout) > 200  # every frame filled: no black edge comes into view

@@ -10,6 +10,7 @@
   "mode_var": "Punch-in (zoom in at a moment, then back out)",
   "out_row.var": "",
   "pos_var": 0.0,
+  "shake_var": 0.0,
   "src_row.var": "",
   "vars[k_t0]": "0",
   "vars[k_t1]": "",
@@ -2049,6 +2050,103 @@
              1,
              2
             ]
+           },
+           {
+            "background": "#1A1A1A",
+            "children": [
+             {
+              "activebackground": "#E2E2E2",
+              "activeforeground": "#1A1A1A",
+              "background": "#1A1A1A",
+              "borderwidth": 0,
+              "class": "Label",
+              "disabledforeground": "#2C2C2C",
+              "font": "<ui> 10",
+              "foreground": "#E2E2E2",
+              "has_image": false,
+              "pack": {
+               "anchor": "center",
+               "expand": "0",
+               "fill": "none",
+               "ipadx": "0",
+               "ipady": "0",
+               "padx": "0",
+               "pady": "0",
+               "side": "left"
+              },
+              "text": "Handheld shake:"
+             },
+             {
+              "activebackground": "#3A8EE6",
+              "background": "#1A1A1A",
+              "bigincrement": 0.0,
+              "borderwidth": 0,
+              "class": "Scale",
+              "font": "<ui> 10",
+              "foreground": "#E2E2E2",
+              "from": 0.0,
+              "has_command": true,
+              "highlightthickness": 0,
+              "length": 180,
+              "orient": "horizontal",
+              "pack": {
+               "anchor": "center",
+               "expand": "0",
+               "fill": "none",
+               "ipadx": "0",
+               "ipady": "0",
+               "padx": "4",
+               "pady": "0",
+               "side": "left"
+              },
+              "resolution": 0.5,
+              "tickinterval": 0.0,
+              "to": 10.0,
+              "troughcolor": "#6c6c6c",
+              "variable": [
+               "var24",
+               0.0
+              ]
+             },
+             {
+              "activebackground": "#E2E2E2",
+              "activeforeground": "#1A1A1A",
+              "background": "#1A1A1A",
+              "borderwidth": 0,
+              "class": "Label",
+              "disabledforeground": "#2C2C2C",
+              "font": "<ui> 8",
+              "foreground": "#7A7A7A",
+              "has_image": false,
+              "pack": {
+               "anchor": "center",
+               "expand": "0",
+               "fill": "none",
+               "ipadx": "0",
+               "ipady": "0",
+               "padx": "0",
+               "pady": "0",
+               "side": "left"
+              },
+              "text": "(0 = steady; a gentle wobble, as if filmed by hand)"
+             }
+            ],
+            "class": "Frame",
+            "pack": {
+             "anchor": "w",
+             "expand": "0",
+             "fill": "none",
+             "ipadx": "0",
+             "ipady": "0",
+             "padx": "0",
+             "pady": "2",
+             "side": "top"
+            },
+            "pack_order": [
+             0,
+             1,
+             2
+            ]
            }
           ],
           "class": "Labelframe",
@@ -2067,7 +2165,8 @@
           "pack_order": [
            0,
            1,
-           5
+           5,
+           6
           ],
           "padx": 12,
           "pady": 8,
@@ -2124,7 +2223,7 @@
               "has_xscrollcommand": false,
               "state": "readonly",
               "textvariable": [
-               "var24",
+               "var25",
                "H.264 / AVC (most compatible)"
               ],
               "ttk_state": [
@@ -2183,7 +2282,7 @@
               "has_xscrollcommand": false,
               "state": "readonly",
               "textvariable": [
-               "var25",
+               "var26",
                "High"
               ],
               "ttk_state": [
@@ -2243,7 +2342,7 @@
               "has_xscrollcommand": false,
               "state": "readonly",
               "textvariable": [
-               "var26",
+               "var27",
                "Balanced"
               ],
               "ttk_state": [
@@ -2303,7 +2402,7 @@
               "has_xscrollcommand": false,
               "state": "readonly",
               "textvariable": [
-               "var27",
+               "var28",
                "Auto (use GPU if available)"
               ],
               "ttk_state": [
@@ -2340,7 +2439,7 @@
               "selectcolor": "#1E1E1E",
               "text": "10-bit colour (HDR-safe, less compatible)",
               "variable": [
-               "var28",
+               "var29",
                0
               ]
              },
@@ -2458,7 +2557,7 @@
               "selectbackground": "#3A8EE6",
               "selectforeground": "#FFFFFF",
               "textvariable": [
-               "var29",
+               "var30",
                ""
               ],
               "width": 56

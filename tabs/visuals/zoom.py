@@ -232,8 +232,18 @@ class AnimatedZoomTab(BaseTab):
         )
         eb.pack(side="left", padx=px(4))
         eb.bind("<<ComboboxSelected>>", lambda _e: self._changed())
-        tk.Label(er, text="GPU (smoothest)" if fl.vulkan_ok() else "CPU", fg=CLR["fgdim"]).pack(
-            side="left", padx=px(10)
+        gpu = t("zoom.gpu_smoothest") if fl.vulkan_ok() else "CPU"
+        tk.Label(er, text=gpu, fg=CLR["fgdim"]).pack(side="left", padx=px(10))
+        sr = tk.Frame(opt)  # a handheld camera's wobble, on top of any move
+        sr.pack(anchor="w", pady=px(2))
+        tk.Label(sr, text=t("zoom.shake")).pack(side="left")
+        self.shake_var = tk.DoubleVar(value=0.0)
+        tk.Scale(
+            sr, variable=self.shake_var, from_=0, to=10, resolution=0.5, orient="horizontal",
+            length=px(180), showvalue=True, command=lambda _v: self._changed(),
+        ).pack(side="left", padx=px(4))  # fmt: skip
+        tk.Label(sr, text=t("zoom.shake_hint"), fg=CLR["fgdim"], font=(UI_FONT, 8)).pack(
+            side="left"
         )
 
         self.encoder, self.out_row = output_section(
@@ -308,6 +318,11 @@ class AnimatedZoomTab(BaseTab):
         p["ease"] = ease
         return p
 
+    def _exprs(self, duration: float) -> tuple[str, str, str]:
+        """The move's zoom and point in view over time, with the shake on top."""
+        exprs = zm.zoom_exprs(self._mode(), self.params(duration), duration)
+        return zm.with_shake(exprs, float(self.shake_var.get()))
+
     def _source_changed(self, path: str) -> None:
         self._info = info = ff.try_probe(path)
         dur = info.duration if info else 0.0
@@ -328,7 +343,7 @@ class AnimatedZoomTab(BaseTab):
         if info is None or not info.has_video:
             return
         try:
-            exprs = zm.zoom_exprs(self._mode(), self.params(info.duration), info.duration)
+            exprs = self._exprs(info.duration)
         except ValueError:
             return
         self.preview.set_filter(
@@ -344,7 +359,7 @@ class AnimatedZoomTab(BaseTab):
         if info is None:
             return
         try:
-            exprs = zm.zoom_exprs(self._mode(), self.params(info.duration), info.duration)
+            exprs = self._exprs(info.duration)
         except ValueError as exc:
             messagebox.showwarning(t("common.warning"), str(exc), parent=self)
             return

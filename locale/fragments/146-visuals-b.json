@@ -27,5 +27,8 @@
   "region_blur.shape": "Shape:",
   "region_blur.shape_rect": "Rectangle",
   "region_blur.shape_oval": "Oval (faces)",
-  "text_blur.time_margin": "Extra time (s)"
+  "text_blur.time_margin": "Extra time (s)",
+  "zoom.shake": "Handheld shake:",
+  "zoom.shake_hint": "(0 = steady; a gentle wobble, as if filmed by hand)",
+  "zoom.gpu_smoothest": "GPU (smoothest)"
 }
