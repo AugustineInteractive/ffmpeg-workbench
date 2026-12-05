@@ -84,3 +84,21 @@ def test_freeze_flash_only_at_the_freeze():
     )
     zoom = fz.push_in(0.2, [1.0, 4.0], 2.0, (640, 360))
     assert zoom.count("between(t,1.0000,3.0000)") == zoom.count("between(t,4.0000,6.0000)") == 2
+
+
+def test_looper_fills_a_length():
+    from core.ops import looper
+
+    pieces = looper.fill_plan(1.0, 3.0, 6.0, 5.0, keep_context=True)
+    assert [(k, a, b) for k, a, b, _s, _l in pieces] == [
+        ("plain", 0.0, 1.0),
+        ("loop", 1.0, 3.0),
+        ("loop", 1.0, 3.0),
+        ("loop", 1.0, 2.0),  # the start of one more makes up the rest
+        ("plain", 3.0, 6.0),
+    ]
+    assert looper.output_length(pieces) == pytest.approx(9.0) and looper.loop_count(pieces) == 3
+    short = looper.fill_plan(1.0, 3.0, 6.0, 1.0, keep_context=False)
+    assert [(a, b) for _k, a, b, _s, _l in short] == [(1.0, 2.0)]  # shorter than one repeat
+    exact = looper.fill_plan(0.0, 2.0, 6.0, 6.0, keep_context=True)
+    assert looper.loop_count(exact) == 3 and exact[-1][:3] == ("plain", 2.0, 6.0)

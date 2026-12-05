@@ -133,6 +133,14 @@ class ClipLooperTab(BaseTab):
         tk.Label(r2, text=t("clip_looper.speed_up_per_repeat")).pack(side="left", padx=px(10, 2))
         self.factor_var = tk.StringVar(value="1.3")
         tk.Entry(r2, textvariable=self.factor_var, width=6).pack(side="left")
+        r3 = tk.Frame(opt)
+        r3.pack(fill="x", pady=px(2))
+        tk.Label(r3, text=t("clip_looper.fill_label")).pack(side="left")
+        self.fill_var = tk.StringVar(value="")
+        tk.Entry(r3, textvariable=self.fill_var, width=6).pack(side="left", padx=px(4))
+        tk.Label(r3, text=t("clip_looper.fill_hint"), fg=CLR["fgdim"], font=(UI_FONT, 9)).pack(
+            side="left"
+        )
         self.context_var = tk.BooleanVar(value=True)
         tk.Checkbutton(
             opt,
@@ -168,8 +176,9 @@ class ClipLooperTab(BaseTab):
         if not self.out_row.path:
             self.out_row.set(self.suggest_output(path, "looped"))
 
-    def _section(self, info: ff.MediaInfo) -> tuple[float, float, int, float] | None:
-        """(start, end, repeats, speed-up) from the fields; None after saying what's wrong."""
+    def _section(self, info: ff.MediaInfo) -> tuple[float, float, int, float, float | None] | None:
+        """(start, end, repeats, speed-up, length to fill or None) from the fields;
+        None after saying what's wrong."""
         mode = self.mode_var.get()
         fps = info.require_video().fps or 30.0
         try:
@@ -186,6 +195,11 @@ class ClipLooperTab(BaseTab):
             factor = common.number(
                 self.factor_var.get() or "1.3", t("clip_looper.speed_up"), 1.01, 4
             )
+            fill = (
+                common.number(self.fill_var.get(), t("clip_looper.fill_name"), 0.1, 36000)
+                if self.fill_var.get().strip()
+                else None
+            )
             if not 0 <= start < end <= info.duration + 0.05:
                 raise ValueError("The section must lie inside the clip, with 'from' before 'to'.")
             if end - start < 1.0 / fps:
@@ -193,7 +207,7 @@ class ClipLooperTab(BaseTab):
         except ValueError as exc:
             messagebox.showwarning(t("common.warning"), str(exc), parent=self)
             return None
-        return start, min(end, info.duration), count, factor
+        return start, min(end, info.duration), count, factor, fill
 
     def _render(self) -> None:
         src = self.src_row.path
@@ -201,7 +215,7 @@ class ClipLooperTab(BaseTab):
         section = self._section(info) if info is not None else None
         if info is None or section is None:
             return
-        start, end, count, factor = section
+        start, end, count, factor, fill = section
         dur, mode, fps = info.duration, self.mode_var.get(), info.require_video().fps or 30.0
         out = common.output_for(self, self.out_row, src, "looped")
         if not out:
@@ -211,7 +225,11 @@ class ClipLooperTab(BaseTab):
             units = [u for u in units if (end - start) / u[0] >= 1.0 / fps] or units[:1]
         w, h = common.even_size(info)
         container = common.container_of(out)
-        pieces = looper.plan(start, end, dur, units, keep_context=self.context_var.get())
+        keep = self.context_var.get()
+        if fill is not None and mode in ("simple", "stutter"):  # repeat until it lasts *fill*
+            pieces = looper.fill_plan(start, end, dur, fill, keep_context=keep)
+        else:
+            pieces = looper.plan(start, end, dur, units, keep_context=keep)
         total = looper.output_length(pieces)
         job = looper.LoopJob(
             src=src,
@@ -226,7 +244,7 @@ class ClipLooperTab(BaseTab):
             self.console,
             t(
                 "clip_looper.units_repeats_of_end_total_total",
-                units=len(units),
+                units=looper.loop_count(pieces),
                 end=ff.format_time(end - start),
                 total=ff.format_time(total),
             ),

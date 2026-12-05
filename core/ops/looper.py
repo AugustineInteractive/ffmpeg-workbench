@@ -50,6 +50,27 @@ def plan(
     return pieces
 
 
+def fill_plan(
+    start: float, end: float, duration: float, target: float, *, keep_context: bool
+) -> list[Piece]:
+    """Like :func:`plan`, but repeating start..end until the loop lasts *target*
+    seconds: as many whole repeats as fit, then the start of one more to make
+    up the rest (a last bit shorter than a frame is left out)."""
+    seg = end - start
+    whole = int(target / seg + 1e-6)
+    rest = target - whole * seg
+    pieces = plan(start, end, duration, [(1.0, 1.0)] * whole, keep_context=keep_context)
+    if rest >= 0.04:
+        after = bool(pieces) and pieces[-1][0] == "plain" and pieces[-1][1] == end
+        pieces.insert(len(pieces) - int(after), ("loop", start, start + rest, 1.0, 1.0))
+    return pieces
+
+
+def loop_count(pieces: Sequence[Piece]) -> int:
+    """How many repeats (whole or part) the plan plays."""
+    return sum(1 for p in pieces if p[0] == "loop")
+
+
 def output_length(pieces: Sequence[Piece]) -> float:
     return sum((b - a) / sp for _k, a, b, sp, _lv in pieces)
 

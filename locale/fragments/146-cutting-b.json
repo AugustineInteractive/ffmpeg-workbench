@@ -14,5 +14,8 @@
   "freeze_frame.also_freeze_at": "Also freeze at:",
   "freeze_frame.no_more_moments": "(no other moments)",
   "freeze_frame.add_this_moment": "+ Add the moment in \"At\"",
-  "freeze_frame.clear_moments": "Clear"
+  "freeze_frame.clear_moments": "Clear",
+  "clip_looper.fill_label": "Or repeat until the loop lasts (s):",
+  "clip_looper.fill_hint": "empty = use Repeats; for Repeat and Stutter",
+  "clip_looper.fill_name": "Repeat until the loop lasts"
 }

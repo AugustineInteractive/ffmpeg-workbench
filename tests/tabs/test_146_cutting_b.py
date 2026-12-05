@@ -199,3 +199,27 @@ def t(key):
     from core.i18n import t as translate
 
     return translate(key)
+
+
+@pytest.mark.gui
+@pytest.mark.ffmpeg
+def test_clip_looper_repeats_until_a_length(ui, media, outdir):
+    tab = ui.open("Clip Looper")
+    tab.src_var.set(media["h264"])
+    ui.pump(0.6)
+    tab.mode_var.set("simple")
+    tab.section.set(1, 2)
+    tab.fill_var.set("3.5")
+    tab.context_var.set(False)
+    try:
+        out = str(outdir / "filled.mp4")
+        tab.out_row.set(out)
+        tab._render()
+        ui.wait_idle(120)
+        _ok(ui)
+    finally:  # the page is shared with later tests: leave it as it was
+        tab.fill_var.set("")
+        tab.context_var.set(True)
+    info = ff.probe(out, use_cache=False)
+    assert info.require_video().duration == pytest.approx(3.5, abs=0.1)
+    assert info.require_audio().duration == pytest.approx(3.5, abs=0.1)
