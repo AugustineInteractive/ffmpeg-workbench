@@ -18,5 +18,8 @@
   "splicer.duplicate_button": "⧉  Same clip again",
   "splicer.duplicate_tip": "Adds the selected clip again, just after it, starting where that segment ends - to take several parts of one video without finding the file each time.",
   "splicer.remove_selected_button": "✕  Remove",
-  "splicer.playhead_range": "Playhead: {playhead:.2f}s  |  Range: {start:.2f}s – {end:.2f}s"
+  "splicer.playhead_range": "Playhead: {playhead:.2f}s  |  Range: {start:.2f}s – {end:.2f}s",
+  "batch_joiner.even_volume": "Even out the volume",
+  "batch_joiner.even_volume_tip": "Clips recorded at different levels are each brought to the same loudness, so nobody has to reach for the volume between them. Re-encodes.",
+  "batch_joiner.even_volume_reencodes": "Evening out the volume means re-encoding the clips."
 }

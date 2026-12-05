@@ -4,6 +4,7 @@
   "chapters_var": false,
   "crf_var": "18",
   "fps_var": "Same as first clip",
+  "level_var": false,
   "out_var": "",
   "reencode_var": false,
   "res_var": "Same as first clip"
@@ -503,6 +504,39 @@
          "var1",
          0
         ]
+       },
+       {
+        "activebackground": "#1A1A1A",
+        "activeforeground": "#3A8EE6",
+        "background": "#1A1A1A",
+        "binds": [
+         "<Button>",
+         "<Enter>",
+         "<Leave>"
+        ],
+        "class": "Checkbutton",
+        "disabledforeground": "#2C2C2C",
+        "font": "<ui> 10",
+        "foreground": "#E2E2E2",
+        "has_command": false,
+        "has_image": false,
+        "highlightthickness": 0,
+        "pack": {
+         "anchor": "center",
+         "expand": "0",
+         "fill": "none",
+         "ipadx": "0",
+         "ipady": "0",
+         "padx": "(16, 0)",
+         "pady": "0",
+         "side": "left"
+        },
+        "selectcolor": "#212121",
+        "text": "Even out the volume",
+        "variable": [
+         "var2",
+         0
+        ]
        }
       ],
       "class": "Frame",
@@ -518,7 +552,8 @@
       },
       "pack_order": [
        0,
-       1
+       1,
+       2
       ]
      },
      {
@@ -564,7 +599,7 @@
         },
         "state": "readonly",
         "textvariable": [
-         "var2",
+         "var3",
          "Same as first clip"
         ],
         "ttk_state": [
@@ -621,7 +656,7 @@
         },
         "state": "readonly",
         "textvariable": [
-         "var3",
+         "var4",
          "Same as first clip"
         ],
         "ttk_state": [
@@ -684,7 +719,7 @@
         "selectbackground": "#3A8EE6",
         "selectforeground": "#FFFFFF",
         "textvariable": [
-         "var4",
+         "var5",
          "18"
         ],
         "width": 4
@@ -729,7 +764,7 @@
         },
         "state": "readonly",
         "textvariable": [
-         "var5",
+         "var6",
          "192k"
         ],
         "ttk_state": [
@@ -855,7 +890,7 @@
       "selectbackground": "#3A8EE6",
       "selectforeground": "#FFFFFF",
       "textvariable": [
-       "var6",
+       "var7",
        ""
       ],
       "width": 56

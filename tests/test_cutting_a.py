@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import pytest
 
+from core import concat
 from core import encoders as enc
 from core import ffmpeg as ff
 from core.ops import crossfader as xf
@@ -200,3 +201,53 @@ def test_splicer_segment_length_of_unusable_times(start, end):
 )
 def test_splicer_following_part(end, want):
     assert splicer.following_part(end, 10.0) == want
+
+
+# ── Batch Joiner: even out the volume ────────────────────────────────────────
+
+
+def _quiet_copy(src: str, folder, gain: float = 0.08) -> str:
+    """*src* with its sound turned right down (a clip recorded too quietly)."""
+    out = str(folder / "quiet.mp4")
+    ff.check(
+        [
+            ff.ffmpeg_path(),
+            "-y",
+            "-i",
+            src,
+            "-c:v",
+            "copy",
+            "-af",
+            f"volume={gain}",
+            "-c:a",
+            "aac",
+            out,
+        ]
+    )
+    return out
+
+
+@pytest.mark.ffmpeg
+def test_joiner_levels_only_when_asked_and_only_real_sound(media):
+    pieces = [concat.Piece.of(media["h264"]), concat.Piece.of(media["vertical_noaudio"])]
+    argv, _ = concat.filter_join_command(pieces, "o.mp4")
+    assert "loudnorm" not in argv[argv.index("-filter_complex") + 1]
+    argv, _ = concat.filter_join_command(pieces, "o.mp4", audio="level")
+    graph = argv[argv.index("-filter_complex") + 1]
+    assert graph.count("loudnorm=I=-16:TP=-1.5:LRA=11") == 1  # not on the made-up silence
+    assert graph.index("[0:a]") < graph.index("loudnorm") < graph.index("[a0]")
+    argv, _ = concat.filter_join_command(pieces, "o.mp4", audio="none")
+    assert "-an" in argv
+
+
+@pytest.mark.ffmpeg
+def test_joiner_evens_out_a_quiet_clip(media, tmp_path):
+    quiet = _quiet_copy(media["h264"], tmp_path)
+    pieces = [concat.Piece.of(media["h264_b"]), concat.Piece.of(quiet)]
+    out = str(tmp_path / "joined.mp4")
+    venc = enc.video("h264", "low", speed="fastest", hw="off", container="mp4")
+    argv, seconds = concat.filter_join_command(pieces, out, venc=venc, audio="level")
+    assert ff.run(argv, duration=seconds).ok
+    before = abs(_mean_db(media["h264_b"], 1.0, 3.0) - _mean_db(quiet, 1.0, 3.0))
+    after = abs(_mean_db(out, 1.0, 3.0) - _mean_db(out, 7.0, 3.0))
+    assert before > 15 and after < 3, (before, after)

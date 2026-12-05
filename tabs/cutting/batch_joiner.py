@@ -17,7 +17,7 @@ from core import encoders as enc
 from core import ffmpeg as ff
 from core.i18n import t, t_or
 from core.scaling import px
-from tabs.base_tab import CLR, MONO_FONT, BaseTab, make_header
+from tabs.base_tab import CLR, MONO_FONT, BaseTab, add_tooltip, make_header
 from tabs.kit import dialogs
 from tabs.kit.tktyped import linked_scrollbar, row_text, selected_rows
 from tabs.widgets import SaveRow
@@ -99,6 +99,10 @@ class BatchJoinerTab(BaseTab):
             ),
             variable=self.chapters_var,
         ).pack(side="left", padx=px(16, 0))
+        self.level_var = tk.BooleanVar(value=False)
+        level = tk.Checkbutton(r1, text=t("batch_joiner.even_volume"), variable=self.level_var)
+        level.pack(side="left", padx=px(16, 0))
+        add_tooltip(level, t("batch_joiner.even_volume_tip"))
 
         # Row 2 - encode options (shown/hidden)
         self.enc_frame = tk.Frame(opt_lf)
@@ -282,7 +286,9 @@ class BatchJoinerTab(BaseTab):
         except ff.ProbeError as exc:
             messagebox.showerror(t("common.error"), str(exc), parent=self)
             return
-        if not self.reencode_var.get():
+        if self.level_var.get() and not self.reencode_var.get():
+            self.log(self.console, t("batch_joiner.even_volume_reencodes"))
+        elif not self.reencode_var.get():
             problems = concat.copy_problems(pieces, out)
             if not problems:
                 self._join_copy(pieces, out)
@@ -363,6 +369,7 @@ class BatchJoinerTab(BaseTab):
             size=(W, H),
             fps=fps,
             venc=venc,
+            audio="level" if self.level_var.get() else "keep",
             audio_codec="opus" if container == "webm" else "aac",
             audio_bitrate=self.audio_var.get() or "192k",
         )

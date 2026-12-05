@@ -20,6 +20,7 @@ def test_crossfader_fades_the_ends_when_asked(ui, media, outdir):
     tab.transition.ends_var.set("soon")  # not a number: no fade, no error
     argv, _ = tab._prepare(out)
     assert "fade=t=in:st=0" not in argv[argv.index("-filter_complex") + 1]
+    tab.transition.ends_var.set("0")  # pages are shared between tests
 
 
 @pytest.mark.gui
@@ -44,11 +45,13 @@ def test_trimmer_shows_keyframes_and_snaps_the_start_to_one(ui, media, outdir):
     tab.export.copy.set(False)  # a frame-exact cut can start anywhere: no ticks
     ui.pump(0.2)
     assert not tab.timeline.canvas.find_withtag("keyframe")
+    tab.export.copy.set(True)
 
 
 @pytest.mark.gui
 def test_trimmer_snap_before_keyframes_are_known_says_so(ui):
     tab = ui.open("Quick Trimmer")
+    tab.keyframes.times = []  # a video whose keyframes are still being found
     tab._snap_start()
     assert "keyframes" in ui.console_text(tab).lower()
 
@@ -106,6 +109,7 @@ def test_splitter_makes_a_clip_per_chapter(ui, media, tmp_path):
     for i, name in enumerate(("Opening", "Middle", "End"), start=1):
         part = f"{base}_0{i} {name}.mp4"
         assert ff.probe(part, use_cache=False).duration == pytest.approx(2.0, abs=0.1)
+    tab.copy_mode.set(True)
 
 
 @pytest.mark.gui
@@ -164,3 +168,21 @@ def test_splicer_takes_the_next_part_of_a_clip_and_shows_the_total(ui, media, ou
     ui.wait_idle(180)
     assert not ui.dialogs.errors(), ui.dialogs.errors()
     ui.assert_media(out, video=True, audio=True, min_duration=3.4, max_duration=3.65)
+
+
+@pytest.mark.gui
+@pytest.mark.ffmpeg
+def test_batch_joiner_evens_out_the_volume_even_when_set_to_copy(ui, media, outdir):
+    tab = ui.open("Batch Joiner")
+    tab._clear()
+    tab.file_paths[:] = [media["h264"], media["h264_b"]]  # could be joined losslessly...
+    tab.reencode_var.set(False)
+    tab.level_var.set(True)  # ...but evening out the volume re-encodes
+    out = str(outdir / "level.mp4")
+    tab.out_var.set(out)
+    tab._render()
+    ui.wait_idle(180)
+    assert not ui.dialogs.errors(), ui.dialogs.errors()
+    assert "re-encod" in ui.console_text(tab).lower()
+    ui.assert_media(out, video=True, audio=True, min_duration=9.8, max_duration=10.2)
+    tab.level_var.set(False)

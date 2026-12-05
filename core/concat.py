@@ -18,6 +18,7 @@ from __future__ import annotations
 import os
 from collections.abc import Sequence
 from dataclasses import dataclass, replace
+from typing import Literal
 
 from core import encoders as enc
 from core import ffmpeg as ff
@@ -208,12 +209,18 @@ def _piece_video(i: int, p: Piece, size: tuple[int, int], fps: str, pix: str) ->
     return f"[{i}:v]{trim}setpts=PTS-STARTPTS,{fit},fps={fps},format={pix}{fades}[v{i}]"
 
 
-def _piece_audio(i: int, p: Piece, silent_input: int | None) -> str:
-    """Piece *i*'s sound (or silence), cut and made alike: 48 kHz stereo, exactly its length."""
+#: how loud every piece is made when the volume is evened out (EBU R128, as streaming sites play)
+LEVEL = "loudnorm=I=-16:TP=-1.5:LRA=11,"
+
+
+def _piece_audio(i: int, p: Piece, silent_input: int | None, level: bool = False) -> str:
+    """Piece *i*'s sound (or silence), cut and made alike: 48 kHz stereo, exactly its
+    length - and, with *level*, brought to the same loudness as the others."""
     if silent_input is not None:
         src, atrim = f"[{silent_input}:a]", ""
     else:
         src, atrim = f"[{i}:a]", f"atrim=start={p.start:.6f}:duration={p.length:.6f},"
+        atrim += LEVEL if level else ""
     alike = "aresample=48000,aformat=sample_fmts=fltp:channel_layouts=stereo"
     # 8 ms in and out: a cut in the middle of a sound then never clicks at the join
     edge = min(0.008, p.length / 4)
@@ -229,8 +236,10 @@ def _join_graph(
     fps: str,
     venc: enc.VideoEncode,
     silence: dict[int, int] | None,
+    level: bool = False,
 ) -> str:
-    """Every piece made alike, then concatenated: [vout], and [aout] when *silence* is given."""
+    """Every piece made alike, then concatenated: [vout], and [aout] when *silence* is
+    given (each piece's sound evened out with *level*)."""
     pix = venc.pix_fmt or "yuv420p"
     graph: list[str] = []
     labels: list[str] = []
@@ -238,7 +247,7 @@ def _join_graph(
         graph.append(_piece_video(i, p, size, fps, pix))
         labels.append(f"[v{i}]")
         if silence is not None:
-            graph.append(_piece_audio(i, p, silence.get(i)))
+            graph.append(_piece_audio(i, p, silence.get(i), level))
             labels.append(f"[a{i}]")
     concat = "".join(labels) + f"concat=n={len(pieces)}:v=1:a={1 if silence is not None else 0}"
     aout = "[aout]" if silence is not None else ""
@@ -256,24 +265,26 @@ def filter_join_command(
     size: tuple[int, int] | None = None,
     fps: str | None = None,
     venc: enc.VideoEncode | None = None,
-    audio: bool = True,
+    audio: Literal["keep", "level", "none"] = "keep",
     audio_codec: str = "aac",
     audio_bitrate: str = "192k",
 ) -> tuple[list[str], float]:
-    """Single-pass normalising join.  Returns (argv, expected_seconds)."""
+    """Single-pass normalising join.  *audio*: "keep" the sound, "level" it (every
+    clip brought to the same loudness) or "none".  Returns (argv, expected_seconds)."""
     if venc is None:
         venc = enc.video("h264", "high", hw="off", container=os.path.splitext(out)[1] or "mp4")
     if size is None or fps is None:
         w, h, f = target_geometry(pieces)
         size = size or (w, h)
         fps = fps or f
-    use_audio = audio and any(p.info.has_audio for p in pieces)
+    use_audio = audio != "none" and any(p.info.has_audio for p in pieces)
     argv = [ff.ffmpeg_path(), "-y", *venc.pre_input, *(a for p in pieces for a in ("-i", p.path))]
     silence: dict[int, int] | None = None
     if use_audio:
         silent_args, silence = _silent_inputs(pieces, len(pieces))
         argv += silent_args
-    argv += ["-filter_complex", _join_graph(pieces, size, fps, venc, silence), "-map", "[vout]"]
+    graph = _join_graph(pieces, size, fps, venc, silence, level=audio == "level")
+    argv += ["-filter_complex", graph, "-map", "[vout]"]
     container = os.path.splitext(out)[1].lstrip(".").lower() or "mp4"
     if use_audio:
         argv += ["-map", "[aout]", *enc.audio(audio_codec, audio_bitrate, container=container)]
