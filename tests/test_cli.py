@@ -468,6 +468,7 @@ def test_contact_sheet(capsys, media, outdir):
         "3",
         "--scenes",
         "--numbers",
+        "--skip-dark",
         "--format",
         "jpg",
         "-o",

@@ -1,0 +1,4 @@
+{
+  "contact_sheet.skip_dark_frames": "Skip dark frames",
+  "contact_sheet.skip_dark_frames_tip": "A frame that is nearly all black (a fade, the gap between two scenes) is swapped for a moment just before or after it."
+}

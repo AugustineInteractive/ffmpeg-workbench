@@ -13,6 +13,10 @@ no widgets, no Tk.  How a sheet is made:
    two-hour film takes seconds), fitted into the tile.
 3. ``compose_cmd`` joins the tiles (FFmpeg's ``tile``), adds the margins and
    the header, and draws the text from ``labels_script`` with the bundled fonts.
+
+With "skip dark frames", ``lit_time`` first looks at each moment (``dark_cmd``,
+one small frame) and moves it a little either way when the frame is nearly all
+black - a fade, the gap between two scenes.
 """
 
 from __future__ import annotations
@@ -115,12 +119,13 @@ class Labels:
 class Picking:
     """Which moments: *skip_start* / *skip_end* per cent of the video left out
     (titles, credits); *variant* 0 is the middle of each slot, +-1 the next or
-    previous set."""
+    previous set; *skip_dark* moves a moment that is nearly all black."""
 
     sampling: Sampling = Sampling.EVEN
     skip_start: float = 0.0
     skip_end: float = 0.0
     variant: int = 0
+    skip_dark: bool = False
 
 
 # ── Picking the moments ──────────────────────────────────────────────────────
@@ -171,6 +176,68 @@ _PTS_TIME = re.compile(r"pts_time:(\d+(?:\.\d+)?)")
 def parse_cuts(log: Sequence[str]) -> list[float]:
     """Shot-change times from ``scene_cmd``'s log, sorted, without repeats."""
     return sorted({float(m.group(1)) for line in log if (m := _PTS_TIME.search(line))})
+
+
+# ── Dark frames ──────────────────────────────────────────────────────────────
+
+#: a frame with at least this per cent of nearly black pixels counts as dark
+DARK = 92.0
+_PBLACK = re.compile(r"pblack:(\d+)")
+
+#: runs one command and gives back its log (for ``dark_cmd``)
+Look = Callable[[list[str]], Sequence[str]]
+
+
+def dark_cmd(src: str, t: float) -> list[str]:
+    """How much of the frame at *t* is nearly black (one small frame);
+    ``parse_dark`` reads the log."""
+    head = [ff.ffmpeg_path(), "-hide_banner", "-nostdin", "-ss", f"{t:.3f}", "-i", src]
+    vf = "scale=160:-2,blackframe=amount=0:threshold=32"
+    return [
+        *head,
+        "-map",
+        "0:v:0",
+        "-an",
+        "-sn",
+        "-dn",
+        "-vf",
+        vf,
+        "-frames:v",
+        "1",
+        "-f",
+        "null",
+        "-",
+    ]
+
+
+def parse_dark(log: Sequence[str]) -> float | None:
+    """The per cent of nearly black pixels from ``dark_cmd``'s log (None: no frame)."""
+    for line in log:
+        if m := _PBLACK.search(line):
+            return float(m.group(1))
+    return None
+
+
+def nudges(t: float, step: float, last: float) -> list[float]:
+    """Where to look instead of a dark *t*: a little later, a little earlier,
+    then twice as far (at most half a slot either way, so the tiles stay in
+    order), inside the video (*last*: the last moment that can be read)."""
+    out: list[float] = []
+    for k in (1, -1, 2, -2):
+        moved = min(max(round(t + k * step, 3), 0.0), last)
+        if moved != t and moved not in out:
+            out.append(moved)
+    return out
+
+
+def lit_time(src: str, t: float, step: float, last: float, look: Look) -> float:
+    """*t*, or the nearest moment around it that isn't nearly all black
+    (*t* itself when every one is dark: a dark film stays dark)."""
+    for moment in (t, *nudges(t, step, last)):
+        dark = parse_dark(look(dark_cmd(src, moment)))
+        if dark is not None and dark < DARK:
+            return moment
+    return t
 
 
 # ── Sizes ────────────────────────────────────────────────────────────────────
@@ -455,6 +522,9 @@ class Plan:
     layout: Layout
     labels: Labels
     lines: tuple[str, ...]
+    skip_dark: bool = False
+    nudge: float = 1.0  # how far to move a dark moment (seconds)
+    last: float = 0.0  # the last moment that can be read (0: the last tile's)
 
 
 def plan(
@@ -467,7 +537,13 @@ def plan(
     times = sample_times(info.duration, layout.count, picking, cuts)
     lines = header_lines(info, labels)
     geo = geometry(info, layout, header_height(lines, text_size(labels, layout)))
-    return Plan(info.path, tuple(times), geo, layout, labels, tuple(lines))
+    a, b = _window(info.duration, picking)
+    nudge = round(min(2.0, max(0.2, (b - a) / max(layout.count, 1) / 4)), 3)
+    last = max(0.0, info.duration - 0.05)
+    lines_ = tuple(lines)
+    return Plan(
+        info.path, tuple(times), geo, layout, labels, lines_, picking.skip_dark, nudge, last
+    )
 
 
 #: runs one command and says whether it worked; the float is how much of the
@@ -483,12 +559,18 @@ def make(
     *,
     quality: int = 92,
     cancelled: Callable[[], bool] = lambda: False,
-) -> None:
+    look: Look | None = None,
+) -> tuple[float, ...]:
     """Grab every tile into *folder*, then join them into *out*.  A frame that
     can't be read (a damaged spot, the very end) is taken a second earlier,
-    else left plain; only a failed join is an error."""
-    steps = len(p.times) + 1
-    for i, t in enumerate(p.times):
+    else left plain; only a failed join is an error.  With the plan's
+    *skip_dark* and a *look* to run ``dark_cmd`` with, a nearly black moment
+    is moved first.  The times the tiles show."""
+    times = p.times
+    if p.skip_dark and look is not None:
+        times = _lit_times(p, look, cancelled)
+    steps = len(times) + 1
+    for i, t in enumerate(times):
         if cancelled():
             raise ff.CancelledError("contact sheet cancelled")
         tile, done = tile_name(folder, i), (i + 1) / steps
@@ -496,10 +578,21 @@ def make(
             earlier = grab_cmd(p.src, max(0.0, t - 1.0), p.geo, p.layout, tile)
             if not (run(earlier, done) and os.path.isfile(tile)):
                 run(blank_cmd(p.geo, p.layout, tile), done)
-    script = labels_script(p.geo, p.layout, p.labels, p.lines, p.times)
+    script = labels_script(p.geo, p.layout, p.labels, p.lines, times)
     ass_path = script.write(os.path.join(folder, "sheet.ass"))
     if not run(compose_cmd(folder, p.geo, p.layout, ass_path, out, quality=quality), 1.0):
         raise CommandError("the tiles couldn't be joined into a sheet")
+    return times
+
+
+def _lit_times(p: Plan, look: Look, cancelled: Callable[[], bool]) -> tuple[float, ...]:
+    last = p.last or max(p.times, default=0.0)
+    out: list[float] = []
+    for t in p.times:
+        if cancelled():
+            raise ff.CancelledError("contact sheet cancelled")
+        out.append(lit_time(p.src, t, p.nudge, last, look))
+    return tuple(out)
 
 
 # ── The queued job ───────────────────────────────────────────────────────────
@@ -534,6 +627,21 @@ class SheetJob:
             self._at = 0.3
         p = plan(self.info, self.layout, self.labels, self.picking, cuts or ())
         run = partial(self._run, ctx)
-        make(p, ctx.tempdir(), ctx.output(), run, quality=self.quality, cancelled=ctx.cancelled)
+        if p.skip_dark:
+            ctx.log("Looking for dark frames…")
+        look = partial(_look, ctx)
+        make(
+            p,
+            ctx.tempdir(),
+            ctx.output(),
+            run,
+            quality=self.quality,
+            cancelled=ctx.cancelled,
+            look=look,
+        )
         ctx.log(f"{len(p.times)} frames · {p.geo.width} × {p.geo.height} px")
         return 0
+
+
+def _look(ctx: TaskContext, cmd: list[str]) -> list[str]:
+    return ctx.run(cmd, check=False, tail=40).log_tail

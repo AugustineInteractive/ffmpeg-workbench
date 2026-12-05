@@ -154,3 +154,69 @@ def test_a_cancelled_sheet_stops(tmp_path, media):
     p = cs.plan(ff.probe(media["h264"]), cs.Layout(cols=2, rows=2), cs.Labels(), cs.Picking())
     with pytest.raises(ff.CancelledError):
         cs.make(p, str(tmp_path), str(tmp_path / "sheet.png"), _run, cancelled=lambda: True)
+
+
+# ── Skipping dark frames ─────────────────────────────────────────────────────
+
+
+def test_dark_frames_are_read_from_the_log():
+    log = ["junk", "[Parsed_blackframe_1 @ 0x1] frame:0 pblack:97 pts:0 t:0.000000 type:I"]
+    assert cs.parse_dark(log) == 97.0
+    assert cs.parse_dark(["nothing here"]) is None
+
+
+@given(st.floats(0, 100), st.floats(0.01, 5), st.floats(0, 100))
+def test_a_dark_moment_moves_at_most_half_a_slot_and_stays_inside(t, step, last):
+    t = min(t, last)
+    for moved in cs.nudges(t, step, last):
+        assert 0.0 <= moved <= last + 1e-9
+        assert abs(moved - t) <= 2 * step + 1e-3
+        assert moved != t
+
+
+def test_the_nearest_lit_moment_wins_and_a_dark_film_stays_as_it_is():
+    def look_dark_until(lit_from: float):
+        def look(cmd: list[str]) -> list[str]:
+            at = float(cmd[cmd.index("-ss") + 1])
+            return [f"frame:0 pblack:{0 if at >= lit_from else 100} pts:0"]
+
+        return look
+
+    assert cs.lit_time("v.mp4", 10.0, 1.0, 60.0, look_dark_until(0.0)) == 10.0
+    assert cs.lit_time("v.mp4", 10.0, 1.0, 60.0, look_dark_until(11.0)) == 11.0
+    assert cs.lit_time("v.mp4", 10.0, 1.0, 60.0, look_dark_until(12.0)) == 12.0
+    assert cs.lit_time("v.mp4", 10.0, 1.0, 60.0, look_dark_until(99.0)) == 10.0  # all dark
+    assert cs.lit_time("v.mp4", 10.0, 1.0, 60.0, lambda _cmd: []) == 10.0  # unreadable
+
+
+@pytest.fixture
+def fade_to_black(tmp_path):
+    """6.5 s: a test picture, 1.5 s of black from 2.5 s, the picture again."""
+    path = str(tmp_path / "black_gap.mp4")
+    graph = (
+        "testsrc2=s=320x180:d=2.5[a];color=black:s=320x180:d=1.5[b];"
+        "testsrc2=s=320x180:d=2.5[c];[a][b][c]concat=n=3"
+    )
+    cmd = [ff.ffmpeg_path(), "-hide_banner", "-y", "-f", "lavfi", "-i", graph]
+    assert proc.run([*cmd, "-pix_fmt", "yuv420p", path], timeout=60).ok
+    return path
+
+
+def _look(cmd: list[str]) -> list[str]:
+    return proc.run(cmd, timeout=60, merge_stderr=True).stdout.splitlines()
+
+
+def test_a_sheet_skips_the_black_gap_between_scenes(tmp_path, fade_to_black):
+    info = ff.probe(fade_to_black)
+    layout = cs.Layout(cols=1, rows=1, tile_width=96)
+    plain = cs.plan(info, layout, cs.Labels(), cs.Picking())
+    assert 2.5 < plain.times[0] < 4.0  # the middle of the video is black
+    out = str(tmp_path / "sheet.png")
+    assert cs.make(plain, str(tmp_path), out, _run, look=_look) == plain.times  # not asked
+
+    p = cs.plan(info, layout, cs.Labels(), cs.Picking(skip_dark=True))
+    (moved,) = cs.make(p, str(tmp_path), out, _run, look=_look)
+    assert not 2.5 <= moved <= 4.0
+    dark = cs.parse_dark(_look(cs.dark_cmd(fade_to_black, moved)))
+    assert dark is not None and dark < cs.DARK
+    assert os.path.getsize(out) > 500

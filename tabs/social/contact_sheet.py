@@ -327,6 +327,13 @@ class ContactSheetTab(BaseTab):
         self.skip_end_var = spin(
             f, 5, t("contact_sheet.skip_end"), (0, 0, 45), self._changed, unit="%"
         )
+        self.skip_dark_var = tk.BooleanVar(value=False)
+        self.skip_dark_var.trace_add("write", self._changed)
+        dark = tk.Checkbutton(
+            f, text=t("contact_sheet.skip_dark_frames"), variable=self.skip_dark_var
+        )
+        dark.grid(row=6, column=0, columnspan=3, sticky="w", pady=px(2, 0))
+        add_tooltip(dark, t("contact_sheet.skip_dark_frames_tip"))
         tk.Label(
             f,
             text=t("contact_sheet.skipping_leaves_out_opening_titles_and_end"),
@@ -334,7 +341,7 @@ class ContactSheetTab(BaseTab):
             font=(UI_FONT, 8),
             wraplength=px(200),
             justify="left",
-        ).grid(row=6, column=0, columnspan=3, sticky="w", pady=px(4, 0))
+        ).grid(row=7, column=0, columnspan=3, sticky="w", pady=px(4, 0))
         self._sampling_changed()
 
     def _build_output(self, body: tk.Frame) -> None:
@@ -402,6 +409,7 @@ class ContactSheetTab(BaseTab):
                 self.skip_end_var.get() or "0", t("contact_sheet.skip_end_2"), 0, 45
             ),
             variant=self._variant,
+            skip_dark=self.skip_dark_var.get(),
         )
         return layout, labels, picking
 
@@ -620,7 +628,7 @@ class _Preview:
         os.makedirs(tiles, exist_ok=True)
         out = os.path.join(self.folder, f"sheet{self.gen}.png")
         try:
-            cs.make(p, tiles, out, _quick_run, cancelled=self._stale)
+            cs.make(p, tiles, out, _quick_run, cancelled=self._stale, look=_quick_look)
         finally:
             shutil.rmtree(tiles, ignore_errors=True)
         return out
@@ -628,3 +636,7 @@ class _Preview:
 
 def _quick_run(cmd: list[str], _done: float) -> bool:
     return proc.run(cmd, timeout=60).ok
+
+
+def _quick_look(cmd: list[str]) -> list[str]:
+    return proc.run(cmd, timeout=60, merge_stderr=True).stdout.splitlines()

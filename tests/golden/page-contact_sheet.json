@@ -2,32 +2,33 @@
  "settings": {
   "border_var": "0",
   "cols_var": "4",
-  "corner._text": "Bottom right",
-  "detail_vars[audio]": true,
-  "detail_vars[bitrate]": true,
-  "detail_vars[container]": false,
-  "detail_vars[duration]": true,
-  "detail_vars[fps]": true,
-  "detail_vars[name]": true,
-  "detail_vars[resolution]": true,
-  "detail_vars[size]": true,
-  "detail_vars[video]": true,
-  "font_var": "Montserrat",
   "gap_var": "8",
   "margin_var": "20",
-  "numbers_var": false,
   "out_row.var": "",
   "picture._text": "PNG (sharpest)",
   "quality_var": "92",
   "rows_var": "5",
   "sampling._text": "Evenly through the video",
   "sensitivity._text": "Normal",
+  "skip_dark_var": false,
   "skip_end_var": "0",
   "skip_start_var": "0",
   "src_row.var": "",
-  "text_size_var": "0",
-  "tile_var": "384",
-  "title_var": ""
+  "text.corner._text": "Bottom right",
+  "text.detail_vars[audio]": true,
+  "text.detail_vars[bitrate]": true,
+  "text.detail_vars[container]": false,
+  "text.detail_vars[duration]": true,
+  "text.detail_vars[fps]": true,
+  "text.detail_vars[name]": true,
+  "text.detail_vars[resolution]": true,
+  "text.detail_vars[size]": true,
+  "text.detail_vars[video]": true,
+  "text.font_var": "Montserrat",
+  "text.numbers_var": false,
+  "text.text_size_var": "0",
+  "text.title_var": "",
+  "tile_var": "384"
  },
  "tree": {
   "children": [
@@ -1491,6 +1492,40 @@
               "text": "%"
              },
              {
+              "activebackground": "#1A1A1A",
+              "activeforeground": "#3A8EE6",
+              "background": "#1A1A1A",
+              "binds": [
+               "<Button>",
+               "<Enter>",
+               "<Leave>"
+              ],
+              "class": "Checkbutton",
+              "disabledforeground": "#2C2C2C",
+              "font": "<ui> 10",
+              "foreground": "#E2E2E2",
+              "grid": {
+               "column": "0",
+               "columnspan": "3",
+               "ipadx": "0",
+               "ipady": "0",
+               "padx": "0",
+               "pady": "(2, 0)",
+               "row": "6",
+               "rowspan": "1",
+               "sticky": "w"
+              },
+              "has_command": false,
+              "has_image": false,
+              "highlightthickness": 0,
+              "selectcolor": "#212121",
+              "text": "Skip dark frames",
+              "variable": [
+               "var11",
+               0
+              ]
+             },
+             {
               "activebackground": "#E2E2E2",
               "activeforeground": "#1A1A1A",
               "background": "#1A1A1A",
@@ -1506,7 +1541,7 @@
                "ipady": "0",
                "padx": "0",
                "pady": "(4, 0)",
-               "row": "6",
+               "row": "7",
                "rowspan": "1",
                "sticky": "w"
               },
@@ -1565,7 +1600,7 @@
                 "selectcolor": "#212121",
                 "text": "File name",
                 "variable": [
-                 "var11",
+                 "var12",
                  1
                 ]
                },
@@ -1594,7 +1629,7 @@
                 "selectcolor": "#212121",
                 "text": "File size",
                 "variable": [
-                 "var12",
+                 "var13",
                  1
                 ]
                },
@@ -1623,7 +1658,7 @@
                 "selectcolor": "#212121",
                 "text": "Duration",
                 "variable": [
-                 "var13",
+                 "var14",
                  1
                 ]
                },
@@ -1652,7 +1687,7 @@
                 "selectcolor": "#212121",
                 "text": "Resolution",
                 "variable": [
-                 "var14",
+                 "var15",
                  1
                 ]
                },
@@ -1681,7 +1716,7 @@
                 "selectcolor": "#212121",
                 "text": "Frame rate",
                 "variable": [
-                 "var15",
+                 "var16",
                  1
                 ]
                },
@@ -1710,7 +1745,7 @@
                 "selectcolor": "#212121",
                 "text": "Bit rate",
                 "variable": [
-                 "var16",
+                 "var17",
                  1
                 ]
                },
@@ -1739,7 +1774,7 @@
                 "selectcolor": "#212121",
                 "text": "Video codec",
                 "variable": [
-                 "var17",
+                 "var18",
                  1
                 ]
                },
@@ -1768,7 +1803,7 @@
                 "selectcolor": "#212121",
                 "text": "Audio",
                 "variable": [
-                 "var18",
+                 "var19",
                  1
                 ]
                },
@@ -1797,7 +1832,7 @@
                 "selectcolor": "#212121",
                 "text": "Container",
                 "variable": [
-                 "var19",
+                 "var20",
                  0
                 ]
                }
@@ -1846,7 +1881,7 @@
               "selectbackground": "#3A8EE6",
               "selectforeground": "#FFFFFF",
               "textvariable": [
-               "var20",
+               "var21",
                ""
               ],
               "width": 24
@@ -1939,7 +1974,7 @@
               "selectcolor": "#212121",
               "text": "Tile numbers",
               "variable": [
-               "var21",
+               "var22",
                0
               ]
              },
@@ -1964,7 +1999,7 @@
               },
               "state": "readonly",
               "textvariable": [
-               "var22",
+               "var23",
                "Bottom right"
               ],
               "ttk_state": [
@@ -2067,7 +2102,7 @@
               "pady": 4,
               "text": "Montserrat",
               "textvariable": [
-               "var23",
+               "var24",
                "Montserrat"
               ],
               "width": "14"
@@ -2128,7 +2163,7 @@
                 "selectbackground": "#3A8EE6",
                 "selectforeground": "#1E1E1E",
                 "textvariable": [
-                 "var24",
+                 "var25",
                  "0"
                 ],
                 "to": 60.0,
@@ -2341,7 +2376,7 @@
               "selectbackground": "#3A8EE6",
               "selectforeground": "#FFFFFF",
               "textvariable": [
-               "var25",
+               "var26",
                ""
               ],
               "width": 56
@@ -2437,7 +2472,7 @@
               },
               "state": "readonly",
               "textvariable": [
-               "var26",
+               "var27",
                "PNG (sharpest)"
               ],
               "ttk_state": [
@@ -2500,7 +2535,7 @@
               "selectbackground": "#3A8EE6",
               "selectforeground": "#1E1E1E",
               "textvariable": [
-               "var27",
+               "var28",
                "92"
               ],
               "to": 100.0,

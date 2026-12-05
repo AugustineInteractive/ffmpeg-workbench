@@ -83,3 +83,41 @@ def test_saving_makes_the_full_size_sheet(ui, media, outdir, picture, sampling):
     expected = cs.plan(ff.probe(media["h264"]), layout, labels, picking).geo
     made = ff.probe(out, use_cache=False).require_video()
     assert (made.width, made.height) == (expected.width, expected.height)
+
+
+def test_skip_dark_frames_shows_a_picture_not_the_black_gap(ui, tmp_path, outdir):
+    from core import proc
+
+    src = str(tmp_path / "black_gap.mp4")
+    graph = (
+        "testsrc2=s=320x180:d=2.5[a];color=black:s=320x180:d=1.5[b];"
+        "testsrc2=s=320x180:d=2.5[c];[a][b][c]concat=n=3"
+    )
+    head = [ff.ffmpeg_path(), "-hide_banner", "-y", "-f", "lavfi", "-i", graph]
+    assert proc.run([*head, "-pix_fmt", "yuv420p", src], timeout=60).ok
+
+    def tile_darkness(sheet: str) -> float:
+        layout, labels, picking = tab._settings()
+        geo = cs.plan(ff.probe(src), layout, labels, picking).geo
+        x, y = geo.cell(layout, 0)
+        crop = f"crop={geo.tile_w}:{geo.tile_h}:{x}:{y},blackframe=amount=0"
+        cmd = [ff.ffmpeg_path(), "-hide_banner", "-i", sheet, "-vf", crop, "-f", "null", "-"]
+        dark = cs.parse_dark(proc.run(cmd, timeout=60, merge_stderr=True).stdout.splitlines())
+        assert dark is not None
+        return dark
+
+    tab = _open(ui, src)
+    tab.sampling.value = cs.Sampling.EVEN
+    tab._sampling_changed()
+    tab.picture.value = page.Picture.PNG
+    tab._grid(1, 1)
+    assert tile_darkness(_preview_shown(ui, tab)) > cs.DARK  # the middle is black
+
+    tab.skip_dark_var.set(True)
+    assert tile_darkness(_preview_shown(ui, tab)) < cs.DARK
+    out = str(outdir / "sheet.png")
+    tab.out_row.set(out)
+    tab._render()
+    ui.wait_idle(240)
+    _no_errors(ui)
+    assert tile_darkness(tab.out_row.path) < cs.DARK

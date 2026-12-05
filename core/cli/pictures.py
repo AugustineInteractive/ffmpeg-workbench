@@ -207,6 +207,9 @@ def _contact_sheet_options(p: argparse.ArgumentParser) -> None:
     p.add_argument("--title", default="", help="shown in place of the file name")
     p.add_argument("--times", default="br", choices=["br", "bl", "tr", "tl", "off"])
     p.add_argument("--numbers", action="store_true", help="number the tiles")
+    p.add_argument(
+        "--skip-dark", action="store_true", help="move moments that are nearly all black"
+    )
     p.add_argument("--format", default="png", choices=["png", "jpg", "webp"])
 
 
@@ -214,6 +217,10 @@ def _sheet_step(cmd: list[str], done: float) -> bool:
     ok = _proc.run(cmd, timeout=120).ok
     print(f"progress {int(done * 100)}%", file=sys.stderr, flush=True)
     return ok
+
+
+def _sheet_look(cmd: list[str]) -> list[str]:
+    return _proc.run(cmd, timeout=60, merge_stderr=True).stdout.splitlines()
 
 
 @operation(
@@ -247,13 +254,17 @@ def op_contact_sheet(ctx: Ctx) -> Result:
             title=ctx.args.title, timestamps=cs.Corner(ctx.args.times), numbers=ctx.args.numbers
         ),
         cs.Picking(
-            sampling=sampling, skip_start=head, skip_end=tail, variant=max(0, ctx.args.set - 1)
+            sampling=sampling,
+            skip_start=head,
+            skip_end=tail,
+            variant=max(0, ctx.args.set - 1),
+            skip_dark=ctx.args.skip_dark,
         ),
         cuts,
     )
     out = output_path(ctx, [src], "contact sheet", "." + ctx.args.format)
     part = part_of(out)
-    cs.make(plan, ctx.tmp(), part, _sheet_step)
+    cs.make(plan, ctx.tmp(), part, _sheet_step, look=_sheet_look)
     finish(part, out)
     return result(out, frames=len(plan.times), width=plan.geo.width, height=plan.geo.height)
 
