@@ -26,20 +26,8 @@ from tabs.base_tab import CLR, MONO_FONT, UI_FONT, BaseTab, add_tooltip
 from tabs.kit import dialogs
 from tabs.widgets import open_folder_button, scroll_body
 
-_PROGRAMS = [
-    "0 - Acoustic Grand Piano",
-    "4 - Electric Piano",
-    "24 - Nylon Guitar",
-    "25 - Steel Guitar",
-    "33 - Electric Bass",
-    "40 - Violin",
-    "48 - String Ensemble",
-    "56 - Trumpet",
-    "65 - Alto Sax",
-    "73 - Flute",
-    "80 - Square Lead (Synth)",
-    "88 - Pad (New Age)",
-]
+#: every General MIDI instrument, by its number
+_PROGRAMS = [f"{n} - {name}" for n, name in enumerate(midi.GM_PROGRAMS)]
 
 
 def _line(box: tk.Misc, label: str) -> tk.Frame:
@@ -81,7 +69,8 @@ def _typed(box: tk.Misc, key: str, hint: str, default: str) -> tk.StringVar:
 
 class MidiOptions:
     """The instrument the notes play on, the level and sample rate of the sound,
-    saving the MIDI file too, and how sure and how long a note must be."""
+    saving the MIDI file too, how sure and how long a note must be, and one note
+    at a time (a melody) or chords."""
 
     def __init__(self, box: tk.Misc) -> None:
         self.program = tk.StringVar(value="0 - Acoustic Grand Piano")
@@ -90,6 +79,7 @@ class MidiOptions:
             textvariable=self.program,
             values=_PROGRAMS,
             state="readonly",
+            height=20,
             width=30,
         ).pack(side="left", padx=px(8))
         self.gain = _typed(box, "midifier.gain_label", "midifier.gain_hint", "1.0")
@@ -117,6 +107,19 @@ class MidiOptions:
         ).pack(side="left")
         self.note_thresh = _typed(box, "midifier.note_thresh", "midifier.note_thresh_hint", "0.5")
         self.min_note = _typed(box, "midifier.min_note", "midifier.min_note_hint", "0.05")
+        row = tk.Frame(box, bg=CLR["bg"])
+        row.pack(fill="x", pady=px(4))
+        self.melody = tk.BooleanVar(value=False)
+        tk.Checkbutton(
+            row,
+            text=t("midifier.melody"),
+            variable=self.melody,
+            bg=CLR["bg"],
+            fg=CLR["fg"],
+            selectcolor=CLR["input_bg"],
+            activebackground=CLR["bg"],
+        ).pack(side="left")
+        _hint(row, t("midifier.melody_hint"))
 
 
 class MIDIfierTab(BaseTab):
@@ -396,7 +399,7 @@ class MIDIfierTab(BaseTab):
             fs_exe,
             sf2,
             length,
-            md.Settings(threshold, min_dur, gain, rate, program),
+            md.Settings(threshold, min_dur, gain, rate, program, self.options.melody.get()),
         )
 
         self.log_tagged(self.console, t("midifier.starting"), "info")

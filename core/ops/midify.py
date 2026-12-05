@@ -21,6 +21,7 @@ class Settings:
     gain: float
     rate: int
     program: int
+    melody: bool = False  # one note at a time
 
 
 def encode_cmd(wav: str, out: str, length: float | None) -> list[str]:
@@ -77,7 +78,9 @@ class MidifyJob:
             midi.analysis_cmd(self.src, "graph.txt"), duration=self.length, cwd=job
         )
         s = self.settings
-        notes = midi.transcribe(midi.read_levels(job), threshold=s.threshold, min_dur=s.min_dur)
+        notes = midi.transcribe(
+            midi.read_levels(job), threshold=s.threshold, min_dur=s.min_dur, melody=s.melody
+        )
         if not notes:
             raise RuntimeError("No notes were found - try a lower note threshold.")
         midi_path = os.path.join(job, "transcription.mid")

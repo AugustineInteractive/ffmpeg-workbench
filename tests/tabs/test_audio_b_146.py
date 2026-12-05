@@ -316,3 +316,35 @@ def test_converter_speed_out_of_range_is_said(ui, media):
     finally:
         tab.effects.speed.set("1")
     assert "Speed" in str(ui.dialogs.warnings()) and not ui.ffmpeg_commands()
+
+
+@pytest.mark.gui
+def test_midifier_melody_and_every_instrument(ui, tmp_path, monkeypatch):
+    from types import SimpleNamespace
+
+    from core import midi
+    from tabs import common
+
+    ui.reset()
+    tab = ui.open("MIDIfier")
+    ui.wait_idle(30)
+    box = next(w for w in ui.walk(tab) if w.winfo_class() == "TCombobox")
+    assert len(box.cget("values")) == 128  # every General MIDI instrument
+    assert tab.options.program.get() == "0 - Acoustic Grand Piano"  # as before
+    jobs = []
+    monkeypatch.setattr(common, "queue_job", lambda _tab, job, **_kw: jobs.append(job))
+    monkeypatch.setattr(tab, "_player", lambda: ("fluidsynth", "font.sf2"))
+    src = str(tmp_path / "tune.wav")
+    open(src, "wb").close()
+    monkeypatch.setattr(tab, "_audio_source", lambda _src: SimpleNamespace(duration=1.0))
+    tab.src_var.set(src)
+    tab.out_var.set(str(tmp_path / "tune_midified.mp3"))
+    tab.options.melody.set(True)
+    tab.options.program.set(f"71 - {midi.GM_PROGRAMS[71]}")
+    try:
+        tab._run()
+    finally:  # the page is shared with the other tests
+        tab.options.melody.set(False)
+        tab.options.program.set("0 - Acoustic Grand Piano")
+    settings = jobs[0].work.__self__.settings
+    assert settings.melody is True and settings.program == 71

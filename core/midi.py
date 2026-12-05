@@ -130,6 +130,38 @@ GM_PROGRAMS = [
     "Pad 6 (metallic)",
     "Pad 7 (halo)",
     "Pad 8 (sweep)",
+    "FX 1 (rain)",
+    "FX 2 (soundtrack)",
+    "FX 3 (crystal)",
+    "FX 4 (atmosphere)",
+    "FX 5 (brightness)",
+    "FX 6 (goblins)",
+    "FX 7 (echoes)",
+    "FX 8 (sci-fi)",
+    "Sitar",
+    "Banjo",
+    "Shamisen",
+    "Koto",
+    "Kalimba",
+    "Bagpipe",
+    "Fiddle",
+    "Shanai",
+    "Tinkle Bell",
+    "Agogo",
+    "Steel Drums",
+    "Woodblock",
+    "Taiko Drum",
+    "Melodic Tom",
+    "Synth Drum",
+    "Reverse Cymbal",
+    "Guitar Fret Noise",
+    "Breath Noise",
+    "Seashore",
+    "Bird Tweet",
+    "Telephone Ring",
+    "Helicopter",
+    "Applause",
+    "Gunshot",
 ]
 
 
@@ -206,13 +238,16 @@ def transcribe(
     threshold: float = 0.5,
     min_dur: float = 0.05,
     first: int = FIRST_NOTE,
+    melody: bool = False,
 ) -> list[Note]:
     """Piano roll -> [(pitch, start_s, end_s, velocity)].
 
     Levels are scaled to 0..1 over an 80 dB range below the loudest band;
     a band sounds a note where it is above *threshold* and is the local
     maximum (within 0.05) of its +-2 semitone neighbourhood.  Frames where
-    more than a quarter of the bands are lit (clicks, drum hits) are skipped."""
+    more than a quarter of the bands are lit (clicks, drum hits) are skipped.
+    *melody*: one note at a time - only the strongest band of each frame (a
+    voice, a whistle or a solo instrument, without its overtones as chords)."""
     n_frames = min((len(r) for r in levels), default=0)
     if not n_frames:
         return []
@@ -225,10 +260,15 @@ def transcribe(
         col = [norm[p][f] for p in range(n_bins)]
         if sum(1 for v in col if v >= threshold) > broadband:
             continue
-        for p in range(n_bins):
-            v = col[p]
-            if v >= threshold and v >= max(col[max(0, p - 2) : p + 3]) - 0.05:
-                on[p][f] = 1
+        lit = [
+            p
+            for p in range(n_bins)
+            if col[p] >= threshold and col[p] >= max(col[max(0, p - 2) : p + 3]) - 0.05
+        ]
+        if melody and lit:
+            lit = [max(lit, key=col.__getitem__)]
+        for p in lit:
+            on[p][f] = 1
     min_frames = max(1, round(min_dur / hop_s))
     notes: list[Note] = []
     for p in range(n_bins):

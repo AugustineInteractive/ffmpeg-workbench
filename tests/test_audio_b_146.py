@@ -337,3 +337,49 @@ def test_converter_speed_chain_and_lengths():
     assert fast.played(60) == 30
     # a size limit is worked out from the length heard: half as long, twice the bitrate
     assert ae.codec_args(fast, fast.played(60)) == ["-c:a", "libmp3lame", "-b:a", "258k"]
+
+
+# ── MIDIfier: a melody, one note at a time ──────────────────────────────────
+
+
+def test_midi_melody_keeps_the_strongest_note():
+    from core import midi
+
+    levels = [[-100.0] * 40 for _ in range(midi.N_BINS)]
+    for f in range(10, 30):
+        levels[36][f] = -10.0  # C4, loud
+        levels[43][f] = -20.0  # G4, quieter (an overtone, or a second voice)
+    both = midi.transcribe(levels, threshold=0.5, min_dur=0.05)
+    assert sorted(n[0] for n in both) == [60, 67]  # as before: chords
+    one = midi.transcribe(levels, threshold=0.5, min_dur=0.05, melody=True)
+    assert [n[0] for n in one] == [60]
+
+
+@pytest.mark.ffmpeg
+def test_midi_melody_from_a_real_recording(tmp_path):
+    from core import midi
+
+    src = str(tmp_path / "with_overtone.wav")  # A3 with a strong fifth above it
+    subprocess.run(
+        [
+            ff.ffmpeg_path(),
+            "-y",
+            "-loglevel",
+            "error",
+            "-f",
+            "lavfi",
+            "-i",
+            "aevalsrc='0.5*sin(2*PI*220*t)+0.3*sin(2*PI*329.63*t)':d=1.5:s=44100",
+            src,
+        ],
+        check=True,
+    )
+    (tmp_path / "graph.txt").write_text(midi.analysis_graph(), encoding="utf-8")
+    subprocess.run(
+        midi.analysis_cmd(src, "graph.txt"), cwd=tmp_path, check=True, capture_output=True
+    )
+    levels = midi.read_levels(str(tmp_path))
+    chords = {n[0] for n in midi.transcribe(levels, threshold=0.5)}
+    melody = {n[0] for n in midi.transcribe(levels, threshold=0.5, melody=True)}
+    assert {57, 64} <= chords  # A3 and E4
+    assert melody == {57}
