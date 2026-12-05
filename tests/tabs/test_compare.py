@@ -114,7 +114,7 @@ def test_page(ui, media, copies, tmp_path):
     assert float(tab.score_lbls["vmaf"][0].cget("text")) < 90
     assert "VMAF" in tab.verdict_lbl.cget("text")
     assert len(tab.worst_frame.winfo_children()) > 1
-    assert tab.graph.find_all()
+    assert tab.score_graph.canvas.find_all()
     out = str(tmp_path / "scores.csv")
     ui.answer_save_as(out)
     tab._export()

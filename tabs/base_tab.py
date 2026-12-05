@@ -1110,47 +1110,16 @@ class BaseTab(ttk.Frame):
         inputs: Sequence[str] = (),
         name: str | None = None,
     ) -> str | None:
-        shell = self.shell()
-        task: dict[str, str] = {}
-        started = [time.time()]
-        button = JobButton(btn, lambda: self.cancel_render(task["id"]) if task else None)
-        if shell is not None:
-            shell.set_status(t("app.status.queued"))
-
-        def _on_start(_task_id: str) -> None:
-            started[0] = time.time()
-            button.running()
-            if shell is not None:
-                shell.set_status(t("app.status.processing"))
-
-        def _on_progress(task_id: str, line: str) -> None:
-            if console is not None:
-                self.log(console, line)
-            job = self.task(task_id)
-            if job is not None and job.fraction is not None:
-                button.running(job.fraction)
-
-        def _on_complete(task_id: str, returncode: int) -> None:
-            button.restore()
-            job = self.task(task_id)
-            status = job.status if job else ("done" if returncode == 0 else "failed")
-            if shell is not None:
-                _report_status(shell, status, returncode, time.time() - started[0])
-            if console is not None and job is not None and status == "failed" and job.error:
-                self.log_tagged(console, job.error, "error")
-            self.last_task = job
-            if on_done:
-                on_done(0 if status == "done" else (returncode or 1))
-
-        task["id"] = self.enqueue_render(
+        report = _JobReport(self, console, on_done, btn)
+        report.task_id = self.enqueue_render(
             name or getattr(self, "TOOL_NAME", "") or "Render",
             output or "",
             work=work,
-            hooks=Hooks(on_start=_on_start, on_progress=_on_progress, on_complete=_on_complete),
+            hooks=report.hooks(),
             expected_duration=duration,
             inputs=inputs,
         )
-        return task["id"]
+        return report.task_id
 
     # ── Result display ────────────────────────────────────────────────────────
 
@@ -1191,3 +1160,56 @@ class BaseTab(ttk.Frame):
     @staticmethod
     def reveal(path: str) -> bool:
         return reveal_file(path)
+
+
+class _JobReport:
+    """What a page shows while one of its jobs runs: *btn* turns into its
+    progress (and Cancel), *console* gets its lines, the status bar says how it
+    went; *on_done(rc)* at the end (0: it worked)."""
+
+    def __init__(
+        self,
+        page: BaseTab,
+        console: tk.Text | None,
+        on_done: Callable[[int], object] | None,
+        btn: tk.Button | None,
+    ) -> None:
+        self._page = page
+        self._console = console
+        self._on_done = on_done
+        self._shell = page.shell()
+        self._started = time.time()
+        self.task_id = ""
+        self._button = JobButton(
+            btn, lambda: page.cancel_render(self.task_id) if self.task_id else None
+        )
+        if self._shell is not None:
+            self._shell.set_status(t("app.status.queued"))
+
+    def hooks(self) -> Hooks:
+        return Hooks(on_start=self._start, on_progress=self._progress, on_complete=self._complete)
+
+    def _start(self, _task_id: str) -> None:
+        self._started = time.time()
+        self._button.running()
+        if self._shell is not None:
+            self._shell.set_status(t("app.status.processing"))
+
+    def _progress(self, task_id: str, line: str) -> None:
+        if self._console is not None:
+            self._page.log(self._console, line)
+        job = self._page.task(task_id)
+        if job is not None and job.fraction is not None:
+            self._button.running(job.fraction)
+
+    def _complete(self, task_id: str, returncode: int) -> None:
+        self._button.restore()
+        job = self._page.task(task_id)
+        status = job.status if job else ("done" if returncode == 0 else "failed")
+        if self._shell is not None:
+            _report_status(self._shell, status, returncode, time.time() - self._started)
+        if self._console is not None and job is not None and status == "failed" and job.error:
+            self._page.log_tagged(self._console, job.error, "error")
+        self._page.last_task = job
+        if self._on_done:
+            self._on_done(0 if status == "done" else (returncode or 1))

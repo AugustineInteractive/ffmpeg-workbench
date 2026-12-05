@@ -1262,7 +1262,7 @@
               },
               "relief": "flat",
               "text": "📋  Copy YouTube text",
-              "width": 22
+              "width": 19
              },
              {
               "activebackground": "#1C1C1C",
@@ -1281,12 +1281,12 @@
                "anchor": "nw",
                "relx": "0",
                "rely": "0",
-               "x": "188",
+               "x": "205",
                "y": "0"
               },
               "relief": "flat",
               "text": "📄  Save .txt",
-              "width": 22
+              "width": 19
              },
              {
               "activebackground": "#1C1C1C",
@@ -1305,12 +1305,12 @@
                "anchor": "nw",
                "relx": "0",
                "rely": "0",
-               "x": "376",
+               "x": "410",
                "y": "0"
               },
               "relief": "flat",
               "text": "📄  Save .srt",
-              "width": 22
+              "width": 19
              },
              {
               "activebackground": "#1C1C1C",
@@ -1329,12 +1329,12 @@
                "anchor": "nw",
                "relx": "0",
                "rely": "0",
-               "x": "564",
+               "x": "615",
                "y": "0"
               },
               "relief": "flat",
               "text": "📄  Save .vtt",
-              "width": 22
+              "width": 19
              },
              {
               "activebackground": "#1C1C1C",
@@ -1354,11 +1354,11 @@
                "relx": "0",
                "rely": "0",
                "x": "0",
-               "y": "36"
+               "y": "35"
               },
               "relief": "flat",
               "text": "📄  Save .json",
-              "width": 22
+              "width": 19
              },
              {
               "activebackground": "#1C1C1C",
@@ -1377,16 +1377,16 @@
                "anchor": "nw",
                "relx": "0",
                "rely": "0",
-               "x": "188",
-               "y": "36"
+               "x": "205",
+               "y": "35"
               },
               "relief": "flat",
               "text": "🎞  Embed into video…",
-              "width": 22
+              "width": 19
              }
             ],
             "class": "Frame",
-            "height": 64,
+            "height": 62,
             "pack": {
              "anchor": "center",
              "expand": "0",

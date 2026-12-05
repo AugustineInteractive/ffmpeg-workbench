@@ -1,7 +1,7 @@
 {
  "settings": {
   "acodec_var": "aac",
-  "audio_src1_var": "Computer sound (what you hear)",
+  "audio_src1_var": "None",
   "audio_src2_var": "None",
   "autostop_hh_var": "00",
   "autostop_mm_var": "05",
@@ -1173,13 +1173,7 @@
                    "readonly"
                   ],
                   "values": [
-                   "None",
-                   "Computer sound (what you hear)",
-                   "Default microphone",
-                   "effect_input.hearing_balance.monitor",
-                   "alsa_output.usb-GuangZhou_FiiO_Electronics_Co._Ltd_FIIO_K13_R2R-00.pro-output-0.monitor",
-                   "alsa_input.pci-0000_00_1f.3.analog-stereo",
-                   "alsa_output.pci-0000_01_00.1.hdmi-stereo.monitor"
+                   "None"
                   ],
                   "width": 28
                  },
@@ -1224,19 +1218,13 @@
                   "state": "readonly",
                   "textvariable": [
                    "var8",
-                   "Computer sound (what you hear)"
+                   "None"
                   ],
                   "ttk_state": [
                    "readonly"
                   ],
                   "values": [
-                   "None",
-                   "Computer sound (what you hear)",
-                   "Default microphone",
-                   "effect_input.hearing_balance.monitor",
-                   "alsa_output.usb-GuangZhou_FiiO_Electronics_Co._Ltd_FIIO_K13_R2R-00.pro-output-0.monitor",
-                   "alsa_input.pci-0000_00_1f.3.analog-stereo",
-                   "alsa_output.pci-0000_01_00.1.hdmi-stereo.monitor"
+                   "None"
                   ],
                   "width": 28
                  },

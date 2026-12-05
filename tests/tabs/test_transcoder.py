@@ -62,10 +62,10 @@ def test_preset_run_with_hostile_file_name(ui, media, tmp_path, outdir):
     tab._selected_idx = next(
         i for i, p in enumerate(tab.presets) if p["cmd"] == pr.BUILT_IN[5]["cmd"]
     )  # audio only
-    tab.run_src_var.set(str(src))
+    tab.quick.src.set(str(src))
     out = str(outdir / "preset.m4a")
-    tab.run_out_var.set(out)
-    tab._quick_run()
+    tab.quick.out.set(out)
+    tab.quick.run()
     ui.wait_idle(120)
     _ok(ui)
     assert not any(m.exists() for m in markers)

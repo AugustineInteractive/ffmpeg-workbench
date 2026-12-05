@@ -47,6 +47,7 @@ from shell.shortcuts import Shortcuts
 from shell.sidebar import Sidebar
 from shell.statusbar import StatusBar
 from shell.versions import ToolVersions
+from shell.visits import Visits
 from shell.wheel import WheelRouter
 from tabs.kit import labels
 from tabs.kit.contracts import ClosingAware, Previewing
@@ -81,11 +82,7 @@ class App(tk.Tk):
         """Title, size, skin; the status bar, sidebar and content area."""
         self.title(f"{APP_NAME}  ·  {APP_VERSION}")
         self._size_window()
-        self._recent: list[ToolId] = tools.parse_all(settings.RECENT_TOOLS.get())
-        self._recent_job: str | None = None
-        self._history: list[ToolId] = []  # tools opened, for Alt+Left / Alt+Right
-        self._history_at = -1
-        self._walking = False
+        self.visits = Visits(self)
         self.debug_mode = tk.BooleanVar(master=self, value=False)
         self.skin = get_skin(load_skin_name())
         apply_default_options(self, self.skin)  # before any page widget exists
@@ -232,8 +229,7 @@ class App(tk.Tk):
             page.focus_set()  # the keys (, and . step a frame) go to the tool now
         self.statusbar.show_ytdlp(tid is ToolId.VIDEO_DOWNLOADER)
         self.sidebar.set_active(tid)
-        self._remember_tool(tid)
-        self._note_history(tid)
+        self.visits.opened(tid)
         label = labels.tool(tid)
         self.title(f"{APP_NAME}  ·  {label}")
         self.statusbar.set_tool(label)
@@ -292,29 +288,14 @@ class App(tk.Tk):
         if choice == "home":
             return ToolId.HOME
         if choice == "last":
-            recent = self._recent or tools.parse_all(settings.RECENT_TOOLS.get())
+            recent = self.visits.recent or tools.parse_all(settings.RECENT_TOOLS.get())
             if recent:
                 return recent[0]
         return ToolId.START
 
-    def _remember_tool(self, tool: ToolId) -> None:
-        """Recently used tools, newest first (the Start page lists them).  Saved
-        after two quiet seconds rather than on every click (High Performance
-        Python: one settings write per page switch was the app's only disk churn)."""
-        if tools.spec(tool).category is Category.HIDDEN:
-            return
-        self._recent = [tool, *(t for t in self._recent if t is not tool)][:8]
-        if self._recent_job is not None:
-            self.after_cancel(self._recent_job)
-        self._recent_job = self.after(2000, self._save_recent_tools)
-
     def recent_tools(self) -> list[ToolId]:
         """Recently used tools, newest first (saved to settings after a quiet moment)."""
-        return list(self._recent)
-
-    def _save_recent_tools(self) -> None:
-        self._recent_job = None
-        settings.RECENT_TOOLS.set([t.value for t in self._recent])
+        return list(self.visits.recent)
 
     def _file_loaded(self, path: str) -> None:
         tool = self.pages.current
@@ -388,24 +369,7 @@ class App(tk.Tk):
 
     def step_history(self, step: int) -> None:
         """Alt+Left / Alt+Right: the tool opened before (or after) this one."""
-        at = self._history_at + step
-        if 0 <= at < len(self._history):
-            self._history_at = at
-            self._walking = True
-            try:
-                self.show_page(self._history[at])
-            finally:
-                self._walking = False
-
-    def _note_history(self, tool: ToolId) -> None:
-        if self._walking:
-            return
-        if self._history and self._history[self._history_at] is tool:
-            return
-        del self._history[self._history_at + 1 :]
-        self._history.append(tool)
-        del self._history[:-50]
-        self._history_at = len(self._history) - 1
+        self.visits.step(step, self.show_page)
 
     def toggle_full_screen(self) -> None:
         full = bool(int(self.tk.call("wm", "attributes", str(self), "-fullscreen")))
@@ -458,8 +422,7 @@ class App(tk.Tk):
                 except Exception:  # one page's clean-up failing must not stop the others
                     logger.exception("on_app_closing failed in %s", type(page).__name__)
         self.stop_previews()
-        if self._recent_job is not None:
-            self._save_recent_tools()
+        self.visits.save_now()
         tasks.shutdown()  # queued background jobs are dropped...
         proc.kill_all()  # ...and running ones end with their programs
         self.destroy()

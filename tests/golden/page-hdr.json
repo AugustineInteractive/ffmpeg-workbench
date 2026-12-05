@@ -9,7 +9,7 @@
   "encoder._quality_var": "High",
   "encoder._speed_var": "Balanced",
   "encoder._ten_bit": false,
-  "engine_var": "gpu",
+  "engine_var": "cpu",
   "out_row.var": "",
   "src_row.var": ""
  },
@@ -616,11 +616,12 @@
             "has_image": false,
             "highlightthickness": 0,
             "selectcolor": "#3A8EE6",
+            "state": "disabled",
             "text": "GPU - best quality, understands Dolby Vision",
             "value": "gpu",
             "variable": [
              "var2",
-             "gpu"
+             "cpu"
             ]
            },
            {
@@ -650,7 +651,7 @@
             "value": "cpu",
             "variable": [
              "var2",
-             "gpu"
+             "cpu"
             ]
            },
            {
@@ -673,7 +674,8 @@
              "rowspan": "1",
              "sticky": "w"
             },
-            "has_image": false
+            "has_image": false,
+            "text": "(no Vulkan graphics driver found - GPU mode unavailable)"
            },
            {
             "binds": [
@@ -761,6 +763,7 @@
             "has_image": false,
             "highlightthickness": 0,
             "selectcolor": "#212121",
+            "state": "disabled",
             "text": "Adapt to each scene's brightness (GPU)",
             "variable": [
              "var4",

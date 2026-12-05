@@ -59,6 +59,66 @@ class _SplitRow:
     suffix: tk.StringVar
     label: tk.Label
 
+    @classmethod
+    def make(
+        cls,
+        rows: tk.Misc,
+        idx: int,
+        times: tuple[str, str],
+        *,
+        from_timeline: Callable[[tk.StringVar, tk.StringVar], object],
+        remove: Callable[[tk.Frame], object],
+    ) -> _SplitRow:
+        """Clip *idx*'s row at the end of *rows*, starting at *times* (start, end)."""
+        row = tk.Frame(rows, bg=CLR["bg"])
+        row.pack(fill="x", pady=px(4))
+
+        num = tk.Label(
+            row, text=t("splitter.clip_idx", idx=idx), bg=CLR["bg"], fg=CLR["accent"], width=6
+        )
+        num.pack(side="left")
+
+        tk.Label(row, text=t("splitter.start_label"), bg=CLR["bg"], fg=CLR["fg"]).pack(
+            side="left", padx=px(10, 2)
+        )
+        start_var = tk.StringVar(value=times[0])
+        tk.Entry(
+            row, textvariable=start_var, width=13, bg=CLR["input_bg"], fg=CLR["input_fg"]
+        ).pack(side="left")
+
+        tk.Label(row, text=t("splitter.end_label"), bg=CLR["bg"], fg=CLR["fg"]).pack(
+            side="left", padx=px(10, 2)
+        )
+        end_var = tk.StringVar(value=times[1])
+        tk.Entry(row, textvariable=end_var, width=13, bg=CLR["input_bg"], fg=CLR["input_fg"]).pack(
+            side="left"
+        )
+
+        tk.Label(row, text=t("splitter.suffix_label"), bg=CLR["bg"], fg=CLR["fg"]).pack(
+            side="left", padx=px(10, 2)
+        )
+        suffix_var = tk.StringVar(value=f"_clip{idx}")
+        tk.Entry(
+            row, textvariable=suffix_var, width=15, bg=CLR["input_bg"], fg=CLR["input_fg"]
+        ).pack(side="left")
+
+        use = tk.Button(
+            row,
+            text=t("splitter.from_timeline"),
+            bg=CLR["panel"],
+            fg=CLR["fg"],
+            relief="flat",
+            command=lambda a=start_var, b=end_var: from_timeline(a, b),
+        )
+        use.pack(side="left", padx=px(8, 0))
+        add_tooltip(use, t("splitter.set_this_clip_to_the_range_selected"))
+
+        btn_rm = tk.Button(
+            row, text="❌", bg=CLR["bg"], fg=CLR["red"], command=lambda r=row: remove(r)
+        )
+        btn_rm.pack(side="left", padx=px(10))
+        return cls(row, start_var, end_var, suffix_var, num)
+
 
 class MultiSplitterTab(BaseTab):
     def __init__(self, parent: tk.Misc) -> None:
@@ -281,55 +341,16 @@ class MultiSplitterTab(BaseTab):
         idx = len(self.split_rows) + 1
         if start is None or end is None:
             start, end = self._timeline.get_range() if self.duration > 0 else (0.0, 10.0)
-        row = tk.Frame(self.rows_frame, bg=CLR["bg"])
-        row.pack(fill="x", pady=px(4))
-
-        num = tk.Label(
-            row, text=t("splitter.clip_idx", idx=idx), bg=CLR["bg"], fg=CLR["accent"], width=6
+        loaded = self.duration > 0
+        self.split_rows.append(
+            _SplitRow.make(
+                self.rows_frame,
+                idx,
+                (_ts(start) if loaded else "00:00:00", _ts(end) if loaded else "00:00:10"),
+                from_timeline=self._from_timeline,
+                remove=self._remove_row,
+            )
         )
-        num.pack(side="left")
-
-        tk.Label(row, text=t("splitter.start_label"), bg=CLR["bg"], fg=CLR["fg"]).pack(
-            side="left", padx=px(10, 2)
-        )
-        start_var = tk.StringVar(value=_ts(start) if self.duration > 0 else "00:00:00")
-        tk.Entry(
-            row, textvariable=start_var, width=13, bg=CLR["input_bg"], fg=CLR["input_fg"]
-        ).pack(side="left")
-
-        tk.Label(row, text=t("splitter.end_label"), bg=CLR["bg"], fg=CLR["fg"]).pack(
-            side="left", padx=px(10, 2)
-        )
-        end_var = tk.StringVar(value=_ts(end) if self.duration > 0 else "00:00:10")
-        tk.Entry(row, textvariable=end_var, width=13, bg=CLR["input_bg"], fg=CLR["input_fg"]).pack(
-            side="left"
-        )
-
-        tk.Label(row, text=t("splitter.suffix_label"), bg=CLR["bg"], fg=CLR["fg"]).pack(
-            side="left", padx=px(10, 2)
-        )
-        suffix_var = tk.StringVar(value=f"_clip{idx}")
-        tk.Entry(
-            row, textvariable=suffix_var, width=15, bg=CLR["input_bg"], fg=CLR["input_fg"]
-        ).pack(side="left")
-
-        use = tk.Button(
-            row,
-            text=t("splitter.from_timeline"),
-            bg=CLR["panel"],
-            fg=CLR["fg"],
-            relief="flat",
-            command=lambda a=start_var, b=end_var: self._from_timeline(a, b),
-        )
-        use.pack(side="left", padx=px(8, 0))
-        add_tooltip(use, t("splitter.set_this_clip_to_the_range_selected"))
-
-        btn_rm = tk.Button(
-            row, text="❌", bg=CLR["bg"], fg=CLR["red"], command=lambda r=row: self._remove_row(r)
-        )
-        btn_rm.pack(side="left", padx=px(10))
-
-        self.split_rows.append(_SplitRow(row, start_var, end_var, suffix_var, num))
 
     def _from_timeline(self, start_var: tk.StringVar, end_var: tk.StringVar) -> None:
         if self.duration <= 0:

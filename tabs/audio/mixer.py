@@ -95,6 +95,102 @@ class Track:
         self.loop_var = tk.BooleanVar(value=False)
         self.enabled = tk.BooleanVar(value=True)
 
+    def draw(self, frame: tk.Misc) -> None:
+        """The track's row at the end of *frame*: number and on/off, its file,
+        type, volume and pan, offset and fades, loop and mute."""
+        row = tk.Frame(frame, relief="groove", bd=px(1))
+        row.pack(fill="x", pady=px(2))
+        self.row = row
+        self._head(row)
+        self._file(row)
+        self._levels(row)
+        self._timing(row)
+
+    def _head(self, row: tk.Frame) -> None:
+        """The number and on/off switch."""
+        # Track number + enable
+        head = tk.Frame(row, width=px(140))
+        head.pack(side="left")
+        tk.Label(
+            head, text=f"T{self.idx + 1}", width=3, font=(UI_FONT, 9, "bold"), fg=CLR["accent"]
+        ).pack(side="left")
+        tk.Checkbutton(head, variable=self.enabled).pack(side="left")
+
+    def _file(self, row: tk.Frame) -> None:
+        """The track's file."""
+        # File browse
+        file_entry = tk.Entry(row, textvariable=self.path_var, width=22, font=(MONO_FONT, 8))
+        file_entry.pack(side="left", padx=px(2))
+
+        def _browse(tr: Track = self) -> None:
+            p = dialogs.askopenfilename(
+                filetypes=[
+                    (t("mixer.audio_video"), "*.mp3 *.wav *.aac *.flac *.ogg *.mp4 *.mov"),
+                    ("All", t("ducker.item_2")),
+                ]
+            )
+            if p:
+                tr.path = p
+                tr.path_var.set(p)
+                tr.full_path = p
+
+        tk.Button(row, text="…", width=2, command=_browse, cursor="hand2", relief="flat").pack(
+            side="left", padx=px(1)
+        )
+
+    def _levels(self, row: tk.Frame) -> None:
+        """Type, volume and pan."""
+        # Type
+        ttk.Combobox(
+            row, textvariable=self.type_var, values=TRACK_TYPES, state="readonly", width=16
+        ).pack(side="left", padx=px(2))
+
+        # Volume fader (the centrepiece)
+        vol_f = tk.Frame(row)
+        vol_f.pack(side="left", padx=px(2))
+        tk.Scale(
+            vol_f,
+            variable=self.vol_var,
+            from_=0,
+            to=2,
+            resolution=0.05,
+            orient="horizontal",
+            length=px(90),
+        ).pack()
+        vol_lbl = tk.Label(vol_f, text="100%", width=4, fg=CLR["accent"], font=(UI_FONT, 7))
+        vol_lbl.pack()
+        on_write(self.vol_var, partial(_show_volume, vol_lbl, self.vol_var))
+
+        # Pan
+        pan_f = tk.Frame(row)
+        pan_f.pack(side="left", padx=px(2))
+        tk.Scale(
+            pan_f,
+            variable=self.pan_var,
+            from_=-1,
+            to=1,
+            resolution=0.05,
+            orient="horizontal",
+            length=px(80),
+        ).pack()
+        pan_lbl = tk.Label(pan_f, text="C", width=3, fg=CLR["fgdim"], font=(UI_FONT, 7))
+        pan_lbl.pack()
+        on_write(self.pan_var, partial(_show_pan, pan_lbl, self.pan_var))
+
+    def _timing(self, row: tk.Frame) -> None:
+        """Offset, fades, loop and mute."""
+        # Offset, fade in, fade out
+        for var, w in [(self.offset_var, 6), (self.fadein_var, 4), (self.fadeout_var, 4)]:
+            tk.Entry(row, textvariable=var, width=w, font=(MONO_FONT, 8)).pack(
+                side="left", padx=px(2)
+            )
+
+        # Loop, Mute
+        tk.Checkbutton(row, variable=self.loop_var, text="↻", font=(UI_FONT, 8)).pack(side="left")
+        tk.Checkbutton(
+            row, variable=self.mute_var, text="M", font=(UI_FONT, 8, "bold"), fg=CLR["red"]
+        ).pack(side="left")
+
 
 class AudioMixerTab(BaseTab):
     def __init__(self, parent: tk.Misc) -> None:
@@ -266,102 +362,8 @@ class AudioMixerTab(BaseTab):
             return
         trk = Track(len(self.tracks))
         self.tracks.append(trk)
-        self._draw_track_row(trk)
+        trk.draw(self.track_frame)
         self.track_count_lbl.config(text=t("mixer.tracks_tracks", tracks=len(self.tracks)))
-
-    def _draw_track_row(self, trk: Track) -> None:
-        row = tk.Frame(self.track_frame, relief="groove", bd=px(1))
-        row.pack(fill="x", pady=px(2))
-        trk.row = row
-        self._track_head(row, trk)
-        self._track_file(row, trk)
-        self._track_levels(row, trk)
-        self._track_timing(row, trk)
-
-    def _track_head(self, row: tk.Frame, trk: Track) -> None:
-        """The number and on/off switch."""
-        # Track number + enable
-        head = tk.Frame(row, width=px(140))
-        head.pack(side="left")
-        tk.Label(
-            head, text=f"T{trk.idx + 1}", width=3, font=(UI_FONT, 9, "bold"), fg=CLR["accent"]
-        ).pack(side="left")
-        tk.Checkbutton(head, variable=trk.enabled).pack(side="left")
-
-    def _track_file(self, row: tk.Frame, trk: Track) -> None:
-        """The track's file."""
-        # File browse
-        file_entry = tk.Entry(row, textvariable=trk.path_var, width=22, font=(MONO_FONT, 8))
-        file_entry.pack(side="left", padx=px(2))
-
-        def _browse(tr: Track = trk) -> None:
-            p = dialogs.askopenfilename(
-                filetypes=[
-                    (t("mixer.audio_video"), "*.mp3 *.wav *.aac *.flac *.ogg *.mp4 *.mov"),
-                    ("All", t("ducker.item_2")),
-                ]
-            )
-            if p:
-                tr.path = p
-                tr.path_var.set(p)
-                tr.full_path = p
-
-        tk.Button(row, text="…", width=2, command=_browse, cursor="hand2", relief="flat").pack(
-            side="left", padx=px(1)
-        )
-
-    def _track_levels(self, row: tk.Frame, trk: Track) -> None:
-        """Type, volume and pan."""
-        # Type
-        ttk.Combobox(
-            row, textvariable=trk.type_var, values=TRACK_TYPES, state="readonly", width=16
-        ).pack(side="left", padx=px(2))
-
-        # Volume fader (the centrepiece)
-        vol_f = tk.Frame(row)
-        vol_f.pack(side="left", padx=px(2))
-        tk.Scale(
-            vol_f,
-            variable=trk.vol_var,
-            from_=0,
-            to=2,
-            resolution=0.05,
-            orient="horizontal",
-            length=px(90),
-        ).pack()
-        vol_lbl = tk.Label(vol_f, text="100%", width=4, fg=CLR["accent"], font=(UI_FONT, 7))
-        vol_lbl.pack()
-        on_write(trk.vol_var, partial(_show_volume, vol_lbl, trk.vol_var))
-
-        # Pan
-        pan_f = tk.Frame(row)
-        pan_f.pack(side="left", padx=px(2))
-        tk.Scale(
-            pan_f,
-            variable=trk.pan_var,
-            from_=-1,
-            to=1,
-            resolution=0.05,
-            orient="horizontal",
-            length=px(80),
-        ).pack()
-        pan_lbl = tk.Label(pan_f, text="C", width=3, fg=CLR["fgdim"], font=(UI_FONT, 7))
-        pan_lbl.pack()
-        on_write(trk.pan_var, partial(_show_pan, pan_lbl, trk.pan_var))
-
-    def _track_timing(self, row: tk.Frame, trk: Track) -> None:
-        """Offset, fades, loop and mute."""
-        # Offset, fade in, fade out
-        for var, w in [(trk.offset_var, 6), (trk.fadein_var, 4), (trk.fadeout_var, 4)]:
-            tk.Entry(row, textvariable=var, width=w, font=(MONO_FONT, 8)).pack(
-                side="left", padx=px(2)
-            )
-
-        # Loop, Mute
-        tk.Checkbutton(row, variable=trk.loop_var, text="↻", font=(UI_FONT, 8)).pack(side="left")
-        tk.Checkbutton(
-            row, variable=trk.mute_var, text="M", font=(UI_FONT, 8, "bold"), fg=CLR["red"]
-        ).pack(side="left")
 
     def _remove_last_track(self) -> None:
         if self.tracks:

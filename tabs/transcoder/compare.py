@@ -13,6 +13,7 @@ import json
 import math
 import os
 import tkinter as tk
+from collections.abc import Callable
 from tkinter import messagebox, ttk
 from typing import TYPE_CHECKING
 
@@ -102,6 +103,98 @@ class ABView(tk.Frame):
             self.views[0].show(at)
         if self.views[1].path:
             self.views[1].show(self._dist_time(at))
+
+
+class ScoreGraph:
+    """VMAF (or SSIM) frame by frame over the video; a click shows that moment
+    (*pick(seconds)*)."""
+
+    def __init__(self, parent: tk.Misc, pick: Callable[[float], object]) -> None:
+        self._pick = pick
+        self._result: q.Result | None = None
+        self._span: tuple[float, float, int, int, int] | None = None
+        self.canvas = tk.Canvas(
+            parent, height=px(150), bg=CLR["console_bg"], highlightthickness=0, cursor="hand2"
+        )
+        self.canvas.pack(fill="x", pady=px(4))
+        self.canvas.bind("<Configure>", lambda _e: self.draw())
+        self.canvas.bind("<Button-1>", self._click)
+
+    def draw(self, res: q.Result | None = None) -> None:
+        """The scores of *res* over time (the last ones shown when None)."""
+        if res is not None:
+            self._result = res
+        res = self._result
+        c = self.canvas
+        c.delete("all")
+        w, h = max(c.winfo_width(), px(200)), int(c["height"])
+        series = (
+            res.vmaf if res and res.vmaf.values else (res.ssim if res and res.ssim.values else None)
+        )
+        if series is None:
+            c.create_text(
+                w / 2,
+                h / 2,
+                text=i18n.t("compare.the_score_over_time_appears_here"),
+                fill="#777777",
+                font=(UI_FONT, 10),
+            )
+            return
+        assert res is not None  # series came from it
+        is_vmaf = series is res.vmaf
+        lo, hi = (
+            (min(60.0, series.minimum() - 2), 100.0)
+            if is_vmaf
+            else (min(0.9, series.minimum()), 1.0)
+        )
+        t0, t1 = series.times[0], series.times[-1] or 1.0
+        pad_l, pad_r, pad_y = px(34), px(8), px(8)
+
+        def xy(t: float, v: float) -> tuple[float, float]:
+            x = pad_l + (t - t0) / max(1e-6, t1 - t0) * (w - pad_l - pad_r)
+            y = pad_y + (hi - min(hi, max(lo, v))) / (hi - lo) * (h - 2 * pad_y)
+            return x, y
+
+        last_label = -100.0
+        for g in (95, 90, 80, 70) if is_vmaf else (0.99, 0.98, 0.95):
+            if lo < g < hi:
+                _x, y = xy(t0, g)
+                c.create_line(pad_l, y, w - pad_r, y, fill="#333333", dash=px(2, 3), width=px(1))
+                if y - last_label >= px(11):  # labels too close together would overlap
+                    c.create_text(
+                        pad_l - px(4),
+                        y,
+                        text=f"{g:g}",
+                        fill="#888888",
+                        anchor="e",
+                        font=(UI_FONT, 8),
+                    )
+                    last_label = y
+        pts = [
+            xy(t, v) for t, v in zip(series.times, series.values, strict=False) if math.isfinite(v)
+        ]
+        if len(pts) > 1:
+            step = max(1, len(pts) // 2000)
+            c.create_line(
+                *[coord for p in pts[::step] for coord in p], fill=CLR["accent"], width=px(1.5)
+            )
+        c.create_text(
+            w - pad_r,
+            pad_y,
+            text=("VMAF" if is_vmaf else "SSIM") + " per frame - click to look",
+            fill="#888888",
+            anchor="ne",
+            font=(UI_FONT, 8),
+        )
+        self._span = (t0, t1, pad_l, pad_r, w)
+
+    def _click(self, event: tk.Event[tk.Misc]) -> None:
+        span = self._span
+        if not span:
+            return
+        t0, t1, pad_l, pad_r, w = span
+        frac = (event.x - pad_l) / max(1, w - pad_l - pad_r)
+        self._pick(t0 + max(0.0, min(1.0, frac)) * (t1 - t0))
 
 
 class CompareQualityTab(BaseTab):
@@ -232,12 +325,7 @@ class CompareQualityTab(BaseTab):
             self.score_lbls[m] = (big, small)
         self.verdict_lbl = tk.Label(self.res, text="", font=(UI_FONT, 11, "bold"), anchor="w")
         self.verdict_lbl.pack(fill="x", pady=px(8, 2))
-        self.graph = tk.Canvas(
-            self.res, height=px(150), bg=CLR["console_bg"], highlightthickness=0, cursor="hand2"
-        )
-        self.graph.pack(fill="x", pady=px(4))
-        self.graph.bind("<Configure>", lambda _e: self._draw_graph())
-        self.graph.bind("<Button-1>", self._graph_click)
+        self.score_graph = ScoreGraph(self.res, lambda at: self.ab.show(at))
         self.worst_frame = tk.Frame(self.res)
         self.worst_frame.pack(fill="x", pady=px(2, 4))
         tk.Button(
@@ -414,81 +502,8 @@ class CompareQualityTab(BaseTab):
                     command=lambda a=at: self.ab.show(a),
                 ).pack(side="left", padx=px(2))
             self.ab.show(worst[0][0])
-        self._draw_graph()
+        self.score_graph.draw(res)
         self.log(self.console, "Scores: " + json.dumps(summary))
-
-    def _draw_graph(self) -> None:
-        c = self.graph
-        c.delete("all")
-        res = self.result
-        w, h = max(c.winfo_width(), px(200)), int(c["height"])
-        series = (
-            res.vmaf if res and res.vmaf.values else (res.ssim if res and res.ssim.values else None)
-        )
-        if series is None:
-            c.create_text(
-                w / 2,
-                h / 2,
-                text=i18n.t("compare.the_score_over_time_appears_here"),
-                fill="#777777",
-                font=(UI_FONT, 10),
-            )
-            return
-        assert res is not None  # series came from it
-        is_vmaf = series is res.vmaf
-        lo, hi = (
-            (min(60.0, series.minimum() - 2), 100.0)
-            if is_vmaf
-            else (min(0.9, series.minimum()), 1.0)
-        )
-        t0, t1 = series.times[0], series.times[-1] or 1.0
-        pad_l, pad_r, pad_y = px(34), px(8), px(8)
-
-        def xy(t: float, v: float) -> tuple[float, float]:
-            x = pad_l + (t - t0) / max(1e-6, t1 - t0) * (w - pad_l - pad_r)
-            y = pad_y + (hi - min(hi, max(lo, v))) / (hi - lo) * (h - 2 * pad_y)
-            return x, y
-
-        last_label = -100.0
-        for g in (95, 90, 80, 70) if is_vmaf else (0.99, 0.98, 0.95):
-            if lo < g < hi:
-                _x, y = xy(t0, g)
-                c.create_line(pad_l, y, w - pad_r, y, fill="#333333", dash=px(2, 3), width=px(1))
-                if y - last_label >= px(11):  # labels too close together would overlap
-                    c.create_text(
-                        pad_l - px(4),
-                        y,
-                        text=f"{g:g}",
-                        fill="#888888",
-                        anchor="e",
-                        font=(UI_FONT, 8),
-                    )
-                    last_label = y
-        pts = [
-            xy(t, v) for t, v in zip(series.times, series.values, strict=False) if math.isfinite(v)
-        ]
-        if len(pts) > 1:
-            step = max(1, len(pts) // 2000)
-            c.create_line(
-                *[coord for p in pts[::step] for coord in p], fill=CLR["accent"], width=px(1.5)
-            )
-        c.create_text(
-            w - pad_r,
-            pad_y,
-            text=("VMAF" if is_vmaf else "SSIM") + " per frame - click to look",
-            fill="#888888",
-            anchor="ne",
-            font=(UI_FONT, 8),
-        )
-        self._graph_span = (t0, t1, pad_l, pad_r, w)
-
-    def _graph_click(self, event: tk.Event[tk.Misc]) -> None:
-        span = getattr(self, "_graph_span", None)
-        if not span:
-            return
-        t0, t1, pad_l, pad_r, w = span
-        frac = (event.x - pad_l) / max(1, w - pad_l - pad_r)
-        self.ab.show(t0 + max(0.0, min(1.0, frac)) * (t1 - t0))
 
     def _export(self) -> None:
         if not self.result:

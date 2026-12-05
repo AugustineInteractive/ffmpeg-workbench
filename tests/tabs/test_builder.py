@@ -101,11 +101,11 @@ def test_python_step_moved_is_set_up_again(ui, media, outdir):
     speed = add_step(ui, tab, "speed_ramp")
     assert speed.run is not None and speed.in_path.startswith(tab.workdir)
     tab._move(speed, -1)  # now first: it must read the video itself
-    assert tab._moved_python(0, tab.steps[0])
+    assert tab.chain.moved_python(0, tab.steps[0])
     out = str(outdir / "moved.mp4")
     tab.out_row.set(out)
     tab._render()
-    ui.wait_for(lambda: not tab._busy, 120)  # set up again first, then queued
+    ui.wait_for(lambda: not tab.flow.busy, 120)  # set up again first, then queued
     ui.wait_idle(300)
     assert not ui.dialogs.errors(), ui.dialogs.errors()
     assert os.path.abspath(tab.steps[0].in_path) == os.path.abspath(media["h264"])
@@ -137,7 +137,7 @@ def test_discard_keeps_the_settings(ui, media):
     host.tab.set_rect(10, 10, 320, 180)
     host._close_asked()  # the harness answers "yes, discard"
     assert host.tab.rect() == (0, 0, 640, 360)
-    assert not tab._busy
+    assert not tab.flow.busy
 
 
 def test_recipe_round_trip(ui, media, tmp_path):

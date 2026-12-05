@@ -26,6 +26,98 @@ from tabs.base_tab import CLR, MONO_FONT, UI_FONT, BaseTab, add_tooltip
 from tabs.kit import dialogs
 from tabs.widgets import open_folder_button, scroll_body
 
+_PROGRAMS = [
+    "0 - Acoustic Grand Piano",
+    "4 - Electric Piano",
+    "24 - Nylon Guitar",
+    "25 - Steel Guitar",
+    "33 - Electric Bass",
+    "40 - Violin",
+    "48 - String Ensemble",
+    "56 - Trumpet",
+    "65 - Alto Sax",
+    "73 - Flute",
+    "80 - Square Lead (Synth)",
+    "88 - Pad (New Age)",
+]
+
+
+def _line(box: tk.Misc, label: str) -> tk.Frame:
+    row = tk.Frame(box, bg=CLR["bg"])
+    row.pack(fill="x", pady=px(4))
+    tk.Label(row, text=label, font=(UI_FONT, 9, "bold"), bg=CLR["bg"], fg=CLR["fg"]).pack(
+        side="left"
+    )
+    return row
+
+
+def _hint(row: tk.Misc, text: str, padx: int = 4) -> None:
+    tk.Label(row, text=text, font=(UI_FONT, 8), bg=CLR["bg"], fg=CLR["fgdim"]).pack(
+        side="left", padx=px(padx)
+    )
+
+
+def _number(row: tk.Misc, var: tk.StringVar) -> None:
+    tk.Entry(
+        row,
+        textvariable=var,
+        width=6,
+        relief="flat",
+        bg=CLR["input_bg"],
+        fg=CLR["input_fg"],
+        insertbackground=CLR["accent"],
+        font=(UI_FONT, 9),
+    ).pack(side="left", padx=px(4))
+
+
+def _typed(box: tk.Misc, key: str, hint: str, default: str) -> tk.StringVar:
+    """A row of its own: the setting's name, a box for a number, and a hint."""
+    var = tk.StringVar(value=default)
+    row = _line(box, t(key))
+    _number(row, var)
+    _hint(row, t(hint))
+    return var
+
+
+class MidiOptions:
+    """The instrument the notes play on, the level and sample rate of the sound,
+    saving the MIDI file too, and how sure and how long a note must be."""
+
+    def __init__(self, box: tk.Misc) -> None:
+        self.program = tk.StringVar(value="0 - Acoustic Grand Piano")
+        ttk.Combobox(
+            _line(box, t("midifier.midi_program")),
+            textvariable=self.program,
+            values=_PROGRAMS,
+            state="readonly",
+            width=30,
+        ).pack(side="left", padx=px(8))
+        self.gain = _typed(box, "midifier.gain_label", "midifier.gain_hint", "1.0")
+        self.rate = tk.StringVar(value="44100")
+        row = _line(box, t("midifier.sample_rate"))
+        ttk.Combobox(
+            row,
+            textvariable=self.rate,
+            values=["22050", "44100", "48000"],
+            state="readonly",
+            width=8,
+        ).pack(side="left", padx=px(8))
+        _hint(row, "Hz", 0)
+        row = tk.Frame(box, bg=CLR["bg"])
+        row.pack(fill="x", pady=px(4))
+        self.save_midi = tk.BooleanVar(value=False)
+        tk.Checkbutton(
+            row,
+            text=t("midifier.save_midi"),
+            variable=self.save_midi,
+            bg=CLR["bg"],
+            fg=CLR["fg"],
+            selectcolor=CLR["input_bg"],
+            activebackground=CLR["bg"],
+        ).pack(side="left")
+        self.note_thresh = _typed(box, "midifier.note_thresh", "midifier.note_thresh_hint", "0.5")
+        self.min_note = _typed(box, "midifier.min_note", "midifier.min_note_hint", "0.05")
+
 
 class MIDIfierTab(BaseTab):
     def __init__(self, parent: tk.Misc) -> None:
@@ -44,8 +136,9 @@ class MIDIfierTab(BaseTab):
         self._build_dependencies_status()
         self._build_source()
         self._build_pipeline_overview()
-        opt_sec, r2 = self._build_options()
-        self._build_save_midi(opt_sec, r2)
+        self.options = MidiOptions(
+            self.make_section(self._inner, title=t("midifier.section.options"))
+        )
         self._build_output()
         self._build_run_button()
         self._build_console()
@@ -122,141 +215,6 @@ class MIDIfierTab(BaseTab):
                 anchor="w",
                 wraplength=px(500),
             ).pack(fill="x")
-
-    def _build_options(self) -> tuple[tk.LabelFrame, tk.Frame]:
-        """Options."""
-        opt_sec = self.make_section(self._inner, title=t("midifier.section.options"))
-
-        r0 = tk.Frame(opt_sec, bg=CLR["bg"])
-        r0.pack(fill="x", pady=px(4))
-        tk.Label(
-            r0,
-            text=t("midifier.midi_program"),
-            font=(UI_FONT, 9, "bold"),
-            bg=CLR["bg"],
-            fg=CLR["fg"],
-        ).pack(side="left")
-        self.program_var = tk.StringVar(value="0 - Acoustic Grand Piano")
-        programs = [
-            "0 - Acoustic Grand Piano",
-            "4 - Electric Piano",
-            "24 - Nylon Guitar",
-            "25 - Steel Guitar",
-            "33 - Electric Bass",
-            "40 - Violin",
-            "48 - String Ensemble",
-            "56 - Trumpet",
-            "65 - Alto Sax",
-            "73 - Flute",
-            "80 - Square Lead (Synth)",
-            "88 - Pad (New Age)",
-        ]
-        ttk.Combobox(
-            r0, textvariable=self.program_var, values=programs, state="readonly", width=30
-        ).pack(side="left", padx=px(8))
-
-        r1 = tk.Frame(opt_sec, bg=CLR["bg"])
-        r1.pack(fill="x", pady=px(4))
-        tk.Label(
-            r1, text=t("midifier.gain_label"), font=(UI_FONT, 9, "bold"), bg=CLR["bg"], fg=CLR["fg"]
-        ).pack(side="left")
-        self.gain_var = tk.StringVar(value="1.0")
-        tk.Entry(
-            r1,
-            textvariable=self.gain_var,
-            width=6,
-            relief="flat",
-            bg=CLR["input_bg"],
-            fg=CLR["input_fg"],
-            insertbackground=CLR["accent"],
-            font=(UI_FONT, 9),
-        ).pack(side="left", padx=px(4))
-        tk.Label(
-            r1, text=t("midifier.gain_hint"), font=(UI_FONT, 8), bg=CLR["bg"], fg=CLR["fgdim"]
-        ).pack(side="left", padx=px(4))
-
-        r2 = tk.Frame(opt_sec, bg=CLR["bg"])
-        r2.pack(fill="x", pady=px(4))
-        tk.Label(
-            r2,
-            text=t("midifier.sample_rate"),
-            font=(UI_FONT, 9, "bold"),
-            bg=CLR["bg"],
-            fg=CLR["fg"],
-        ).pack(side="left")
-        self.sr_var = tk.StringVar(value="44100")
-        ttk.Combobox(
-            r2,
-            textvariable=self.sr_var,
-            values=["22050", "44100", "48000"],
-            state="readonly",
-            width=8,
-        ).pack(side="left", padx=px(8))
-        return opt_sec, r2
-
-    def _build_save_midi(self, opt_sec: tk.LabelFrame, r2: tk.Frame) -> None:
-        tk.Label(r2, text="Hz", font=(UI_FONT, 8), bg=CLR["bg"], fg=CLR["fgdim"]).pack(side="left")
-
-        r3 = tk.Frame(opt_sec, bg=CLR["bg"])
-        r3.pack(fill="x", pady=px(4))
-        self.save_midi_var = tk.BooleanVar(value=False)
-        tk.Checkbutton(
-            r3,
-            text=t("midifier.save_midi"),
-            variable=self.save_midi_var,
-            bg=CLR["bg"],
-            fg=CLR["fg"],
-            selectcolor=CLR["input_bg"],
-            activebackground=CLR["bg"],
-        ).pack(side="left")
-
-        r4 = tk.Frame(opt_sec, bg=CLR["bg"])
-        r4.pack(fill="x", pady=px(4))
-        tk.Label(
-            r4,
-            text=t("midifier.note_thresh"),
-            font=(UI_FONT, 9, "bold"),
-            bg=CLR["bg"],
-            fg=CLR["fg"],
-        ).pack(side="left")
-        self.note_thresh_var = tk.StringVar(value="0.5")
-        tk.Entry(
-            r4,
-            textvariable=self.note_thresh_var,
-            width=6,
-            relief="flat",
-            bg=CLR["input_bg"],
-            fg=CLR["input_fg"],
-            insertbackground=CLR["accent"],
-            font=(UI_FONT, 9),
-        ).pack(side="left", padx=px(4))
-        tk.Label(
-            r4,
-            text=t("midifier.note_thresh_hint"),
-            font=(UI_FONT, 8),
-            bg=CLR["bg"],
-            fg=CLR["fgdim"],
-        ).pack(side="left", padx=px(4))
-
-        r5 = tk.Frame(opt_sec, bg=CLR["bg"])
-        r5.pack(fill="x", pady=px(4))
-        tk.Label(
-            r5, text=t("midifier.min_note"), font=(UI_FONT, 9, "bold"), bg=CLR["bg"], fg=CLR["fg"]
-        ).pack(side="left")
-        self.min_note_var = tk.StringVar(value="0.05")
-        tk.Entry(
-            r5,
-            textvariable=self.min_note_var,
-            width=6,
-            relief="flat",
-            bg=CLR["input_bg"],
-            fg=CLR["input_fg"],
-            insertbackground=CLR["accent"],
-            font=(UI_FONT, 9),
-        ).pack(side="left", padx=px(4))
-        tk.Label(
-            r5, text=t("midifier.min_note_hint"), font=(UI_FONT, 8), bg=CLR["bg"], fg=CLR["fgdim"]
-        ).pack(side="left", padx=px(4))
 
     def _build_output(self) -> None:
         """Output."""
@@ -404,21 +362,21 @@ class MIDIfierTab(BaseTab):
             return
         try:
             threshold = common.number(
-                self.note_thresh_var.get() or "0.5", t("midifier.note_threshold"), 0.05, 0.99
+                self.options.note_thresh.get() or "0.5", t("midifier.note_threshold"), 0.05, 0.99
             )
             min_dur = common.number(
-                self.min_note_var.get() or "0.05", t("midifier.minimum_note_length"), 0.01, 5
+                self.options.min_note.get() or "0.05", t("midifier.minimum_note_length"), 0.01, 5
             )
-            gain = common.number(self.gain_var.get() or "0.6", t("midifier.gain"), 0.05, 5)
+            gain = common.number(self.options.gain.get() or "0.6", t("midifier.gain"), 0.05, 5)
             rate = int(
                 common.number(
-                    self.sr_var.get() or "44100", t("midifier.sample_rate_2"), 8000, 192000
+                    self.options.rate.get() or "44100", t("midifier.sample_rate_2"), 8000, 192000
                 )
             )
         except ValueError as exc:
             messagebox.showwarning(t("common.warning"), str(exc), parent=self)
             return
-        program = int(self.program_var.get().split(" - ")[0] or 0)
+        program = int(self.options.program.get().split(" - ")[0] or 0)
         out = self.out_var.get().strip() or self.suggest_output(src, "midified", ".mp3")
         if not out.lower().endswith(AUDIO_ONLY_EXTS):
             out = os.path.splitext(out)[0] + ".mp3"
@@ -426,7 +384,7 @@ class MIDIfierTab(BaseTab):
         if not out:
             return
         self.out_var.set(out)
-        save_midi = self.save_midi_var.get() and not is_midi
+        save_midi = self.options.save_midi.get() and not is_midi
         fs_exe, sf2 = player
         length = info.duration if info else None
 

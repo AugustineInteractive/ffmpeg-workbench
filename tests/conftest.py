@@ -28,6 +28,10 @@ if ROOT not in sys.path:
 _HOME = tempfile.mkdtemp(prefix="workbench-tests-")
 for _kind in ("config", "data", "cache", "log"):
     os.environ.setdefault(f"CROSSFADER_{_kind.upper()}_DIR", os.path.join(_HOME, _kind))
+if os.environ.get("GOLDEN") or os.environ.get("GOLDEN_UPDATE"):
+    # the page snapshots measure text with the app's own fonts only (tests/fonts.conf)
+    os.environ["FONTCONFIG_FILE"] = os.path.join(ROOT, "tests", "fonts.conf")
+    os.environ["XDG_CACHE_HOME"] = os.path.join(_HOME, "xdg-cache")
 
 
 def _record_commands(log_path: str) -> None:

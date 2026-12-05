@@ -3899,14 +3899,7 @@
                      "readonly"
                     ],
                     "values": [
-                     "Don't use",
-                     "Firefox",
-                     "LibreWolf",
-                     "Zen",
-                     "Waterfox",
-                     "Chrome",
-                     "Chromium",
-                     "Brave"
+                     "Don't use"
                     ],
                     "width": 34
                    },
@@ -5379,22 +5372,22 @@
              ],
              [
               "Date",
-              195,
+              204,
               "w"
              ],
              [
               "Title",
-              326,
+              335,
               "w"
              ],
              [
               "Duration",
-              144,
+              155,
               "w"
              ],
              [
               "File",
-              284,
+              295,
               "w"
              ]
             ],

@@ -1,5 +1,7 @@
 """Special Effects: every effect renders a valid, playable file from varied sources."""
 
+from typing import Any
+
 import pytest
 
 EFFECTS = [
@@ -41,17 +43,37 @@ def fx_tab():
     return h, h.open("Special Effects")
 
 
+def _find(tab, old) -> Any:
+    """The setting a recipe saved as *old* (e.g. "_fi_src"), wherever it lives now."""
+    path = next((new for new, was in type(tab).RECIPE_KEYS.items() if was == old), None)
+    if path is None:
+        return None
+    obj = tab
+    for part in path.split("."):
+        obj = getattr(obj, part)
+    return obj
+
+
+def _effect(tab, prefix):
+    """The effect whose settings were saved as "_<prefix>_...": the one owning its source."""
+    path = next(new for new, was in type(tab).RECIPE_KEYS.items() if was == f"_{prefix}_src")
+    obj = tab
+    for part in path.split(".")[:-1]:
+        obj = getattr(obj, part)
+    return obj
+
+
 def _shorten_times(tab, prefix):
     # keep event times inside our 4-6 s test clips
     for attr, val in (("_start", "0.5"), ("_at", "1.0"), ("_hold", "1.0"), ("_dur", "1.0")):
-        var = getattr(tab, f"_{prefix}{attr}", None)
+        var = _find(tab, f"_{prefix}{attr}")
         if var is not None and str(var.get()).replace(".", "", 1).isdigit():
             var.set(val)
     if prefix == "cd":
-        tab._cd_from.set("2")
-        tab._cd_start.set("0.5")
+        _find(tab, "_cd_from").set("2")
+        _find(tab, "_cd_start").set("0.5")
     if prefix == "lt":
-        tab._lt_title.set('O\'Brien: 50% \\ "quoted"')
+        _find(tab, "_lt_title").set('O\'Brien: 50% \\ "quoted"')
 
 
 @pytest.mark.gui
@@ -61,11 +83,11 @@ def _shorten_times(tab, prefix):
 def test_effect_renders(fx_tab, media, outdir, prefix, method, source):
     h, tab = fx_tab
     h.reset()
-    getattr(tab, f"_{prefix}_src").set(media[source])
+    _find(tab, f"_{prefix}_src").set(media[source])
     out = str(outdir / f"{prefix}_{source}.mp4")
-    getattr(tab, f"_{prefix}_out").set(out)
+    _find(tab, f"_{prefix}_out").set(out)
     _shorten_times(tab, prefix)
-    getattr(tab, method)()
+    _effect(tab, prefix).render()
     h.wait_idle(180)
     errs = h.dialogs.errors() + [d for d in h.dialogs.warnings() if "already as wide" not in d[2]]
     if prefix == "cb" and source == "vertical_noaudio":

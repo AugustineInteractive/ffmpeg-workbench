@@ -164,7 +164,7 @@
             "class": "Label",
             "disabledforeground": "#2C2C2C",
             "font": "<mono> 9",
-            "foreground": "#2ECC71",
+            "foreground": "#F39C12",
             "has_image": false,
             "justify": "left",
             "pack": {
@@ -177,7 +177,7 @@
              "pady": "2",
              "side": "top"
             },
-            "text": "  ✓  Audio → MIDI: built in (FFmpeg filter bank)\n  ✓  FluidSynth: /usr/bin/fluidsynth\n  ✓  SoundFont: GeneralUser-GS.sf2"
+            "text": "  ✓  Audio → MIDI: built in (FFmpeg filter bank)\n  ✗  FluidSynth not found - on Linux install the 'fluidsynth' package\n  ✓  SoundFont: GeneralUser-GS.sf2"
            },
            {
             "activebackground": "#1C1C1C",

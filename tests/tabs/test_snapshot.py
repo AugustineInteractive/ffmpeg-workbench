@@ -190,9 +190,9 @@ def test_snapshot_options_and_quick_save(ui, media, outdir):
     tab = ui.open("Snapshot")
     tab.load_file(media["hevc10"])
     ui.pump(0.3)
-    assert tab.deep_var.get()  # 10-bit source -> 16-bit PNG by default
-    tab.size_var.set(SIZES["half"])
-    tab.sharpen_var.set(SHARPEN[0.3])
+    assert tab.picture.deep_var.get()  # 10-bit source -> 16-bit PNG by default
+    tab.picture.size_var.set(SIZES["half"])
+    tab.picture.sharpen_var.set(SHARPEN[0.3])
     tab._options_changed()
     ui.pump(0.5)
     assert "cas=strength=0.3" in tab.chain() and "16-bit" in tab.size_lbl.cget("text")

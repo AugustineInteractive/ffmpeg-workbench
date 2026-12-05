@@ -1,6 +1,6 @@
 {
  "settings": {
-  "_engine_var": "Online neural voices (best quality)",
+  "_engine_var": "",
   "audio_fmt._text": "MP3  320k",
   "mix_mode_var": "mix",
   "mode_var": "standalone",
@@ -146,17 +146,17 @@
     "pack_order": []
    },
    {
-    "background": "#1A2A1A",
+    "background": "#2A1A1A",
     "children": [
      {
       "activebackground": "#E2E2E2",
       "activeforeground": "#1A1A1A",
-      "background": "#1A2A1A",
+      "background": "#2A1A1A",
       "borderwidth": 0,
       "class": "Label",
       "disabledforeground": "#2C2C2C",
       "font": "<ui> 9",
-      "foreground": "#7A7A7A",
+      "foreground": "#EF9A9A",
       "has_image": false,
       "pack": {
        "anchor": "center",
@@ -164,66 +164,11 @@
        "fill": "none",
        "ipadx": "0",
        "ipady": "0",
-       "padx": "(16, 4)",
+       "padx": "16",
        "pady": "0",
        "side": "left"
       },
-      "text": "Voice engine:"
-     },
-     {
-      "binds": [
-       "<<ComboboxSelected>>"
-      ],
-      "class": "TCombobox",
-      "font": "<ui> 10",
-      "has_postcommand": false,
-      "has_validatecommand": false,
-      "has_xscrollcommand": false,
-      "pack": {
-       "anchor": "center",
-       "expand": "0",
-       "fill": "none",
-       "ipadx": "0",
-       "ipady": "0",
-       "padx": "0",
-       "pady": "0",
-       "side": "left"
-      },
-      "state": "readonly",
-      "textvariable": [
-       "var0",
-       "Online neural voices (best quality)"
-      ],
-      "ttk_state": [
-       "readonly"
-      ],
-      "values": [
-       "Online neural voices (best quality)",
-       "Offline - espeak-ng"
-      ],
-      "width": 40
-     },
-     {
-      "activebackground": "#E2E2E2",
-      "activeforeground": "#1A1A1A",
-      "background": "#1A2A1A",
-      "borderwidth": 0,
-      "class": "Label",
-      "disabledforeground": "#2C2C2C",
-      "font": "<ui> 9",
-      "foreground": "#7A7A7A",
-      "has_image": false,
-      "pack": {
-       "anchor": "center",
-       "expand": "0",
-       "fill": "none",
-       "ipadx": "0",
-       "ipady": "0",
-       "padx": "8",
-       "pady": "0",
-       "side": "left"
-      },
-      "text": "Needs internet. Uses the proxy from Settings → Network."
+      "text": "⚠  No voice engine available - the online voices are missing from this copy and the system has no offline voice (on Linux: install espeak-ng)."
      }
     ],
     "class": "Frame",
@@ -238,9 +183,7 @@
      "side": "top"
     },
     "pack_order": [
-     0,
-     1,
-     2
+     0
     ],
     "pady": 4
    },
@@ -523,7 +466,7 @@
               },
               "state": "readonly",
               "textvariable": [
-               "var1",
+               "var0",
                "Brian  (British Male)"
               ],
               "ttk_state": [
@@ -632,7 +575,7 @@
               },
               "state": "readonly",
               "textvariable": [
-               "var2",
+               "var1",
                "Normal"
               ],
               "ttk_state": [
@@ -770,7 +713,7 @@
               "to": 100.0,
               "troughcolor": "#6c6c6c",
               "variable": [
-               "var3",
+               "var2",
                0
               ]
              },
@@ -870,7 +813,7 @@
               "to": 20.0,
               "troughcolor": "#6c6c6c",
               "variable": [
-               "var4",
+               "var3",
                0
               ]
              },
@@ -970,7 +913,7 @@
               "to": 50.0,
               "troughcolor": "#6c6c6c",
               "variable": [
-               "var5",
+               "var4",
                0
               ]
              },
@@ -1111,7 +1054,7 @@
               "text": "Standalone audio file",
               "value": "standalone",
               "variable": [
-               "var6",
+               "var5",
                "standalone"
               ]
              },
@@ -1140,7 +1083,7 @@
               "text": "Burn into video",
               "value": "video",
               "variable": [
-               "var6",
+               "var5",
                "standalone"
               ]
              }
@@ -1206,7 +1149,7 @@
               },
               "state": "readonly",
               "textvariable": [
-               "var7",
+               "var6",
                "MP3  320k"
               ],
               "ttk_state": [
@@ -1315,7 +1258,7 @@
               "selectbackground": "#3A8EE6",
               "selectforeground": "#FFFFFF",
               "textvariable": [
-               "var8",
+               "var7",
                ""
               ],
               "width": 56
@@ -1442,7 +1385,7 @@
               "selectbackground": "#3A8EE6",
               "selectforeground": "#FFFFFF",
               "textvariable": [
-               "var9",
+               "var8",
                ""
               ],
               "width": 52
@@ -1545,7 +1488,7 @@
                 "selectbackground": "#3A8EE6",
                 "selectforeground": "#FFFFFF",
                 "textvariable": [
-                 "var10",
+                 "var9",
                  "0"
                 ],
                 "width": 10
@@ -1658,7 +1601,7 @@
               "text": "Mix with original audio",
               "value": "mix",
               "variable": [
-               "var11",
+               "var10",
                "mix"
               ]
              },
@@ -1687,7 +1630,7 @@
               "text": "Replace original audio",
               "value": "replace",
               "variable": [
-               "var11",
+               "var10",
                "mix"
               ]
              }
@@ -1764,7 +1707,7 @@
               "to": 1.0,
               "troughcolor": "#6c6c6c",
               "variable": [
-               "var12",
+               "var11",
                0.5
               ]
              },
@@ -1877,7 +1820,7 @@
               },
               "state": "readonly",
               "textvariable": [
-               "var13",
+               "var12",
                "Copy video stream  (fast, no re-encode)"
               ],
               "ttk_state": [
@@ -1952,7 +1895,7 @@
               "selectcolor": "#212121",
               "text": "📄  Export SRT subtitle file alongside output  (word-level timing from edge-tts)",
               "variable": [
-               "var14",
+               "var13",
                0
               ]
              }
@@ -1999,7 +1942,7 @@
               "selectcolor": "#212121",
               "text": "📊  Auto-normalise TTS audio to −16 LUFS  (broadcast standard)",
               "variable": [
-               "var15",
+               "var14",
                1
               ]
              }
@@ -2090,7 +2033,7 @@
               "selectbackground": "#3A8EE6",
               "selectforeground": "#FFFFFF",
               "textvariable": [
-               "var16",
+               "var15",
                "0.0"
               ],
               "width": 5
@@ -2141,7 +2084,7 @@
               "selectbackground": "#3A8EE6",
               "selectforeground": "#FFFFFF",
               "textvariable": [
-               "var17",
+               "var16",
                "0.3"
               ],
               "width": 5

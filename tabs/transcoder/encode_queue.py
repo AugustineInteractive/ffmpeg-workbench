@@ -68,10 +68,146 @@ def progress_text(task: RenderTask) -> str:
 # ─────────────────────────────────────────────────────────────────────────────
 
 
+class JobEditor:
+    """The right-hand panel: a job's source, output and encode settings, and the
+    buttons that add it (or a whole folder of them) to the queue."""
+
+    def __init__(
+        self, parent: tk.Misc, *, add: Callable[[], object], add_folder: Callable[[], object]
+    ) -> None:
+        self.editor: dict[str, tk.StringVar] = {}  # the fields, by name
+        tk.Label(
+            parent,
+            text=t("encode_queue.editor_section"),
+            font=(UI_FONT, 9, "bold"),
+            fg=CLR["fgdim"],
+        ).pack(anchor="w", padx=px(8), pady=px(6, 2))
+
+        self.editor_frame = scroll_body(parent)
+
+        ef = self.editor_frame
+
+        # Source / output
+        self.src = tk.StringVar()
+        FileRow(
+            ef,
+            t("encode_queue.source_label"),
+            self.src,
+            width=16,
+            label_width=12,
+            on_change=self._source_chosen,
+        ).pack(fill="x", padx=px(10), pady=px(4))
+
+        self.out = tk.StringVar()
+        out_row = SaveRow(ef, t("encode_queue.output_label"), self.out)
+        out_row.entry.config(width=12)  # a narrow panel: the box still stretches to fill it
+        out_row.pack(fill="x", padx=px(10), pady=px(4))
+        self._build_editor_fields(ef)
+        self._build_editor_buttons(ef, add, add_folder)
+
+    def _build_editor_fields(self, ef: tk.Frame) -> None:
+        """Codec, quality and the other encode settings, and extra filters and arguments."""
+        # Codec / quality fields
+        fields = [
+            (t("encode_queue.video_codec"), "ed_vcodec_var", eq.VIDEO_CODECS, "libx264"),
+            (t("common.crf"), "ed_crf_var", None, "18"),
+            (t("common.preset"), "ed_preset_var", eq.PRESETS, "fast"),
+            (t("common.resolution"), "ed_res_var", RESOLUTIONS, "Source"),
+            (
+                t("batch_joiner.lbl_fps"),
+                "ed_fps_var",
+                ["Source", "23.976", "24", "25", "29.97", "30", "50", "60"],
+                "Source",
+            ),
+            (
+                t_or("encode_queue.audio_codec", "Audio codec:"),
+                "ed_acodec_var",
+                eq.AUDIO_CODECS,
+                "aac",
+            ),
+            (
+                t_or("encode_queue.audio_bitrate", "Audio bitrate:"),
+                "ed_abitrate_var",
+                ["64k", "96k", "128k", "192k", "256k", "320k"],
+                "192k",
+            ),
+        ]
+        for label, attr, choices, default in fields:
+            var = tk.StringVar(value=default)
+            self.editor[attr] = var
+            f = tk.Frame(ef)
+            f.pack(fill="x", padx=px(10), pady=px(4))
+            tk.Label(f, text=label, width=14, anchor="e").pack(side="left")
+            if choices:
+                ttk.Combobox(f, textvariable=var, values=choices, state="readonly", width=18).pack(
+                    side="left", padx=px(4)
+                )
+            else:
+                tk.Entry(f, textvariable=var, width=8, relief="flat").pack(side="left", padx=px(4))
+
+        for label, attr in [
+            (t_or("encode_queue.extra_vf", "Extra -vf:"), "ed_evf_var"),
+            (t_or("encode_queue.extra_args", "Extra args:"), "ed_eargs_var"),
+        ]:
+            var = tk.StringVar()
+            self.editor[attr] = var
+            f = tk.Frame(ef)
+            f.pack(fill="x", padx=px(10), pady=px(4))
+            tk.Label(f, text=label, width=14, anchor="e").pack(side="left")
+            tk.Entry(f, textvariable=var, width=22, relief="flat").pack(
+                side="left", fill="x", expand=True, padx=px(4)
+            )
+
+    @staticmethod
+    def _build_editor_buttons(
+        ef: tk.Frame, add: Callable[[], object], add_folder: Callable[[], object]
+    ) -> None:
+        """Add to queue, and add a whole folder."""
+        # Submit button
+        tk.Button(
+            ef,
+            text=t("encode_queue.add_to_queue_button"),
+            bg=CLR["green"],
+            fg="black",
+            font=(UI_FONT, 10, "bold"),
+            command=add,
+        ).pack(pady=px(10), padx=px(10), fill="x")
+
+        # Add folder button
+        tk.Button(
+            ef,
+            text=t("encode_queue.add_folder_button"),
+            bg=CLR["panel"],
+            fg=CLR["fg"],
+            font=(UI_FONT, 9),
+            command=add_folder,
+        ).pack(pady=px(0, 6), padx=px(10), fill="x")
+
+    def _source_chosen(self, path: str) -> None:
+        if path and not self.out.get():
+            self.out.set(os.path.splitext(path)[0] + "_encoded.mp4")
+
+    def default_ext(self) -> str:
+        return eq.DEFAULT_EXT.get(self.editor["ed_vcodec_var"].get(), ".mp4")
+
+    def read(self) -> eq.EncodeJob:
+        """The job as set up (its source and output are the queue's to set)."""
+        j = eq.EncodeJob()
+        j.vcodec = self.editor["ed_vcodec_var"].get()
+        j.crf = self.editor["ed_crf_var"].get()
+        j.preset = self.editor["ed_preset_var"].get()
+        j.resolution = self.editor["ed_res_var"].get()
+        j.fps = self.editor["ed_fps_var"].get()
+        j.acodec = self.editor["ed_acodec_var"].get()
+        j.abitrate = self.editor["ed_abitrate_var"].get()
+        j.extra_vf = self.editor["ed_evf_var"].get()
+        j.extra_args = self.editor["ed_eargs_var"].get()
+        return j
+
+
 class EncodeQueueTab(BaseTab):
     def __init__(self, parent: tk.Misc) -> None:
         super().__init__(parent)
-        self.editor: dict[str, tk.StringVar] = {}  # the job editor's fields, by name
         self._editor_job: eq.EncodeJob | None = None
         self._selected_task_id: str | None = None
         self._build_ui()
@@ -97,7 +233,7 @@ class EncodeQueueTab(BaseTab):
         add_pane(paned, right, px(320))
 
         self._build_queue_panel(left)
-        self._build_editor_panel(right)
+        self.job = JobEditor(right, add=self._add_to_queue, add_folder=self._add_folder)
 
     # ── Queue list panel ──────────────────────────────────────────────────
     def _build_queue_panel(self, parent: tk.Misc) -> None:
@@ -183,111 +319,6 @@ class EncodeQueueTab(BaseTab):
         settings.LOW_PRIORITY_JOBS.set(self.low_var.get())
 
     # ── eq.EncodeJob editor panel ─────────────────────────────────────────────────
-    def _build_editor_panel(self, parent: tk.Misc) -> None:
-        tk.Label(
-            parent,
-            text=t("encode_queue.editor_section"),
-            font=(UI_FONT, 9, "bold"),
-            fg=CLR["fgdim"],
-        ).pack(anchor="w", padx=px(8), pady=px(6, 2))
-
-        self.editor_frame = scroll_body(parent)
-
-        ef = self.editor_frame
-
-        # Source / output
-        self.ed_src_var = tk.StringVar()
-        FileRow(
-            ef,
-            t("encode_queue.source_label"),
-            self.ed_src_var,
-            width=16,
-            label_width=12,
-            on_change=self._ed_source_chosen,
-        ).pack(fill="x", padx=px(10), pady=px(4))
-
-        self.ed_out_var = tk.StringVar()
-        out_row = SaveRow(ef, t("encode_queue.output_label"), self.ed_out_var)
-        out_row.entry.config(width=12)  # a narrow panel: the box still stretches to fill it
-        out_row.pack(fill="x", padx=px(10), pady=px(4))
-        self._build_editor_fields(ef)
-        self._build_editor_buttons(ef)
-
-    def _build_editor_fields(self, ef: tk.Frame) -> None:
-        """Codec, quality and the other encode settings, and extra filters and arguments."""
-        # Codec / quality fields
-        fields = [
-            (t("encode_queue.video_codec"), "ed_vcodec_var", eq.VIDEO_CODECS, "libx264"),
-            (t("common.crf"), "ed_crf_var", None, "18"),
-            (t("common.preset"), "ed_preset_var", eq.PRESETS, "fast"),
-            (t("common.resolution"), "ed_res_var", RESOLUTIONS, "Source"),
-            (
-                t("batch_joiner.lbl_fps"),
-                "ed_fps_var",
-                ["Source", "23.976", "24", "25", "29.97", "30", "50", "60"],
-                "Source",
-            ),
-            (
-                t_or("encode_queue.audio_codec", "Audio codec:"),
-                "ed_acodec_var",
-                eq.AUDIO_CODECS,
-                "aac",
-            ),
-            (
-                t_or("encode_queue.audio_bitrate", "Audio bitrate:"),
-                "ed_abitrate_var",
-                ["64k", "96k", "128k", "192k", "256k", "320k"],
-                "192k",
-            ),
-        ]
-        for label, attr, choices, default in fields:
-            var = tk.StringVar(value=default)
-            self.editor[attr] = var
-            f = tk.Frame(ef)
-            f.pack(fill="x", padx=px(10), pady=px(4))
-            tk.Label(f, text=label, width=14, anchor="e").pack(side="left")
-            if choices:
-                ttk.Combobox(f, textvariable=var, values=choices, state="readonly", width=18).pack(
-                    side="left", padx=px(4)
-                )
-            else:
-                tk.Entry(f, textvariable=var, width=8, relief="flat").pack(side="left", padx=px(4))
-
-        for label, attr in [
-            (t_or("encode_queue.extra_vf", "Extra -vf:"), "ed_evf_var"),
-            (t_or("encode_queue.extra_args", "Extra args:"), "ed_eargs_var"),
-        ]:
-            var = tk.StringVar()
-            self.editor[attr] = var
-            f = tk.Frame(ef)
-            f.pack(fill="x", padx=px(10), pady=px(4))
-            tk.Label(f, text=label, width=14, anchor="e").pack(side="left")
-            tk.Entry(f, textvariable=var, width=22, relief="flat").pack(
-                side="left", fill="x", expand=True, padx=px(4)
-            )
-
-    def _build_editor_buttons(self, ef: tk.Frame) -> None:
-        """Add to queue, and add a whole folder."""
-        # Submit button
-        tk.Button(
-            ef,
-            text=t("encode_queue.add_to_queue_button"),
-            bg=CLR["green"],
-            fg="black",
-            font=(UI_FONT, 10, "bold"),
-            command=self._add_to_queue,
-        ).pack(pady=px(10), padx=px(10), fill="x")
-
-        # Add folder button
-        tk.Button(
-            ef,
-            text=t("encode_queue.add_folder_button"),
-            bg=CLR["panel"],
-            fg=CLR["fg"],
-            font=(UI_FONT, 9),
-            command=self._add_folder,
-        ).pack(pady=px(0, 6), padx=px(10), fill="x")
-
     # ═══════════════════════════════════════════════════════════════════════
     #  Queue tree refresh  (called by RenderQueueManager update callback)
     # ═══════════════════════════════════════════════════════════════════════
@@ -371,12 +402,8 @@ class EncodeQueueTab(BaseTab):
     # ═══════════════════════════════════════════════════════════════════════
     #  Editor: add new encode jobs
     # ═══════════════════════════════════════════════════════════════════════
-    def _ed_source_chosen(self, path: str) -> None:
-        if path and not self.ed_out_var.get():
-            self.ed_out_var.set(os.path.splitext(path)[0] + "_encoded.mp4")
-
     def _queue_job(self, src: str, out: str) -> bool:
-        j = self._read_editor()
+        j = self.job.read()
         j.src, j.out = src, out
         try:
             cmd = j.build_cmd()
@@ -398,30 +425,27 @@ class EncodeQueueTab(BaseTab):
         )
         return True
 
-    def _default_ext(self) -> str:
-        return eq.DEFAULT_EXT.get(self.editor["ed_vcodec_var"].get(), ".mp4")
-
     def load_file(self, path: str) -> bool:
         """A dropped video becomes the source of the job being set up."""
         if dialogs.kind_of(path) != "video":
             return False
-        self.ed_src_var.set(path)
+        self.job.src.set(path)
         return True
 
     def _add_to_queue(self) -> None:
-        src = self.ed_src_var.get().strip()
+        src = self.job.src.get().strip()
         if not src or not os.path.isfile(src):
             messagebox.showwarning(
                 t("encode_queue.no_source_title"), t("encode_queue.no_source_message"), parent=self
             )
             return
-        out = self.ed_out_var.get().strip() or self.suggest_output(
-            src, "encoded", self._default_ext()
+        out = self.job.out.get().strip() or self.suggest_output(
+            src, "encoded", self.job.default_ext()
         )
-        out = self.confirm_output(out, [src], default_ext=self._default_ext())
+        out = self.confirm_output(out, [src], default_ext=self.job.default_ext())
         if not out:
             return
-        self.ed_out_var.set(out)
+        self.job.out.set(out)
         self._queue_job(src, out)
 
     def _add_folder(self) -> None:
@@ -431,7 +455,7 @@ class EncodeQueueTab(BaseTab):
         if not folder:
             return
         exts = {".mp4", ".mov", ".mkv", ".avi", ".webm", ".flv", ".m4v", ".mts", ".m2ts", ".mxf"}
-        ext = self._default_ext()
+        ext = self.job.default_ext()
         count = 0
         taken: set[str] = set()
         for fn in sorted(os.listdir(folder)):
@@ -461,19 +485,6 @@ class EncodeQueueTab(BaseTab):
             messagebox.showwarning(
                 t("common.warning"), t("encode_queue.no_video_files_to_add_were_found"), parent=self
             )
-
-    def _read_editor(self) -> eq.EncodeJob:
-        j = eq.EncodeJob()
-        j.vcodec = self.editor["ed_vcodec_var"].get()
-        j.crf = self.editor["ed_crf_var"].get()
-        j.preset = self.editor["ed_preset_var"].get()
-        j.resolution = self.editor["ed_res_var"].get()
-        j.fps = self.editor["ed_fps_var"].get()
-        j.acodec = self.editor["ed_acodec_var"].get()
-        j.abitrate = self.editor["ed_abitrate_var"].get()
-        j.extra_vf = self.editor["ed_evf_var"].get()
-        j.extra_args = self.editor["ed_eargs_var"].get()
-        return j
 
     def _on_task_progress(self, task_id: str, line: str) -> None:
         if self._selected_task_id == task_id:

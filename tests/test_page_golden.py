@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import contextlib
 import os
+import sys
 import tkinter as tk
 from typing import Any
 
@@ -26,18 +27,35 @@ pytestmark = pytest.mark.skipif(
 @pytest.fixture(autouse=True)
 def same_machine_everywhere(monkeypatch):
     """What a page shows about this machine - its graphics card's encoders, Vulkan,
-    the upscalers, the AI pack and separator - as on a machine with none of them,
-    so the snapshots are the same here and on CI."""
-    from core import capabilities, encoders, hardware, packs, upscale
+    the upscalers, the AI pack and separator, its processor cores, browsers, sound
+    devices, network addresses, voices and FluidSynth - as on a plain machine with
+    none of them, so the snapshots are the same here and on CI."""
+    from core import (
+        browsers,
+        capabilities,
+        encoders,
+        hardware,
+        midi,
+        network,
+        packs,
+        recorder,
+        upscale,
+    )
+    from core import tts as tts_core
     from tabs.audio.laugh_track import panels as laugh_panels
     from tabs.audio.laugh_track import tab as laugh_tab
 
-    real_get = capabilities.get
+    real_get, real_peek = capabilities.get, capabilities.peek
     monkeypatch.setattr(encoders, "hw_available", lambda *_a, **_k: {})
     monkeypatch.setattr(encoders, "hw_known", lambda *_a, **_k: True)
     monkeypatch.setattr(encoders, "working_hw_kinds", lambda *_a, **_k: [])
     monkeypatch.setattr(
         capabilities, "get", lambda name: False if name == "vulkan" else real_get(name)
+    )
+    monkeypatch.setattr(
+        capabilities,
+        "peek",
+        lambda name, default=None: False if name == "vulkan" else real_peek(name, default),
     )
     monkeypatch.setattr(hardware, "detect_gpu", lambda: "")
     monkeypatch.setattr(upscale, "available", lambda: [])
@@ -45,6 +63,34 @@ def same_machine_everywhere(monkeypatch):
     monkeypatch.setattr(laugh_panels, "detect_gpu", lambda: "")
     for module in (laugh_panels, laugh_tab):
         monkeypatch.setattr(module, "find_separator", lambda: None)
+    monkeypatch.setattr(os, "cpu_count", lambda: 8)
+    for module, name, fake in (
+        (browsers, "find", lambda *_a, **_k: []),
+        (midi, "find_fluidsynth", lambda: None),
+        (recorder, "audio_sources", lambda: []),
+        (network, "local_addresses", lambda: []),
+        (tts_core, "edge_available", lambda: False),
+        (tts_core, "system_engine_label", lambda: ""),
+    ):
+        _everywhere(monkeypatch, module, name, fake)
+    for name, value in (("EDGE_TTS_OK", False), ("SYSTEM_TTS", "")):  # read once, on import
+        for module in list(sys.modules.values()):
+            if getattr(module, "__name__", "").startswith("tabs.audio.tts") and hasattr(
+                module, name
+            ):
+                monkeypatch.setattr(module, name, value)
+
+
+def _everywhere(monkeypatch: Any, module: Any, name: str, fake: Any) -> None:
+    """*module.name* is *fake*, also where a page imported it by name already."""
+    real = getattr(module, name)
+    monkeypatch.setattr(module, name, fake)
+    for other in list(sys.modules.values()):
+        if (
+            getattr(other, "__name__", "").startswith("tabs.")
+            and getattr(other, name, None) is real
+        ):
+            monkeypatch.setattr(other, name, fake)
 
 
 def _tools() -> list[Any]:

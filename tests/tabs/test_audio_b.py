@@ -493,7 +493,7 @@ def test_midifier_end_to_end(ui, outdir, tmp_path):
     tab = ui.open("MIDIfier")
     ui.wait_idle(30)
     tab.src_var.set(src)
-    tab.save_midi_var.set(True)
+    tab.options.save_midi.set(True)
     out = str(outdir / "arp_midified.mp3")
     tab.out_var.set(out)
     tab._run()

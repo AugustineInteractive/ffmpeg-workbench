@@ -140,7 +140,7 @@ def test_thread_pools_live_only_in_core_tasks():
 
 #: pages that read a time field themselves, and why a time picker doesn't fit
 OWN_TIME_FIELDS = {
-    "tabs/cutting/trimmer.py": "the trimming tool itself: its own handles, set-to-preview buttons, fix-up on Enter",
+    "tabs/cutting/trimmer/tab.py": "the trimming tool itself: its own handles, set-to-preview buttons, fix-up on Enter",
     "tabs/audio/waveform.py": "the waveform editor's own in/out marks",
     "tabs/audio/replacer.py": "a signed offset (+/-), not a moment in a video",
     "tabs/social/chapter_markers.py": "a 'jump to' box for the chapter list",
@@ -153,7 +153,7 @@ def test_pages_read_times_through_the_kit():
     hand-made entry parsed on the spot."""
     import re
 
-    pattern = re.compile(r"parse_time\(self\.\w+\.get\(\)")
+    pattern = re.compile(r"parse_time\(self\.[\w.]+\.get\(\)")
     users = {
         rel
         for rel, path in _py_files("tabs")
@@ -441,7 +441,7 @@ def test_pages_never_import_other_pages():
 
 
 #: pages with a layout of their own instead of the standard header: the welcome screen's hero title
-OWN_HEADER = {"tabs/system/start.py": "the welcome screen's hero title"}
+OWN_HEADER = {"tabs/system/start": "the welcome screen's hero title"}
 
 
 def _calls(tree: ast.AST, name: str) -> bool:
@@ -666,29 +666,14 @@ MAX_CLASS_LINES = 800
 #: their budget comes down as they are split into parts that do one job each)
 NEW_CLASS_LINES = 400
 CLASS_LINE_BUDGET: dict[str, int] = {
-    "shell/app.py:App": 406,
-    "tabs/all_in_one.py:AllInOneTab": 726,
-    "tabs/audio/midifier.py:MIDIfierTab": 421,
-    "tabs/audio/mixer.py:AudioMixerTab": 408,
     "tabs/audio/waveform.py:WaveformEditorTab": 491,
-    "tabs/base_tab.py:BaseTab": 430,
     "tabs/cutting/crossfader.py:CrossfaderTab": 537,
-    "tabs/cutting/splitter.py:MultiSplitterTab": 421,
-    "tabs/cutting/trimmer.py:TrimmerTab": 713,
     "tabs/social/auto_subs.py:AutoSubsTab": 523,
     "tabs/social/chapter_markers.py:ChapterMarkersTab": 541,
-    "tabs/social/collage.py:VideoCollageTab": 479,
-    "tabs/social/contact_sheet.py:ContactSheetTab": 436,
     "tabs/social/intro_maker.py:IntroMakerTab": 492,
-    "tabs/social/snapshot.py:SnapshotTab": 452,
     "tabs/social/webcam.py:WebcamStudioTab": 688,
     "tabs/system/settings/appearance.py:AppearancePart": 423,
     "tabs/system/settings/network.py:NetworkPart": 553,
-    "tabs/system/start.py:StartTab": 598,
-    "tabs/transcoder/compare.py:CompareQualityTab": 411,
-    "tabs/transcoder/encode_queue.py:EncodeQueueTab": 425,
-    "tabs/transcoder/presets.py:PresetManagerTab": 477,
-    "tabs/visuals/region_blur.py:RegionBlurTab": 479,
     "tabs/visuals/text_blur.py:TextBlurTab": 791,
 }
 

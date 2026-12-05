@@ -22,11 +22,11 @@ def test_parse_time_is_strict():
 def _trim(ui, media, outdir, src, start, end, copy, name):
     tab = ui.open("Quick Trimmer")
     assert tab.load_file(media[src])
-    tab._copy_mode.set(copy)
+    tab.export.copy.set(copy)
     out = str(outdir / name)
     tab._out_var.set(out)
-    tab._start_var.set(start)
-    tab._end_var.set(end)
+    tab.marks.start.set(start)
+    tab.marks.end.set(end)
     ui.click_text(tab, tab.btn_render.cget("text")[:6])
     ui.wait_idle(120)
     assert not ui.dialogs.errors(), ui.dialogs.errors()
@@ -57,11 +57,11 @@ def test_accurate_trim_is_exact_and_8bit(ui, media, outdir):
 def test_invalid_time_is_rejected_not_zeroed(ui, media):
     tab = ui.open("Quick Trimmer")
     tab.load_file(media["h264"])
-    tab._start_var.set("00:02.000")
+    tab.marks.start.set("00:02.000")
     tab._apply_typed_times()
-    tab._start_var.set("abc")
+    tab.marks.start.set("abc")
     tab._apply_typed_times()
-    assert tab._start_var.get() == "00:02.000"
+    assert tab.marks.start.get() == "00:02.000"
 
 
 @pytest.mark.gui
@@ -69,20 +69,20 @@ def test_invalid_time_is_rejected_not_zeroed(ui, media):
 def test_cut_out_keeps_the_rest_and_dips_at_the_join(ui, media, outdir):
     tab = ui.open("Quick Trimmer")
     assert tab.load_file(media["h264"])
-    tab._cut_out.set(True)
-    tab._mode_changed()
-    assert not tab._copy_mode.get()  # cutting out always re-encodes
-    tab._fade_var.set("0.3")
+    tab.export.cut_out.set(True)
+    tab.export.mode_changed()
+    assert not tab.export.copy.get()  # cutting out always re-encodes
+    tab.export.fade.set("0.3")
     out = str(outdir / "cut_out.mp4")
     tab._out_var.set(out)
-    tab._start_var.set("00:02.000")
-    tab._end_var.set("00:04.000")
+    tab.marks.start.set("00:02.000")
+    tab.marks.end.set("00:04.000")
     tab._run_trim()
     ui.wait_idle(120)
     assert not ui.dialogs.errors(), ui.dialogs.errors()
     ui.assert_media(out, video=True, audio=True, min_duration=3.9, max_duration=4.1)  # 6 s - 2 s
-    tab._cut_out.set(False)
-    tab._mode_changed()
+    tab.export.cut_out.set(False)
+    tab.export.mode_changed()
 
 
 @pytest.mark.ffmpeg

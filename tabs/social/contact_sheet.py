@@ -37,7 +37,7 @@ from core.ops import contact_sheet as cs
 from core.paths import temp_dir
 from core.scaling import px
 from tabs import common
-from tabs.base_tab import CLR, UI_FONT, BaseTab, add_tooltip
+from tabs.base_tab import CLR, UI_FONT, BaseTab, add_tooltip, form_row
 from tabs.kit import dialogs
 from tabs.kit.widgets import ChoiceBox, ColourButton
 from tabs.widgets import FileRow, FramePreview, SaveRow, output_box, scroll_body
@@ -107,6 +107,101 @@ THRESHOLDS = {Sensitivity.FEWER: 0.45, Sensitivity.NORMAL: 0.3, Sensitivity.MORE
 PREVIEW_W, PREVIEW_H = 880, 520
 
 
+def spin(
+    parent: tk.Misc,
+    row: int,
+    label: str,
+    values: tuple[int, int, int],
+    changed: Callable[..., object],
+    *,
+    step: int = 1,
+    unit: str = "",
+) -> tk.StringVar:
+    """A labelled number box on *row* of *parent*'s grid (*values*: its starting
+    value, lowest and highest); its StringVar."""
+    value, low, high = values
+    var = tk.StringVar(value=str(value))
+    box = tk.Spinbox(parent, from_=low, to=high, increment=step, textvariable=var, width=6)
+    form_row(parent, row, label, box, pady=2)
+    if unit:
+        tk.Label(parent, text=unit, fg=CLR["fgdim"]).grid(row=row, column=2, sticky="w")
+    var.trace_add("write", changed)
+    return var
+
+
+class TextBox:
+    """The "Text" box: which details the header shows, a title, where the times
+    go and the tile numbers, the font, its size and colour (*changed* after any)."""
+
+    def __init__(self, cols: tk.Frame, changed: Callable[..., object]) -> None:
+        self._changed = changed
+        f = tk.LabelFrame(cols, text=t("watermark.text"), padx=px(10), pady=px(6))
+        f.pack(side="left", fill="both", expand=True)
+        ticks = tk.Frame(f)
+        ticks.grid(row=0, column=0, columnspan=4, sticky="w")
+        self.detail_vars: dict[cs.Detail, tk.BooleanVar] = {}
+        for i, (detail, label) in enumerate(DETAILS.items()):
+            var = tk.BooleanVar(value=detail in cs.DEFAULT_DETAILS)
+            var.trace_add("write", self._changed)
+            tk.Checkbutton(ticks, text=label, variable=var).grid(
+                row=i // 3, column=i % 3, sticky="w"
+            )
+            self.detail_vars[detail] = var
+        self.title_var = tk.StringVar()
+        self.title_var.trace_add("write", self._changed)
+        title = tk.Entry(f, textvariable=self.title_var, width=24)
+        form_row(f, 1, t("chapter_markers.title"), title, pady=(4, 0))
+        add_tooltip(title, t("contact_sheet.shown_in_place_of_the_file_name"))
+        self.corner = ChoiceBox(
+            f, CORNERS, cs.Corner.BOTTOM_RIGHT, width=12, on_change=self._changed
+        )
+        self.numbers_var = tk.BooleanVar(value=False)
+        self.numbers_var.trace_add("write", self._changed)
+        form_row(
+            f,
+            2,
+            t("contact_sheet.times"),
+            self.corner,
+            tk.Checkbutton(f, text=t("contact_sheet.tile_numbers"), variable=self.numbers_var),
+            pady=2,
+        )
+        self._build_font(f)
+
+    def _build_font(self, f: tk.LabelFrame) -> None:
+        self.font_var = tk.StringVar(value="Montserrat")
+        fonts = tk.OptionMenu(f, self.font_var, *ass.families())
+        fonts.configure(relief="flat", width=14)
+        form_row(f, 3, t("hard_subber.font_label"), fonts, pady=2)
+        self.font_var.trace_add("write", self._changed)
+        size = tk.Frame(f)
+        size.grid(row=4, column=0, columnspan=4, sticky="w")
+        self.text_size_var = spin(
+            size, 0, t("titles.text_size"), (0, 0, 60), self._changed, unit="(0 = automatic)"
+        )
+        self.text_btn = ColourButton(
+            f,
+            "#FFFFFF",
+            text=t("intro_maker.text_colour"),
+            width=12,
+            on_change=lambda _c: self._changed(),
+        )
+        self.text_btn.grid(row=5, column=0, columnspan=2, sticky="w", pady=px(4, 0))
+
+    def labels(self) -> cs.Labels:
+        """What the sheet says, as set.  ValueError (a sentence) when a box is wrong."""
+        return cs.Labels(
+            details=frozenset(d for d, var in self.detail_vars.items() if var.get()),
+            title=self.title_var.get(),
+            timestamps=self.corner.value,
+            numbers=self.numbers_var.get(),
+            font=self.font_var.get(),
+            text_size=int(
+                common.number(self.text_size_var.get() or "0", t("contact_sheet.text_size"), 0, 120)
+            ),
+            text_colour=self.text_btn.colour,
+        )
+
+
 class ContactSheetTab(BaseTab):
     def __init__(self, parent: tk.Misc) -> None:
         super().__init__(parent)
@@ -135,7 +230,7 @@ class ContactSheetTab(BaseTab):
         cols.pack(fill="x", padx=px(20), pady=px(6, 0))
         self._build_grid(cols)
         self._build_frames(cols)
-        self._build_text(cols)
+        self.text = TextBox(cols, self._changed)
         self._build_output(body)
 
     def _build_preview(self, body: tk.Frame) -> None:
@@ -172,27 +267,6 @@ class ContactSheetTab(BaseTab):
         )
         self.status_lbl.pack(pady=px(2, 0))
 
-    def _spin(
-        self,
-        parent: tk.Misc,
-        row: int,
-        label: str,
-        value: int,
-        low: int,
-        high: int,
-        *,
-        step: int = 1,
-        unit: str = "",
-    ) -> tk.StringVar:
-        """A labelled number box on *row* of *parent*'s grid; its StringVar."""
-        var = tk.StringVar(value=str(value))
-        box = tk.Spinbox(parent, from_=low, to=high, increment=step, textvariable=var, width=6)
-        self.form_row(parent, row, label, box, pady=2)
-        if unit:
-            tk.Label(parent, text=unit, fg=CLR["fgdim"]).grid(row=row, column=2, sticky="w")
-        var.trace_add("write", self._changed)
-        return var
-
     def _build_grid(self, cols: tk.Frame) -> None:
         f = tk.LabelFrame(cols, text=t("contact_sheet.grid"), padx=px(10), pady=px(6))
         f.pack(side="left", fill="both", expand=True, padx=px(0, 6))
@@ -203,14 +277,18 @@ class ContactSheetTab(BaseTab):
                 presets, text=f"{c}×{r}", relief="flat", width=4, command=partial(self._grid, c, r)
             )
             b.pack(side="left", padx=px(0, 2))
-        self.cols_var = self._spin(f, 1, t("frame_extractor.columns_label"), 4, 1, 12)
-        self.rows_var = self._spin(f, 2, t("frame_extractor.rows_label"), 5, 1, 20)
-        self.tile_var = self._spin(
-            f, 3, t("contact_sheet.tile_width"), 384, 120, 1280, step=16, unit="px"
+        self.cols_var = spin(f, 1, t("frame_extractor.columns_label"), (4, 1, 12), self._changed)
+        self.rows_var = spin(f, 2, t("frame_extractor.rows_label"), (5, 1, 20), self._changed)
+        self.tile_var = spin(
+            f, 3, t("contact_sheet.tile_width"), (384, 120, 1280), self._changed, step=16, unit="px"
         )
-        self.gap_var = self._spin(f, 4, t("contact_sheet.gap"), 8, 0, 60, unit="px")
-        self.margin_var = self._spin(f, 5, t("hard_subber.margin"), 20, 0, 160, unit="px")
-        self.border_var = self._spin(f, 6, t("contact_sheet.border_2"), 0, 0, 16, unit="px")
+        self.gap_var = spin(f, 4, t("contact_sheet.gap"), (8, 0, 60), self._changed, unit="px")
+        self.margin_var = spin(
+            f, 5, t("hard_subber.margin"), (20, 0, 160), self._changed, unit="px"
+        )
+        self.border_var = spin(
+            f, 6, t("contact_sheet.border_2"), (0, 0, 16), self._changed, unit="px"
+        )
         swatches = tk.Frame(f)
         swatches.grid(row=7, column=0, columnspan=3, sticky="w", pady=px(4, 0))
         self.bg_btn = ColourButton(
@@ -243,8 +321,12 @@ class ContactSheetTab(BaseTab):
             f, SENSITIVITY, Sensitivity.NORMAL, width=16, on_change=self._changed
         )
         self.sensitivity.grid(row=3, column=0, columnspan=3, sticky="w", pady=px(0, 4))
-        self.skip_start_var = self._spin(f, 4, t("contact_sheet.skip_start"), 0, 0, 45, unit="%")
-        self.skip_end_var = self._spin(f, 5, t("contact_sheet.skip_end"), 0, 0, 45, unit="%")
+        self.skip_start_var = spin(
+            f, 4, t("contact_sheet.skip_start"), (0, 0, 45), self._changed, unit="%"
+        )
+        self.skip_end_var = spin(
+            f, 5, t("contact_sheet.skip_end"), (0, 0, 45), self._changed, unit="%"
+        )
         tk.Label(
             f,
             text=t("contact_sheet.skipping_leaves_out_opening_titles_and_end"),
@@ -254,55 +336,6 @@ class ContactSheetTab(BaseTab):
             justify="left",
         ).grid(row=6, column=0, columnspan=3, sticky="w", pady=px(4, 0))
         self._sampling_changed()
-
-    def _build_text(self, cols: tk.Frame) -> None:
-        f = tk.LabelFrame(cols, text=t("watermark.text"), padx=px(10), pady=px(6))
-        f.pack(side="left", fill="both", expand=True)
-        ticks = tk.Frame(f)
-        ticks.grid(row=0, column=0, columnspan=4, sticky="w")
-        self.detail_vars: dict[cs.Detail, tk.BooleanVar] = {}
-        for i, (detail, label) in enumerate(DETAILS.items()):
-            var = tk.BooleanVar(value=detail in cs.DEFAULT_DETAILS)
-            var.trace_add("write", self._changed)
-            tk.Checkbutton(ticks, text=label, variable=var).grid(
-                row=i // 3, column=i % 3, sticky="w"
-            )
-            self.detail_vars[detail] = var
-        self.title_var = tk.StringVar()
-        self.title_var.trace_add("write", self._changed)
-        title = tk.Entry(f, textvariable=self.title_var, width=24)
-        self.form_row(f, 1, t("chapter_markers.title"), title, pady=(4, 0))
-        add_tooltip(title, t("contact_sheet.shown_in_place_of_the_file_name"))
-        self.corner = ChoiceBox(
-            f, CORNERS, cs.Corner.BOTTOM_RIGHT, width=12, on_change=self._changed
-        )
-        self.numbers_var = tk.BooleanVar(value=False)
-        self.numbers_var.trace_add("write", self._changed)
-        self.form_row(
-            f,
-            2,
-            t("contact_sheet.times"),
-            self.corner,
-            tk.Checkbutton(f, text=t("contact_sheet.tile_numbers"), variable=self.numbers_var),
-            pady=2,
-        )
-        self._build_font(f)
-
-    def _build_font(self, f: tk.LabelFrame) -> None:
-        self.font_var = tk.StringVar(value="Montserrat")
-        fonts = tk.OptionMenu(f, self.font_var, *ass.families())
-        fonts.configure(relief="flat", width=14)
-        self.form_row(f, 3, t("hard_subber.font_label"), fonts, pady=2)
-        self.font_var.trace_add("write", self._changed)
-        size = tk.Frame(f)
-        size.grid(row=4, column=0, columnspan=4, sticky="w")
-        self.text_size_var = self._spin(
-            size, 0, t("titles.text_size"), 0, 0, 60, unit="(0 = automatic)"
-        )
-        self.text_btn = ColourButton(
-            f, "#FFFFFF", text=t("intro_maker.text_colour"), width=12, on_change=self._recolour
-        )
-        self.text_btn.grid(row=5, column=0, columnspan=2, sticky="w", pady=px(4, 0))
 
     def _build_output(self, body: tk.Frame) -> None:
         out_lf = output_box(body)
@@ -359,17 +392,7 @@ class ContactSheetTab(BaseTab):
             background=self.bg_btn.colour,
             border_colour=self.border_btn.colour,
         )
-        labels = cs.Labels(
-            details=frozenset(d for d, var in self.detail_vars.items() if var.get()),
-            title=self.title_var.get(),
-            timestamps=self.corner.value,
-            numbers=self.numbers_var.get(),
-            font=self.font_var.get(),
-            text_size=int(
-                common.number(self.text_size_var.get() or "0", t("contact_sheet.text_size"), 0, 120)
-            ),
-            text_colour=self.text_btn.colour,
-        )
+        labels = self.text.labels()
         picking = cs.Picking(
             sampling=self.sampling.value,
             skip_start=common.number(

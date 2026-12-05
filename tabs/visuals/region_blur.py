@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import dataclasses
 import tkinter as tk
+from collections.abc import Callable
 from dataclasses import dataclass
 from tkinter import messagebox, ttk
 from typing import Any
@@ -71,13 +72,187 @@ class _Box:
     h: float
 
 
+class RegionEditor:
+    """The regions drawn on the preview, and editing them there: drag on empty
+    picture for a new one, drag a region to move it, its edges and corners to
+    resize it.  *at()* is the time shown; *selected()* / *select(i)* the list's
+    choice; *add(region)* a new one; *moved(i)* after region *i* changed."""
+
+    def __init__(
+        self,
+        preview: FramePreview,
+        regions: list[Region],
+        *,
+        at: Callable[[], float],
+        selected: Callable[[], int | None],
+        select: Callable[[int], object],
+        add: Callable[[Region], object],
+        moved: Callable[[int], object],
+    ) -> None:
+        self.preview = preview
+        self.regions = regions
+        self._at = at
+        self._selected = selected
+        self._select = select
+        self._add = add
+        self._moved = moved
+        self.drag_now: _Drag | None = None
+        preview.after_draw = self.draw
+        c = preview.canvas
+        c.config(cursor="crosshair")
+        c.bind("<ButtonPress-1>", self.press)
+        c.bind("<B1-Motion>", self.move)
+        c.bind("<ButtonRelease-1>", self.release)
+        c.bind("<Motion>", self._hover)
+
+    def draw(self) -> None:
+        """The regions on the frame (the selected one with its handles), and the
+        box being drawn."""
+        c = self.preview.canvas
+        c.delete("region")
+        box = self.preview.image_box()
+        if box is None:
+            return
+        x0, y0, bw, bh = box
+        sel = self._selected()
+        now = self._at()
+        for i, region in enumerate(self.regions):
+            r = _Box(*region.at(now))
+            colour = CLR["accent"] if i == sel else CLR["orange"]
+            c.create_rectangle(
+                x0 + r.x * bw,
+                y0 + r.y * bh,
+                x0 + (r.x + r.w) * bw,
+                y0 + (r.y + r.h) * bh,
+                outline=colour,
+                width=px(2),
+                dash=() if i == sel else px(4, 2),
+                tags="region",
+            )
+            c.create_text(
+                x0 + r.x * bw + px(4),
+                y0 + r.y * bh + px(2),
+                text=f"{i + 1}{' 🎯' if region.track else ''}",
+                anchor="nw",
+                fill=colour,
+                font=(UI_FONT, 9, "bold"),
+                tags="region",
+            )
+            if i == sel:
+                boxedit.draw(
+                    c,
+                    x0 + r.x * bw,
+                    y0 + r.y * bh,
+                    x0 + (r.x + r.w) * bw,
+                    y0 + (r.y + r.h) * bh,
+                    colour,
+                    px(5),
+                    tag="region",
+                )
+        if self.drag_now and self.drag_now.rect:
+            a, b, cc, d = self.drag_now.rect
+            c.create_rectangle(
+                a, b, cc, d, outline="white", width=px(1), dash=px(3, 3), tags="region"
+            )
+
+    def _frac(self, ex: int, ey: int) -> tuple[float, float] | None:
+        box = self.preview.image_box()
+        if box is None:
+            return None
+        x0, y0, bw, bh = box
+        return min(1.0, max(0.0, (ex - x0) / bw)), min(1.0, max(0.0, (ey - y0) / bh))
+
+    def on_canvas(self, region: Region) -> boxedit.Rect | None:
+        box = self.preview.image_box()
+        if box is None:
+            return None
+        x0, y0, bw, bh = box
+        rx, ry, rw, rh = region.at(self._at())
+        return (x0 + rx * bw, y0 + ry * bh, rw * bw, rh * bh)
+
+    def _grabbed(self, ex: int, ey: int) -> tuple[int, str] | None:
+        """The region and part of it under the pointer: the selected region's
+        handles and edges first, then the inside of any region (topmost first)."""
+        sel = self._selected()
+        if sel is not None:
+            box = self.on_canvas(self.regions[sel])
+            part = boxedit.hit(box, ex, ey, px(7)) if box else None
+            if part:
+                return sel, part
+        for i in reversed(range(len(self.regions))):
+            box = self.on_canvas(self.regions[i])
+            if box and boxedit.hit(box, ex, ey, 0) == "move":
+                return i, "move"
+        return None
+
+    def _hover(self, ev: tk.Event[tk.Misc]) -> None:
+        if self.drag_now is None:
+            grabbed = self._grabbed(ev.x, ev.y)
+            boxedit.set_cursor(self.preview.canvas, grabbed[1] if grabbed else None)
+
+    def press(self, ev: tk.Event[tk.Misc]) -> None:
+        if self.preview.image_box() is None:
+            return
+        grabbed = self._grabbed(ev.x, ev.y)
+        if grabbed is None:
+            self.drag_now = _Drag((ev.x, ev.y))  # draw a new region
+            return
+        index, part = grabbed
+        if index != self._selected():
+            self._select(index)
+        r = self.regions[index]
+        before = r.at(self._at())
+        self.drag_now = _Drag((ev.x, ev.y), index=index, part=part, before=before)
+
+    def move(self, ev: tk.Event[tk.Misc]) -> None:
+        drag, box = self.drag_now, self.preview.image_box()
+        if not drag or box is None:
+            return
+        sx, sy = drag.start
+        if drag.index is None:
+            drag.rect = (min(sx, ev.x), min(sy, ev.y), max(sx, ev.x), max(sy, ev.y))
+        else:
+            _x0, _y0, bw, bh = box
+            r = self.regions[drag.index]
+            r.x, r.y, r.w, r.h = boxedit.drag(
+                drag.part, drag.before, (ev.x - sx) / bw, (ev.y - sy) / bh, (1.0, 1.0), minimum=0.01
+            )
+        self.draw()
+
+    def release(self, ev: tk.Event[tk.Misc]) -> None:
+        drag, self.drag_now = self.drag_now, None
+        if drag and drag.index is not None:  # moved or resized: relabel and redraw the blur
+            self._shift_track(self.regions[drag.index], drag.before)
+            self._moved(drag.index)
+            return
+        if not drag or not drag.rect:
+            return
+        a = self._frac(drag.rect[0], drag.rect[1])
+        b = self._frac(drag.rect[2], drag.rect[3])
+        if a and b and (b[0] - a[0]) > 0.01 and (b[1] - a[1]) > 0.01:
+            self._add(Region(a[0], a[1], b[0] - a[0], b[1] - a[1]))
+        self.draw()
+
+    @staticmethod
+    def _shift_track(r: Region, before: boxedit.Rect) -> None:
+        """A followed box moved or resized by hand: its whole path moves and
+        grows with it."""
+        if not r.track:
+            return
+        ox, oy, ow, oh = before
+        dx = (r.x + r.w / 2) - (ox + ow / 2)
+        dy = (r.y + r.h / 2) - (oy + oh / 2)
+        sw, sh = r.w / max(ow, 1e-4), r.h / max(oh, 1e-4)
+        for p in r.track:
+            p[1], p[2], p[3], p[4] = p[1] + dx, p[2] + dy, p[3] * sw, p[4] * sh
+
+
 class RegionBlurTab(BaseTab):
     def __init__(self, parent: tk.Misc) -> None:
         super().__init__(parent)
         self.src_var = tk.StringVar()
         self._info: ff.MediaInfo | None = None
         self.regions: list[Region] = []
-        self._drag: _Drag | None = None
         self._job: str | None = None
         self._build_ui()
 
@@ -105,13 +280,15 @@ class RegionBlurTab(BaseTab):
         left.pack(side="left")
         self.preview = FramePreview(left, PW, PH)
         self.preview.pack()
-        self.preview.after_draw = self._draw_regions
-        c = self.preview.canvas
-        c.config(cursor="crosshair")
-        c.bind("<ButtonPress-1>", self._press)
-        c.bind("<B1-Motion>", self._move)
-        c.bind("<ButtonRelease-1>", self._release)
-        c.bind("<Motion>", self._hover)
+        self.editor = RegionEditor(
+            self.preview,
+            self.regions,
+            at=lambda: float(self.pos_var.get()),
+            selected=self._selected,
+            select=self._pick,
+            add=self._add,
+            moved=self._relist,
+        )
         self.pos_var = tk.DoubleVar(value=0)
         self.slider = ttk.Scale(
             left,
@@ -250,148 +427,7 @@ class RegionBlurTab(BaseTab):
             self.preview.set_filter(blur_graph(self.regions, w, h, "[in]", ""), keep_time=True)
         else:
             self.preview.set_filter("", keep_time=False)
-        self._draw_regions()
-
-    def _draw_regions(self) -> None:
-        c = self.preview.canvas
-        c.delete("region")
-        box = self.preview.image_box()
-        if box is None:
-            return
-        x0, y0, bw, bh = box
-        sel = self._selected()
-        now = float(self.pos_var.get())
-        for i, region in enumerate(self.regions):
-            r = _Box(*region.at(now))
-            colour = CLR["accent"] if i == sel else CLR["orange"]
-            c.create_rectangle(
-                x0 + r.x * bw,
-                y0 + r.y * bh,
-                x0 + (r.x + r.w) * bw,
-                y0 + (r.y + r.h) * bh,
-                outline=colour,
-                width=px(2),
-                dash=() if i == sel else px(4, 2),
-                tags="region",
-            )
-            c.create_text(
-                x0 + r.x * bw + px(4),
-                y0 + r.y * bh + px(2),
-                text=f"{i + 1}{' 🎯' if region.track else ''}",
-                anchor="nw",
-                fill=colour,
-                font=(UI_FONT, 9, "bold"),
-                tags="region",
-            )
-            if i == sel:
-                boxedit.draw(
-                    c,
-                    x0 + r.x * bw,
-                    y0 + r.y * bh,
-                    x0 + (r.x + r.w) * bw,
-                    y0 + (r.y + r.h) * bh,
-                    colour,
-                    px(5),
-                    tag="region",
-                )
-        if self._drag and self._drag.rect:
-            a, b, cc, d = self._drag.rect
-            c.create_rectangle(
-                a, b, cc, d, outline="white", width=px(1), dash=px(3, 3), tags="region"
-            )
-
-    def _frac(self, ex: int, ey: int) -> tuple[float, float] | None:
-        box = self.preview.image_box()
-        if box is None:
-            return None
-        x0, y0, bw, bh = box
-        return min(1.0, max(0.0, (ex - x0) / bw)), min(1.0, max(0.0, (ey - y0) / bh))
-
-    def _on_canvas(self, region: Region) -> boxedit.Rect | None:
-        box = self.preview.image_box()
-        if box is None:
-            return None
-        x0, y0, bw, bh = box
-        rx, ry, rw, rh = region.at(float(self.pos_var.get()))
-        return (x0 + rx * bw, y0 + ry * bh, rw * bw, rh * bh)
-
-    def _grabbed(self, ex: int, ey: int) -> tuple[int, str] | None:
-        """The region and part of it under the pointer: the selected region's
-        handles and edges first, then the inside of any region (topmost first)."""
-        sel = self._selected()
-        if sel is not None:
-            box = self._on_canvas(self.regions[sel])
-            part = boxedit.hit(box, ex, ey, px(7)) if box else None
-            if part:
-                return sel, part
-        for i in reversed(range(len(self.regions))):
-            box = self._on_canvas(self.regions[i])
-            if box and boxedit.hit(box, ex, ey, 0) == "move":
-                return i, "move"
-        return None
-
-    def _hover(self, ev: tk.Event[tk.Misc]) -> None:
-        if self._drag is None:
-            grabbed = self._grabbed(ev.x, ev.y)
-            boxedit.set_cursor(self.preview.canvas, grabbed[1] if grabbed else None)
-
-    def _press(self, ev: tk.Event[tk.Misc]) -> None:
-        if self.preview.image_box() is None:
-            return
-        grabbed = self._grabbed(ev.x, ev.y)
-        if grabbed is None:
-            self._drag = _Drag((ev.x, ev.y))  # draw a new region
-            return
-        index, part = grabbed
-        if index != self._selected():
-            self.listbox.selection_clear(0, "end")
-            self.listbox.selection_set(index)
-            self._select()
-        r = self.regions[index]
-        before = r.at(float(self.pos_var.get()))
-        self._drag = _Drag((ev.x, ev.y), index=index, part=part, before=before)
-
-    def _move(self, ev: tk.Event[tk.Misc]) -> None:
-        drag, box = self._drag, self.preview.image_box()
-        if not drag or box is None:
-            return
-        sx, sy = drag.start
-        if drag.index is None:
-            drag.rect = (min(sx, ev.x), min(sy, ev.y), max(sx, ev.x), max(sy, ev.y))
-        else:
-            _x0, _y0, bw, bh = box
-            r = self.regions[drag.index]
-            r.x, r.y, r.w, r.h = boxedit.drag(
-                drag.part, drag.before, (ev.x - sx) / bw, (ev.y - sy) / bh, (1.0, 1.0), minimum=0.01
-            )
-        self._draw_regions()
-
-    def _release(self, ev: tk.Event[tk.Misc]) -> None:
-        drag, self._drag = self._drag, None
-        if drag and drag.index is not None:  # moved or resized: relabel and redraw the blur
-            self._shift_track(self.regions[drag.index], drag.before)
-            self._relist(drag.index)
-            return
-        if not drag or not drag.rect:
-            return
-        a = self._frac(drag.rect[0], drag.rect[1])
-        b = self._frac(drag.rect[2], drag.rect[3])
-        if a and b and (b[0] - a[0]) > 0.01 and (b[1] - a[1]) > 0.01:
-            self._add(Region(a[0], a[1], b[0] - a[0], b[1] - a[1]))
-        self._draw_regions()
-
-    @staticmethod
-    def _shift_track(r: Region, before: boxedit.Rect) -> None:
-        """A followed box moved or resized by hand: its whole path moves and
-        grows with it."""
-        if not r.track:
-            return
-        ox, oy, ow, oh = before
-        dx = (r.x + r.w / 2) - (ox + ow / 2)
-        dy = (r.y + r.h / 2) - (oy + oh / 2)
-        sw, sh = r.w / max(ow, 1e-4), r.h / max(oh, 1e-4)
-        for p in r.track:
-            p[1], p[2], p[3], p[4] = p[1] + dx, p[2] + dy, p[3] * sw, p[4] * sh
+        self.editor.draw()
 
     # ── Motion tracking ───────────────────────────────────────────────
     def follow(self) -> None:
@@ -483,6 +519,12 @@ class RegionBlurTab(BaseTab):
             self._select()
         self._refresh_preview()
 
+    def _pick(self, index: int) -> None:
+        """Region *index* chosen on the preview: selected in the list too."""
+        self.listbox.selection_clear(0, "end")
+        self.listbox.selection_set(index)
+        self._select()
+
     def _select(self) -> None:
         i = self._selected()
         if i is None:
@@ -491,7 +533,7 @@ class RegionBlurTab(BaseTab):
         self.kind_var.set(KIND_LABELS[r.kind])
         self.strength_var.set(r.strength)
         self.window.set(r.start, r.end)
-        self._draw_regions()
+        self.editor.draw()
 
     # i / o (and the buttons): the selected region starts / stops at the frame shown
     def mark_in(self) -> None:

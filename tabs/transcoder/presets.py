@@ -131,12 +131,12 @@ class PresetManagerTab(BaseTab):
         tsb.pack(side="right", fill="y")
         self.tree.pack(side="left", fill="both", expand=True, padx=px(6, 0))
         self.tree.bind("<<TreeviewSelect>>", self._on_select)
-        self.tree.bind("<Double-Button-1>", lambda e: self._quick_run())
+        self.tree.bind("<Double-Button-1>", lambda _e: self.quick.run())
 
         _action_buttons(
             parent,
             [
-                (t_or("presets.quick_run", "▶ Quick Run"), CLR["green"], self._quick_run),
+                (t_or("presets.quick_run", "▶ Quick Run"), CLR["green"], lambda: self.quick.run()),
                 (t_or("presets.delete", "🗑 Delete"), "#3A3A3A", self._delete_selected),
                 (t_or("presets.duplicate", "📋 Duplicate"), "#3A3A3A", self._duplicate),
                 (t_or("presets.export", "📤 Export"), "#3A3A3A", self._export_presets),
@@ -147,7 +147,8 @@ class PresetManagerTab(BaseTab):
     # ── Editor panel ──────────────────────────────────────────────────────
     def _build_editor(self, parent: tk.Misc) -> None:
         ef = self._build_preset_form(parent)
-        self._build_quick_run(ef)
+        self.quick = QuickRun(ef, self, self._selected_preset)
+        self.btn_render, self.console = self.quick.btn, self.quick.console
 
     def _build_preset_form(self, parent: tk.Misc) -> tk.Frame:
         tk.Label(
@@ -251,41 +252,12 @@ class PresetManagerTab(BaseTab):
             command=self._clear_editor,
         ).pack(side="left", padx=px(4))
 
-    def _build_quick_run(self, ef: tk.Frame) -> None:
-        """Quick Run section."""
-        run_lf = tk.LabelFrame(
-            ef, text=f"  {t('presets.quick_run_section')}  ", padx=px(10), pady=px(8)
-        )
-        run_lf.pack(fill="x", pady=px(6))
-
-        run_row = tk.Frame(run_lf)
-        run_row.pack(fill="x")
-        tk.Label(run_row, text=t("webm_maker.input")).pack(side="left")
-        self.run_src_var = tk.StringVar()
-        tk.Entry(run_row, textvariable=self.run_src_var, width=20, relief="flat").pack(
-            side="left", fill="x", expand=True, padx=px(4)
-        )
-        tk.Button(
-            run_row, text="…", command=self._browse_run_src, width=2, cursor="hand2", relief="flat"
-        ).pack(side="left")
-
-        self.run_out_var = tk.StringVar()
-        out_row = SaveRow(run_lf, t("encode_queue.output_label"), self.run_out_var, kind="media")
-        out_row.entry.config(width=12)  # a narrow panel: the box still stretches to fill it
-        out_row.pack(fill="x", pady=px(4))
-
-        self.btn_render = self.make_render_btn(run_lf, t("presets.run_now_button"), self._quick_run)
-        self.btn_render.pack(pady=px(4), fill="x")
-
-        # Console
-        self.console = scrolledtext.ScrolledText(  # narrow when it must, wide when it can
-            ef, height=6, width=40, bg=CLR["console_bg"], fg="#00FF88", font=(MONO_FONT, 8)
-        )
-        self.console.pack(fill="both", expand=True, pady=px(4))
-
     # ═══════════════════════════════════════════════════════════════════════
     #  List logic
     # ═══════════════════════════════════════════════════════════════════════
+    def _selected_preset(self) -> dict[str, str] | None:
+        return self.presets[self._selected_idx] if self._selected_idx is not None else None
+
     def _refresh_list(self) -> None:
         search = self.search_var.get().lower()
         cat = self.cat_filter_var.get()
@@ -323,10 +295,10 @@ class PresetManagerTab(BaseTab):
         self.ed_cmd_text.delete("1.0", tk.END)
         self.ed_cmd_text.insert(tk.END, p.get("cmd", ""))
         # Auto-fill output name hint
-        src = self.run_src_var.get()
+        src = self.quick.src.get()
         if src:
             base = os.path.splitext(src)[0]
-            self.run_out_var.set(base + "_preset.mp4")
+            self.quick.out.set(base + "_preset.mp4")
 
     def _new_preset(self) -> None:
         self._selected_idx = None
@@ -480,53 +452,95 @@ class PresetManagerTab(BaseTab):
         messagebox.showinfo(t("presets.imported"), msg, parent=self)
 
     # ── Quick run ─────────────────────────────────────────────────────────
-    def _browse_run_src(self) -> None:
+
+
+class QuickRun:
+    """Quick Run: the chosen preset (*preset()*) on one file, now."""
+
+    def __init__(
+        self,
+        ef: tk.Frame,
+        page: BaseTab,
+        preset: Callable[[], dict[str, str] | None],
+    ) -> None:
+        self._page = page
+        self._preset = preset
+        run_lf = tk.LabelFrame(
+            ef, text=f"  {t('presets.quick_run_section')}  ", padx=px(10), pady=px(8)
+        )
+        run_lf.pack(fill="x", pady=px(6))
+
+        run_row = tk.Frame(run_lf)
+        run_row.pack(fill="x")
+        tk.Label(run_row, text=t("webm_maker.input")).pack(side="left")
+        self.src = tk.StringVar()
+        tk.Entry(run_row, textvariable=self.src, width=20, relief="flat").pack(
+            side="left", fill="x", expand=True, padx=px(4)
+        )
+        tk.Button(
+            run_row, text="…", command=self._browse, width=2, cursor="hand2", relief="flat"
+        ).pack(side="left")
+
+        self.out = tk.StringVar()
+        out_row = SaveRow(run_lf, t("encode_queue.output_label"), self.out, kind="media")
+        out_row.entry.config(width=12)  # a narrow panel: the box still stretches to fill it
+        out_row.pack(fill="x", pady=px(4))
+
+        self.btn = page.make_render_btn(run_lf, t("presets.run_now_button"), self.run)
+        self.btn.pack(pady=px(4), fill="x")
+
+        # Console
+        self.console = scrolledtext.ScrolledText(  # narrow when it must, wide when it can
+            ef, height=6, width=40, bg=CLR["console_bg"], fg="#00FF88", font=(MONO_FONT, 8)
+        )
+        self.console.pack(fill="both", expand=True, pady=px(4))
+
+    def _browse(self) -> None:
         p = dialogs.askopenfilename(
             filetypes=[("Video", "*.mp4 *.mov *.mkv *.avi *.webm"), ("All", t("ducker.item_2"))]
         )
         if p:
-            self.run_src_var.set(p)
-            ext = ".mp4"
-            if self._selected_idx is not None:
-                ext = self.presets[self._selected_idx].get("ext") or ".mp4"
-            self.run_out_var.set(self.suggest_output(p, "preset", ext))
+            self.src.set(p)
+            chosen = self._preset()
+            ext = (chosen.get("ext") if chosen else "") or ".mp4"
+            self.out.set(self._page.suggest_output(p, "preset", ext))
 
-    def _quick_run(self) -> None:
-        if self._selected_idx is None:
-            messagebox.showinfo(t("msg.no_preset_title"), t("msg.select_preset"), parent=self)
+    def run(self) -> None:
+        p = self._preset()
+        if p is None:
+            messagebox.showinfo(t("msg.no_preset_title"), t("msg.select_preset"), parent=self._page)
             return
-        p = self.presets[self._selected_idx]
-        src = self.run_src_var.get().strip()
+        src = self.src.get().strip()
         if not src:
             src = dialogs.askopenfilename(filetypes=[("Video", "*.mp4 *.mov *.mkv *.avi *.webm")])
         if not src:
             return
         if not os.path.isfile(src):
             messagebox.showwarning(
-                t("common.warning"), t("presets.file_not_found_src", src=src), parent=self
+                t("common.warning"), t("presets.file_not_found_src", src=src), parent=self._page
             )
             return
         ext = p.get("ext") or ".mp4"
-        out = self.run_out_var.get().strip() or self.suggest_output(src, "preset", ext)
-        out = self.confirm_output(out, [src], default_ext=ext)
+        out = self.out.get().strip() or self._page.suggest_output(src, "preset", ext)
+        out = self._page.confirm_output(out, [src], default_ext=ext)
         if not out:
             return
-        self.run_src_var.set(src)
-        self.run_out_var.set(out)
+        self.src.set(src)
+        self.out.set(out)
         try:
             cmd = pr.build_command(p.get("cmd", ""), src, out)
         except ValueError as exc:
-            messagebox.showwarning(t("common.warning"), str(exc), parent=self)
+            messagebox.showwarning(t("common.warning"), str(exc), parent=self._page)
             return
         self.console.insert(
             tk.END, f"\n▶ Running preset: {p['name']}\n$ {' '.join(map(_quote, cmd))}\n\n"
         )
         self.console.see(tk.END)
-        self.run_ffmpeg(
+        self._page.run_ffmpeg(
             cmd,
             self.console,
-            on_done=lambda rc: self.show_result(rc, out),
-            btn=self.btn_render,
+            on_done=lambda rc: self._page.show_result(rc, out),
+            btn=self.btn,
             duration=ff.duration_of(src) or None,
             output=out,
             inputs=[src],

@@ -1658,6 +1658,7 @@
   "start.drop_a_video_audio_file_or_photo": "⬇  Drop a video, audio file or photo here",
   "start.click_to_choose_another_file": "Click to choose another file",
   "start.all_goals": "‹  All goals",
+  "start.suggestions_for": "Suggestions for {name}",
   "start.what_do_you_want_to_do": "What do you want to do?",
   "start.choose_a_goal_search_or_drop_in": "Choose a goal, search, or drop in a file to see what you can do with it. Everything happens on this computer.",
   "start.tip_drop_files_anywhere_in_the_app": "Tip: drop files anywhere in the app. Ctrl+F searches the sidebar.",

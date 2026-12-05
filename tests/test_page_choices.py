@@ -86,3 +86,19 @@ def test_the_webm_makers_trims_and_size_budget():
             webm.size_target(bad, 10.0, 0)
     assert webm.video_budget(1.0, 8.0, 0) == pytest.approx(1048.576)
     assert webm.audio_kbps("96k") == 96 and webm.audio_kbps("?") == 128
+
+
+def test_hiding_text_then_covering_it():
+    from core.ops.region_blur import Cover, Region, blur_graph, cover_graph, hidden_graph
+
+    boxes = [Region(0.1, 0.1, 0.3, 0.2, "blur", 0.7, 0.0, None)]
+    plain = hidden_graph(boxes, 1280, 720, Cover(), "[0:v]", "[v]")
+    assert plain == blur_graph(boxes, 1280, 720, "[0:v]", "[v]")
+    words = Cover(text="HELLO")
+    both = hidden_graph(boxes, 1280, 720, words, "[0:v]", "[v]")
+    assert both == (
+        blur_graph(boxes, 1280, 720, "[0:v]", "[hidden]")
+        + ";"
+        + cover_graph(boxes, 1280, 720, words, "[hidden]", "[v]")
+    )
+    assert "HELLO" in both and both.endswith("[v]")

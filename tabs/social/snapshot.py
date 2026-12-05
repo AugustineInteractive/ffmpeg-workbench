@@ -22,7 +22,7 @@ from __future__ import annotations
 
 import os
 import tkinter as tk
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 from functools import partial
 from tkinter import ttk
 from typing import TypeVar
@@ -56,6 +56,158 @@ DENOISE = {0: LEVELS["off"], 2: LEVELS["light"], 4: LEVELS["medium"], 7: LEVELS[
 LOOK = {"sharpen": 0.0, "denoise": 0, "brightness": 0.0, "contrast": 1.0, "saturation": 1.0}
 
 
+class PictureBox:
+    """The "Picture" box: what's done to the frame (accurate colours, pixel shape,
+    HDR, interlacing, black bars, 16-bit), its size, sharpening and noise
+    reduction, and brightness, contrast and saturation (*changed* after any)."""
+
+    def __init__(self, body: tk.Misc, changed: Callable[[], object]) -> None:
+        self._changed = changed
+        pic = tk.LabelFrame(body, text=t("snapshot.picture"), padx=px(12), pady=px(8))
+        pic.pack(fill="x", padx=px(20), pady=px(8, 4))
+        self._build_checks(pic)
+        self._build_adjust(pic)
+        self._build_sliders(pic)
+
+    def _build_checks(self, pic: tk.LabelFrame) -> None:
+        """What's done to the frame: six checks in two rows, each with a tip."""
+        changed = self._changed
+        self.accurate_var = tk.BooleanVar(value=True)
+        self.square_var = tk.BooleanVar(value=True)
+        self.tonemap_var = tk.BooleanVar(value=True)
+        self.deint_var = tk.BooleanVar(value=True)
+        self.crop_var = tk.BooleanVar(value=False)
+        self.deep_var = tk.BooleanVar(value=False)
+        checks = (
+            (
+                self.accurate_var,
+                t_or("snapshot.accurate_colours", "Accurate colours"),
+                "Converts with the video's own colour standard and full-range "
+                "RGB, with full-detail colour edges",
+            ),
+            (
+                self.square_var,
+                t_or("snapshot.correct_the_pixel_shape", "Correct the pixel shape"),
+                "For anamorphic video, so circles stay round",
+            ),
+            (
+                self.tonemap_var,
+                t_or("snapshot.hdr_to_normal_colours", "HDR to normal colours"),
+                "Tone-maps HDR video the way the HDR to SDR tool does "
+                "(otherwise HDR stills look grey and flat)",
+            ),
+            (
+                self.deint_var,
+                t_or("snapshot.remove_interlacing_combs", "Remove interlacing combs"),
+                "Only does anything on interlaced video",
+            ),
+            (
+                self.crop_var,
+                t_or("snapshot.crop_black_bars", "Crop black bars"),
+                "Finds letterbox / pillarbox bars and leaves them out",
+            ),
+            (
+                self.deep_var,
+                t_or("snapshot.16_bit_png", "16-bit PNG"),
+                "Keeps every shade of 10-bit and HDR video (bigger file)",
+            ),
+        )
+        self.checks: dict[str, tk.Checkbutton] = {}  # by setting: "tonemap", "deint", ...
+        grid = tk.Frame(pic)
+        grid.pack(fill="x")
+        keys = ("accurate", "square", "tonemap", "deint", "crop", "deep")
+        for i, (key, (var, text, tip)) in enumerate(zip(keys, checks, strict=True)):
+            cb = tk.Checkbutton(grid, text=text, variable=var, command=changed)
+            cb.grid(row=i // 3, column=i % 3, sticky="w", padx=px(0, 18))
+            add_tooltip(cb, tip)
+            self.checks[key] = cb
+
+    def _build_adjust(self, pic: tk.LabelFrame) -> None:
+        """The size, sharpening and noise reduction."""
+        changed = self._changed
+        adj = tk.Frame(pic)
+        adj.pack(fill="x", pady=px(8, 0))
+        self.size_var = tk.StringVar(value=SIZES["own"])
+        self.sharpen_var = tk.StringVar(value=SHARPEN[0.0])
+        self.denoise_var = tk.StringVar(value=DENOISE[0])
+        for label, var, values, width in (
+            (t_or("snapshot.size", "Size:"), self.size_var, list(SIZES.values()), 26),
+            (t_or("snapshot.sharpen", "Sharpen:"), self.sharpen_var, list(SHARPEN.values()), 9),
+            (
+                t_or("snapshot.noise_reduction", "Noise reduction:"),
+                self.denoise_var,
+                list(DENOISE.values()),
+                9,
+            ),
+        ):
+            tk.Label(adj, text=label).pack(side="left", padx=px(0, 4))
+            cb = ttk.Combobox(adj, textvariable=var, values=values, state="readonly", width=width)
+            cb.pack(side="left", padx=px(0, 16))
+            cb.bind("<<ComboboxSelected>>", lambda _e: changed())
+
+    def _build_sliders(self, pic: tk.LabelFrame) -> None:
+        """Brightness, contrast and saturation, and putting them back."""
+        changed = self._changed
+        sliders = tk.Frame(pic)
+        sliders.pack(fill="x", pady=px(6, 0))
+        self.brightness_var = tk.DoubleVar(value=0.0)
+        self.contrast_var = tk.DoubleVar(value=1.0)
+        self.saturation_var = tk.DoubleVar(value=1.0)
+        for label, var, lo, hi in (
+            (t_or("snapshot.brightness", "Brightness"), self.brightness_var, -0.3, 0.3),
+            (t_or("snapshot.contrast", "Contrast"), self.contrast_var, 0.5, 1.5),
+            (t_or("snapshot.saturation", "Saturation"), self.saturation_var, 0.0, 2.0),
+        ):
+            tk.Label(sliders, text=label).pack(side="left")
+            tk.Scale(
+                sliders,
+                variable=var,
+                from_=lo,
+                to=hi,
+                resolution=0.01,
+                orient="horizontal",
+                length=px(130),
+                command=lambda _v: changed(),
+            ).pack(side="left", padx=px(4, 14))
+        tk.Button(sliders, text=t("snapshot.reset"), relief="flat", command=self.reset).pack(
+            side="left"
+        )
+
+    def reset(self) -> None:
+        self.brightness_var.set(0.0)
+        self.contrast_var.set(1.0)
+        self.saturation_var.set(1.0)
+        self.sharpen_var.set(SHARPEN[0.0])
+        self.denoise_var.set(DENOISE[0])
+        self._changed()
+
+    @staticmethod
+    def _key(table: Mapping[K, str], var: tk.StringVar) -> K:
+        return next((k for k, v in table.items() if v == var.get()), next(iter(table)))
+
+    def size(self) -> str:
+        return self._key(SIZES, self.size_var)
+
+    def value(self, bars: Box | tuple[()] | None, *, gpu_ok: bool) -> Picture:
+        """The picture as set (*bars*: the black bars found, cropped when asked;
+        *gpu_ok*: HDR can be tone-mapped on the graphics card)."""
+        return Picture(
+            accurate=self.accurate_var.get(),
+            square_pixels=self.square_var.get(),
+            tonemap=self.tonemap_var.get(),
+            deinterlace=self.deint_var.get(),
+            crop=(bars or None) if self.crop_var.get() else None,
+            size=self.size(),
+            sharpen=self._key(SHARPEN, self.sharpen_var),
+            denoise=self._key(DENOISE, self.denoise_var),
+            brightness=round(self.brightness_var.get(), 2),
+            contrast=round(self.contrast_var.get(), 2),
+            saturation=round(self.saturation_var.get(), 2),
+            deep=self.deep_var.get(),
+            gpu=self.tonemap_var.get() and gpu_ok,
+        )
+
+
 class SnapshotTab(BaseTab):
     def __init__(self, parent: tk.Misc) -> None:
         super().__init__(parent)
@@ -70,8 +222,8 @@ class SnapshotTab(BaseTab):
     # ── UI ────────────────────────────────────────────────────────────
     def _build_ui(self) -> None:
         body, row = self._build_header()
-        adj, pic = self._build_picture(body, row)
-        self._build_sharpen(adj, body, pic)
+        self._build_picture(body, row)
+        self._build_buttons(body)
 
     def _build_header(self) -> tuple[tk.Frame, tk.Frame]:
         self.make_header(
@@ -140,7 +292,7 @@ class SnapshotTab(BaseTab):
         self.goto_var = tk.StringVar()
         return body, row
 
-    def _build_picture(self, body: tk.Frame, row: tk.Frame) -> tuple[tk.Frame, tk.LabelFrame]:
+    def _build_picture(self, body: tk.Frame, row: tk.Frame) -> None:
         goto = tk.Entry(row, textvariable=self.goto_var, width=13, relief="flat")
         goto.pack(side="left")
         goto.bind("<Return>", lambda _e: self._goto())
@@ -152,105 +304,9 @@ class SnapshotTab(BaseTab):
             font=(UI_FONT, 8),
         ).pack(side="right")
 
-        pic = tk.LabelFrame(body, text=t("snapshot.picture"), padx=px(12), pady=px(8))
-        pic.pack(fill="x", padx=px(20), pady=px(8, 4))
-        self.accurate_var = tk.BooleanVar(value=True)
-        self.square_var = tk.BooleanVar(value=True)
-        self.tonemap_var = tk.BooleanVar(value=True)
-        self.deint_var = tk.BooleanVar(value=True)
-        self.crop_var = tk.BooleanVar(value=False)
-        self.deep_var = tk.BooleanVar(value=False)
-        checks = (
-            (
-                self.accurate_var,
-                t_or("snapshot.accurate_colours", "Accurate colours"),
-                "Converts with the video's own colour standard and full-range "
-                "RGB, with full-detail colour edges",
-            ),
-            (
-                self.square_var,
-                t_or("snapshot.correct_the_pixel_shape", "Correct the pixel shape"),
-                "For anamorphic video, so circles stay round",
-            ),
-            (
-                self.tonemap_var,
-                t_or("snapshot.hdr_to_normal_colours", "HDR to normal colours"),
-                "Tone-maps HDR video the way the HDR to SDR tool does "
-                "(otherwise HDR stills look grey and flat)",
-            ),
-            (
-                self.deint_var,
-                t_or("snapshot.remove_interlacing_combs", "Remove interlacing combs"),
-                "Only does anything on interlaced video",
-            ),
-            (
-                self.crop_var,
-                t_or("snapshot.crop_black_bars", "Crop black bars"),
-                "Finds letterbox / pillarbox bars and leaves them out",
-            ),
-            (
-                self.deep_var,
-                t_or("snapshot.16_bit_png", "16-bit PNG"),
-                "Keeps every shade of 10-bit and HDR video (bigger file)",
-            ),
-        )
-        self._checks: dict[str, tk.Checkbutton] = {}
-        grid = tk.Frame(pic)
-        grid.pack(fill="x")
-        for i, (var, text, tip) in enumerate(checks):
-            cb = tk.Checkbutton(grid, text=text, variable=var, command=self._options_changed)
-            cb.grid(row=i // 3, column=i % 3, sticky="w", padx=px(0, 18))
-            add_tooltip(cb, tip)
-            self._checks[text] = cb
+        self.picture = PictureBox(body, self._options_changed)
 
-        adj = tk.Frame(pic)
-        adj.pack(fill="x", pady=px(8, 0))
-        self.size_var = tk.StringVar(value=SIZES["own"])
-        return adj, pic
-
-    def _build_sharpen(self, adj: tk.Frame, body: tk.Frame, pic: tk.LabelFrame) -> None:
-        self.sharpen_var = tk.StringVar(value=SHARPEN[0.0])
-        self.denoise_var = tk.StringVar(value=DENOISE[0])
-        for label, var, values, width in (
-            (t_or("snapshot.size", "Size:"), self.size_var, list(SIZES.values()), 26),
-            (t_or("snapshot.sharpen", "Sharpen:"), self.sharpen_var, list(SHARPEN.values()), 9),
-            (
-                t_or("snapshot.noise_reduction", "Noise reduction:"),
-                self.denoise_var,
-                list(DENOISE.values()),
-                9,
-            ),
-        ):
-            tk.Label(adj, text=label).pack(side="left", padx=px(0, 4))
-            cb = ttk.Combobox(adj, textvariable=var, values=values, state="readonly", width=width)
-            cb.pack(side="left", padx=px(0, 16))
-            cb.bind("<<ComboboxSelected>>", lambda _e: self._options_changed())
-
-        sliders = tk.Frame(pic)
-        sliders.pack(fill="x", pady=px(6, 0))
-        self.brightness_var = tk.DoubleVar(value=0.0)
-        self.contrast_var = tk.DoubleVar(value=1.0)
-        self.saturation_var = tk.DoubleVar(value=1.0)
-        for label, var, lo, hi in (
-            (t_or("snapshot.brightness", "Brightness"), self.brightness_var, -0.3, 0.3),
-            (t_or("snapshot.contrast", "Contrast"), self.contrast_var, 0.5, 1.5),
-            (t_or("snapshot.saturation", "Saturation"), self.saturation_var, 0.0, 2.0),
-        ):
-            tk.Label(sliders, text=label).pack(side="left")
-            tk.Scale(
-                sliders,
-                variable=var,
-                from_=lo,
-                to=hi,
-                resolution=0.01,
-                orient="horizontal",
-                length=px(130),
-                command=lambda _v: self._options_changed(),
-            ).pack(side="left", padx=px(4, 14))
-        tk.Button(sliders, text=t("snapshot.reset"), relief="flat", command=self._reset_look).pack(
-            side="left"
-        )
-
+    def _build_buttons(self, body: tk.Frame) -> None:
         out = tk.Frame(body)
         out.pack(fill="x", padx=px(20), pady=px(8, 4))
         self.btn_render = self.make_render_btn(out, t("snapshot.save_screenshot_2"), self._save_as)
@@ -294,16 +350,12 @@ class SnapshotTab(BaseTab):
             text=t("snapshot.summary_frames_frames", summary=info.summary(), frames=frames),
             fg=CLR["fgdim"],
         )
-        self._checks["HDR to normal colours"].config(state="normal" if info.is_hdr else "disabled")
+        self.picture.checks["tonemap"].config(state="normal" if info.is_hdr else "disabled")
         interlaced = v.field_order not in ("", "progressive", "unknown")
-        self._checks["Remove interlacing combs"].config(
-            state="normal" if interlaced else "disabled"
-        )
-        self._checks["Correct the pixel shape"].config(
-            state="normal" if sar(v) != 1.0 else "disabled"
-        )
-        self.deep_var.set(v.bit_depth > 8 or info.is_hdr)
-        if self.crop_var.get():
+        self.picture.checks["deint"].config(state="normal" if interlaced else "disabled")
+        self.picture.checks["square"].config(state="normal" if sar(v) != 1.0 else "disabled")
+        self.picture.deep_var.set(v.bit_depth > 8 or info.is_hdr)
+        if self.picture.crop_var.get():
             self._detect_bars()
         self.slider.configure(to=max(0.0, info.duration - 1.0 / self._fps))
         for view in self.views:
@@ -364,42 +416,17 @@ class SnapshotTab(BaseTab):
         framestep.touch(self.slider)
 
     # ── Picture ───────────────────────────────────────────────────────
-    def _reset_look(self) -> None:
-        self.brightness_var.set(0.0)
-        self.contrast_var.set(1.0)
-        self.saturation_var.set(1.0)
-        self.sharpen_var.set(SHARPEN[0.0])
-        self.denoise_var.set(DENOISE[0])
-        self._options_changed()
-
-    def _key(self, table: Mapping[K, str], var: tk.StringVar) -> K:
-        return next((k for k, v in table.items() if v == var.get()), next(iter(table)))
-
     def chain(self) -> str:
         info = self._info
         if info is None:
             return ""
-        pic = Picture(
-            accurate=self.accurate_var.get(),
-            square_pixels=self.square_var.get(),
-            tonemap=self.tonemap_var.get(),
-            deinterlace=self.deint_var.get(),
-            crop=(self._bars or None) if self.crop_var.get() else None,
-            size=self._key(SIZES, self.size_var),
-            sharpen=self._key(SHARPEN, self.sharpen_var),
-            denoise=self._key(DENOISE, self.denoise_var),
-            brightness=round(self.brightness_var.get(), 2),
-            contrast=round(self.contrast_var.get(), 2),
-            saturation=round(self.saturation_var.get(), 2),
-            deep=self.deep_var.get(),
-            gpu=self.tonemap_var.get() and info.is_hdr and fl.vulkan_ok(),
-        )
+        pic = self.picture.value(self._bars, gpu_ok=info.is_hdr and fl.vulkan_ok())
         return build_chain(info, pic)
 
     def _options_changed(self) -> None:
         if self._info is None:
             return
-        if self.crop_var.get() and self._bars is None:
+        if self.picture.crop_var.get() and self._bars is None:
             self._detect_bars()
             return
         if self._job is not None:
@@ -413,11 +440,11 @@ class SnapshotTab(BaseTab):
         self.view_shot.set_filter(self.chain())
         w, h = out_size(
             self._info,
-            self._key(SIZES, self.size_var),
-            self.square_var.get(),
-            self._bars if self.crop_var.get() and self._bars else None,
+            self.picture.size(),
+            self.picture.square_var.get(),
+            self._bars if self.picture.crop_var.get() and self._bars else None,
         )
-        bits = "16-bit" if self.deep_var.get() else "8-bit"
+        bits = "16-bit" if self.picture.deep_var.get() else "8-bit"
         self.size_lbl.config(text=t("snapshot.w_h_png_bits", w=w, h=h, bits=bits))
 
     def _detect_bars(self) -> None:

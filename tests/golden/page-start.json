@@ -453,7 +453,7 @@
                      "side": "top"
                     },
                     "text": "Cut, trim & join",
-                    "wraplength": 184
+                    "wraplength": 202
                    },
                    {
                     "activebackground": "#E2E2E2",
@@ -483,7 +483,7 @@
                      "side": "top"
                     },
                     "text": "Shorten clips, split them, or put several together",
-                    "wraplength": 184
+                    "wraplength": 202
                    }
                   ],
                   "class": "Frame",
@@ -601,7 +601,7 @@
                      "side": "top"
                     },
                     "text": "Make a file smaller",
-                    "wraplength": 180
+                    "wraplength": 202
                    },
                    {
                     "activebackground": "#E2E2E2",
@@ -631,7 +631,7 @@
                      "side": "top"
                     },
                     "text": "Fit a size limit or save space",
-                    "wraplength": 180
+                    "wraplength": 202
                    }
                   ],
                   "class": "Frame",
@@ -749,7 +749,7 @@
                      "side": "top"
                     },
                     "text": "Post on social media",
-                    "wraplength": 173
+                    "wraplength": 202
                    },
                    {
                     "activebackground": "#E2E2E2",
@@ -779,7 +779,7 @@
                      "side": "top"
                     },
                     "text": "Vertical versions, GIFs, thumbnails, chapters",
-                    "wraplength": 173
+                    "wraplength": 202
                    }
                   ],
                   "class": "Frame",
@@ -897,7 +897,7 @@
                      "side": "top"
                     },
                     "text": "Convert to another format",
-                    "wraplength": 172
+                    "wraplength": 202
                    },
                    {
                     "activebackground": "#E2E2E2",
@@ -927,7 +927,7 @@
                      "side": "top"
                     },
                     "text": "MP4, MKV, MOV, WebM, MP3, GIF...",
-                    "wraplength": 172
+                    "wraplength": 202
                    }
                   ],
                   "class": "Frame",
@@ -1045,7 +1045,7 @@
                      "side": "top"
                     },
                     "text": "Subtitles, titles & text",
-                    "wraplength": 173
+                    "wraplength": 202
                    },
                    {
                     "activebackground": "#E2E2E2",
@@ -1075,7 +1075,7 @@
                      "side": "top"
                     },
                     "text": "Captions from speech, titles, watermarks",
-                    "wraplength": 173
+                    "wraplength": 202
                    }
                   ],
                   "class": "Frame",
@@ -1193,7 +1193,7 @@
                      "side": "top"
                     },
                     "text": "Fix the sound",
-                    "wraplength": 178
+                    "wraplength": 202
                    },
                    {
                     "activebackground": "#E2E2E2",
@@ -1223,7 +1223,7 @@
                      "side": "top"
                     },
                     "text": "Too quiet, noisy, out of sync, long pauses",
-                    "wraplength": 178
+                    "wraplength": 202
                    }
                   ],
                   "class": "Frame",
@@ -1341,7 +1341,7 @@
                      "side": "top"
                     },
                     "text": "Music, voice & mixing",
-                    "wraplength": 172
+                    "wraplength": 202
                    },
                    {
                     "activebackground": "#E2E2E2",
@@ -1371,7 +1371,7 @@
                      "side": "top"
                     },
                     "text": "Soundtracks, voice-overs, karaoke",
-                    "wraplength": 172
+                    "wraplength": 202
                    }
                   ],
                   "class": "Frame",
@@ -1489,7 +1489,7 @@
                      "side": "top"
                     },
                     "text": "Colour & look",
-                    "wraplength": 173
+                    "wraplength": 202
                    },
                    {
                     "activebackground": "#E2E2E2",
@@ -1519,7 +1519,7 @@
                      "side": "top"
                     },
                     "text": "Brighter, warmer, cinematic, matching",
-                    "wraplength": 173
+                    "wraplength": 202
                    }
                   ],
                   "class": "Frame",
@@ -1637,7 +1637,7 @@
                      "side": "top"
                     },
                     "text": "Repair a video",
-                    "wraplength": 180
+                    "wraplength": 202
                    },
                    {
                     "activebackground": "#E2E2E2",
@@ -1667,7 +1667,7 @@
                      "side": "top"
                     },
                     "text": "Shaky, noisy, sideways, washed out, interlaced, black bars",
-                    "wraplength": 180
+                    "wraplength": 202
                    }
                   ],
                   "class": "Frame",
@@ -1785,7 +1785,7 @@
                      "side": "top"
                     },
                     "text": "Effects, speed & motion",
-                    "wraplength": 172
+                    "wraplength": 202
                    },
                    {
                     "activebackground": "#E2E2E2",
@@ -1815,7 +1815,7 @@
                      "side": "top"
                     },
                     "text": "Slow motion, zooms, reverse, freeze, loops",
-                    "wraplength": 172
+                    "wraplength": 202
                    }
                   ],
                   "class": "Frame",
@@ -1933,7 +1933,7 @@
                      "side": "top"
                     },
                     "text": "Combine & create",
-                    "wraplength": 173
+                    "wraplength": 202
                    },
                    {
                     "activebackground": "#E2E2E2",
@@ -1963,7 +1963,7 @@
                      "side": "top"
                     },
                     "text": "Collages, picture-in-picture, slideshows, intros",
-                    "wraplength": 173
+                    "wraplength": 202
                    }
                   ],
                   "class": "Frame",
@@ -2081,7 +2081,7 @@
                      "side": "top"
                     },
                     "text": "Privacy",
-                    "wraplength": 192
+                    "wraplength": 202
                    },
                    {
                     "activebackground": "#E2E2E2",
@@ -2111,7 +2111,7 @@
                      "side": "top"
                     },
                     "text": "Remove location and names, blur faces, bleep words",
-                    "wraplength": 192
+                    "wraplength": 202
                    }
                   ],
                   "class": "Frame",
@@ -2229,7 +2229,7 @@
                      "side": "top"
                     },
                     "text": "Download & record",
-                    "wraplength": 184
+                    "wraplength": 202
                    },
                    {
                     "activebackground": "#E2E2E2",
@@ -2259,7 +2259,7 @@
                      "side": "top"
                     },
                     "text": "Videos you have the right to save, or your screen",
-                    "wraplength": 184
+                    "wraplength": 202
                    }
                   ],
                   "class": "Frame",
@@ -2377,7 +2377,7 @@
                      "side": "top"
                     },
                     "text": "Inspect, batch & automate",
-                    "wraplength": 173
+                    "wraplength": 202
                    },
                    {
                     "activebackground": "#E2E2E2",
@@ -2407,7 +2407,7 @@
                      "side": "top"
                     },
                     "text": "File details, contact sheets, folders of files, job queue",
-                    "wraplength": 173
+                    "wraplength": 202
                    }
                   ],
                   "class": "Frame",

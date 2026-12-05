@@ -185,6 +185,20 @@ def cover_graph(
     return ";".join(parts)
 
 
+def hidden_graph(
+    regions: Sequence[Region], width: int, height: int, cover: Cover, src: str, out: str
+) -> str:
+    """filter_complex hiding *regions* (:func:`blur_graph`), then laying *cover*
+    over them when one is wanted (:func:`cover_graph`)."""
+    if not cover.wanted:
+        return blur_graph(regions, width, height, src, out)
+    return (
+        blur_graph(regions, width, height, src, "[hidden]")
+        + ";"
+        + cover_graph(regions, width, height, cover, "[hidden]", out)
+    )
+
+
 def _path(points: Sequence[tuple[float, float]]) -> str:
     """An FFmpeg expression of ``t``: straight lines between (seconds, value)
     points, holding the first and last values outside them."""

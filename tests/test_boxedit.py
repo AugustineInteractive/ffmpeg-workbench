@@ -116,15 +116,15 @@ def test_privacy_blur_region_can_be_resized_and_moved(ui, media):
     tab.regions.clear()  # (an earlier test may have left regions on the page)
     tab._add(Region(0.25, 0.25, 0.5, 0.5))
     ui.app.update()
-    x, y, w, h = tab._on_canvas(tab.regions[0])
-    tab._press(_ev(x + w, y + h / 2))  # right edge
-    tab._move(_ev(x + w + 20, y + h / 2 + 15))
-    tab._release(_ev(0, 0))
+    x, y, w, h = tab.editor.on_canvas(tab.regions[0])
+    tab.editor.press(_ev(x + w, y + h / 2))  # right edge
+    tab.editor.move(_ev(x + w + 20, y + h / 2 + 15))
+    tab.editor.release(_ev(0, 0))
     r = tab.regions[0]
     assert r.w > 0.5 and (r.y, r.h) == (0.25, 0.5)
-    x, y, w, h = tab._on_canvas(r)
-    tab._press(_ev(x + w / 2, y + h / 2))  # inside: move
-    tab._move(_ev(x + w / 2 - 10, y + h / 2 - 10))
-    tab._release(_ev(0, 0))
+    x, y, w, h = tab.editor.on_canvas(r)
+    tab.editor.press(_ev(x + w / 2, y + h / 2))  # inside: move
+    tab.editor.move(_ev(x + w / 2 - 10, y + h / 2 - 10))
+    tab.editor.release(_ev(0, 0))
     assert tab.regions[0].x < 0.25 and tab.regions[0].y < 0.25
     assert len(tab.regions) == 1  # moving didn't draw a new region

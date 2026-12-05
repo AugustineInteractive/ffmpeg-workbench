@@ -72,7 +72,7 @@ def test_saving_makes_the_full_size_sheet(ui, media, outdir, picture, sampling):
     tab._sampling_changed()
     tab.picture.value = picture
     tab._grid(3, 2)
-    tab.numbers_var.set(True)
+    tab.text.numbers_var.set(True)
     _preview_shown(ui, tab)
     out = str(outdir / f"sheet.{picture.value}")
     tab.out_row.set(out)

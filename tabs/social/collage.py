@@ -20,7 +20,7 @@ from __future__ import annotations
 
 import os
 import tkinter as tk
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from functools import partial
 from tkinter import messagebox, ttk
@@ -107,6 +107,134 @@ MAX_CLIPS = 25
 LAYOUT_LABELS = Labels("collage.layouts", {k: v.label for k, v in LAYOUTS.items()})
 
 
+class LayoutBox:
+    """The "Grid layout" box: the layout (or Auto), fit or fill, what it means,
+    and a small picture of it (*changed* after a choice)."""
+
+    def __init__(self, page: tk.Misc, changed: Callable[[], object]) -> None:
+        layout_lf = tk.LabelFrame(
+            page,
+            text=f"  {t('collage.grid_layout_section')}  ",
+            padx=px(15),
+            pady=px(8),
+            font=(UI_FONT, 9, "bold"),
+        )
+        layout_lf.pack(fill="x", padx=px(20), pady=px(10, 6))
+        left = tk.Frame(layout_lf)
+        left.pack(side="left", fill="y")
+        self.var = tk.StringVar(value=LAYOUT_LABELS["auto"])
+        lb = ttk.Combobox(
+            left,
+            textvariable=self.var,
+            values=list(LAYOUT_LABELS.values()),
+            state="readonly",
+            width=40,
+        )
+        lb.pack(anchor="w")
+        lb.bind("<<ComboboxSelected>>", lambda _e: changed())
+        self.mode = tk.StringVar(value="fit")
+        tk.Radiobutton(
+            left,
+            text=t("collage.show_whole_clips_bars_where_shapes_differ"),
+            variable=self.mode,
+            value="fit",
+            command=changed,
+        ).pack(anchor="w", pady=px(6, 0))
+        tk.Radiobutton(
+            left,
+            text=t("collage.fill_each_space_crop_the_edges"),
+            variable=self.mode,
+            value="fill",
+            command=changed,
+        ).pack(anchor="w")
+        self._label = tk.Label(left, text="", fg=CLR["accent"], justify="left", wraplength=px(330))
+        self._label.pack(anchor="w", pady=px(6, 0))
+        self.canvas = tk.Canvas(
+            layout_lf, bg=CLR["console_bg"], width=px(320), height=px(180), highlightthickness=0
+        )
+        self.canvas.pack(side="right", padx=px(10), pady=px(4))
+
+    def key(self) -> str:
+        return LAYOUT_LABELS.code_of(self.var.get(), "auto")
+
+    def clips(self, slots: list[_Slot]) -> list[_Slot]:
+        """The clips the layout shows (all of them, or as many as it has spaces for)."""
+        key = self.key()
+        spec = LAYOUTS[key]
+        if spec.auto:
+            return slots[:MAX_CLIPS]
+        return slots[: spec.slots]
+
+    def arrange(self, aspects: list[float], size: tuple[int, int], gap: int) -> grid.Layout:
+        """Where clips of *aspects* go on a *size* picture *gap* apart."""
+        key = self.key()
+        spec = LAYOUTS[key]
+        w, h = size
+        mode = self.mode.get()
+        if spec.auto:
+            return grid.best_layout(aspects, w, h, gap=gap, mode=mode)
+        return grid.uniform(aspects, w, h, spec.cols, gap, mode == "fill")
+
+    def draw(self, slots: list[_Slot], size: tuple[int, int], gap: int) -> None:
+        """The layout, small, with the clips' names in their spaces."""
+        c = self.canvas
+        c.delete("all")
+        key = self.key()
+        spec = LAYOUTS[key]
+        W, H = size
+        cw, ch = px(320), px(180)
+        scale = min(cw / W, ch / H)
+        ox, oy = (cw - W * scale) / 2, (ch - H * scale) / 2
+        c.create_rectangle(ox, oy, ox + W * scale, oy + H * scale, outline="#444444", width=px(1))
+        if spec.pip:
+            self._label.config(text=t("collage.main_video_full_screen_the_others_in"))
+            return
+        clips = self.clips(slots)
+        aspects = [s.aspect for s in clips] or [16 / 9] * (4 if spec.auto else spec.slots)
+        if not spec.auto and len(aspects) < spec.slots:
+            aspects += [16 / 9] * (spec.slots - len(aspects))
+        try:
+            lay = self.arrange(aspects, size, gap)
+        except ValueError:
+            return
+        colours = [
+            CLR["accent"],
+            CLR["green"],
+            CLR["orange"],
+            CLR.get("pink", "#E91E63"),
+            "#9C27B0",
+            "#00BCD4",
+            "#FF5722",
+            "#8BC34A",
+            "#FFC107",
+        ]
+        for i, (x, y, w, h) in enumerate(lay.rects):
+            x1, y1 = ox + x * scale, oy + y * scale
+            c.create_rectangle(
+                x1,
+                y1,
+                x1 + w * scale,
+                y1 + h * scale,
+                fill=colours[i % len(colours)],
+                outline="#222222",
+                width=px(1),
+            )
+            name = clips[i].name[:10] if i < len(clips) else f"#{i + 1}"
+            c.create_text(
+                x1 + w * scale / 2,
+                y1 + h * scale / 2,
+                text=name,
+                fill="white",
+                font=(UI_FONT, 7, "bold"),
+            )
+        extra = ""
+        if spec.auto and len(slots) > 16:
+            extra = "\n" + t_or(
+                "collage.many_clips", "Many clips play at once - rendering will be slow."
+            )
+        self._label.config(text=lay.describe() + extra)
+
+
 class VideoCollageTab(BaseTab):
     def __init__(self, parent: tk.Misc) -> None:
         super().__init__(parent)
@@ -127,49 +255,7 @@ class VideoCollageTab(BaseTab):
             t("collage.any_number_of_clips_on_one_screen"),
             icon="🎞",
         )
-        layout_lf = tk.LabelFrame(
-            self,
-            text=f"  {t('collage.grid_layout_section')}  ",
-            padx=px(15),
-            pady=px(8),
-            font=(UI_FONT, 9, "bold"),
-        )
-        layout_lf.pack(fill="x", padx=px(20), pady=px(10, 6))
-        left = tk.Frame(layout_lf)
-        left.pack(side="left", fill="y")
-        self._layout_var = tk.StringVar(value=LAYOUT_LABELS["auto"])
-        lb = ttk.Combobox(
-            left,
-            textvariable=self._layout_var,
-            values=list(LAYOUT_LABELS.values()),
-            state="readonly",
-            width=40,
-        )
-        lb.pack(anchor="w")
-        lb.bind("<<ComboboxSelected>>", lambda _e: self._changed())
-        self._mode_var = tk.StringVar(value="fit")
-        tk.Radiobutton(
-            left,
-            text=t("collage.show_whole_clips_bars_where_shapes_differ"),
-            variable=self._mode_var,
-            value="fit",
-            command=self._changed,
-        ).pack(anchor="w", pady=px(6, 0))
-        tk.Radiobutton(
-            left,
-            text=t("collage.fill_each_space_crop_the_edges"),
-            variable=self._mode_var,
-            value="fill",
-            command=self._changed,
-        ).pack(anchor="w")
-        self._layout_lbl = tk.Label(
-            left, text="", fg=CLR["accent"], justify="left", wraplength=px(330)
-        )
-        self._layout_lbl.pack(anchor="w", pady=px(6, 0))
-        self._grid_canvas = tk.Canvas(
-            layout_lf, bg=CLR["console_bg"], width=px(320), height=px(180), highlightthickness=0
-        )
-        self._grid_canvas.pack(side="right", padx=px(10), pady=px(4))
+        self.layout = LayoutBox(self, self._changed)
 
         slots_lf = tk.LabelFrame(
             self,
@@ -317,9 +403,6 @@ class VideoCollageTab(BaseTab):
         self.console = self.make_console_block(self, height=4, pady=px(2, 10))
 
     # ── State helpers ─────────────────────────────────────────────────
-    def _layout_key(self) -> str:
-        return LAYOUT_LABELS.code_of(self._layout_var.get(), "auto")
-
     def _key(self, table: Mapping[str, str], var: tk.StringVar, default: str) -> str:
         return next((k for k, v in table.items() if v == var.get()), default)
 
@@ -338,87 +421,16 @@ class VideoCollageTab(BaseTab):
         except ValueError:
             return 0
 
-    def _clips_for_layout(self) -> list[_Slot]:
-        key = self._layout_key()
-        spec = LAYOUTS[key]
-        if spec.auto:
-            return self._slots[:MAX_CLIPS]
-        return self._slots[: spec.slots]
-
-    def _layout(self, aspects: list[float]) -> grid.Layout:
-        key = self._layout_key()
-        spec = LAYOUTS[key]
-        w, h = self._canvas_size()
-        mode = self._mode_var.get()
-        if spec.auto:
-            return grid.best_layout(aspects, w, h, gap=self._gap(), mode=mode)
-        return grid.uniform(aspects, w, h, spec.cols, self._gap(), mode == "fill")
-
     def _changed(self) -> None:
         loop = self._loop_var.get()
         self._end_cb.config(state="disabled" if loop else "readonly")
         if self._job is not None:
             self.after_cancel(self._job)
-        self._job = self.after(150, self._draw_grid_preview)
+        self._job = self.after(150, self._draw_preview)
 
-    def _draw_grid_preview(self) -> None:
+    def _draw_preview(self) -> None:
         self._job = None
-        c = self._grid_canvas
-        c.delete("all")
-        key = self._layout_key()
-        spec = LAYOUTS[key]
-        W, H = self._canvas_size()
-        cw, ch = px(320), px(180)
-        scale = min(cw / W, ch / H)
-        ox, oy = (cw - W * scale) / 2, (ch - H * scale) / 2
-        c.create_rectangle(ox, oy, ox + W * scale, oy + H * scale, outline="#444444", width=px(1))
-        if spec.pip:
-            self._layout_lbl.config(text=t("collage.main_video_full_screen_the_others_in"))
-            return
-        clips = self._clips_for_layout()
-        aspects = [s.aspect for s in clips] or [16 / 9] * (4 if spec.auto else spec.slots)
-        if not spec.auto and len(aspects) < spec.slots:
-            aspects += [16 / 9] * (spec.slots - len(aspects))
-        try:
-            lay = self._layout(aspects)
-        except ValueError:
-            return
-        colours = [
-            CLR["accent"],
-            CLR["green"],
-            CLR["orange"],
-            CLR.get("pink", "#E91E63"),
-            "#9C27B0",
-            "#00BCD4",
-            "#FF5722",
-            "#8BC34A",
-            "#FFC107",
-        ]
-        for i, (x, y, w, h) in enumerate(lay.rects):
-            x1, y1 = ox + x * scale, oy + y * scale
-            c.create_rectangle(
-                x1,
-                y1,
-                x1 + w * scale,
-                y1 + h * scale,
-                fill=colours[i % len(colours)],
-                outline="#222222",
-                width=px(1),
-            )
-            name = clips[i].name[:10] if i < len(clips) else f"#{i + 1}"
-            c.create_text(
-                x1 + w * scale / 2,
-                y1 + h * scale / 2,
-                text=name,
-                fill="white",
-                font=(UI_FONT, 7, "bold"),
-            )
-        extra = ""
-        if spec.auto and len(self._slots) > 16:
-            extra = "\n" + t_or(
-                "collage.many_clips", "Many clips play at once - rendering will be slow."
-            )
-        self._layout_lbl.config(text=lay.describe() + extra)
+        self.layout.draw(self._slots, self._canvas_size(), self._gap())
 
     # ── Clips ─────────────────────────────────────────────────────────
     def load_file(self, path: str) -> bool:
@@ -518,21 +530,23 @@ class VideoCollageTab(BaseTab):
             )
         gclips = [grid.Clip(i, s.aspect, s.duration, s.has_audio) for i, s in enumerate(clips)]
         layouts: dict[grid.LayoutKey, grid.Layout] | None = (
-            None if spec.auto else {"all": self._layout([c.aspect for c in gclips])}
+            None
+            if spec.auto
+            else {"all": self.layout.arrange([c.aspect for c in gclips], (W, H), self._gap())}
         )
         if not spec.auto and not loop and end == "reflow":
             end = "hold"  # fixed grids keep their cells
         canvas = grid.Canvas(
-            W, H, fps=fps, gap=self._gap(), mode=self._mode_var.get(), background=bg
+            W, H, fps=fps, gap=self._gap(), mode=self.layout.mode.get(), background=bg
         )
         return grid.collage_filter(
             gclips, canvas, grid.Timing(total, loop=loop, end=end, audio=audio), layouts
         )
 
     def _render(self) -> None:
-        key = self._layout_key()
+        key = self.layout.key()
         spec = LAYOUTS[key]
-        clips = self._clips_for_layout()
+        clips = self.layout.clips(self._slots)
         need = 2 if spec.auto else spec.slots
         if len(clips) < need:
             messagebox.showwarning(
@@ -564,7 +578,13 @@ class VideoCollageTab(BaseTab):
         graph, has_a = self._graph(spec, clips, (W, H, fps), total, length_key)
         looped = loop and not spec.pip
         cmd = grid.collage_cmd(paths, graph, venc, container, total, out, audio=has_a, loop=looped)
-        what = spec.label if not spec.auto else self._layout([c.aspect for c in clips]).describe()
+        what = (
+            spec.label
+            if not spec.auto
+            else self.layout.arrange(
+                [c.aspect for c in clips], self._canvas_size(), self._gap()
+            ).describe()
+        )
         self.log(
             self.console,
             t(

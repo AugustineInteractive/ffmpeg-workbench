@@ -644,7 +644,7 @@
              "side": "top"
             },
             "selectcolor": "#212121",
-            "text": "Use all processor cores for motion interpolation (28 available)",
+            "text": "Use all processor cores for motion interpolation (8 available)",
             "variable": [
              "var6",
              1

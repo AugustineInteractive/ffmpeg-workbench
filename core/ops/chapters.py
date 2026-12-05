@@ -76,3 +76,54 @@ def youtube_issues(chapters: list[Chapter], duration: float) -> list[str]:
             issues.append(f"'{c.title}' is shorter than 10 seconds.")
             break
     return issues
+
+
+def _ends(chapters: list[Chapter], duration: float) -> list[float]:
+    """Where each chapter ends: a millisecond before the next, the last at the
+    video's end (or ten seconds on when that isn't known)."""
+    return [
+        chapters[i + 1].time - 0.001 if i + 1 < len(chapters) else duration or c.time + 10
+        for i, c in enumerate(chapters)
+    ]
+
+
+def youtube_text(chapters: list[Chapter]) -> str:
+    """The chapters as a YouTube description lists them ("0:00 Intro")."""
+    return "\n".join(f"{fmt_yt(c.time)} {c.title}" for c in chapters)
+
+
+def srt_text(chapters: list[Chapter], duration: float) -> str:
+    """The chapters as subtitles (each shown for its whole length)."""
+    lines: list[str] = []
+    for i, (c, end) in enumerate(zip(chapters, _ends(chapters, duration), strict=True)):
+        lines += [str(i + 1), f"{fmt_srt_tc(c.time)} --> {fmt_srt_tc(end)}", c.title, ""]
+    return "\n".join(lines)
+
+
+def _vtt_tc(s: float) -> str:
+    h = int(s) // 3600
+    m = (int(s) % 3600) // 60
+    sec = int(s) % 60
+    ms = int((s - int(s)) * 1000)
+    return f"{h:02d}:{m:02d}:{sec:02d}.{ms:03d}"
+
+
+def vtt_text(chapters: list[Chapter], duration: float) -> str:
+    """The chapters as WebVTT cues."""
+    lines = ["WEBVTT", ""]
+    for c, end in zip(chapters, _ends(chapters, duration), strict=True):
+        lines += [f"{_vtt_tc(c.time)} --> {_vtt_tc(end)}", c.title, ""]
+    return "\n".join(lines)
+
+
+def json_data(chapters: list[Chapter]) -> list[dict[str, object]]:
+    return [{"time": c.time, "timestamp": fmt_yt(c.time), "title": c.title} for c in chapters]
+
+
+def spans(chapters: list[Chapter], duration: float) -> list[tuple[float, float, str]]:
+    """(start, end, title) of each chapter, for writing them into a video."""
+    out: list[tuple[float, float, str]] = []
+    for i, c in enumerate(chapters):
+        end = chapters[i + 1].time if i + 1 < len(chapters) else duration
+        out.append((c.time, max(end, c.time + 0.001), c.title))
+    return out
