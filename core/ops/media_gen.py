@@ -63,7 +63,62 @@ def video_source(
         )
     if pattern == "countdown":
         return countdown_source(w, h, rate, dur, textfile)
+    if pattern == "sync":
+        flash = fl.filter_value(_second_starts("n", rate))
+        return f"color=c=black:{common_opts},format=yuv420p,drawbox=c=white:t=fill:enable={flash}"
     raise ValueError(f"unknown pattern {pattern}")
+
+
+def _second_starts(frame: str, rate: str) -> str:
+    """An expression that is 1 on the first frame of each new second: frame
+    *frame* (an expression) is the first whose time reaches the next whole
+    second.  Frame 0 counts (its previous frame falls in second -1)."""
+    r = f"({rate})"
+    return f"lt(floor(({frame}-1)/{r}),floor(({frame})/{r}))"
+
+
+def sync_beeps(rate: str, dur: float) -> str:
+    """A 1 kHz beep (-18 dBFS) for exactly the frames the "sync" pattern flashes,
+    so picture and sound line up to the sample: sound and picture drift shows
+    as the beep leaving the white frame."""
+    frame = f"floor(t*({rate})+0.000001)"
+    on = f"st(0,{frame});{_second_starts('ld(0)', rate)}"
+    expr = f"if({on},0.125*sin(2*PI*1000*t),0)"
+    return f"aevalsrc=exprs={fl.filter_value(expr)}:sample_rate=48000:duration={dur:.3f}"
+
+
+def burn_in(rate: str, h: int) -> str:
+    """Running SMPTE timecode (drop-frame at 29.97 and 59.94) with the frame
+    number under it, near the bottom: two ``drawtext`` filters to append."""
+    drop = rate in ("30000/1001", "60000/1001")
+    size = max(12, h // 14)
+    tc = _burn_in_line(
+        "",
+        size,
+        f"h-{size * 3}",
+        extra=(
+            f"timecode={fl.filter_value('00:00:00;00' if drop else '00:00:00:00')}",
+            f"timecode_rate={rate}",
+        ),
+    )
+    number = _burn_in_line("#%{frame_num}", size // 2, f"h-{size * 3 // 2}")
+    return f"{tc},{number}"
+
+
+def _burn_in_line(text: str, size: int, y: str, extra: tuple[str, ...] = ()) -> str:
+    return fl.DrawText(
+        text=text,
+        font="courier new",  # a fixed-width font, so the numbers don't wobble
+        fontsize=size,
+        fontcolor="white",
+        box=True,
+        boxcolor="black@0.65",
+        boxborderw=max(4, size // 5),
+        x="(w-text_w)/2",
+        y=y,
+        expansion="normal" if text else "none",
+        extra=extra,
+    ).filter()
 
 
 def countdown_length(dur: float) -> int:
@@ -100,7 +155,13 @@ def countdown_source(w: int, h: int, rate: str, dur: float, textfile: str | None
 
 
 def audio_source(
-    kind: str, dur: float, *, freq: float = 1000.0, pop_at: float = 0.0, frame: float = 0.04
+    kind: str,
+    dur: float,
+    *,
+    freq: float = 1000.0,
+    pop_at: float = 0.0,
+    frame: float = 0.04,
+    rate: str = "25",
 ) -> str | None:
     """A lavfi graph producing a stereo, 48 kHz signal (exact levels: the mono
     generators are duplicated to both channels, not down-mixed by -3 dB)."""
@@ -113,6 +174,8 @@ def audio_source(
         return f"sine=frequency=1000:sample_rate=48000:duration={dur:.3f},volume=-1.94dB{stereo}"
     if kind == "tone":
         return f"sine=frequency={freq:g}:sample_rate=48000:duration={dur:.3f}{stereo}"
+    if kind == "beeps":
+        return f"{sync_beeps(rate, dur)}{stereo}"
     if kind == "pop":
         return (
             f"sine=frequency=1000:sample_rate=48000:duration={frame:.4f},"
@@ -135,6 +198,7 @@ class Generate:
     rate: str = "25"
     colour: str = "202020"
     freq: float = 1000.0
+    timecode: bool = False
 
 
 def generate_cmd(g: Generate, out: str) -> tuple[list[str], float, str | None]:
@@ -148,15 +212,15 @@ def generate_cmd(g: Generate, out: str) -> tuple[list[str], float, str | None]:
     if not audio_only:
         if g.pattern == "countdown":
             textfile = fl.drawtext_text_file(f"%{{eif:{countdown_length(dur)}-trunc(t):d}}")
-        cmd += [
-            "-f",
-            "lavfi",
-            "-i",
-            video_source(g.pattern, g.width, g.height, g.rate, dur, g.colour, textfile),
-        ]
+        source = video_source(g.pattern, g.width, g.height, g.rate, dur, g.colour, textfile)
+        if g.timecode:
+            source += "," + burn_in(g.rate, g.height)
+        cmd += ["-f", "lavfi", "-i", source]
         maps += ["-map", "0:v"]
     frame = 1.0 / _fps_float(g.rate)
-    asrc = audio_source(g.audio, dur, freq=g.freq, pop_at=max(0.0, dur - 2.0), frame=frame)
+    asrc = audio_source(
+        g.audio, dur, freq=g.freq, pop_at=max(0.0, dur - 2.0), frame=frame, rate=g.rate
+    )
     if asrc:
         cmd += ["-f", "lavfi", "-i", asrc]
         maps += ["-map", f"{0 if audio_only else 1}:a"]

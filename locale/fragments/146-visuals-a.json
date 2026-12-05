@@ -1,0 +1,6 @@
+{
+  "mgen.burn_in_timecode": "Burn in timecode and frame numbers",
+  "mgen.sync_hint": "A white frame and a 1 kHz beep start together at every whole second: play it on a TV, a projector or in an editor to see whether sound and picture keep in step.",
+  "media_gen.patterns.sync": "Sync test (a flash and a beep every second)",
+  "media_gen.audio.beeps": "A beep every second (for sync tests)"
+}

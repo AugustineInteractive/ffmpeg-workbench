@@ -30,6 +30,7 @@ PATTERNS = Labels(
         "ebu": "EBU colour bars (75%)",
         "testsrc": "Moving test pattern",
         "countdown": "Countdown leader (with 2-pop)",
+        "sync": "Sync test (a flash and a beep every second)",
         "color": "Solid colour",
         "black": "Black",
         "static": "TV static",
@@ -46,6 +47,7 @@ AUDIO = Labels(
         "tone20": "1 kHz tone at −20 dBFS (SMPTE line-up)",
         "tone": "Sine tone at a chosen frequency",
         "pop": "2-pop beep (for countdown leaders)",
+        "beeps": "A beep every second (for sync tests)",
         "pink": "Pink noise",
         "white": "White noise",
         "silence": "Silence",
@@ -151,10 +153,15 @@ class MediaGeneratorTab(BaseTab):
         tk.Label(self.freq_row, text="Hz").pack(side="right")
         tk.Entry(self.freq_row, textvariable=self.freq_var, width=8).pack(side="right")
         self.freq_row.grid(row=4, column=2, sticky="w", padx=px(8))
+        self.timecode_var = tk.BooleanVar(value=False)
+        self.timecode_chk = tk.Checkbutton(
+            f, text=t("mgen.burn_in_timecode"), variable=self.timecode_var
+        )
+        self.timecode_chk.grid(row=5, column=1, columnspan=2, sticky="w", pady=px(4, 0))
         self.hint = tk.Label(
             f, text="", fg=CLR["fgdim"], font=(UI_FONT, 8), justify="left", wraplength=px(640)
         )
-        self.hint.grid(row=5, column=0, columnspan=3, sticky="w")
+        self.hint.grid(row=6, column=0, columnspan=3, sticky="w")
 
     def _build_output(self, body: tk.Frame) -> None:
         """Where it goes (the extension picks the format), the button and the log."""
@@ -191,9 +198,16 @@ class MediaGeneratorTab(BaseTab):
             self.colour_btn.grid()
         else:
             self.colour_btn.grid_remove()
+        if p == "none":
+            self.timecode_chk.grid_remove()
+        else:
+            self.timecode_chk.grid()
         if p == "countdown":
             self.audio_var.set(AUDIO["pop"])
             self.hint.config(text=t("mgen.counts_down_from_the_duration_at_least"))
+        elif p == "sync":
+            self.audio_var.set(AUDIO["beeps"])
+            self.hint.config(text=t("mgen.sync_hint"))
         elif p == "none":
             self.hint.config(text=t("mgen.only_the_audio_is_written_choose_a"))
         else:
@@ -242,6 +256,7 @@ class MediaGeneratorTab(BaseTab):
             rate=RATES.get(self.rate_var.get(), "25"),
             colour=self.colour_btn.rgb,
             freq=freq,
+            timecode=self.timecode_var.get(),
         )
         cmd, dur, textfile = generate_cmd(spec, out)
         self.log(

@@ -6,7 +6,8 @@
   "out_row.var": "",
   "pattern_var": "SMPTE HD colour bars",
   "rate_var": "25",
-  "size_var": "1920×1080 (Full HD)"
+  "size_var": "1920×1080 (Full HD)",
+  "timecode_var": false
  },
  "tree": {
   "children": [
@@ -187,6 +188,7 @@
              "EBU colour bars (75%)",
              "Moving test pattern",
              "Countdown leader (with 2-pop)",
+             "Sync test (a flash and a beep every second)",
              "Solid colour",
              "Black",
              "TV static",
@@ -451,6 +453,7 @@
              "1 kHz tone at −20 dBFS (SMPTE line-up)",
              "Sine tone at a chosen frequency",
              "2-pop beep (for countdown leaders)",
+             "A beep every second (for sync tests)",
              "Pink noise",
              "White noise",
              "Silence",
@@ -545,6 +548,35 @@
             ]
            },
            {
+            "activebackground": "#1A1A1A",
+            "activeforeground": "#3A8EE6",
+            "background": "#1A1A1A",
+            "class": "Checkbutton",
+            "disabledforeground": "#2C2C2C",
+            "font": "<ui> 10",
+            "foreground": "#E2E2E2",
+            "grid": {
+             "column": "1",
+             "columnspan": "2",
+             "ipadx": "0",
+             "ipady": "0",
+             "padx": "0",
+             "pady": "(4, 0)",
+             "row": "5",
+             "rowspan": "1",
+             "sticky": "w"
+            },
+            "has_command": false,
+            "has_image": false,
+            "highlightthickness": 0,
+            "selectcolor": "#212121",
+            "text": "Burn in timecode and frame numbers",
+            "variable": [
+             "var6",
+             0
+            ]
+           },
+           {
             "activebackground": "#E2E2E2",
             "activeforeground": "#1A1A1A",
             "background": "#1A1A1A",
@@ -560,7 +592,7 @@
              "ipady": "0",
              "padx": "0",
              "pady": "0",
-             "row": "5",
+             "row": "6",
              "rowspan": "1",
              "sticky": "w"
             },
@@ -667,7 +699,7 @@
               "selectbackground": "#3A8EE6",
               "selectforeground": "#FFFFFF",
               "textvariable": [
-               "var6",
+               "var7",
                ""
               ],
               "width": 56
