@@ -4565,13 +4565,13 @@
   "youtube.segment_intro": "Intro",
   "youtube.segment_outro": "Outro",
   "youtube.segment_selfpromo": "Self-promo",
-  "app.status.loaded": "Loaded: {name}",
-  "screen_recorder.stop_button": "■  STOP",
   "settings.timeout_seconds": "Timeout (seconds):",
+  "screen_recorder.stop_button": "■  STOP",
   "splitter.timeline_section": "Timeline",
+  "trimmer.snapped_note": "ℹ Lossless cuts must start on a keyframe: starting at {at} ({before:.2f} s before your mark). Untick 'stream copy' for a frame-exact cut.",
+  "app.status.loaded": "Loaded: {name}",
   "timeline.field.crossfade": "Crossfade in (s):",
   "timeline.field.font_size": "Text size:",
-  "trimmer.snapped_note": "ℹ Lossless cuts must start on a keyframe: starting at {at} ({before:.2f} s before your mark). Untick 'stream copy' for a frame-exact cut.",
   "hdr.no_vulkan": "(no Vulkan graphics driver found - GPU mode unavailable)",
   "laugh_track.sample_hint": "(optional: a stretch with only laughter, to learn its sound)",
   "laugh_track.sample_order": "The laugh sample has to end after it starts.",
@@ -5042,5 +5042,6 @@
   "transitions.cut_hint": "(empty = the whole clip)",
   "transitions.first_clip_ends": "First clip ends at",
   "transitions.second_clip_starts": "Second clip starts from",
-  "crossfader.bad_part": "from {start} to {end} isn't part of the clip, which is {length} long."
+  "crossfader.bad_part": "from {start} to {end} isn't part of the clip, which is {length} long.",
+  "freeze_frame.at": "At:"
 }

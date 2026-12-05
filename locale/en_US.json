@@ -5042,5 +5042,6 @@
   "transitions.cut_hint": "(empty = the whole clip)",
   "transitions.first_clip_ends": "First clip ends at",
   "transitions.second_clip_starts": "Second clip starts from",
-  "crossfader.bad_part": "from {start} to {end} isn't part of the clip, which is {length} long."
+  "crossfader.bad_part": "from {start} to {end} isn't part of the clip, which is {length} long.",
+  "freeze_frame.at": "At:"
 }

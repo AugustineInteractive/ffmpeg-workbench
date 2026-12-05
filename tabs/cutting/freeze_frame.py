@@ -114,7 +114,7 @@ class FreezeFrameTab(BaseTab):
     def _build_output(self, body: tk.Frame, opt: tk.LabelFrame) -> None:
         r = tk.Frame(opt)
         r.pack(fill="x", pady=px(6, 2))
-        tk.Label(r, text="At:").pack(side="left")
+        tk.Label(r, text=t("freeze_frame.at")).pack(side="left")
         self.at = MomentPicker(r, value="0", width=12)
         self.at.pack(side="left", padx=px(4))
         tk.Label(r, text=t("freeze_frame.follows_the_slider_hold_for_s")).pack(side="left")
