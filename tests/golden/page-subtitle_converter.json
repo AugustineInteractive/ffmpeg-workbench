@@ -1,5 +1,6 @@
 {
  "settings": {
+  "clean_var": false,
   "fmt_var": "srt",
   "out_row.var": "",
   "rate_var": "No change",
@@ -686,6 +687,56 @@
           "text": "Timing (optional)"
          },
          {
+          "activebackground": "#1A1A1A",
+          "activeforeground": "#3A8EE6",
+          "background": "#1A1A1A",
+          "class": "Checkbutton",
+          "disabledforeground": "#2C2C2C",
+          "font": "<ui> 10",
+          "foreground": "#E2E2E2",
+          "has_command": false,
+          "has_image": false,
+          "highlightthickness": 0,
+          "pack": {
+           "anchor": "w",
+           "expand": "0",
+           "fill": "none",
+           "ipadx": "0",
+           "ipady": "0",
+           "padx": "20",
+           "pady": "(4, 0)",
+           "side": "top"
+          },
+          "selectcolor": "#212121",
+          "text": "Leave out the text for the hard of hearing",
+          "variable": [
+           "var5",
+           0
+          ]
+         },
+         {
+          "activebackground": "#E2E2E2",
+          "activeforeground": "#1A1A1A",
+          "background": "#1A1A1A",
+          "borderwidth": 0,
+          "class": "Label",
+          "disabledforeground": "#2C2C2C",
+          "font": "<ui> 10",
+          "foreground": "#7A7A7A",
+          "has_image": false,
+          "pack": {
+           "anchor": "w",
+           "expand": "0",
+           "fill": "none",
+           "ipadx": "0",
+           "ipady": "0",
+           "padx": "40",
+           "pady": "0",
+           "side": "top"
+          },
+          "text": "Sounds like [door slams] or (laughs), speakers' names in capitals (JOHN:) and lines of music notes"
+         },
+         {
           "background": "#1A1A1A",
           "children": [
            {
@@ -762,7 +813,7 @@
             "selectbackground": "#3A8EE6",
             "selectforeground": "#FFFFFF",
             "textvariable": [
-             "var5",
+             "var6",
              ""
             ],
             "width": 56
@@ -914,7 +965,9 @@
          4,
          5,
          6,
-         7
+         7,
+         8,
+         9
         ]
        }
       ],

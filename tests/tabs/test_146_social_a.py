@@ -551,3 +551,94 @@ def test_auto_subs_only_part(ui, outdir):
     assert starts and min(starts) >= 3.9  # the whole file's times, from the part's start
     assert "fellow" not in text.lower()  # the words before 4 s are left out
     assert "country" in text.lower()
+
+
+# --- Subtitle Converter: leave out the hearing-impaired text ----------------------
+
+SDH_SRT = """1
+00:00:01,000 --> 00:00:02,000
+[DOOR SLAMS]
+
+2
+00:00:02,500 --> 00:00:04,000
+JOHN: Where were you?
+(sighs) I waited.
+
+3
+00:00:04,500 --> 00:00:05,000
+- MARY: At work.
+- (laughing) Really?
+
+4
+00:00:05,500 --> 00:00:06,000
+♪ ♪
+
+5
+00:00:06,500 --> 00:00:07,000
+I said: (quietly) no. It's 3:30.
+"""
+
+
+@pytest.mark.parametrize(
+    "line,clean",
+    [
+        ("[DOOR SLAMS]", ""),
+        ("JOHN: Where were you?", "Where were you?"),
+        ("(sighs) I waited.", "I waited."),
+        ("- MARY: At work.", "- At work."),
+        ("- (laughing) Really?", "- Really?"),
+        ("♪ ♪", ""),
+        ("♪ Happy birthday ♪", "♪ Happy birthday ♪"),  # sung words stay
+        ("I said: (quietly) no. It's 3:30.", "I said: no. It's 3:30."),
+        ("DR. SMITH: Next!", "Next!"),
+        ("{\\i1}NARRATOR: Long ago", "{\\i1}Long ago"),
+        ("OK.", "OK."),
+        ("-", ""),
+    ],
+)
+def test_clean_line(line, clean):
+    from core.ops.subconvert import clean_line
+
+    assert clean_line(line) == clean
+
+
+def test_clean_hearing_impaired_formats():
+    from core.ops.subconvert import clean_hearing_impaired
+
+    srt = clean_hearing_impaired(SDH_SRT, "srt")
+    assert srt.startswith("1\n00:00:02,500 --> 00:00:04,000\nWhere were you?\nI waited.\n")
+    assert "3\n00:00:06,500" in srt and "4\n" not in srt  # empty cues gone, renumbered
+    vtt = "WEBVTT\n\nintro\n00:00:01.000 --> 00:00:02.000\n[MUSIC]\n\n00:00:03.000 --> 00:00:04.000\nBOB: Hi\n"
+    assert clean_hearing_impaired(vtt, "vtt") == "WEBVTT\n\n00:00:03.000 --> 00:00:04.000\nHi\n"
+    ass = (
+        "[Events]\nDialogue: 0,0:00:01.00,0:00:02.00,Default,,0,0,0,,[THUNDER]\n"
+        "Dialogue: 0,0:00:03.00,0:00:04.00,Default,,0,0,0,,ANN: Hello, you.\\N(gasps) Oh!\n"
+    )
+    assert clean_hearing_impaired(ass, "ass") == (
+        "[Events]\nDialogue: 0,0:00:03.00,0:00:04.00,Default,,0,0,0,,Hello, you.\\NOh!\n"
+    )
+
+
+@pytest.mark.gui
+@pytest.mark.ffmpeg
+def test_subtitle_converter_hearing_impaired(ui, outdir, tmp_path):
+    src = tmp_path / "sdh.srt"
+    src.write_text(SDH_SRT, encoding="utf-8")
+    ui.reset()
+    tab = ui.open("Subtitle Converter")
+    tab.load_file(str(src))
+    ui.pump(0.3)
+    tab.clean_var.set(True)
+    tab.fmt_var.set("vtt")
+    tab._fmt_changed()
+    out = str(outdir / "clean.vtt")
+    tab.out_row.var.set(out)
+    tab._convert()
+    ui.wait_idle(60)
+    tab.clean_var.set(False)
+    tab.fmt_var.set("srt")
+    _ok(ui)
+    text = open(out, encoding="utf-8").read()
+    assert text.startswith("WEBVTT")
+    assert "Where were you?" in text and "JOHN" not in text and "[DOOR" not in text
+    assert "00:00:01.000" not in text  # the cue that was only a sound is gone

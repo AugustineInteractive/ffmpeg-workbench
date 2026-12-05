@@ -230,6 +230,62 @@ def retime(text: str, fmt: str, r: Retime) -> str:
     return _retime_blocks(text, fmt, r)
 
 
+# ── Hearing-impaired text out ───────────────────────────────────────────────
+
+_SOUNDS = re.compile(r"\[[^\]\n]*\]|\([^)\n]*\)")  # [door slams], (laughs)
+_SPEAKER = re.compile(r"^((?:\{[^}]*\})*\s*-?\s*)[A-Z][A-Z0-9 .'&\-]*[A-Z0-9]:(?=\s|$)\s*")
+_NO_WORDS = re.compile(r"^[\s\-♪♫#*.,:;!?…]*$")  # nothing left but music notes and punctuation
+
+
+def clean_line(line: str) -> str:
+    """One subtitle line without descriptions of sounds ([door slams], (laughs)),
+    a speaker's name in capitals (JOHN:) or music notes alone ("" when nothing
+    is left).  ASS override tags ({\\i1}) at its start are kept."""
+    text = _SPEAKER.sub(r"\1", _SOUNDS.sub("", line))
+    text = re.sub(r"^((?:\{[^}]*\})*)\s+", r"\1", re.sub(r"  +", " ", text)).rstrip()
+    bare = _TAGS.sub("", text)
+    return "" if _NO_WORDS.match(bare) else text
+
+
+def _clean_blocks(text: str, fmt: str) -> str:
+    """SRT / VTT with every cue's text cleaned; cues left empty dropped, SRT renumbered."""
+    kept: list[list[str]] = []
+    for block in re.split(r"\n\s*\n", text.replace("\r\n", "\n").strip()):
+        lines = block.split("\n")
+        timing = next((i for i, ln in enumerate(lines) if "-->" in ln), None)
+        if timing is None:  # the WEBVTT header, notes, styles
+            if fmt != "srt":
+                kept.append(lines)
+            continue
+        words = [c for c in (clean_line(ln) for ln in lines[timing + 1 :]) if c]
+        if words:
+            kept.append(
+                (lines[timing : timing + 1] if fmt == "srt" else lines[: timing + 1]) + words
+            )
+    if fmt == "srt":
+        return "\n\n".join(f"{n}\n" + "\n".join(b) for n, b in enumerate(kept, 1)) + "\n"
+    return "\n\n".join("\n".join(b) for b in kept) + "\n"
+
+
+def _clean_ass(text: str) -> str:
+    out: list[str] = []
+    for line in text.splitlines():
+        if line.startswith("Dialogue:"):
+            fields = line.split(",", 9)
+            if len(fields) == 10:
+                parts = [c for c in (clean_line(p) for p in fields[9].split("\\N")) if c]
+                if not parts:
+                    continue
+                line = ",".join(fields[:9]) + "," + "\\N".join(parts)
+        out.append(line)
+    return "\n".join(out) + "\n"
+
+
+def clean_hearing_impaired(text: str, fmt: str) -> str:
+    """*text* (SRT, VTT or ASS) without the hearing-impaired extras (see clean_line)."""
+    return _clean_ass(text) if fmt == "ass" else _clean_blocks(text, fmt)
+
+
 # ── The conversion ──────────────────────────────────────────────────────────
 
 
@@ -247,6 +303,7 @@ class Conversion:
     fmt: str  # a FORMATS key
     track: int | None = None  # a video's subtitle stream index; None: *src* is a subtitle file
     retime: Retime = Retime()
+    clean: bool = False  # leave out the hearing-impaired extras (clean_line)
 
     def run(
         self,
@@ -270,6 +327,8 @@ class Conversion:
         run(convert_cmd(src, self.track, encoder or "srt", middle))
         with open(middle, encoding="utf-8", errors="replace") as fh:
             text = fh.read()
+        if self.clean:
+            text = clean_hearing_impaired(text, self.fmt if encoder else "srt")
         if encoder is None:  # lyrics: re-timed as subtitles first, so a line
             text = srt_to_lrc(retime(text, "srt", self.retime))  # running over 0 stays
         else:

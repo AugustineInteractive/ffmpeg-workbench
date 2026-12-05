@@ -78,6 +78,13 @@ class SubtitleConverterTab(BaseTab):
         self.note.pack(anchor="w", padx=px(20))
         self._build_format(body)
         self._build_timing(body)
+        self.clean_var = tk.BooleanVar(value=False)
+        tk.Checkbutton(
+            body, text=t("subtitle_converter.remove_hearing_impaired"), variable=self.clean_var
+        ).pack(anchor="w", padx=px(20), pady=px(4, 0))
+        tk.Label(
+            body, text=t("subtitle_converter.remove_hearing_impaired_hint"), fg=CLR["fgdim"]
+        ).pack(anchor="w", padx=px(40))
         self.out_row = SaveRow(
             body, t("common.output_file"), kind="subtitle", ext=self._ext, suggest=self._suggest
         )
@@ -205,7 +212,13 @@ class SubtitleConverterTab(BaseTab):
         if not out:
             return
         self.out_row.var.set(out)
-        job = sc.Conversion(src=src, fmt=self.fmt_var.get(), track=track, retime=retime)
+        job = sc.Conversion(
+            src=src,
+            fmt=self.fmt_var.get(),
+            track=track,
+            retime=retime,
+            clean=self.clean_var.get(),
+        )
 
         def work(_p: object, _c: object, ctx: TaskContext) -> int:
             job.run(ctx.tempdir(), ctx.run, ctx.output(out), ctx.log)
