@@ -28,6 +28,9 @@ _GRID = ("row", "column", "columnspan", "rowspan", "sticky", "padx", "pady")
 
 
 def _opt(w: tk.Misc, name: str) -> Any:
+    options = w.keys()  # cget("text") on an Entry would answer its -textvariable
+    if name not in options:
+        return None
     try:
         value = w.cget(name)
     except (tk.TclError, ValueError):
@@ -61,7 +64,10 @@ def widget_tree(w: tk.Misc, depth: int = 0) -> dict[str, Any]:
         node["values"] = [str(v) for v in w.cget("values")]
     node.update(_geometry(w))
     if isinstance(w, tk.Frame | tk.LabelFrame | ttk.Frame | ttk.LabelFrame | tk.Toplevel):
-        node["pack_order"] = [str(s).rsplit(".", 1)[-1] for s in w.pack_slaves()]
+        # by position among the children: Tk's own names (!button12) depend on what
+        # else the app has built
+        kids = [str(c) for c in w.winfo_children()]
+        node["pack_order"] = [kids.index(str(s)) for s in w.pack_slaves() if str(s) in kids]
     kids = w.winfo_children()
     if kids and depth < 40:
         node["children"] = [widget_tree(c, depth + 1) for c in kids]
@@ -96,15 +102,6 @@ def normalise_command(cmd: list[str], replacements: dict[str, str]) -> list[str]
                 s = s.replace(real, name)
         out.append(_RANDOM.sub(r"\1XXXXXXXX", _TMP.sub("<tmp>/", s)))
     return out
-
-
-def _named_paths(tree: Any) -> Any:
-    """Tk path names (.!frame2...) change when a frame is added: keep only the last part."""
-    if isinstance(tree, dict):
-        return {k: _named_paths(v) for k, v in tree.items()}
-    if isinstance(tree, list):
-        return [_named_paths(v) for v in tree]
-    return tree
 
 
 def load(tool: str) -> dict[str, Any] | None:

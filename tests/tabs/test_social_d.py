@@ -76,9 +76,9 @@ def test_thumbnail_end_and_text(ui, media, outdir, fmt):
     tab = ui.open("Thumbnail Maker")
     tab._src_var.set(media["h264"])
     ui.pump(0.8)
-    tab._scrub_var.set(9999)  # past the end: clamped to the last frame
-    tab._use_text.set(True)
-    tab._text_var.set("It's 50% OFF: now")
+    tab._frame.var.set(9999)  # past the end: clamped to the last frame
+    tab._caption.use.set(True)
+    tab._caption.text.set("It's 50% OFF: now")
     tab._fmt_var.set(fmt)
     out = str(outdir / "thumb.jpg")  # wrong extension: the format wins
     tab._out_var.set(out)
@@ -102,7 +102,7 @@ def test_thumbnail_suggests_frames_across_the_video(ui, media):
     assert 3 <= len(times) <= 6 and times == sorted(times)
     assert times[-1] - times[0] > 2  # spread over the video, not bunched up
     tab.go_to(times[2])
-    assert tab._scrub_var.get() == pytest.approx(times[2])
+    assert tab._frame.var.get() == pytest.approx(times[2])
 
 
 @pytest.mark.gui

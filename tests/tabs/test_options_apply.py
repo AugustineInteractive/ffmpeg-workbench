@@ -81,16 +81,16 @@ def test_screen_recorder_greys_what_wayland_cannot_use(ui, monkeypatch):
 @pytest.mark.gui
 def test_thumbnail_text_and_batch_settings(ui):
     tab = ui.open("thumbnail")
-    tab._use_text.set(False)
-    tab._batch_mode.set(False)
-    assert not any(_enabled(r) for r in tab._text_rows)
-    assert not _enabled(tab._interval_box) and _enabled(tab._out_row)
-    tab._use_text.set(True)
-    assert all(_enabled(r) for r in tab._text_rows)
-    tab._batch_mode.set(True)  # a folder is asked for: the output file doesn't apply
-    assert _enabled(tab._interval_box) and not _enabled(tab._out_row)
-    tab._use_text.set(False)
-    tab._batch_mode.set(False)
+    tab._caption.use.set(False)
+    tab._batch.on.set(False)
+    assert not any(_enabled(r) for r in tab._caption.rows)
+    assert not _enabled(tab._batch.interval_box) and _enabled(tab._out_row)
+    tab._caption.use.set(True)
+    assert all(_enabled(r) for r in tab._caption.rows)
+    tab._batch.on.set(True)  # a folder is asked for: the output file doesn't apply
+    assert _enabled(tab._batch.interval_box) and not _enabled(tab._out_row)
+    tab._caption.use.set(False)
+    tab._batch.on.set(False)
     assert _enabled(tab._out_row)
 
 

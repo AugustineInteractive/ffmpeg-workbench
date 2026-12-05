@@ -28,7 +28,7 @@ import logging
 import os
 import time
 import tkinter as tk
-from collections.abc import Callable, Iterator, Sequence
+from collections.abc import Callable, Iterator, Mapping, Sequence
 from dataclasses import dataclass
 from tkinter import messagebox
 from typing import Any, cast
@@ -92,8 +92,12 @@ def _variables(
 
 
 def variables(tab: object) -> dict[str, tk.Variable]:
-    """Every Tk variable on *tab* and its own widgets, by attribute path."""
-    return dict(_variables(tab, "", 3, set()))
+    """Every Tk variable on *tab* and its own widgets, by the name a recipe saves it
+    under: its attribute path, or - for a setting a page has since moved into one of
+    its panels - the name its *RECIPE_KEYS* gives (so recipes saved before still load)."""
+    found = dict(_variables(tab, "", 3, set()))
+    renamed: Mapping[str, str] = getattr(type(tab), "RECIPE_KEYS", {})
+    return {renamed.get(path, path): var for path, var in found.items()}
 
 
 class StepHost:

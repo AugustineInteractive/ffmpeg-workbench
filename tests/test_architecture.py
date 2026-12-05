@@ -687,7 +687,6 @@ CLASS_LINE_BUDGET: dict[str, int] = {
     "tabs/social/screen_recorder/studio.py:StudioPart": 488,
     "tabs/social/slideshow.py:SlideshowMakerTab": 724,
     "tabs/social/snapshot.py:SnapshotTab": 452,
-    "tabs/social/thumbnail.py:ThumbnailMakerTab": 640,
     "tabs/social/webcam.py:WebcamStudioTab": 688,
     "tabs/social/webm_maker/advanced.py:AdvancedPart": 407,
     "tabs/social/youtube/download.py:DownloadPart": 595,

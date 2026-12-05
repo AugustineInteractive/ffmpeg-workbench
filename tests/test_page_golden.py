@@ -40,6 +40,7 @@ def _check(name: str, snap: dict[str, Any]) -> None:
     want = gp.load(name)
     if want is None:
         pytest.skip(f"nothing recorded for {name} (GOLDEN_UPDATE=1 records it)")
+        return
     for key in sorted(set(want) | set(snap)):
         assert snap.get(key) == want.get(key), f"{name}: {key} changed"
 
