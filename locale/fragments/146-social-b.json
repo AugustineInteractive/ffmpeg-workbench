@@ -42,5 +42,10 @@
   "webcam.stop_left": "■ Stop ({left} left)",
   "highlights.reel": "🎞 Make a reel",
   "highlights.find_them_first": "Find the highlights first. The reel joins the ones chosen in the list (or all of them), in the order they happen.",
-  "highlights.making_reel": "A reel of {n} highlights, {total} long…"
+  "highlights.making_reel": "A reel of {n} highlights, {total} long…",
+  "screen_recorder.count_down": "Count down:",
+  "screen_recorder.hide_this_window": "Hide this window while recording",
+  "screen_recorder.hide_this_window_tip": "So the app isn't in the video. It comes back when the recording ends: stop it with the hotkey, auto-stop, or from the taskbar.",
+  "screen_recorder.recording_starts_in": "Recording starts in {n} s (Stop calls it off)…",
+  "screen_recorder.recording_called_off": "Recording called off."
 }

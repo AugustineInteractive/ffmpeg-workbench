@@ -340,6 +340,19 @@ def auto_stop(hours: str, minutes: str, seconds: str) -> int | None:
     return (int(hours or 0) * 3600 + int(minutes or 0) * 60 + int(seconds or 0)) or None
 
 
+#: the countdowns offered before a recording starts (seconds; 0: straight away)
+COUNTDOWNS = (0, 3, 5, 10)
+
+
+def countdown(text: str) -> int:
+    """The countdown before recording, as chosen or typed (blank: none), in
+    whole seconds.  ValueError (a sentence) unless it is 0 to 60."""
+    text = text.strip() or "0"
+    if not text.isdigit() or int(text) > 60:
+        raise ValueError(f'"{text}" isn\'t a countdown: choose or type 0 to 60 seconds.')
+    return int(text)
+
+
 def wayland_audio(sources: Sequence[str]) -> tuple[str, ...]:
     """The Wayland recorder's sound for chosen sources: a monitor is the computer's
     own sound ("output"), anything else a microphone ("input")."""

@@ -17,6 +17,7 @@ from core.recorder import Region
 from core.scaling import px
 from tabs.base_tab import CLR, UI_FONT, BaseTab
 from tabs.kit.tktyped import current_tab, set_enabled
+from tabs.social.screen_recorder.before import BeforePanel
 from tabs.social.screen_recorder.hotkey import HotkeyPanel
 from tabs.social.screen_recorder.panels import (
     AudioPanel,
@@ -61,6 +62,7 @@ class ScreenRecorderTab(BaseTab):
             command=self.stop,
         )
         self.btn_stop.pack()
+        self.before = BeforePanel(ctl_f)
         body = scroll_body(self)
         nb_frame = tk.Frame(body, bg=CLR["bg"])
         nb_frame.pack(fill="x", padx=px(20), pady=px(10))
@@ -75,7 +77,7 @@ class ScreenRecorderTab(BaseTab):
         self.console = self.make_console_block(
             body, height=8, bg=CLR["bg"], padx=px(20), pady=px(5, 20)
         )
-        self.rec = Recorder(self, self._say, Buttons(simple, studio, self.btn_stop))
+        self.rec = Recorder(self, self._say, Buttons(simple, studio, self.btn_stop), self.before)
 
     def _build_express_tab(self) -> tuple[tk.Button, ...]:
         tk.Label(
@@ -185,7 +187,7 @@ class ScreenRecorderTab(BaseTab):
         self.rec.finish()
 
     def hotkey_pressed(self) -> None:
-        if self.rec.recording:
+        if self.rec.recording or self.rec.bubble is not None:
             self.stop()
         elif current_tab(self.notebook) == 1:  # the Advanced tab records its own way
             self.start_pro()

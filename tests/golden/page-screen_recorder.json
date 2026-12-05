@@ -9,6 +9,8 @@
   "autostop.mm": "05",
   "autostop.on": false,
   "autostop.ss": "00",
+  "before.countdown": "0",
+  "before.hide": false,
   "hotkey.enabled": false,
   "hotkey.key": "Alt+F9",
   "output.folder": "<home>/Desktop",
@@ -177,6 +179,134 @@
       "state": "disabled",
       "text": "⏹  STOP RECORDING",
       "width": 25
+     },
+     {
+      "background": "#1A1A1A",
+      "children": [
+       {
+        "activebackground": "#E2E2E2",
+        "activeforeground": "#1A1A1A",
+        "background": "#1A1A1A",
+        "borderwidth": 0,
+        "class": "Label",
+        "disabledforeground": "#2C2C2C",
+        "font": "<ui> 9",
+        "foreground": "#E2E2E2",
+        "has_image": false,
+        "pack": {
+         "anchor": "center",
+         "expand": "0",
+         "fill": "none",
+         "ipadx": "0",
+         "ipady": "0",
+         "padx": "0",
+         "pady": "0",
+         "side": "left"
+        },
+        "text": "Count down:"
+       },
+       {
+        "class": "TCombobox",
+        "font": "<ui> 10",
+        "has_postcommand": false,
+        "has_validatecommand": false,
+        "has_xscrollcommand": false,
+        "pack": {
+         "anchor": "center",
+         "expand": "0",
+         "fill": "none",
+         "ipadx": "0",
+         "ipady": "0",
+         "padx": "(4, 2)",
+         "pady": "0",
+         "side": "left"
+        },
+        "textvariable": [
+         "var0",
+         "0"
+        ],
+        "ttk_state": [],
+        "values": [
+         "0",
+         "3",
+         "5",
+         "10"
+        ],
+        "width": 3
+       },
+       {
+        "activebackground": "#E2E2E2",
+        "activeforeground": "#1A1A1A",
+        "background": "#1A1A1A",
+        "borderwidth": 0,
+        "class": "Label",
+        "disabledforeground": "#2C2C2C",
+        "font": "<ui> 9",
+        "foreground": "#7A7A7A",
+        "has_image": false,
+        "pack": {
+         "anchor": "center",
+         "expand": "0",
+         "fill": "none",
+         "ipadx": "0",
+         "ipady": "0",
+         "padx": "0",
+         "pady": "0",
+         "side": "left"
+        },
+        "text": "s"
+       },
+       {
+        "activebackground": "#1A1A1A",
+        "activeforeground": "#3A8EE6",
+        "background": "#1A1A1A",
+        "binds": [
+         "<Button>",
+         "<Enter>",
+         "<Leave>"
+        ],
+        "class": "Checkbutton",
+        "disabledforeground": "#2C2C2C",
+        "font": "<ui> 9",
+        "foreground": "#E2E2E2",
+        "has_command": false,
+        "has_image": false,
+        "highlightthickness": 0,
+        "pack": {
+         "anchor": "center",
+         "expand": "0",
+         "fill": "none",
+         "ipadx": "0",
+         "ipady": "0",
+         "padx": "(14, 0)",
+         "pady": "0",
+         "side": "left"
+        },
+        "selectcolor": "#212121",
+        "text": "Hide this window while recording",
+        "variable": [
+         "var1",
+         0
+        ]
+       }
+      ],
+      "class": "Frame",
+      "pack": {
+       "anchor": "center",
+       "expand": "0",
+       "fill": "none",
+       "ipadx": "0",
+       "ipady": "0",
+       "padx": "0",
+       "pady": "(6, 0)",
+       "side": "top"
+      },
+      "pack_order": [
+       0,
+       1,
+       2,
+       3
+      ]
      }
     ],
     "class": "Frame",
@@ -191,7 +321,8 @@
      "side": "top"
     },
     "pack_order": [
-     0
+     0,
+     1
     ]
    },
    {
@@ -393,7 +524,7 @@
                     "text": "Full Screen / Region",
                     "value": "desktop",
                     "variable": [
-                     "var0",
+                     "var2",
                      "desktop"
                     ]
                    },
@@ -422,7 +553,7 @@
                     "text": "Specific Window",
                     "value": "window",
                     "variable": [
-                     "var0",
+                     "var2",
                      "desktop"
                     ]
                    }
@@ -470,6 +601,7 @@
                      "side": "left"
                     },
                     "relief": "flat",
+                    "state": "disabled",
                     "text": "🎯 SELECT AREA"
                    },
                    {
@@ -492,6 +624,7 @@
                      "pady": "0",
                      "side": "left"
                     },
+                    "state": "disabled",
                     "text": "  Current: Full Screen"
                    },
                    {
@@ -518,6 +651,7 @@
                      "side": "left"
                     },
                     "relief": "flat",
+                    "state": "disabled",
                     "text": "Reset"
                    }
                   ],
@@ -565,6 +699,7 @@
                      "side": "left"
                     },
                     "relief": "flat",
+                    "state": "disabled",
                     "text": "🪟 CLICK A WINDOW"
                    },
                    {
@@ -587,6 +722,7 @@
                      "pady": "0",
                      "side": "left"
                     },
+                    "state": "disabled",
                     "text": " or type title: "
                    },
                    {
@@ -612,8 +748,9 @@
                     "relief": "flat",
                     "selectbackground": "#3A8EE6",
                     "selectforeground": "#FFFFFF",
+                    "state": "disabled",
                     "textvariable": [
-                     "var1",
+                     "var3",
                      ""
                     ],
                     "width": 30
@@ -637,7 +774,8 @@
                      "padx": "4",
                      "pady": "0",
                      "side": "left"
-                    }
+                    },
+                    "state": "disabled"
                    }
                   ],
                   "class": "Frame",
@@ -647,6 +785,31 @@
                    2,
                    3
                   ]
+                 },
+                 {
+                  "activebackground": "#E2E2E2",
+                  "activeforeground": "#1A1A1A",
+                  "anchor": "w",
+                  "background": "#1A1A1A",
+                  "borderwidth": 0,
+                  "class": "Label",
+                  "disabledforeground": "#2C2C2C",
+                  "font": "<ui> 8",
+                  "foreground": "#7A7A7A",
+                  "has_image": false,
+                  "justify": "left",
+                  "pack": {
+                   "anchor": "center",
+                   "expand": "0",
+                   "fill": "x",
+                   "ipadx": "0",
+                   "ipady": "0",
+                   "padx": "0",
+                   "pady": "(6, 0)",
+                   "side": "top"
+                  },
+                  "text": "Wayland: recording with gpu-screen-recorder - choose the screen or window in the system dialog.",
+                  "wraplength": 560
                  }
                 ],
                 "class": "Labelframe",
@@ -664,7 +827,8 @@
                 },
                 "pack_order": [
                  0,
-                 1
+                 1,
+                 3
                 ],
                 "padx": 10,
                 "pady": 8,
@@ -747,7 +911,7 @@
                    "side": "left"
                   },
                   "textvariable": [
-                   "var2",
+                   "var4",
                    "60"
                   ],
                   "ttk_state": [],
@@ -801,10 +965,11 @@
                   },
                   "state": "readonly",
                   "textvariable": [
-                   "var3",
+                   "var5",
                    "Auto (GPU when available)"
                   ],
                   "ttk_state": [
+                   "disabled",
                    "readonly"
                   ],
                   "values": [
@@ -845,11 +1010,12 @@
                      "side": "left"
                     },
                     "resolution": 1.0,
+                    "state": "disabled",
                     "tickinterval": 0.0,
                     "to": 51.0,
                     "troughcolor": "#6c6c6c",
                     "variable": [
-                     "var4",
+                     "var6",
                      18
                     ]
                    },
@@ -873,6 +1039,7 @@
                      "pady": "0",
                      "side": "left"
                     },
+                    "state": "disabled",
                     "text": "(lower = better, 18 ≈ lossless)"
                    }
                   ],
@@ -977,10 +1144,11 @@
                   },
                   "state": "readonly",
                   "textvariable": [
-                   "var5",
+                   "var7",
                    "superfast"
                   ],
                   "ttk_state": [
+                   "disabled",
                    "readonly"
                   ],
                   "values": [
@@ -1036,10 +1204,11 @@
                   },
                   "state": "readonly",
                   "textvariable": [
-                   "var6",
+                   "var8",
                    "yuv420p (Standard)"
                   ],
                   "ttk_state": [
+                   "disabled",
                    "readonly"
                   ],
                   "values": [
@@ -1128,7 +1297,7 @@
                   },
                   "state": "readonly",
                   "textvariable": [
-                   "var7",
+                   "var9",
                    "None"
                   ],
                   "ttk_state": [
@@ -1179,7 +1348,7 @@
                   },
                   "state": "readonly",
                   "textvariable": [
-                   "var8",
+                   "var10",
                    "None"
                   ],
                   "ttk_state": [
@@ -1254,7 +1423,7 @@
                   "selectcolor": "#212121",
                   "text": "Capture Mouse Cursor",
                   "variable": [
-                   "var9",
+                   "var11",
                    1
                   ]
                  },
@@ -1276,10 +1445,11 @@
                   },
                   "state": "readonly",
                   "textvariable": [
-                   "var10",
+                   "var12",
                    "aac"
                   ],
                   "ttk_state": [
+                   "disabled",
                    "readonly"
                   ],
                   "values": [
@@ -1309,7 +1479,7 @@
                   "has_xscrollcommand": false,
                   "state": "readonly",
                   "textvariable": [
-                   "var11",
+                   "var13",
                    ".mp4"
                   ],
                   "ttk_state": [
@@ -1392,7 +1562,7 @@
                   "selectcolor": "#212121",
                   "text": "Enable global start/stop hotkey",
                   "variable": [
-                   "var12",
+                   "var14",
                    0
                   ]
                  },
@@ -1436,7 +1606,7 @@
                   },
                   "state": "readonly",
                   "textvariable": [
-                   "var13",
+                   "var15",
                    "Alt+F9"
                   ],
                   "ttk_state": [
@@ -1575,7 +1745,7 @@
                     "selectbackground": "#3A8EE6",
                     "selectforeground": "#FFFFFF",
                     "textvariable": [
-                     "var14",
+                     "var16",
                      "<home>/Desktop"
                     ],
                     "width": 56
@@ -1676,7 +1846,7 @@
                     "selectbackground": "#3A8EE6",
                     "selectforeground": "#FFFFFF",
                     "textvariable": [
-                     "var15",
+                     "var17",
                      "StudioCapture_{date}_{time}"
                     ],
                     "width": 38
@@ -1770,7 +1940,7 @@
                   "selectcolor": "#212121",
                   "text": "Auto-stop recording after:",
                   "variable": [
-                   "var16",
+                   "var18",
                    0
                   ]
                  },
@@ -1823,7 +1993,7 @@
                   "selectforeground": "#FFFFFF",
                   "state": "disabled",
                   "textvariable": [
-                   "var17",
+                   "var19",
                    "00"
                   ],
                   "width": 3
@@ -1877,7 +2047,7 @@
                   "selectforeground": "#FFFFFF",
                   "state": "disabled",
                   "textvariable": [
-                   "var18",
+                   "var20",
                    "05"
                   ],
                   "width": 3
@@ -1931,7 +2101,7 @@
                   "selectforeground": "#FFFFFF",
                   "state": "disabled",
                   "textvariable": [
-                   "var19",
+                   "var21",
                    "00"
                   ],
                   "width": 3
