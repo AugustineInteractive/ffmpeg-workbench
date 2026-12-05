@@ -1,0 +1,98 @@
+"""1.4.6 additions to the cutting room (the cutting-b tools), driven through their pages."""
+
+import subprocess
+
+import pytest
+
+from core import ffmpeg as ff
+
+
+def _ok(ui):
+    assert not ui.dialogs.errors(), ui.dialogs.errors()
+    assert not ui.dialogs.warnings(), ui.dialogs.warnings()
+
+
+def _halves(path, left="red", right="blue", seconds=2):
+    """A 640x360 clip: one colour on the left half, another on the right."""
+    ff.check(
+        [
+            ff.ffmpeg_path(),
+            "-y",
+            "-f",
+            "lavfi",
+            "-i",
+            f"color=c={left}:s=320x360:r=25:d={seconds}",
+            "-f",
+            "lavfi",
+            "-i",
+            f"color=c={right}:s=320x360:r=25:d={seconds}",
+            "-filter_complex",
+            "[0:v][1:v]hstack,format=yuv420p",
+            "-c:v",
+            "libx264",
+            "-preset",
+            "ultrafast",
+            str(path),
+        ]
+    )
+    return str(path)
+
+
+def mean_rgb(path, at=0.5):
+    """The average colour of the frame at *at* s, as (r, g, b)."""
+    res = subprocess.run(
+        [
+            ff.ffmpeg_path(),
+            "-v",
+            "error",
+            "-ss",
+            str(at),
+            "-i",
+            path,
+            "-frames:v",
+            "1",
+            "-vf",
+            "scale=1:1:flags=area,format=rgb24",
+            "-f",
+            "rawvideo",
+            "-",
+        ],
+        capture_output=True,
+        check=True,
+        timeout=60,
+    )
+    data = res.stdout
+    return data[0], data[1], data[2]
+
+
+@pytest.mark.gui
+@pytest.mark.ffmpeg
+@pytest.mark.parametrize(("across", "red"), [(0, True), (100, False)])
+def test_smart_reframe_fixed_place(ui, outdir, tmp_path, across, red):
+    src = _halves(tmp_path / "halves.mp4")
+    tab = ui.open("Smart Reframe")
+    tab.src_var.set(src)
+    ui.pump(0.4)
+    tab.mode_var.set(tab_modes()["fixed"])
+    ui.pump(0.1)
+    assert tab.place_row.winfo_manager() == "pack"  # the place sliders show for this mode
+    tab.across_var.set(across)
+    tab.ow_var.set("180")
+    tab.oh_var.set("320")
+    out = str(outdir / f"fixed_{across}.mp4")
+    tab.out_row.set(out)
+    tab._render()
+    ui.wait_idle(120)
+    _ok(ui)
+    assert ff.probe(out, use_cache=False).require_video().display_size == (180, 320)
+    r, _g, b = mean_rgb(out)
+    assert (r > 200 and b < 60) if red else (b > 200 and r < 60), (r, b)
+    tab.mode_var.set(tab_modes()["follow"])
+    ui.pump(0.1)
+    assert tab.place_row.winfo_manager() == ""
+
+
+def tab_modes():
+    from tabs.cutting import smart_reframe
+
+    return smart_reframe.MODES

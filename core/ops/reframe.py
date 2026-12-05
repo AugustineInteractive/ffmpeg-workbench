@@ -44,6 +44,17 @@ def crop_box(w: int, h: int, rw: int, rh: int) -> tuple[int, int]:
     return min(cw, w) // 2 * 2, min(ch, h) // 2 * 2
 
 
+def fixed_centre(
+    across: float, down: float, size: tuple[int, int], window: tuple[int, int]
+) -> Point:
+    """The centre (0..1 of the frame) of a still window placed *across* (0 the
+    left edge, 1 the right) and *down* (0 the top, 1 the bottom) the room it has
+    to move in - so every end of the range is a real place, not a clamp."""
+    (w, h), (cw, ch) = size, window
+    a, d = min(max(across, 0.0), 1.0), min(max(down, 0.0), 1.0)
+    return (a * (w - cw) + cw / 2) / max(w, 1), (d * (h - ch) + ch / 2) / max(h, 1)
+
+
 def fit_chain(ow: int, oh: int) -> str:
     """The whole picture, fitted, over a blurred and darkened fill of itself."""
     small = f"{ow // 8}:{oh // 8}"
@@ -206,7 +217,8 @@ def analyse(
 @dataclass(frozen=True, slots=True, kw_only=True)
 class ReframeJob:
     """Crop a *window* (moving with the action when *tuning* is set) out of
-    *source*, scaled to *out_size*."""
+    *source*, scaled to *out_size*; with *fixed* (and no tuning) the window
+    stays still with its centre there (0..1 of the frame)."""
 
     src: str
     source: tuple[int, int]
@@ -218,11 +230,14 @@ class ReframeJob:
     tuning: Tuning | None
     venc: enc.VideoEncode
     audio: Sequence[str]
+    fixed: Point | None = None
 
     def run(self, _p: object, cancelled: Callable[[], bool], ctx: TaskContext) -> int:
         (w, h), (cw, ch), (ow, oh) = self.source, self.window, self.out_size
-        path: list[Point] = []
+        path: list[Point] = [self.fixed] if self.fixed is not None else []
+        tracked = False
         if self.tuning is not None and (cw < w or ch < h):
+            tracked = True
             ctx.log("Analysing motion…")
             path = analyse(self.src, self.duration, self.tuning, cancelled, ctx)
             moves = max((abs(a[0] - b[0]) for a, b in itertools.pairwise(path)), default=0)
@@ -252,5 +267,5 @@ class ReframeJob:
             vmap,
         ]
         cmd += [*self.audio, *v.args, ctx.output()]
-        ctx.span(0.35 if path else 0.0, 1.0).run(cmd, duration=self.duration, cwd=tmp)
+        ctx.span(0.35 if tracked and path else 0.0, 1.0).run(cmd, duration=self.duration, cwd=tmp)
         return 0
