@@ -17,5 +17,8 @@
   "inspector.check_gave_up": "FFmpeg could not read the file to the end: it may be cut short or badly damaged.",
   "inspector.check_found": "{count} decoding error(s) found: {picture} in the picture, {sound} in the sound, {other} in the file itself. The first is near {at}.",
   "batch.include_subfolders": "Add Folder takes in its subfolders too (the results keep the same folders)",
-  "batch.skip_files_already_done": "Skip files already done (their result is in the output folder from an earlier run)"
+  "batch.skip_files_already_done": "Skip files already done (their result is in the output folder from an earlier run)",
+  "metadata_cleaner.photos_too": "Photos too: JPEG, PNG and WebP.",
+  "metadata_cleaner.photos_get_no_new_tags": "New tags are written into video and sound files only, not photos.",
+  "metadata_cleaner.photo_cleaned": "✓ {out}: GPS location, camera, dates and the rest removed; the picture is exactly as it was."
 }

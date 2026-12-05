@@ -321,8 +321,11 @@ def _metadata_clean_options(p: argparse.ArgumentParser) -> None:
 )
 def op_metadata_clean(ctx: Ctx) -> Result:
     from core import metaclean as mc
+    from core import photo_meta as pm
 
     src = ctx.args.inputs[0]
+    if pm.is_photo(src):
+        return _clean_photo(ctx, src)
     info = probe(src)
     before = mc.inspect(info)
     out = output_path(ctx, [src], "clean")
@@ -342,6 +345,21 @@ def op_metadata_clean(ctx: Ctx) -> Result:
     finish(part, out)
     after = mc.inspect(ff.probe(out, use_cache=False))
     left = mc.leftovers(after, keep_chapters=ctx.args.keep_chapters, keep_cover=ctx.args.keep_cover)
+    return result(
+        out, removed=[f.line() for f in before], still_there=[f.line() for f in left], notes=notes
+    )
+
+
+def _clean_photo(ctx: Ctx, src: str) -> Result:
+    """A JPEG, PNG or WebP photo: its metadata blocks left out, the picture as it was."""
+    from core import photo_meta as pm
+
+    before = pm.inspect(src)
+    out = output_path(ctx, [src], "clean")
+    part = part_of(out)
+    notes = pm.clean(src, part)
+    finish(part, out)
+    left = pm.inspect(out)
     return result(
         out, removed=[f.line() for f in before], still_there=[f.line() for f in left], notes=notes
     )

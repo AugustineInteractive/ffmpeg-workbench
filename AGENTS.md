@@ -105,7 +105,7 @@ On Windows the `ffw` part is the `ffw-cli.bat` in the install folder, and the
 | `sharpen` | Sharpen | `--method cas\|unsharp\|clarity`, `--amount 0-1` | Sharpen |
 | `deinterlace` | Remove comb lines from old or broadcast video | `--mode smart\|all\|double\|ivtc` | Deinterlace |
 | `lut` | Apply a colour look (.cube LUT) | `--lut FILE`, `--intensity 0-1` | LUT Applicator |
-| `metadata-clean` | Remove GPS location, device, dates, names and telemetry without re-encoding | `--deep`, `--keep-chapters`, `--keep-cover`, `--drop-languages` | Metadata Cleaner |
+| `metadata-clean` | Remove GPS location, device, dates, names and telemetry without re-encoding (videos, sound files, and JPEG, PNG or WebP photos) | `--deep`, `--keep-chapters`, `--keep-cover`, `--drop-languages` | Metadata Cleaner |
 | `download` | Download a video the person has the right to save, as H.264 + AAC when the site has it (plays and posts everywhere) | `URL`, `--format mp4\|mkv\|webm\|mov` or sound only `mp3\|m4a\|opus\|flac\|wav` (same as `--audio-only`), `--max-height 1080`, `-o FOLDER` | Video Downloader |
 
 Every operation also takes `-o`, `--overwrite` and `--json`.

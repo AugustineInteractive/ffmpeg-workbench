@@ -21,6 +21,7 @@ from tkinter import messagebox, ttk
 
 from core import ffmpeg as ff
 from core import metaclean as mc
+from core import photo_meta as pm
 from core.i18n import t, t_or
 from core.queue_manager import TaskContext
 from core.scaling import px
@@ -60,6 +61,8 @@ def _clean_one(
 ) -> str | None:
     """Clean *src* into *out*, then check what's left; why it failed, or None."""
     part = f"{os.path.splitext(out)[0]}.part{os.path.splitext(out)[1]}"
+    if pm.is_photo(src):
+        return _clean_photo(ctx, src, out, part, bool(tags))
     try:
         info = ff.probe(src)
         choice = mc.CleanOptions(**opts, keep=tuple(keep), tags=tuple(tags.items()))
@@ -95,6 +98,25 @@ def _clean_one(
         return reason
 
 
+def _clean_photo(ctx: TaskContext, src: str, out: str, part: str, tagged: bool) -> str | None:
+    """A photo: its metadata blocks left out, the picture copied as it is."""
+    try:
+        for note in pm.clean(src, part):
+            ctx.log("  " + note)
+        os.replace(part, out)
+    except (pm.PhotoError, OSError) as exc:
+        if os.path.exists(part):
+            os.remove(part)
+        ctx.log(f"  ✖ {exc}")
+        return str(exc)
+    if tagged:
+        ctx.log("  " + t("metadata_cleaner.photos_get_no_new_tags"))
+    for f in pm.inspect(out):
+        ctx.log("  still there: " + f.line())
+    ctx.log(t("metadata_cleaner.photo_cleaned", out=os.path.basename(out)))
+    return None
+
+
 class MetadataCleanerTab(BaseTab):
     def __init__(self, parent: tk.Misc) -> None:
         super().__init__(parent)
@@ -121,6 +143,9 @@ class MetadataCleanerTab(BaseTab):
                 side="left", padx=px(0, 6)
             )
         tk.Label(top, text=t("converter.or_drop_files_here"), fg=CLR["fgdim"]).pack(
+            side="left", padx=px(6)
+        )
+        tk.Label(top, text=t("metadata_cleaner.photos_too"), fg=CLR["fgdim"]).pack(
             side="left", padx=px(6)
         )
 
@@ -292,15 +317,14 @@ class MetadataCleanerTab(BaseTab):
     def load_file(self, path: str) -> bool:
         if not os.path.isfile(path) or path in self.files:
             return True
-        info = ff.try_probe(path)
-        if info is None:
+        found = self._findings(path)
+        if found is None:
             self.log(
                 self.console,
                 t("metadata_cleaner.can_t_read_path_skipped", path=os.path.basename(path)),
             )
             return True
         self.files.append(path)
-        found = mc.inspect(info) + mc.stream_notes(path)
         self.findings[path] = found
         node = self.tree.insert(
             "",
@@ -320,9 +344,21 @@ class MetadataCleanerTab(BaseTab):
             )
         return True
 
+    @staticmethod
+    def _findings(path: str) -> list[mc.Finding] | None:
+        """What *path* gives away (a photo's metadata blocks, or a video or sound
+        file's tags and tracks), or None when it can't be read."""
+        if pm.is_photo(path):
+            try:
+                return pm.inspect(path)
+            except pm.PhotoError:
+                return None
+        info = ff.try_probe(path)
+        return None if info is None else mc.inspect(info) + mc.stream_notes(path)
+
     def _add(self) -> None:
         for p in dialogs.ask_open_many(
-            "media", title=t("metadata_cleaner.files_to_clean"), parent=self
+            "media_photos", title=t("metadata_cleaner.files_to_clean"), parent=self
         ):
             self.load_file(p)
 

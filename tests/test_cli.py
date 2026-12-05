@@ -588,6 +588,13 @@ def test_metadata_clean(capsys, media, outdir, tmp_path):
     )
     d = ok(capsys, "metadata-clean", tagged, "-o", str(outdir / "clean.mp4"))
     assert any("location" in r.lower() for r in d["removed"]) and d["still_there"] == []
+    from tests.test_photo_meta import _exif, _picture, _segment
+
+    plain = _picture(tmp_path, ".jpg")
+    photo = tmp_path / "IMG_0003.jpg"
+    photo.write_bytes(plain[:2] + _segment(0xE1, b"Exif\0\0" + _exif()) + plain[2:])
+    d = ok(capsys, "metadata-clean", str(photo), "-o", str(outdir / "clean.jpg"))
+    assert any("GPS location" in r for r in d["removed"]) and d["still_there"] == []
 
 
 WHISPER_ASSETS = os.environ.get("CROSSFADER_TEST_WHISPER_DIR", "")

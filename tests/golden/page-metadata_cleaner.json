@@ -245,6 +245,28 @@
        "side": "left"
       },
       "text": "(or drop files here)"
+     },
+     {
+      "activebackground": "#E2E2E2",
+      "activeforeground": "#1A1A1A",
+      "background": "#1A1A1A",
+      "borderwidth": 0,
+      "class": "Label",
+      "disabledforeground": "#2C2C2C",
+      "font": "<ui> 10",
+      "foreground": "#7A7A7A",
+      "has_image": false,
+      "pack": {
+       "anchor": "center",
+       "expand": "0",
+       "fill": "none",
+       "ipadx": "0",
+       "ipady": "0",
+       "padx": "6",
+       "pady": "0",
+       "side": "left"
+      },
+      "text": "Photos too: JPEG, PNG and WebP."
      }
     ],
     "class": "Frame",
@@ -262,7 +284,8 @@
      0,
      1,
      2,
-     3
+     3,
+     4
     ]
    },
    {

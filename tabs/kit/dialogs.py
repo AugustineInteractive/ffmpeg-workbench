@@ -89,6 +89,10 @@ _KINDS = {
     "video": ("Video files", VIDEO_EXTS),
     "audio": ("Audio files", AUDIO_EXTS),
     "media": ("Media files", VIDEO_EXTS + AUDIO_EXTS),
+    "media_photos": (
+        "Media files and photos",
+        VIDEO_EXTS + AUDIO_EXTS + ("jpg", "jpeg", "png", "webp"),
+    ),
     "image": ("Images", IMAGE_EXTS),
     "visual": ("Videos and images", VIDEO_EXTS + IMAGE_EXTS),
     "subtitle": (t_or("dialogs.subtitles", "Subtitles"), SUB_EXTS),

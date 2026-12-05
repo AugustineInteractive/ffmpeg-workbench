@@ -175,3 +175,34 @@ def test_unticked_tags_stay_and_new_tags_are_added(ui, phone_video):
     assert tags.get("com.apple.quicktime.make") == "Apple"
     raw = open(out, "rb").read()
     assert b"iPhone" not in raw and b"51.5074" not in raw  # the rest is still gone
+
+
+@pytest.mark.gui
+@pytest.mark.ffmpeg
+def test_photos_are_cleaned_alongside_videos(ui, phone_video, tmp_path):
+    """A phone photo's GPS, camera and dates are listed and removed with the
+    videos; its picture and way up stay as they were."""
+    from core import photo_meta as pm
+    from tests.test_photo_meta import _exif, _picture, _segment
+
+    plain = _picture(tmp_path, ".jpg")
+    photo = tmp_path / "IMG_0002.jpg"
+    photo.write_bytes(plain[:2] + _segment(0xE1, b"Exif\0\0" + _exif()) + plain[2:])
+    ui.reset()
+    tab = ui.open("Metadata Cleaner")
+    tab._clear()
+    tab.load_file(phone_video)
+    tab.load_file(str(photo))
+    rows = [tab.tree.item(i, "text") for i in tab.tree.get_children(str(photo))]
+    assert any("GPS location" in r for r in rows) and any("Camera model" in r for r in rows)
+    tab.tags_on.set(True)
+    tab.tag_vars["title"].set("Shared")
+    tab._clean()
+    ui.wait_idle(120)
+    assert not ui.dialogs.errors(), ui.dialogs.errors()
+    out = tmp_path / "IMG_0002 (clean).jpg"
+    assert pm.inspect(str(out)) == []
+    assert b"PhoneCo" not in out.read_bytes()
+    assert (tmp_path / "phone (clean).mp4").exists()
+    log = tab.console.get("1.0", "end")
+    assert "orientation" in log and "not photos" in log
