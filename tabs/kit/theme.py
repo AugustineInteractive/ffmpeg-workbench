@@ -15,7 +15,7 @@ from tkinter import ttk
 from typing import NamedTuple
 
 from core.scaling import px
-from core.skins import UI_FONT, Skin, get_skin, load_skin_name
+from core.skins import CHECK_CONTRAST, UI_FONT, Skin, get_skin, load_skin_name
 from tabs.kit.stars import start_stars, stop_stars
 from tabs.kit.tktyped import add_option
 
@@ -310,6 +310,59 @@ def recolour(app: tk.Misc, old: Skin, new: Skin, *, sidebar: tk.Misc | None = No
     return seen
 
 
+_TEXT_WIDGETS = ("Label", "Button", "Checkbutton", "Radiobutton", "Menubutton", "Message")
+
+
+def _luminance(widget: tk.Misc, colour: str) -> float:
+    """The relative luminance (WCAG) of *colour* as *widget* draws it."""
+    r, g, b = (c / 65535 for c in widget.winfo_rgb(colour))
+
+    def lin(c: float) -> float:
+        return c / 12.92 if c <= 0.03928 else ((c + 0.055) / 1.055) ** 2.4
+
+    return 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b)
+
+
+def contrast(widget: tk.Misc, fg: str, bg: str) -> float:
+    """How far apart two colours are (WCAG: 1 = the same, 21 = black on white)."""
+    a, b = _luminance(widget, fg), _luminance(widget, bg)
+    return (max(a, b) + 0.05) / (min(a, b) + 0.05)
+
+
+def _readable(widget: tk.Misc, fg_option: str, bg_option: str) -> bool:
+    """Text *fg_option* on *bg_option* made black or white when it can't be read."""
+    try:
+        fg, bg = str(widget.cget(fg_option)), str(widget.cget(bg_option))
+        if not fg or not bg or contrast(widget, fg, bg) >= 3.0:
+            return False
+        black = contrast(widget, "#000000", bg)
+        _configure(
+            widget,
+            **{fg_option: "#000000" if black >= contrast(widget, "#FFFFFF", bg) else "#FFFFFF"},
+        )
+        return True
+    except (tk.TclError, ValueError):
+        return False
+
+
+def ensure_readable(root: tk.Misc) -> int:
+    """On a light or high-contrast skin (core.skins.CHECK_CONTRAST): every label
+    and button under *root* whose text can't be read on its background gets
+    black or white text instead.  Returns how many were changed."""
+    if load_skin_name() not in CHECK_CONTRAST:
+        return 0
+    changed = 0
+    stack: list[tk.Misc] = [root]
+    while stack:
+        widget = stack.pop()
+        if widget.winfo_class() in _TEXT_WIDGETS:
+            changed += _readable(widget, "foreground", "background")
+            changed += _readable(widget, "activeforeground", "activebackground")
+        with contextlib.suppress(tk.TclError):
+            stack.extend(widget.winfo_children())
+    return changed
+
+
 def apply_skin(app: tk.Tk, *, sidebar: tk.Frame, content: tk.Frame) -> Skin:
     """Apply the saved theme to the window (safe to repeat: live switching).
     Returns the palette; the shell's own widgets recolour themselves from it."""
@@ -333,6 +386,9 @@ def apply_skin(app: tk.Tk, *, sidebar: tk.Frame, content: tk.Frame) -> Skin:
             "border": skin.get("border", "#2C2C2C"),
             "input_bg": skin.get("input_bg", "#1E1E1E"),
             "input_fg": skin.get("input_fg", "#E2E2E2"),
+            # cards and rows lit up under the mouse: the skin's own on a light or
+            # high-contrast skin, the grey the dark skins have always had otherwise
+            "hover": skin["sb_hover"] if load_skin_name() in CHECK_CONTRAST else "#2A2A2A",
         }
     )
     if _state.applied is None:  # first time: widgets are built in these colours already
@@ -342,6 +398,7 @@ def apply_skin(app: tk.Tk, *, sidebar: tk.Frame, content: tk.Frame) -> Skin:
         recolour(app, _state.applied, skin, sidebar=sidebar)
     _state.applied = skin.copy()
     apply_ttk_styles(skin)
+    ensure_readable(app)
     if skin.get("stars"):
         start_stars(app, skin)
     else:

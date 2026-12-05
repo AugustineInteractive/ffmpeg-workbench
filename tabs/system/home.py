@@ -278,7 +278,7 @@ class HomeTab(BaseTab):
         star_lbl.bind("<Button-1>", on_toggle)
 
         # Hover effect
-        hover_bg = CLR.get("sb_hover") or "#2A2A2A"
+        hover_bg = CLR.get("hover") or "#2A2A2A"
         normal_bg = CLR["panel"]
 
         def on_enter(_e: object) -> None:

@@ -4983,6 +4983,254 @@
                      3
                     ],
                     "relief": "raised"
+                   },
+                   {
+                    "background": "#E1E5EB",
+                    "borderwidth": 2,
+                    "children": [
+                     {
+                      "background": "#E1E5EB",
+                      "class": "Canvas",
+                      "has_xscrollcommand": false,
+                      "has_yscrollcommand": false,
+                      "height": "80",
+                      "highlightthickness": "0",
+                      "insertbackground": "#E2E2E2",
+                      "pack": {
+                       "anchor": "center",
+                       "expand": "0",
+                       "fill": "none",
+                       "ipadx": "0",
+                       "ipady": "0",
+                       "padx": "0",
+                       "pady": "(8, 4)",
+                       "side": "top"
+                      },
+                      "pack_order": [],
+                      "selectbackground": "#E2E2E2",
+                      "selectforeground": "#1A1A1A",
+                      "width": "180"
+                     },
+                     {
+                      "activebackground": "#E2E2E2",
+                      "activeforeground": "#1A1A1A",
+                      "background": "#E1E5EB",
+                      "borderwidth": 0,
+                      "class": "Label",
+                      "disabledforeground": "#2C2C2C",
+                      "font": "<ui> 11 bold",
+                      "foreground": "#1F64C0",
+                      "has_image": false,
+                      "pack": {
+                       "anchor": "center",
+                       "expand": "0",
+                       "fill": "none",
+                       "ipadx": "0",
+                       "ipady": "0",
+                       "padx": "0",
+                       "pady": "0",
+                       "side": "top"
+                      },
+                      "text": "Light"
+                     },
+                     {
+                      "activebackground": "#E2E2E2",
+                      "activeforeground": "#1A1A1A",
+                      "background": "#E1E5EB",
+                      "borderwidth": 0,
+                      "class": "Label",
+                      "disabledforeground": "#2C2C2C",
+                      "font": "<ui> 8",
+                      "foreground": "#2B2F36",
+                      "has_image": false,
+                      "pack": {
+                       "anchor": "center",
+                       "expand": "0",
+                       "fill": "none",
+                       "ipadx": "0",
+                       "ipady": "0",
+                       "padx": "0",
+                       "pady": "(2, 6)",
+                       "side": "top"
+                      },
+                      "text": "Light and clear: dark text on white, for bright rooms and daylight.",
+                      "wraplength": 170
+                     },
+                     {
+                      "activebackground": "#DCE1E8",
+                      "activeforeground": "#3A8EE6",
+                      "background": "#E1E5EB",
+                      "class": "Radiobutton",
+                      "disabledforeground": "#2C2C2C",
+                      "font": "<ui> 9",
+                      "foreground": "#1F64C0",
+                      "has_command": true,
+                      "has_image": false,
+                      "highlightthickness": 0,
+                      "pack": {
+                       "anchor": "center",
+                       "expand": "0",
+                       "fill": "none",
+                       "ipadx": "0",
+                       "ipady": "0",
+                       "padx": "0",
+                       "pady": "(0, 8)",
+                       "side": "top"
+                      },
+                      "selectcolor": "#CDD5E1",
+                      "text": "Select this skin",
+                      "value": "Light",
+                      "variable": [
+                       "var38",
+                       "Classic"
+                      ]
+                     }
+                    ],
+                    "class": "Frame",
+                    "grid": {
+                     "column": "0",
+                     "columnspan": "1",
+                     "ipadx": "0",
+                     "ipady": "0",
+                     "padx": "10",
+                     "pady": "10",
+                     "row": "2",
+                     "rowspan": "1",
+                     "sticky": "nesw"
+                    },
+                    "highlightbackground": "#1F64C0",
+                    "highlightthickness": 3,
+                    "pack_order": [
+                     0,
+                     1,
+                     2,
+                     3
+                    ],
+                    "relief": "raised"
+                   },
+                   {
+                    "background": "#000000",
+                    "borderwidth": 2,
+                    "children": [
+                     {
+                      "background": "#000000",
+                      "class": "Canvas",
+                      "has_xscrollcommand": false,
+                      "has_yscrollcommand": false,
+                      "height": "80",
+                      "highlightthickness": "0",
+                      "insertbackground": "#E2E2E2",
+                      "pack": {
+                       "anchor": "center",
+                       "expand": "0",
+                       "fill": "none",
+                       "ipadx": "0",
+                       "ipady": "0",
+                       "padx": "0",
+                       "pady": "(8, 4)",
+                       "side": "top"
+                      },
+                      "pack_order": [],
+                      "selectbackground": "#E2E2E2",
+                      "selectforeground": "#1A1A1A",
+                      "width": "180"
+                     },
+                     {
+                      "activebackground": "#E2E2E2",
+                      "activeforeground": "#1A1A1A",
+                      "background": "#000000",
+                      "borderwidth": 0,
+                      "class": "Label",
+                      "disabledforeground": "#2C2C2C",
+                      "font": "<ui> 11 bold",
+                      "foreground": "#FFE600",
+                      "has_image": false,
+                      "pack": {
+                       "anchor": "center",
+                       "expand": "0",
+                       "fill": "none",
+                       "ipadx": "0",
+                       "ipady": "0",
+                       "padx": "0",
+                       "pady": "0",
+                       "side": "top"
+                      },
+                      "text": "High Contrast"
+                     },
+                     {
+                      "activebackground": "#E2E2E2",
+                      "activeforeground": "#1A1A1A",
+                      "background": "#000000",
+                      "borderwidth": 0,
+                      "class": "Label",
+                      "disabledforeground": "#2C2C2C",
+                      "font": "<ui> 8",
+                      "foreground": "#FFFFFF",
+                      "has_image": false,
+                      "pack": {
+                       "anchor": "center",
+                       "expand": "0",
+                       "fill": "none",
+                       "ipadx": "0",
+                       "ipady": "0",
+                       "padx": "0",
+                       "pady": "(2, 6)",
+                       "side": "top"
+                      },
+                      "text": "White and yellow on black: the strongest contrast, for low vision.",
+                      "wraplength": 170
+                     },
+                     {
+                      "activebackground": "#2E2E2E",
+                      "activeforeground": "#3A8EE6",
+                      "background": "#000000",
+                      "class": "Radiobutton",
+                      "disabledforeground": "#2C2C2C",
+                      "font": "<ui> 9",
+                      "foreground": "#FFE600",
+                      "has_command": true,
+                      "has_image": false,
+                      "highlightthickness": 0,
+                      "pack": {
+                       "anchor": "center",
+                       "expand": "0",
+                       "fill": "none",
+                       "ipadx": "0",
+                       "ipady": "0",
+                       "padx": "0",
+                       "pady": "(0, 8)",
+                       "side": "top"
+                      },
+                      "selectcolor": "#3A3500",
+                      "text": "Select this skin",
+                      "value": "High Contrast",
+                      "variable": [
+                       "var38",
+                       "Classic"
+                      ]
+                     }
+                    ],
+                    "class": "Frame",
+                    "grid": {
+                     "column": "1",
+                     "columnspan": "1",
+                     "ipadx": "0",
+                     "ipady": "0",
+                     "padx": "10",
+                     "pady": "10",
+                     "row": "2",
+                     "rowspan": "1",
+                     "sticky": "nesw"
+                    },
+                    "highlightbackground": "#FFE600",
+                    "highlightthickness": 3,
+                    "pack_order": [
+                     0,
+                     1,
+                     2,
+                     3
+                    ],
+                    "relief": "raised"
                    }
                   ],
                   "class": "Frame",

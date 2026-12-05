@@ -90,6 +90,8 @@ THEME_NAMES = Labels(
         "dark_mode": "Dark Mode",
         "low_blue": "Low Blue",
         "mystical": "Mystical",
+        "light": "Light",
+        "high_contrast": "High Contrast",
         "custom": "Custom",
     },
 )
@@ -102,6 +104,8 @@ THEME_BLURBS = Labels(
         "dark_mode": "System dark mode. Matches macOS / Windows dark UI.",
         "low_blue": "Warm amber tones. Minimal blue light for late-night editing.",
         "mystical": "Fantasy purple with falling star particles ✨",
+        "light": "Light and clear: dark text on white, for bright rooms and daylight.",
+        "high_contrast": "White and yellow on black: the strongest contrast, for low vision.",
         "custom": "Your personal color scheme.",
     },
 )

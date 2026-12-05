@@ -4712,5 +4712,9 @@
   "privacy.shred_ask": "Write over and delete {n} file(s)? They can't be brought back.",
   "privacy.nothing_to_shred": "There is nothing there to delete.",
   "privacy.shredded": "Deleted securely: {n} file(s).",
-  "privacy.shred_failed": "{n} couldn't be deleted (in use, or not yours). First: {first}"
+  "privacy.shred_failed": "{n} couldn't be deleted (in use, or not yours). First: {first}",
+  "settings.theme.light": "Light",
+  "settings.theme.high_contrast": "High Contrast",
+  "settings.theme_blurb.light": "Light and clear: dark text on white, for bright rooms and daylight.",
+  "settings.theme_blurb.high_contrast": "White and yellow on black: the strongest contrast, for low vision."
 }

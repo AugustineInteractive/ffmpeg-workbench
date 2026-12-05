@@ -254,10 +254,63 @@ SKINS: dict[str, Skin] = {
         "stars": True,
         "desc": "Fantasy purple with falling star particles ✨",
     },
+    "Light": {
+        # bright rooms and daylight: dark text on white, a clear blue accent
+        "sb_bg": "#E1E5EB",
+        "sb_cat": "#6B7280",
+        "sb_btn": "#2B2F36",
+        "sb_hover": "#DCE1E8",
+        "sb_active": "#CDD5E1",
+        "accent": "#1F64C0",
+        "content": "#ECEFF3",
+        "panel": "#FFFFFF",
+        "fg": "#1E2125",
+        "fgdim": "#5A616B",
+        "green": "#1B7F43",
+        "red": "#C62828",
+        "orange": "#A85400",
+        "pink": "#AD1457",
+        "console_bg": "#FFFFFF",
+        "console_fg": "#1B5E20",
+        "border": "#C5CBD3",
+        "input_bg": "#FFFFFF",
+        "input_fg": "#1E2125",
+        "stars": False,
+        "desc": "Light and clear: dark text on white, for bright rooms and daylight.",
+    },
+    "High Contrast": {
+        # the strongest contrast, for low vision: white and yellow on black
+        "sb_bg": "#000000",
+        "sb_cat": "#FFE600",
+        "sb_btn": "#FFFFFF",
+        "sb_hover": "#2E2E2E",
+        "sb_active": "#3A3500",
+        "accent": "#FFE600",
+        "content": "#000000",
+        "panel": "#0A0A0A",
+        "fg": "#FFFFFF",
+        "fgdim": "#D6D6D6",
+        "green": "#00702E",
+        "red": "#FF6B6B",
+        "orange": "#FFB020",
+        "pink": "#FF8AD8",
+        "console_bg": "#000000",
+        "console_fg": "#FFFFFF",
+        "border": "#FFFFFF",
+        "input_bg": "#1F1F1F",
+        "input_fg": "#FFFFFF",
+        "stars": False,
+        "desc": "White and yellow on black: the strongest contrast, for low vision.",
+    },
     "Custom": {
         **CUSTOM_DEFAULTS,
     },
 }
+
+#: skins whose text is checked against its background as pages are built: on a
+#: light or high-contrast palette, text a page draws in a fixed colour (white on a
+#: button) is changed to whichever of black or white reads (tabs/kit/theme.py)
+CHECK_CONTRAST: frozenset[str] = frozenset({"Light", "High Contrast"})
 
 
 def load_skin_name() -> str:

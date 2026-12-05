@@ -19,6 +19,7 @@ from core.scaling import px
 from core.skins import UI_FONT
 from core.tools import Key, ToolId, spec
 from tabs.kit.contracts import Navigating, Showable
+from tabs.kit.theme import ensure_readable
 from tabs.registry import PAGES
 
 logger = logging.getLogger("crossfader.shell")
@@ -83,6 +84,9 @@ class PageHost:
             page = ErrorPage(self._area, _name(tool), f"{type(exc).__name__}: {exc}")
         if isinstance(page, Navigating):
             page.set_navigator(self._navigate)
+        ensure_readable(
+            page
+        )  # a light or high-contrast skin: fixed text colours that can't be read
         self._pages[tool] = page
         return page
 
