@@ -21,6 +21,7 @@ from core.scaling import px
 from tabs import common, framestep
 from tabs.base_tab import CLR, BaseTab
 from tabs.kit.time_fields import RangePicker
+from tabs.kit.tktyped import on_write, set_enabled
 from tabs.widgets import EncoderPanel, FramePreview, SaveRow, scroll_body
 
 SIZES = Labels(
@@ -150,6 +151,7 @@ class SequencerTab(BaseTab):
             text=t_or("sequencer.chapter_per_clip", "A chapter for each clip"),
             variable=self.chapters_var,
         ).pack(side="left", padx=px(10))
+        self._build_dip(opt)
         self.encoder = EncoderPanel(opt, codecs=("h264", "hevc", "av1", "vp9"))
         self.encoder.pack(anchor="w", pady=px(4))
         self.out_row = SaveRow(opt, t("common.output_file"), suggest=self._suggest)
@@ -157,6 +159,19 @@ class SequencerTab(BaseTab):
         self.btn_render = self.make_render_btn(body, t("sequencer.join_2"), self._render, width=22)
         self.btn_render.pack(pady=px(8))
         self.console = self.make_console_block(body, height=5)
+
+    def _build_dip(self, opt: tk.LabelFrame) -> None:
+        """Fade through black at each join (not when joining losslessly)."""
+        self.dip_row = row = tk.Frame(opt)
+        row.pack(fill="x", pady=px(2, 0))
+        self.dip_var = tk.BooleanVar(value=False)
+        self.dip_len_var = tk.StringVar(value="0.5")
+        tk.Checkbutton(row, text=t("sequencer.dip_to_black"), variable=self.dip_var).pack(
+            side="left"
+        )
+        tk.Entry(row, textvariable=self.dip_len_var, width=5).pack(side="left", padx=px(4))
+        tk.Label(row, text=t("sequencer.dip_seconds")).pack(side="left")
+        on_write(self.lossless_var, lambda: set_enabled(not self.lossless_var.get(), row))
 
     # ── list ─────────────────────────────────────────────────────────────────
 
@@ -274,6 +289,13 @@ class SequencerTab(BaseTab):
         self.out_row.set(out)
         pieces = [concat.Piece.of(c.path, c.start, c.end) for c in self.clips]
         total = sum(p.length for p in pieces)
+        if self.dip_var.get() and not self.lossless_var.get():
+            try:
+                dip = common.number(self.dip_len_var.get(), t("sequencer.dip_name"), 0.05, 5)
+            except ValueError as exc:
+                messagebox.showwarning(t("common.warning"), str(exc), parent=self)
+                return
+            pieces = concat.dip_to_black(pieces, dip)
         if self.lossless_var.get():
             cmd = self._lossless_command(out, pieces)
             if cmd is None:

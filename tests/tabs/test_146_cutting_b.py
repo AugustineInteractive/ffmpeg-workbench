@@ -223,3 +223,33 @@ def test_clip_looper_repeats_until_a_length(ui, media, outdir):
     info = ff.probe(out, use_cache=False)
     assert info.require_video().duration == pytest.approx(3.5, abs=0.1)
     assert info.require_audio().duration == pytest.approx(3.5, abs=0.1)
+
+
+@pytest.mark.gui
+@pytest.mark.ffmpeg
+def test_sequencer_fades_through_black(ui, media, outdir):
+    tab = ui.open("Multi-Clip Sequencer")
+    tab._clear()
+    assert tab.add_paths([media["h264"], media["h264_b"]]) == 2
+    for row in ("0", "1"):
+        tab.tree.selection_set(row)
+        ui.pump(0.2)
+        tab.trim.set(0, 2)
+        tab._apply_trim()
+    tab.lossless_var.set(True)  # lossless joins can't fade: the choice is greyed out
+    assert {str(w.cget("state")) for w in tab.dip_row.winfo_children()} == {"disabled"}
+    tab.lossless_var.set(False)
+    assert "disabled" not in {str(w.cget("state")) for w in tab.dip_row.winfo_children()}
+    tab.dip_var.set(True)
+    try:
+        out = str(outdir / "dipped.mp4")
+        tab.out_row.set(out)
+        tab._render()
+        ui.wait_idle(120)
+        _ok(ui)
+    finally:  # the page is shared with later tests: leave it as it was
+        tab.dip_var.set(False)
+        tab._clear()
+    assert ff.probe(out, use_cache=False).duration == pytest.approx(4.0, abs=0.1)
+    assert max(mean_rgb(out, 1.98)) < 40  # black at the join
+    assert max(mean_rgb(out, 1.0)) > 60  # the picture between joins

@@ -102,3 +102,18 @@ def test_looper_fills_a_length():
     assert [(a, b) for _k, a, b, _s, _l in short] == [(1.0, 2.0)]  # shorter than one repeat
     exact = looper.fill_plan(0.0, 2.0, 6.0, 6.0, keep_context=True)
     assert looper.loop_count(exact) == 3 and exact[-1][:3] == ("plain", 2.0, 6.0)
+
+
+@pytest.mark.ffmpeg
+def test_join_fades_through_black_between_clips(media):
+    from core import concat
+
+    pieces = [concat.Piece.of(media["h264"], 0, 2), concat.Piece.of(media["h264_b"], 0, 0.6)]
+    plain, _s = concat.filter_join_command(pieces, "out.mp4")
+    assert "fade=t=" not in plain  # as before unless asked
+    faded = concat.dip_to_black(pieces, 0.5)
+    assert [(p.fade_in, p.fade_out) for p in faded] == [(0.0, 0.5), (0.3, 0.0)]  # half the clip
+    graph = concat.filter_join_command(faded, "out.mp4")[0]
+    graph = graph[graph.index("-filter_complex") + 1]
+    assert "fade=t=out:st=1.500000:d=0.500" in graph and "fade=t=in:d=0.300" in graph
+    assert "afade=t=out:st=1.500000:d=0.500" in graph  # the sound dips with the picture

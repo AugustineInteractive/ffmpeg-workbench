@@ -17,7 +17,7 @@ from __future__ import annotations
 
 import os
 from collections.abc import Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 from core import encoders as enc
 from core import ffmpeg as ff
@@ -27,12 +27,15 @@ from core.filters import even_below
 
 @dataclass
 class Piece:
-    """One input of a join: a whole file or the range [start, end)."""
+    """One input of a join: a whole file or the range [start, end); *fade_in* /
+    *fade_out* seconds from and to black (and silence) at its edges."""
 
     path: str
     info: ff.MediaInfo
     start: float = 0.0
     end: float | None = None
+    fade_in: float = 0.0
+    fade_out: float = 0.0
 
     @property
     def length(self) -> float:
@@ -158,6 +161,21 @@ def target_geometry(pieces: Sequence[Piece], mode: str = "first") -> tuple[int, 
     return size[0], size[1], fps
 
 
+def dip_to_black(pieces: Sequence[Piece], seconds: float) -> list[Piece]:
+    """The pieces with a fade to black at every join: each clip fades out and
+    the next fades in (the very start and end are left alone), each fade at
+    most half its clip."""
+    last = len(pieces) - 1
+    return [
+        replace(
+            p,
+            fade_in=min(seconds, p.length / 2) if i > 0 else 0.0,
+            fade_out=min(seconds, p.length / 2) if i < last else 0.0,
+        )
+        for i, p in enumerate(pieces)
+    ]
+
+
 def _silent_inputs(pieces: Sequence[Piece], first: int) -> tuple[list[str], dict[int, int]]:
     """Inputs of silence for the pieces without sound, numbered from *first*;
     (arguments, piece -> its silent input)."""
@@ -184,7 +202,10 @@ def _piece_video(i: int, p: Piece, size: tuple[int, int], fps: str, pix: str) ->
     fit = (
         f"scale={w}:{h}:force_original_aspect_ratio=decrease,pad={w}:{h}:-1:-1:color=black,setsar=1"
     )
-    return f"[{i}:v]{trim}setpts=PTS-STARTPTS,{fit},fps={fps},format={pix}[v{i}]"
+    fades = f",fade=t=in:d={p.fade_in:.3f}" if p.fade_in > 0 else ""
+    if p.fade_out > 0:
+        fades += f",fade=t=out:st={max(0.0, p.length - p.fade_out):.6f}:d={p.fade_out:.3f}"
+    return f"[{i}:v]{trim}setpts=PTS-STARTPTS,{fit},fps={fps},format={pix}{fades}[v{i}]"
 
 
 def _piece_audio(i: int, p: Piece, silent_input: int | None) -> str:
@@ -196,7 +217,8 @@ def _piece_audio(i: int, p: Piece, silent_input: int | None) -> str:
     alike = "aresample=48000,aformat=sample_fmts=fltp:channel_layouts=stereo"
     # 8 ms in and out: a cut in the middle of a sound then never clicks at the join
     edge = min(0.008, p.length / 4)
-    soft = f"afade=t=in:d={edge:.3f},afade=t=out:st={max(0.0, p.length - edge):.6f}:d={edge:.3f}"
+    din, dout = max(edge, p.fade_in), max(edge, p.fade_out)  # (longer when fading to black)
+    soft = f"afade=t=in:d={din:.3f},afade=t=out:st={max(0.0, p.length - dout):.6f}:d={dout:.3f}"
     exact = fl.exact_length(p.length, 6)
     return f"{src}{atrim}asetpts=PTS-STARTPTS,{alike},{exact},{soft}[a{i}]"
 

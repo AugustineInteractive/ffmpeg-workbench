@@ -17,5 +17,8 @@
   "freeze_frame.clear_moments": "Clear",
   "clip_looper.fill_label": "Or repeat until the loop lasts (s):",
   "clip_looper.fill_hint": "empty = use Repeats; for Repeat and Stutter",
-  "clip_looper.fill_name": "Repeat until the loop lasts"
+  "clip_looper.fill_name": "Repeat until the loop lasts",
+  "sequencer.dip_to_black": "Fade through black between clips:",
+  "sequencer.dip_seconds": "s each way",
+  "sequencer.dip_name": "Fade through black"
 }
