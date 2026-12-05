@@ -1,23 +1,23 @@
 {
-  "generated": "2026-12-02T20:00:26Z",
+  "generated": "2026-12-05T22:06:25Z",
   "tools": {
     "ffmpeg": {
-      "version": "9.0.2-39-g7adfbe40dc",
-      "release": "autobuild-2026-10-31-12-59",
-      "source": "https://github.com/FFmpeg/FFmpeg/commit/7adfbe40dc",
-      "source_tarball": "https://github.com/FFmpeg/FFmpeg/archive/7adfbe40dc.tar.gz",
-      "build_scripts": "https://github.com/FFmpeg-Builds/FFmpeg-Builds/tree/5031c6f1082414e53688d39e521849905071070d",
+      "version": "9.1-7-gb19b76de55",
+      "release": "autobuild-2026-11-30-12-45",
+      "source": "https://github.com/FFmpeg/FFmpeg/commit/b19b76de55",
+      "source_tarball": "https://github.com/FFmpeg/FFmpeg/archive/b19b76de55.tar.gz",
+      "build_scripts": "https://github.com/FFmpeg-Builds/FFmpeg-Builds/tree/c749f2e6531ef8ff4b83c5babe7af739d5243aa6",
       "license": "GPL-3.0-or-later",
       "assets": {
         "linux-x64": {
-          "name": "ffmpeg-n9.0.2-39-g7adfbe40dc-linux64-gpl-shared-9.0.tar.xz",
-          "url": "https://github.com/FFmpeg-Builds/FFmpeg-Builds/releases/download/autobuild-2026-10-31-12-59/ffmpeg-n9.0.2-39-g7adfbe40dc-linux64-gpl-shared-9.0.tar.xz",
-          "sha256": "90a42a7d9689c031beacc3d03b139fd8243351d616988e8a74188df949fe5d08"
+          "name": "ffmpeg-n9.1-7-gb19b76de55-linux64-gpl-shared-9.1.tar.xz",
+          "url": "https://github.com/FFmpeg-Builds/FFmpeg-Builds/releases/download/autobuild-2026-11-30-12-45/ffmpeg-n9.1-7-gb19b76de55-linux64-gpl-shared-9.1.tar.xz",
+          "sha256": "85073619134aceab23f39b27e60fc7fed27a59e15b40ad12555b172bf4b595a5"
         },
         "windows-x64": {
-          "name": "ffmpeg-n9.0.2-39-g7adfbe40dc-win64-gpl-shared-9.0.zip",
-          "url": "https://github.com/FFmpeg-Builds/FFmpeg-Builds/releases/download/autobuild-2026-10-31-12-59/ffmpeg-n9.0.2-39-g7adfbe40dc-win64-gpl-shared-9.0.zip",
-          "sha256": "1d9823c35c7a7e2f54d1438cf61030d6efabe3278de01c191309d1e828bb74df"
+          "name": "ffmpeg-n9.1-7-gb19b76de55-win64-gpl-shared-9.1.zip",
+          "url": "https://github.com/FFmpeg-Builds/FFmpeg-Builds/releases/download/autobuild-2026-11-30-12-45/ffmpeg-n9.1-7-gb19b76de55-win64-gpl-shared-9.1.zip",
+          "sha256": "65b78c3dd8e2885e1ac98f8ff39ae04fde4d88e9373fe30f24b87a4644ff3df4"
         }
       }
     },

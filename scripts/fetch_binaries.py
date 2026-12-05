@@ -63,7 +63,7 @@ UA = "ffmpeg-workbench-binary-fetcher/1.0"
 # libraries, roughly halving the size versus three static executables.
 # The FFmpeg tree is kept intact under bin/<platform>/ffmpeg/{bin,lib}
 # (Linux binaries find their libraries through RPATH $ORIGIN/../lib).
-FFMPEG_LINE = "9.0"
+FFMPEG_LINE = "9.1"
 FFMPEG_VARIANT = {"windows-x64": "win64-gpl-shared", "linux-x64": "linux64-gpl-shared"}
 
 
