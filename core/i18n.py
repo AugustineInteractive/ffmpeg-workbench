@@ -64,6 +64,8 @@ SUPPORTED_LANGUAGES: list[str] = [
     "cs_CZ",
     "el_GR",
     "hu_HU",
+    "te_IN",
+    "sv_SE",
 ]
 
 # Display names shown in the language selector
@@ -100,6 +102,8 @@ LANGUAGE_NAMES: dict[str, str] = {
     "cs_CZ": "Čeština",
     "el_GR": "Ελληνικά",
     "hu_HU": "Magyar",
+    "te_IN": "తెలుగు",
+    "sv_SE": "Svenska",
 }
 
 # RTL languages
@@ -168,6 +172,9 @@ _OS_MAP: dict[str, str] = {
     "el_GR": "el_GR",
     "hu_HU": "hu_HU",
     "el_CY": "el_GR",
+    "te_IN": "te_IN",
+    "sv_SE": "sv_SE",
+    "sv_FI": "sv_SE",
 }
 
 
