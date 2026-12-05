@@ -11,7 +11,8 @@
   "per_clip_trans": false,
   "trans_behavior_var": "overlap",
   "trans_dur_var": "1.0",
-  "trans_type_var": "fade"
+  "trans_type_var": "fade",
+  "transition.ends_var": "0.0"
  },
  "tree": {
   "children": [
@@ -1371,6 +1372,105 @@
              0,
              1
             ]
+           },
+           {
+            "background": "#1A1A1A",
+            "children": [
+             {
+              "activebackground": "#E2E2E2",
+              "activeforeground": "#1A1A1A",
+              "background": "#1A1A1A",
+              "borderwidth": 0,
+              "class": "Label",
+              "disabledforeground": "#2C2C2C",
+              "font": "<ui> 10 bold",
+              "foreground": "#E2E2E2",
+              "has_image": false,
+              "pack": {
+               "anchor": "center",
+               "expand": "0",
+               "fill": "none",
+               "ipadx": "0",
+               "ipady": "0",
+               "padx": "0",
+               "pady": "0",
+               "side": "left"
+              },
+              "text": "Fade the ends (s):"
+             },
+             {
+              "activebackground": "#1E1E1E",
+              "background": "#1E1E1E",
+              "class": "Spinbox",
+              "disabledforeground": "#2C2C2C",
+              "font": "<ui> 11",
+              "foreground": "#E2E2E2",
+              "from": 0.0,
+              "has_command": false,
+              "has_validatecommand": false,
+              "has_xscrollcommand": false,
+              "highlightthickness": 0,
+              "increment": 0.5,
+              "insertbackground": "#E2E2E2",
+              "pack": {
+               "anchor": "center",
+               "expand": "0",
+               "fill": "none",
+               "ipadx": "0",
+               "ipady": "0",
+               "padx": "8",
+               "pady": "0",
+               "side": "left"
+              },
+              "relief": "flat",
+              "selectbackground": "#3A8EE6",
+              "selectforeground": "#1E1E1E",
+              "textvariable": [
+               "var9",
+               "0.0"
+              ],
+              "to": 10.0,
+              "width": 6
+             },
+             {
+              "activebackground": "#E2E2E2",
+              "activeforeground": "#1A1A1A",
+              "background": "#1A1A1A",
+              "borderwidth": 0,
+              "class": "Label",
+              "disabledforeground": "#2C2C2C",
+              "font": "<ui> 8",
+              "foreground": "#7A7A7A",
+              "has_image": false,
+              "pack": {
+               "anchor": "center",
+               "expand": "0",
+               "fill": "none",
+               "ipadx": "0",
+               "ipady": "0",
+               "padx": "0",
+               "pady": "0",
+               "side": "left"
+              },
+              "text": "in from black at the very start, out to black at the end (0 = off)"
+             }
+            ],
+            "class": "Frame",
+            "pack": {
+             "anchor": "center",
+             "expand": "0",
+             "fill": "x",
+             "ipadx": "0",
+             "ipady": "0",
+             "padx": "0",
+             "pady": "(6, 0)",
+             "side": "top"
+            },
+            "pack_order": [
+             0,
+             1,
+             2
+            ]
            }
           ],
           "class": "Labelframe",
@@ -1389,7 +1489,8 @@
           "pack_order": [
            0,
            1,
-           2
+           2,
+           3
           ],
           "padx": 14,
           "pady": 8,
@@ -1448,7 +1549,7 @@
               "has_xscrollcommand": false,
               "state": "readonly",
               "textvariable": [
-               "var9",
+               "var10",
                "H.264 / AVC (most compatible)"
               ],
               "ttk_state": [
@@ -1507,7 +1608,7 @@
               "has_xscrollcommand": false,
               "state": "readonly",
               "textvariable": [
-               "var10",
+               "var11",
                "High"
               ],
               "ttk_state": [
@@ -1567,7 +1668,7 @@
               "has_xscrollcommand": false,
               "state": "readonly",
               "textvariable": [
-               "var11",
+               "var12",
                "Balanced"
               ],
               "ttk_state": [
@@ -1627,7 +1728,7 @@
               "has_xscrollcommand": false,
               "state": "readonly",
               "textvariable": [
-               "var12",
+               "var13",
                "Auto (use GPU if available)"
               ],
               "ttk_state": [
@@ -1664,7 +1765,7 @@
               "selectcolor": "#1E1E1E",
               "text": "10-bit colour (HDR-safe, less compatible)",
               "variable": [
-               "var13",
+               "var14",
                0
               ]
              },
@@ -1755,7 +1856,7 @@
               "text": "No Audio",
               "value": "No Audio",
               "variable": [
-               "var14",
+               "var15",
                "Normal Audio"
               ]
              },
@@ -1784,7 +1885,7 @@
               "text": "Normal Audio",
               "value": "Normal Audio",
               "variable": [
-               "var14",
+               "var15",
                "Normal Audio"
               ]
              },
@@ -1813,7 +1914,7 @@
               "text": "HQ Audio",
               "value": "HQ Audio",
               "variable": [
-               "var14",
+               "var15",
                "Normal Audio"
               ]
              }
@@ -1940,7 +2041,7 @@
               "selectbackground": "#3A8EE6",
               "selectforeground": "#FFFFFF",
               "textvariable": [
-               "var15",
+               "var16",
                ""
               ],
               "width": 56

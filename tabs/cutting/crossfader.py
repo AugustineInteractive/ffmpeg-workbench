@@ -190,6 +190,7 @@ class TransitionBox:
         self._transition_length_and_type(lf)
         self._transition_per_clip(lf)
         self._transition_behaviour(lf)
+        self._fade_ends(lf)
 
     def _transition_length_and_type(self, lf: tk.LabelFrame) -> None:
         """Transition length, the type for every cut, and the audio curve."""
@@ -289,6 +290,43 @@ class TransitionBox:
                 font=(UI_FONT, 10),
             ).pack(anchor="w", padx=px(8))
         on_write(self._page.trans_dur_var, lambda: self._changed())
+
+    def _fade_ends(self, lf: tk.LabelFrame) -> None:
+        """Fade the whole result in from black at the start and out at the end."""
+        row = tk.Frame(lf, bg=CLR["bg"])
+        row.pack(fill="x", pady=px(6, 0))
+        tk.Label(
+            row,
+            text=t("crossfader.fade_ends"),
+            font=(UI_FONT, 10, "bold"),
+            bg=CLR["bg"],
+            fg=CLR["fg"],
+        ).pack(side="left")
+        self.ends_var = tk.StringVar(value="0")
+        tk.Spinbox(
+            row,
+            from_=0,
+            to=10,
+            increment=0.5,
+            format="%.1f",
+            textvariable=self.ends_var,
+            width=6,
+            font=(UI_FONT, 11),
+        ).pack(side="left", padx=px(8))
+        tk.Label(
+            row,
+            text=t("crossfader.fade_ends_hint"),
+            fg=CLR["fgdim"],
+            bg=CLR["bg"],
+            font=(UI_FONT, 8),
+        ).pack(side="left")
+
+    def ends(self) -> float:
+        """The fade at the very start and end, in seconds (0: none, or not a number)."""
+        try:
+            return max(0.0, float(self.ends_var.get().strip().replace(",", ".") or 0))
+        except ValueError:
+            return 0.0
 
 
 class CrossfaderTab(BaseTab):
@@ -623,9 +661,8 @@ class CrossfaderTab(BaseTab):
                 return None
             venc = self.encoder.video_encode(container)
             size = None
-        fade = Crossfade(
-            T, self._transitions(), freeze, self._audio_mode(), self.audio_curve_var.get()
-        )
+        audio, curve, ends = self._audio_mode(), self.audio_curve_var.get(), self.transition.ends()
+        fade = Crossfade(T, self._transitions(), freeze, audio, curve, ends)
         return build_command(clips, out, fade, venc=venc, size=size)
 
     def _start_render(self) -> None:

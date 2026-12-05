@@ -14,7 +14,7 @@ from core import encoders as enc
 from core import ffmpeg as ff
 from core.filters import even_below, exact_length
 from core.i18n import t_or
-from core.ops import transitions
+from core.ops import transitions, trim
 
 TRANS_DEFAULT = "fade"
 
@@ -98,13 +98,15 @@ class Crossfade:
     *seconds*: each transition's length; *transitions*: one xfade name per join
     (missing ones fade); *freeze* holds the edge frames instead of overlapping
     the clips; *audio_mode* 'normal', 'hq' or 'none'; *audio_curve* the
-    acrossfade curve."""
+    acrossfade curve; *ends* fades the whole result in from black (and
+    silence) and out again over that many seconds (0: no fade)."""
 
     seconds: float
     transitions: Sequence[str] = ()
     freeze: bool = False
     audio_mode: str = "normal"
     audio_curve: str = "tri"
+    ends: float = 0.0
 
 
 @dataclass(frozen=True, slots=True)
@@ -117,6 +119,11 @@ class _Plan:
     height: int
     pix: str
     lengths: list[float]  # each clip's length as it enters the xfade chain
+
+    def end_fades(self) -> tuple[str, str]:
+        """(video, audio) filters fading the whole result in and out ("" for none)."""
+        total = sum(self.lengths) - self.fade.seconds * (len(self.clips) - 1)
+        return trim.fades(max(0.0, total), self.fade.ends)
 
 
 def _silent_inputs(clips: Sequence[Clip]) -> tuple[list[str], dict[int, int]]:
@@ -158,7 +165,8 @@ def _video_graph(p: _Plan, suffix: str) -> list[str]:
         trans = p.fade.transitions[i - 1] if i - 1 < len(p.fade.transitions) else TRANS_DEFAULT
         graph.append(f"{last}[v{i}]{transitions.xfade(trans, T, offset, digits=6)}[x{i}]")
         last = f"[x{i}]"
-    graph.append(f"{last}{suffix or 'null'}[vout]")
+    tail = ",".join(f for f in (p.end_fades()[0], suffix) if f)
+    graph.append(f"{last}{tail or 'null'}[vout]")
     return graph
 
 
@@ -176,12 +184,13 @@ def _audio_graph(p: _Plan, silent: dict[int, int]) -> list[str]:
             chain += f",apad=pad_dur={T:.6f}" if i < n - 1 else ""
             chain += f",atrim=duration={p.lengths[i]:.6f}"
         graph.append(chain + f",asetpts=PTS-STARTPTS[a{i}]")
+    ends = p.end_fades()[1]
     last = "[a0]"
     for i in range(1, n):
-        label = f"[ax{i}]" if i < n - 1 else "[aout]"
+        label = f"[ax{i}]" if i < n - 1 or ends else "[aout]"
         graph.append(f"{last}[a{i}]acrossfade=d={T:.6f}:c1={curve}:c2={curve}{label}")
         last = label
-    return graph
+    return [*graph, f"{last}{ends}[aout]"] if ends else graph
 
 
 def _audio_encoding(out: str, audio_mode: str) -> list[str]:

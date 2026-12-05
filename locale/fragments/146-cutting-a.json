@@ -1,0 +1,4 @@
+{
+  "crossfader.fade_ends": "Fade the ends (s):",
+  "crossfader.fade_ends_hint": "in from black at the very start, out to black at the end (0 = off)"
+}
