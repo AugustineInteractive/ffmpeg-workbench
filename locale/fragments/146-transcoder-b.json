@@ -1,5 +1,11 @@
 {
   "scaler.shapes.blur": "Keep the shape, fill the sides with a blurred copy",
   "scaler.variable_frame_rate_note": "⚠ This video's frame rate isn't steady (phones and screen recorders do this), so editors may drift out of sync with the sound.",
-  "scaler.make_it_constant_rate": "Make it a steady {rate} fps"
+  "scaler.make_it_constant_rate": "Make it a steady {rate} fps",
+  "encode_queue.retry_button": "↻ Retry",
+  "encode_queue.move_up_button": "▲ Move up",
+  "encode_queue.move_down_button": "▼ Move down",
+  "encode_queue.nothing_to_retry_title": "Nothing to retry",
+  "encode_queue.nothing_to_retry_message": "Choose a job that failed or was cancelled. With none chosen, Retry runs every job that failed again.",
+  "encode_queue.choose_a_waiting_job_to_move": "Choose a job that is still waiting: only those can move."
 }

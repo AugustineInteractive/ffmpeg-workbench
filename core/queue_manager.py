@@ -325,10 +325,15 @@ class RenderQueueManager:
             self.cancel(tid)
         return len(ids)
 
-    def retry(self, task_id: str) -> str | None:
+    def retry(self, task_id: str, *, replace: bool = False) -> str | None:
+        """Queue a failed or cancelled job again (at the end); its new id, or None
+        if it can't be.  *replace*: the old entry leaves the list."""
         task = self.get_task(task_id)
         if task is None or task.status not in (FAILED, CANCELLED):
             return None
+        if replace:
+            with self._lock:
+                self._tasks = [t for t in self._tasks if t is not task]
         return self.enqueue(
             task.name,
             task.output_path,
@@ -338,6 +343,24 @@ class RenderQueueManager:
             inputs=task.inputs,
             atomic_output=task.atomic_output,
         )
+
+    def move(self, task_id: str, step: int) -> bool:
+        """Move a waiting job *step* places among the waiting jobs (negative:
+        sooner).  Running and finished jobs stay where they are.  True if it moved."""
+        with self._lock:
+            waiting = [i for i, t in enumerate(self._tasks) if t.status == PENDING]
+            here = next((n for n, i in enumerate(waiting) if self._tasks[i].id == task_id), None)
+            if here is None or step == 0:
+                return False
+            there = max(0, min(len(waiting) - 1, here + step))
+            if there == here:
+                return False
+            order = [self._tasks[i] for i in waiting]
+            order.insert(there, order.pop(here))
+            for i, task in zip(waiting, order, strict=True):
+                self._tasks[i] = task
+        self._fire_update(force=True)
+        return True
 
     def clear_finished(self) -> None:
         with self._lock:

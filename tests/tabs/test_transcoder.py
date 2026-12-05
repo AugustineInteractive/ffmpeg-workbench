@@ -688,3 +688,75 @@ def test_encode_queue_rejects_bad_combinations():
     j.vcodec, j.resolution = "copy", "1280x720"
     with pytest.raises(ValueError):
         j.build_cmd()
+
+
+@pytest.mark.gui
+def test_encode_queue_retries_a_failed_job(ui):
+    """Retry runs a failed job again, in place of the failed entry."""
+    from core.queue_manager import RenderQueueManager
+
+    q = RenderQueueManager.get_instance()
+    ui.reset()
+    q.clear_finished()
+    tab = ui.open("Encode Queue")
+    tries = []
+
+    def flaky(progress_cb, cancel_fn):
+        tries.append(1)
+        return 1 if len(tries) == 1 else 0
+
+    bad = q.enqueue("flaky job", work=flaky)
+    ui.wait_idle(30)
+    task = q.get_task(bad)
+    assert task is not None and task.status == "failed"
+    ui.dialogs.reset()  # the failure's own message
+    assert tab.retry() == 1  # nothing chosen: every failed job
+    ui.wait_idle(30)
+    names = [tab.tree.set(iid, "name") for iid in tab.tree.get_children()]
+    assert names.count("flaky job") == 1 and len(tries) == 2
+    assert tab.retry() == 0 and ui.dialogs.log[-1][0] == "showinfo"  # nothing failed now
+    q.clear_finished()
+
+
+@pytest.mark.gui
+def test_encode_queue_reorders_waiting_jobs(ui):
+    """Move up / Move down change which waiting job runs next."""
+    import threading
+
+    from core.queue_manager import RenderQueueManager
+
+    q = RenderQueueManager.get_instance()
+    if q._parallel() != 1:
+        pytest.skip("one job at a time decides the order")
+    ui.reset()
+    q.clear_finished()
+    tab = ui.open("Encode Queue")
+    gate, ran = threading.Event(), []
+
+    def blocker(progress_cb, cancel_fn):
+        gate.wait(20)
+        return 0
+
+    def job(name):
+        return lambda progress_cb, cancel_fn: ran.append(name) and 0
+
+    q.enqueue("blocker", work=blocker)
+    ids = [q.enqueue(n, work=job(n)) for n in ("one", "two", "three")]
+    ui.pump(0.3)
+    tab.tree.selection_set(ids[2])
+    tab.move_up()
+    tab.move_up()
+    ui.pump(0.2)
+    waiting = [tab.tree.set(i, "name") for i in tab.tree.get_children()][-3:]
+    assert waiting == ["three", "one", "two"]
+    tab.move_down()
+    ui.pump(0.2)
+    assert [tab.tree.set(i, "name") for i in tab.tree.get_children()][-3:] == [
+        "one",
+        "three",
+        "two",
+    ]
+    gate.set()
+    ui.wait_idle(30)
+    assert ran == ["one", "three", "two"]
+    q.clear_finished()

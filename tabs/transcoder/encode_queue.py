@@ -290,6 +290,7 @@ class EncodeQueueTab(BaseTab):
             font=(UI_FONT, 9),
             command=self._clear_finished,
         ).pack(side="left", padx=px(4))
+        self._build_order_buttons(parent)
         self.low_var = tk.BooleanVar(value=settings.LOW_PRIORITY_JOBS.get())
         tk.Checkbutton(
             parent,  # a line of its own: a long sentence in some languages
@@ -313,6 +314,63 @@ class EncodeQueueTab(BaseTab):
             parent, height=7, bg=CLR["console_bg"], fg="#00FF88", font=(MONO_FONT, 8)
         )
         self.console.pack(fill="x", padx=px(4), pady=px(4))
+
+    def _build_order_buttons(self, parent: tk.Misc) -> None:
+        """Retry what failed; move a waiting job sooner or later."""
+        row = tk.Frame(parent)
+        row.pack(fill="x", padx=px(4), pady=px(0, 6))
+        for text, command in (
+            (t("encode_queue.retry_button"), self.retry),
+            (t("encode_queue.move_up_button"), self.move_up),
+            (t("encode_queue.move_down_button"), self.move_down),
+        ):
+            tk.Button(
+                row, text=text, bg=CLR["panel"], fg=CLR["fg"], font=(UI_FONT, 9), command=command
+            ).pack(side="left", padx=px(4))
+
+    def _selected(self) -> RenderTask | None:
+        sel = self.tree.selection()
+        return self._qmgr.get_task(sel[0]) if sel else None
+
+    def retry(self) -> int:
+        """Queue the selected failed or cancelled job again - or, with none
+        selected, every job that failed.  How many were queued."""
+        task = self._selected()
+        if task is not None and task.status in ("failed", "cancelled"):
+            chosen = [task]
+        else:
+            chosen = [x for x in self._qmgr.get_all_tasks() if x.status == "failed"]
+        if not chosen:
+            messagebox.showinfo(
+                t("encode_queue.nothing_to_retry_title"),
+                t("encode_queue.nothing_to_retry_message"),
+                parent=self,
+            )
+            return 0
+        new = [self._qmgr.retry(x.id, replace=True) for x in chosen]
+        if task is not None and new[0] and chosen[0] is task:
+            self._selected_task_id = new[0]  # the job stays selected
+        self._refresh_queue_tree()
+        return sum(1 for n in new if n)
+
+    def move_up(self) -> None:
+        self._move(-1)
+
+    def move_down(self) -> None:
+        self._move(1)
+
+    def _move(self, step: int) -> None:
+        task = self._selected()
+        if task is None or task.status != "pending":
+            messagebox.showinfo(
+                t("encode_queue.nothing_selected_title"),
+                t("encode_queue.choose_a_waiting_job_to_move"),
+                parent=self,
+            )
+            return
+        if self._qmgr.move(task.id, step):
+            self._selected_task_id = task.id  # stays chosen, to move again
+            self._refresh_queue_tree()
 
     def _low_toggled(self) -> None:
         """Jobs started from now on run at low priority (or normally again)."""

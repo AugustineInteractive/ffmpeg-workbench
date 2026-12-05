@@ -191,3 +191,55 @@ def test_worker_fn_failure_reports_summary(q, outdir):
     )
     assert q.pump_until(lambda: events)
     assert q.get_task(tid).status == "failed" and "bogus" in q.get_task(tid).error
+
+
+@pytest.mark.gui
+def test_waiting_jobs_move_and_run_in_their_new_order(q):
+    """Move up / Move down change which waiting job runs next; the running one stays."""
+    import threading
+
+    if q._parallel() != 1:
+        pytest.skip("one job at a time decides the order")
+    gate, ran = threading.Event(), []
+
+    def blocker(progress_cb, cancel_fn):
+        gate.wait(20)
+        return 0
+
+    def job(name):
+        def work(progress_cb, cancel_fn):
+            ran.append(name)
+            return 0
+
+        return work
+
+    first = q.enqueue("first", work=blocker)
+    assert q.pump_until(lambda: q.get_task(first).status == "active", 10)
+    ids = {n: q.enqueue(n, work=job(n)) for n in ("b", "c", "d")}
+    assert not q.move(first, 1)  # running: stays
+    assert q.move(ids["d"], -1)  # b d c
+    assert q.move(ids["b"], 5)  # d c b (as far as it goes)
+    assert not q.move(ids["b"], 1)  # already last
+    assert [t.name for t in q.active_tasks()] == ["first", "d", "c", "b"]
+    gate.set()
+    assert q.pump_until(lambda: len(ran) == 3, 20)
+    assert ran == ["d", "c", "b"]
+
+
+@pytest.mark.gui
+def test_retry_replaces_the_failed_job(q):
+    tries = []
+
+    def flaky(progress_cb, cancel_fn):
+        tries.append(1)
+        return 1 if len(tries) == 1 else 0
+
+    events = []
+    tid = q.enqueue("flaky", work=flaky, hooks=Hooks(on_complete=lambda t, rc: events.append(rc)))
+    assert q.pump_until(lambda: events)
+    assert q.get_task(tid).status == "failed"
+    again = q.retry(tid, replace=True)
+    assert again and q.get_task(tid) is None  # the failed entry made way for the new one
+    assert q.pump_until(lambda: len(events) == 2)
+    assert events == [1, 0] and q.get_task(again).status == "done"
+    assert q.retry(again) is None  # only failed or cancelled jobs are retried
