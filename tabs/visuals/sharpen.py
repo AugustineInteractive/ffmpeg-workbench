@@ -17,7 +17,7 @@ from tkinter import ttk
 
 from core.i18n import Choices, Labels, t, t_or
 from core.ops.shared import RenderJob
-from core.ops.sharpen import sharpen_chain
+from core.ops.sharpen import edges_only, sharpen_chain
 from core.scaling import px
 from tabs import common
 from tabs.base_tab import BaseTab
@@ -104,6 +104,13 @@ class SharpenTab(BaseTab):
                 relief="flat",
                 command=partial(self._preset, val),
             ).pack(side="left", padx=px(2))
+        self.edges_var = tk.BooleanVar(value=False)
+        tk.Checkbutton(
+            opt,
+            text=t("sharpen.edges_only"),
+            variable=self.edges_var,
+            command=self._changed,
+        ).grid(row=3, column=0, columnspan=3, sticky="w")
         self.encoder, self.out_row = output_section(
             body,
             t("common.output_file"),
@@ -119,9 +126,10 @@ class SharpenTab(BaseTab):
         return next((k for k, v in METHODS.items() if v == self.method_var.get()), "cas")
 
     def _chain(self) -> str:
-        return sharpen_chain(
+        chain = sharpen_chain(
             self._method(), float(self.amount_var.get()), int(self.radius_var.get())
         )
+        return edges_only(chain, self.edges_var.get())
 
     def _source_changed(self, path: str) -> None:
         self.compare.load(path)

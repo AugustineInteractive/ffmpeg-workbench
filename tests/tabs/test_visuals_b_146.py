@@ -104,3 +104,25 @@ def test_deinterlace_check_sets_the_mode(ui, tmp_path):
     assert tab.mode_var.get() == MODES["smart"] and tab.order_var.get() == ORDERS["bff"]
     tab.order_var.set(ORDERS["auto"])
     _ok(ui)
+
+
+@pytest.mark.gui
+@pytest.mark.ffmpeg
+@pytest.mark.parametrize("source", ["h264", "hevc10"])
+def test_sharpen_edges_only(ui, media, outdir, source):
+    ui.reset()
+    tab = ui.open("Sharpen")
+    tab.src_row.set(media[source])
+    ui.pump(0.3)
+    tab.edges_var.set(True)
+    assert "maskedmerge" in tab._chain()
+    assert ff.grab_frame_png(media[source], 1.0, width=400, vf=tab._chain())  # the preview
+    out = str(outdir / f"sh_edges_{source}.mkv")
+    tab.out_row.set(out)
+    tab._render()
+    ui.wait_idle(240)
+    tab.edges_var.set(False)
+    _ok(ui)
+    assert ff.probe(out, use_cache=False).duration == pytest.approx(
+        ff.duration_of(media[source]), abs=0.15
+    )

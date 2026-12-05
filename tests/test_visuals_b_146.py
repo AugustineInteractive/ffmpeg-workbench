@@ -147,3 +147,42 @@ def test_scan_fields_tells_them_apart(tmp_path, made, verdict):
     scan = scan_fields(path, 4.0)
     assert scan.verdict == verdict, scan
     assert scan.looked_at >= 90
+
+
+# ── Sharpen: edges only ──────────────────────────────────────────────────────
+
+
+def test_edges_only_wraps_the_chain():
+    from core.ops import sharpen as sh
+
+    chain = sh.sharpen_chain("cas", 0.5)
+    assert sh.edges_only(chain, False) == chain
+    g = sh.edges_only(chain, True)
+    assert f"[shb]{chain}[shs]" in g and g.endswith("maskedmerge=planes=1")
+
+
+@pytest.mark.ffmpeg
+@pytest.mark.parametrize("method", ["cas", "unsharp"])
+def test_edges_only_leaves_the_grain_alone(method):
+    """Flat grey with moving grain: sharpened all over the grain grows, edges only it
+    doesn't; a test card's edges still change."""
+    import statistics
+
+    from core.ops import sharpen as sh
+
+    noisy = "color=c=gray:s=320x240:r=25:d=1,noise=alls=12:allf=t,format=yuv420p"
+    card = "testsrc=s=320x240:r=25:d=1,format=yuv420p"
+
+    def frame(src, chain):
+        r = subprocess.run(
+            [ff.ffmpeg_path(), "-v", "error", "-f", "lavfi", "-i", src, "-vf",
+             f"{chain},trim=start_frame=5,format=gray", "-frames:v", "1", "-f", "rawvideo", "-"],
+            capture_output=True, check=True,
+        )  # fmt: skip
+        return r.stdout
+
+    chain = sh.sharpen_chain(method, 0.6)
+    grain = statistics.pstdev(frame(noisy, "null"))
+    assert statistics.pstdev(frame(noisy, chain)) > grain * 1.4
+    assert statistics.pstdev(frame(noisy, sh.edges_only(chain, True))) < grain * 1.05
+    assert frame(card, sh.edges_only(chain, True)) != frame(card, "null")
