@@ -4,5 +4,7 @@
   "laugh_track.only_between": "Only clean between",
   "laugh_track.span_hint": "(empty = to the end; theme tunes outside it stay as they are)",
   "tts.duck_option": "Lower it while the voice speaks",
-  "tts.duck_level_hint": "(the video's sound while the voice speaks; full level in the gaps)"
+  "tts.duck_level_hint": "(the video's sound while the voice speaks; full level in the gaps)",
+  "waveform.bleep_button": "Bleep Selection",
+  "waveform.play_selection": "▶ Play selection"
 }

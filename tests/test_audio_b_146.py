@@ -171,3 +171,21 @@ def test_ducked_voiceover_lowers_the_video_only_while_speaking(media, tmp_path):
     assert all(v < full - 12 for v in tone[2:4])  # 1-2 s: speaking
     assert all(abs(v - full) < 1.5 for v in tone[5:7])  # 2.5-3.5 s: the pause
     assert all(v < full - 12 for v in tone[8:10])  # 4-5 s: speaking again
+
+
+# ── Waveform Editor: bleeps, and the selection heard with its regions ───────
+
+
+def test_waveform_bleep_and_preview_filters():
+    from core.ops import waveform as wf
+
+    f = wf.region_filter([(1.0, 2.0, "bleep", 0.0)])
+    inside = "clip(min(t-1.000,2.000-t)/0.02,0,1)"
+    assert f == (
+        f"asetnsamples=n=256:p=0,volume='1+(0.000000-1)*{inside}':eval=frame,"
+        f"aeval=exprs='val(ch)+0.25*sin(2*PI*1000*t)*{inside}':c=same"
+    )
+    regions = [(1.0, 2.0, "mute", 0.0), (5.0, 6.0, "boost", 6.0), (9.0, 9.5, "duck", 6.0)]
+    heard = wf.preview_filter(regions, 4.0, 8.0)  # only the boost touches 4-8 s
+    assert heard == wf.region_filter([(1.0, 2.0, "boost", 6.0)])
+    assert wf.preview_filter(regions, 2.5, 4.5) == ""

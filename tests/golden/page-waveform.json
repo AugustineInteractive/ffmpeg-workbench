@@ -544,6 +544,32 @@
        "ipady": "0",
        "padx": "0",
        "pady": "0",
+       "side": "right"
+      },
+      "relief": "flat",
+      "text": "▶ Play selection"
+     },
+     {
+      "activebackground": "#1C1C1C",
+      "activeforeground": "#FFFFFF",
+      "background": "#212121",
+      "borderwidth": 0,
+      "class": "Button",
+      "cursor": "hand2",
+      "disabledforeground": "#2C2C2C",
+      "font": "<ui> 10",
+      "foreground": "#E2E2E2",
+      "has_command": true,
+      "has_image": false,
+      "highlightthickness": 0,
+      "pack": {
+       "anchor": "center",
+       "expand": "0",
+       "fill": "none",
+       "ipadx": "0",
+       "ipady": "0",
+       "padx": "0",
+       "pady": "0",
        "side": "left"
       },
       "relief": "flat",
@@ -569,7 +595,8 @@
      4,
      5,
      6,
-     7
+     7,
+     8
     ]
    },
    {
@@ -654,6 +681,33 @@
       },
       "relief": "flat",
       "text": "Duck Volume",
+      "width": 16
+     },
+     {
+      "activebackground": "#1C1C1C",
+      "activeforeground": "#FFFFFF",
+      "background": "#C0392B",
+      "borderwidth": 0,
+      "class": "Button",
+      "cursor": "hand2",
+      "disabledforeground": "#2C2C2C",
+      "font": "<ui> 10 bold",
+      "foreground": "white",
+      "has_command": true,
+      "has_image": false,
+      "highlightthickness": 0,
+      "pack": {
+       "anchor": "center",
+       "expand": "0",
+       "fill": "none",
+       "ipadx": "0",
+       "ipady": "0",
+       "padx": "4",
+       "pady": "0",
+       "side": "left"
+      },
+      "relief": "flat",
+      "text": "Bleep Selection",
       "width": 16
      },
      {
@@ -749,7 +803,8 @@
      2,
      3,
      4,
-     5
+     5,
+     6
     ],
     "padx": 15,
     "pady": 8,

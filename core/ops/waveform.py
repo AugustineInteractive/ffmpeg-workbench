@@ -1,6 +1,7 @@
 """
 core/ops/waveform.py - the Waveform Editor (tabs/audio/waveform.py): peak levels to
-draw, and regions muted, boosted or ducked with short ramps at their edges.
+draw, and regions muted, boosted, ducked or bleeped (a tone over a muted word)
+with short ramps at their edges; a selection to listen to with its regions.
 """
 
 from __future__ import annotations
@@ -13,8 +14,10 @@ from core import ffmpeg as ff
 from core.ops.shared import audio_encoder_args
 
 RAMP = 0.02  # seconds of fade at each region edge
+BLEEP_HZ = 1000  # the censor's tone
+BLEEP_LEVEL = 0.25  # its level (-12 dBFS)
 
-Region = tuple[float, float, str, float]  # (start, end, "mute" | "boost" | "duck", dB)
+Region = tuple[float, float, str, float]  # (start, end, "mute" | "boost" | "duck" | "bleep", dB)
 
 
 def peaks_cmd(src: str, slice_samples: int, out_txt: str, stream: int = 0) -> list[str]:
@@ -56,14 +59,26 @@ def read_peaks(path: str) -> list[float]:
 
 
 def region_filter(regions: Sequence[Region]) -> str:
-    """Gain envelope for [(start, end, action, dB)] with RAMP-second edges."""
+    """Gain envelope for [(start, end, action, dB)] with RAMP-second edges (a
+    bleep: muted, with a tone in its place)."""
     parts = ["asetnsamples=n=256:p=0"] if regions else []
     for s, e, action, db in regions:
-        gain = 0.0 if action == "mute" else 10 ** ((db if action == "boost" else -db) / 20)
-        parts.append(
-            f"volume='1+({gain:.6f}-1)*clip(min(t-{s:.3f},{e:.3f}-t)/{RAMP},0,1)':eval=frame"
-        )
+        silent = action in ("mute", "bleep")
+        gain = 0.0 if silent else 10 ** ((db if action == "boost" else -db) / 20)
+        inside = f"clip(min(t-{s:.3f},{e:.3f}-t)/{RAMP},0,1)"
+        parts.append(f"volume='1+({gain:.6f}-1)*{inside}':eval=frame")
+        if action == "bleep":
+            tone = f"{BLEEP_LEVEL}*sin(2*PI*{BLEEP_HZ}*t)"
+            parts.append(f"aeval=exprs='val(ch)+{tone}*{inside}':c=same")
     return ",".join(parts)
+
+
+def preview_filter(regions: Sequence[Region], start: float, end: float) -> str:
+    """region_filter() for listening from *start* to *end*: the regions that
+    touch it, moved to a clip that begins at *start*."""
+    return region_filter(
+        [(s - start, e - start, a, db) for s, e, a, db in regions if s < end and e > start]
+    )
 
 
 def apply_cmd(src: str, out: str, regions: Sequence[Region], *, audio_only: bool) -> list[str]:

@@ -1,7 +1,8 @@
 """
 tabs/audio/waveform.py  -  Audio Waveform Editor
 
-See a file's waveform, select parts of it and mute, boost or duck them.
+See a file's waveform, select parts of it and mute, boost, duck or bleep
+them (a tone over a word), and listen to the selection with the changes.
 
 * FFmpeg measures the peak level of every slice of the audio (at its own
   sample rate) in one pass - fast for long files, nothing decoded in Python.
@@ -33,7 +34,8 @@ from tabs.base_tab import CLR, MONO_FONT, UI_FONT, BaseTab
 from tabs.kit.tktyped import selected_rows
 from tabs.widgets import FileRow, SaveRow
 
-COLOURS = {"mute": "red", "boost": "green", "duck": "orange"}
+PREVIEW_MAX = 60.0  # seconds of the selection played at most
+COLOURS = {"mute": "red", "boost": "green", "duck": "orange", "bleep": "pink"}
 
 
 def _fmt(seconds: float) -> str:
@@ -283,6 +285,9 @@ class WaveformEditorTab(BaseTab):
         tk.Button(
             mk, text=t("waveform.zoom_to_selection"), relief="flat", command=self.view.zoom_sel
         ).pack(side="left", padx=px(4))
+        tk.Button(
+            mk, text=t("waveform.play_selection"), relief="flat", command=self._play_selection
+        ).pack(side="right")
         return mk
 
     def _build_region_actions(self, mk: tk.Frame) -> None:
@@ -302,6 +307,7 @@ class WaveformEditorTab(BaseTab):
             ("mute", t("waveform.mute_button")),
             ("boost", t("waveform.boost_button")),
             ("duck", t("waveform.duck_button")),
+            ("bleep", t("waveform.bleep_button")),
         ):
             tk.Button(
                 act,
@@ -496,7 +502,7 @@ class WaveformEditorTab(BaseTab):
             )
             return
         db = 0.0
-        if action != "mute":
+        if action in ("boost", "duck"):
             try:
                 db = abs(float(self._vol_adj.get().replace("dB", "")))
             except ValueError:
@@ -507,7 +513,12 @@ class WaveformEditorTab(BaseTab):
                 )
                 return
         self._regions.append((s, e, action, db))
-        label = {"mute": "MUTE", "boost": f"BOOST +{db:g} dB", "duck": f"DUCK -{db:g} dB"}[action]
+        label = {
+            "mute": "MUTE",
+            "boost": f"BOOST +{db:g} dB",
+            "duck": f"DUCK -{db:g} dB",
+            "bleep": "BLEEP",
+        }[action]
         self._region_list.insert("end", f"  {_fmt(s)} → {_fmt(e)}  [{label}]")
         self.view.draw()
         self.log(
@@ -525,6 +536,20 @@ class WaveformEditorTab(BaseTab):
         self._regions.clear()
         self._region_list.delete(0, "end")
         self.view.draw()
+
+    def _play_selection(self) -> None:
+        """Hear the selection (all of it when nothing is selected) with the regions applied."""
+        from tabs import common
+
+        if not self.file_path or self.duration <= 0:
+            messagebox.showwarning(t("waveform.no_file_title"), t("common.no_input"), parent=self)
+            return
+        s, e = self.view.mark_in, self.view.mark_out
+        if e - s < 0.05:
+            s, e = 0.0, self.duration
+        e = min(e, s + PREVIEW_MAX)
+        af = wf.preview_filter(self._regions, s, e)
+        common.preview_audio(self, self.file_path, af, start=s, seconds=e - s)
 
     # ── Export ────────────────────────────────────────────────────────
     def _render(self) -> None:

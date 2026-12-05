@@ -137,3 +137,55 @@ def test_tts_ducks_the_video_under_the_voice(ui, media, outdir):
     tone = levels(out, 0.5, pre="bandpass=f=440:w=40,bandpass=f=440:w=40")
     assert min(tone[1:3]) < tone[-1] - 15  # silenced while speaking at the start
     assert abs(tone[-1] - tone[-2]) < 1.0  # back to full once the voice is done
+
+
+def _waveform_loaded(ui, path):
+    tab = ui.open("Waveform Editor")
+    tab.src_row.set(path)
+    ui.pump(0.3)
+    ui.wait_idle(60)
+    for _ in range(100):
+        if tab.view.peaks:
+            break
+        ui.pump(0.1)
+    return tab
+
+
+def _select(tab, start, end):
+    tab.view.mark_in, tab.view.mark_out = start, end
+    tab._sync_marks()
+
+
+@pytest.mark.gui
+@pytest.mark.ffmpeg
+def test_waveform_bleep_and_play_selection(ui, media, outdir, monkeypatch):
+    from core import hardware
+
+    ui.reset()
+    tab = _waveform_loaded(ui, media["h264"])  # 6 s of 440 Hz
+    _select(tab, 2.0, 3.0)
+    tab._add_region("bleep")
+    assert tab._regions == [(2.0, 3.0, "bleep", 0.0)]
+    assert tab._region_list.get(0).endswith("[BLEEP]")
+    # heard: 1.5 - 3.5 s, bleeped from 0.5 to 1.5 s into it
+    played = []
+    monkeypatch.setattr(hardware, "launch_preview", lambda path: played.append(path) or object())
+    _select(tab, 1.5, 3.5)
+    tab._play_selection()
+    ui.wait_for(lambda: bool(played), 60)
+    assert ff.probe(played[0], use_cache=False).duration == pytest.approx(2.0, abs=0.05)
+    beep = levels(played[0], 0.25, pre="bandpass=f=1000:w=50,bandpass=f=1000:w=50")
+    assert min(beep[3:5]) > max(beep[0:2]) + 30
+    # exported
+    tab._export_mode.set("audio")
+    out = str(outdir / "bleeped.wav")
+    tab.out_row.set(out)
+    tab._render()
+    ui.wait_idle(120)
+    _ok(ui)
+    beep = levels(out, 0.5, pre="bandpass=f=1000:w=50,bandpass=f=1000:w=50")
+    voice = levels(out, 0.5, pre="bandpass=f=440:w=40,bandpass=f=440:w=40")
+    assert min(beep[4:6]) > max(beep[0:3]) + 30  # the tone, between 2 and 3 s only
+    assert voice[5] < min(voice[0:3]) - 30  # and the sound under it muted
+    tab._clear_regions()
+    tab._export_mode.set("video")
