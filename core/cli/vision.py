@@ -80,8 +80,10 @@ def _beauty_options(p: argparse.ArgumentParser) -> None:
         ("eyes", 0.2),
         ("teeth", 0.2),
         ("glow", 0.0),
+        ("lips", 0.0),
     ):
         p.add_argument(f"--{name}", type=float, default=default, help="0-1")
+    p.add_argument("--lip-colour", default="#b8325a", help="for --lips, as #RRGGBB")
     video_opts(p)
 
 
@@ -99,7 +101,15 @@ def op_beauty(ctx: Ctx) -> Result:
     a = ctx.args
     src = a.inputs[0]
     probe(src, video=True)
-    look = beauty.Look(smooth=a.smooth, tone=a.tone, eyes=a.eyes, teeth=a.teeth, glow=a.glow)
+    look = beauty.Look(
+        smooth=a.smooth,
+        tone=a.tone,
+        eyes=a.eyes,
+        teeth=a.teeth,
+        glow=a.glow,
+        lips=a.lips,
+        lip_colour=a.lip_colour,
+    )
     out = output_path(ctx, [src], "retouched")
     part = part_of(out)
     beauty.run(src, part, look, Output.using(venc(ctx, container_of(out))), progress=ctx.report)

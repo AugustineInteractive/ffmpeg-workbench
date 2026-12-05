@@ -1,8 +1,9 @@
 """
 core/ops/beauty.py - Beauty & Skin: faces retouched in every frame - skin
 smoothed (texture kept, so it never looks plastic), its tone evened out,
-eyes and teeth brightened, and an optional soft glow - only where the face
-mesh (core/vision/faces.py) says skin, eyes and teeth are.
+eyes and teeth brightened, the lips tinted a chosen colour, and an optional
+soft glow - only where the face mesh (core/vision/faces.py) says skin, eyes,
+teeth and lips are.
 
 Used by the Beauty & Skin tool and Webcam Studio's live "Beauty" setting.
 """
@@ -30,10 +31,12 @@ class Look:
     teeth: float = 0.3  # 0..1 whiter teeth (when the mouth is open)
     glow: float = 0.0  # 0..1 soft glow over the whole picture
     texture: float = 0.55  # 0..1 how much fine skin texture comes back
+    lips: float = 0.0  # 0..1 how strongly the lips take on lip_colour
+    lip_colour: str = "#b8325a"
 
     @property
     def nothing(self) -> bool:
-        return max(self.smooth, self.tone, self.eyes, self.teeth, self.glow) <= 0
+        return max(self.smooth, self.tone, self.eyes, self.teeth, self.glow, self.lips) <= 0
 
 
 def _blend(base: Floats, top: Floats, mask: Floats) -> Floats:
@@ -128,6 +131,8 @@ class Retoucher:
         if look.teeth > 0 and face.mouth_open > 0.12:
             mask = _poly_mask(size, local[list(faces.INNER_LIPS)], width)
             part = self._whiter(part, mask * look.teeth)
+        if look.lips > 0:
+            part = tint(part, lips_mask(size, local, width), look.lip_colour, look.lips)
         return part
 
     def _smoothed(self, roi: Image) -> Floats:
@@ -184,6 +189,39 @@ class Retoucher:
         screen = 255 - (255 - out) * (255 - blur) / 255
         a = self.look.glow * 0.5
         return (out * (1 - a) + screen * a).astype(np.float32)
+
+
+def lips_mask(size: tuple[int, int], local: Floats, feather: int) -> Floats:
+    """The lips alone: inside the outer lip line, outside the inner one (so an
+    open mouth's teeth and tongue keep their colour)."""
+    outer = _poly_mask(size, local[list(faces.LIPS)], feather)
+    inner = _poly_mask(size, local[list(faces.INNER_LIPS)], max(1, feather // 2))
+    return np.maximum(outer - inner, np.float32(0)).astype(np.float32)
+
+
+def hex_lab(colour: str) -> tuple[float, float]:
+    """The colour's a and b in OpenCV's 8-bit Lab (128 = neutral)."""
+    c = colour.lstrip("#")
+    if len(c) != 6:
+        c = "b8325a"
+    bgr = np.asarray([[[int(c[4:6], 16), int(c[2:4], 16), int(c[0:2], 16)]]], dtype=np.uint8)
+    lab = cv2().cvtColor(bgr, cv2().COLOR_BGR2LAB)
+    return float(lab[0, 0, 1]), float(lab[0, 0, 2])
+
+
+def tint(part: Floats, mask: Floats, colour: str, strength: float) -> Floats:
+    """*part* where *mask* says, coloured towards *colour*: its hue and
+    colourfulness change, its light and shade (and so the lips' texture) stay."""
+    cv = cv2()
+    lab = cv.cvtColor(
+        np.rint(np.minimum(np.maximum(part, np.float32(0)), np.float32(255))).astype(np.uint8),
+        cv.COLOR_BGR2LAB,
+    ).astype(np.float32)
+    a, b = hex_lab(colour)
+    lab[:, :, 1] = a
+    lab[:, :, 2] = b
+    back = cv.cvtColor(np.rint(lab).astype(np.uint8), cv.COLOR_LAB2BGR).astype(np.float32)
+    return _blend(part, back, mask * min(max(strength, 0.0), 1.0) * 0.85)
 
 
 def run(

@@ -42,5 +42,7 @@
   "deshaker.status_one_pass": "Stabilising…",
   "deshaker.status_reusing": "Stabilising… (re-using the camera motion analysed last time)",
   "bg_remove.background.grey": "The background, in black and white (colour pop)",
-  "bg_remove.background.mask": "Just the mask: white subject on black (a matte for editors)"
+  "bg_remove.background.mask": "Just the mask: white subject on black (a matte for editors)",
+  "beauty.texture": "Keep skin texture:",
+  "beauty.lips": "Lip colour:"
 }

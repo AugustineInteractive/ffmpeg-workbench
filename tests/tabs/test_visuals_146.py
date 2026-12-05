@@ -312,3 +312,27 @@ def test_background_remover_saves_the_mask_alone(ui, page, still_face, outdir):
     _no_errors(ui)
     middle, corner = _middle_and_corner(out)
     assert min(middle) > 200 and max(corner) < 40  # white subject, black background
+
+
+@needs_vision
+def test_beauty_lip_colour_and_texture(ui, page, still_face, outdir):
+    from tabs.visuals.beauty import PRESETS
+
+    ui.reset()
+    tab = page("Beauty & Skin")
+    tab.load_file(still_face)
+    tab.vars["lips"].set(0.6)
+    tab.vars["texture"].set(0.9)
+    tab.lip_colour.set("#a0204a")
+    look = tab.settings()
+    assert (look.lips, look.texture, look.lip_colour.lower()) == (0.6, 0.9, "#a0204a")
+    out = str(outdir / "lips.mp4")
+    tab.out_row.set(out)
+    tab._render()
+    ui.wait_idle(300)
+    _no_errors(ui)
+    ui.assert_media(out, video=True, min_duration=0.9)
+    tab._preset(PRESETS.label("Natural"))
+    assert tab.settings().lips == 0.6  # a preset leaves the lips alone...
+    tab._preset(PRESETS.label("Off"))
+    assert tab.settings().nothing  # ...but Off turns everything off

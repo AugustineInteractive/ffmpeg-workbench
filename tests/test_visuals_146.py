@@ -535,3 +535,69 @@ def test_the_mask_alone_is_white_on_black():
     assert (out[:, :, 0] == out[:, :, 1]).all() and (out[:, :, 1] == out[:, :, 2]).all()
     assert out[h // 2, w // 2, 0] > 230 and out[5, 5, 0] < 25
     assert cutout.check(cut, "matte.mp4") == ""  # an ordinary video, not a see-through one
+
+
+# ── Beauty & Skin: lip colour and skin texture (Vision pack) ─────────────────
+
+
+@needs_vision
+def test_tint_changes_the_colour_but_keeps_the_light():
+    import numpy as np
+
+    from core.ops import beauty
+    from core.vision import cv2
+
+    patch = np.full((8, 8, 3), 120, dtype=np.float32)  # grey
+    patch[4:, :] = 60  # with a darker half: the shading must survive
+    mask = np.ones((8, 8), dtype=np.float32)
+    out = beauty.tint(patch, mask, "#c02040", 1.0)
+
+    def lab(img):
+        return cv2().cvtColor(np.rint(img).astype(np.uint8), cv2().COLOR_BGR2LAB).astype(int)
+
+    before, after = lab(patch), lab(out)
+    assert after[0, 0, 1] > before[0, 0, 1] + 20  # redder
+    assert abs(after[0, 0, 0] - before[0, 0, 0]) < 12  # about as light
+    assert after[0, 0, 0] > after[6, 0, 0] + 20  # the darker half stays darker
+    assert (beauty.tint(patch, mask, "#c02040", 0.0) == patch).all()
+
+
+@needs_vision
+def test_lips_take_the_colour_and_nothing_else_changes():
+    import numpy as np
+
+    from core.ops import beauty
+    from core.vision import cv2, faces
+
+    cv = cv2()
+    img = cv.copyMakeBorder(cv.imread(FACE), 150, 150, 150, 150, cv.BORDER_REPLICATE)
+    found = faces.FaceFinder().find(img)
+    assert found and found[0].mesh is not None
+    look = beauty.Look(smooth=0, tone=0, eyes=0, teeth=0, glow=0, lips=1.0, lip_colour="#2040ff")
+    assert not look.nothing
+    out = beauty.Retoucher(look).apply(img, found)
+    lips = beauty.lips_mask(img.shape[:2], found[0].mesh, 2) > 0.8
+    assert lips.sum() > 50
+    blue_before = img[lips][:, 0].astype(float).mean()
+    blue_after = out[lips][:, 0].astype(float).mean()
+    assert blue_after > blue_before + 25  # the lips turned bluer
+    assert np.array_equal(out[:100], img[:100])  # well away from the mouth: untouched
+
+
+@needs_vision
+def test_skin_texture_is_set_by_the_look():
+    from core.ops import beauty
+    from core.vision import cv2, faces
+
+    cv = cv2()
+    img = cv.copyMakeBorder(cv.imread(FACE), 150, 150, 150, 150, cv.BORDER_REPLICATE)
+    found = faces.FaceFinder().find(img)
+
+    def detail(texture: float) -> float:
+        look = beauty.Look(smooth=1.0, tone=0, eyes=0, teeth=0, texture=texture)
+        out = beauty.Retoucher(look).apply(img, found)
+        x, y, w, h = (int(v) for v in found[0].box)
+        cheek = out[y + h // 2 : y + h // 2 + 30, x + w // 5 : x + w // 5 + 30]
+        return float(cv.Laplacian(cv.cvtColor(cheek, cv.COLOR_BGR2GRAY), cv.CV_64F).var())
+
+    assert detail(1.0) > detail(0.0) * 1.3  # more texture kept, more fine detail
