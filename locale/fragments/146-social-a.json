@@ -20,6 +20,9 @@
   "auto_subs.only_part_hint": "(empty: the whole file; the times stay those of the whole file)",
   "auto_subs.part_starts_after_the_end": "The part starts after the end of the file.",
   "hard_subber.shift_hint": "2 shows them 2 s later, -1.5 shows them 1.5 s earlier (when they're out of step)",
+  "titles.from_chapters": "➕ A card per chapter",
+  "titles.ch_n": "Chapter {n}",
+  "titles.no_chapters": "This video has no chapters. The Chapter Markers tool can add them.",
   "subtitle_converter.remove_hearing_impaired": "Leave out the text for the hard of hearing",
   "subtitle_converter.remove_hearing_impaired_hint": "Sounds like [door slams] or (laughs), speakers' names in capitals (JOHN:) and lines of music notes"
 }

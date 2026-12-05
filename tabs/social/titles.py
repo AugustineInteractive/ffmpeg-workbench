@@ -24,7 +24,7 @@ from core import ass
 from core import ffmpeg as ff
 from core.i18n import Choices, Labels, t
 from core.ops.shared import RenderJob
-from core.ops.titles import Card, build_script
+from core.ops.titles import Card, build_script, chapter_cards
 from core.scaling import px
 from tabs import common, framestep
 from tabs.base_tab import CLR, UI_FONT, BaseTab, add_tooltip
@@ -161,6 +161,9 @@ class TitlesGeneratorTab(BaseTab):
             cursor="hand2",
             command=lambda: self.add_card(),
         ).pack(side="right")
+        tk.Button(
+            cards_hdr, text=t("titles.from_chapters"), relief="flat", command=self.from_chapters
+        ).pack(side="right", padx=px(6))
         self.cards_frame = tk.Frame(body)
         self.cards_frame.pack(fill="x", padx=px(20))
 
@@ -200,6 +203,14 @@ class TitlesGeneratorTab(BaseTab):
         self._active = row
         self._schedule()
         return row
+
+    def from_chapters(self) -> None:
+        """A chapter title card at each of the video's chapters."""
+        made = chapter_cards(self._info.chapters if self._info else (), untitled=t("titles.ch_n"))
+        if not made:
+            messagebox.showinfo(t("tab.animated_titles"), t("titles.no_chapters"), parent=self)
+        for card in made:
+            self.add_card(card)
 
     def _next_start(self) -> float:
         """A new card's start: five seconds after the last card's, else 1 s."""

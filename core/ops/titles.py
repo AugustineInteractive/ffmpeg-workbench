@@ -9,8 +9,9 @@ videos all look right.
 
 from __future__ import annotations
 
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
+from typing import Any, cast
 
 from core import ass
 
@@ -175,6 +176,38 @@ _STYLES: dict[str, Callable[[ass.Script, Card, _Shot], None]] = {
     "kinetic": _kinetic,
     "strip": _strip,
 }
+
+
+def _seconds(value: Any, default: float) -> float:
+    try:
+        return float(value)
+    except (TypeError, ValueError):
+        return default
+
+
+def chapter_cards(
+    chapters: Sequence[Mapping[str, Any]],
+    *,
+    untitled: str = "Chapter {n}",
+    length: float = 3.0,
+    accent: str = "#FFB300",
+) -> list[Card]:
+    """A chapter title card at the start of each of a video's *chapters* (as
+    ffprobe lists them), named after it (*untitled* with its number when it has
+    no name), up for *length* seconds or until just before the next chapter."""
+    cards: list[Card] = []
+    for n, ch in enumerate(chapters, 1):
+        start = max(0.0, _seconds(ch.get("start_time"), 0.0))
+        end = _seconds(ch.get("end_time"), start + length)
+        tags: object = ch.get("tags")
+        named: Mapping[str, Any] = (
+            cast("Mapping[str, Any]", tags) if isinstance(tags, Mapping) else {}
+        )
+        title = str(named.get("title", "")).strip()
+        dur = min(length, end - start - 0.2)
+        if dur >= 0.5:
+            cards.append(Card("chapter", title or untitled.format(n=n), "", start, dur, accent))
+    return cards
 
 
 def build_script(

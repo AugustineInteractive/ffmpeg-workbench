@@ -642,3 +642,73 @@ def test_subtitle_converter_hearing_impaired(ui, outdir, tmp_path):
     assert text.startswith("WEBVTT")
     assert "Where were you?" in text and "JOHN" not in text and "[DOOR" not in text
     assert "00:00:01.000" not in text  # the cue that was only a sound is gone
+
+
+# --- Animated Titles: a card per chapter ------------------------------------------
+
+
+def test_chapter_cards():
+    from core.ops.titles import chapter_cards
+
+    chapters = [
+        {"start_time": "0.000000", "end_time": "10.0", "tags": {"title": "Intro"}},
+        {"start_time": "10.0", "end_time": "11.0", "tags": {}},  # short: up until just before
+        {"start_time": "11.0", "end_time": "11.3"},  # too short for a card
+        {"start_time": "20", "end_time": "60", "tags": {"title": "  "}},
+    ]
+    cards = chapter_cards(chapters, untitled="Part {n}", length=3)
+    assert [(c.style, c.line1, c.start, c.duration) for c in cards] == [
+        ("chapter", "Intro", 0.0, 3),
+        ("chapter", "Part 2", 10.0, pytest.approx(0.8)),
+        ("chapter", "Part 4", 20.0, 3),
+    ]
+    assert chapter_cards([]) == []
+
+
+CHAPTERS = """;FFMETADATA1
+[CHAPTER]
+TIMEBASE=1/1000
+START=0
+END=3000
+title=Opening
+[CHAPTER]
+TIMEBASE=1/1000
+START=3000
+END=6000
+title=The End
+"""
+
+
+@pytest.mark.gui
+@pytest.mark.ffmpeg
+def test_titles_from_chapters(ui, media, outdir, tmp_path):
+    meta = tmp_path / "chapters.txt"
+    meta.write_text(CHAPTERS, encoding="utf-8")
+    video = str(tmp_path / "chaptered.mp4")
+    ff.check(
+        [
+            *[ff.ffmpeg_path(), "-y", "-i", media["h264"], "-i", str(meta)],
+            *["-map_metadata", "1", "-map_chapters", "1", "-c", "copy", video],
+        ]
+    )
+    ui.reset()
+    tab = ui.open("Animated Titles")
+    _src(ui, tab, video)
+    kept = tab.cards()  # the sample cards, put back afterwards
+    for row in list(tab.rows):
+        tab._remove(row)
+    tab.from_chapters()
+    assert [(c.line1, c.start) for c in tab.cards()] == [("Opening", 0.0), ("The End", 3.0)]
+    out = str(outdir / "chapter_titles.mp4")
+    tab.out_row.set(out)
+    tab._render()
+    ui.wait_idle(240)
+    for row in list(tab.rows):
+        tab._remove(row)
+    _ok(ui)
+    ui.assert_media(out, video=True, min_duration=5.5)
+    _src(ui, tab, media["h264"])  # no chapters: says so, adds nothing
+    tab.from_chapters()
+    assert not tab.rows and ui.dialogs.log
+    for card in kept:
+        tab.add_card(card)
