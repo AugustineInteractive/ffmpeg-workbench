@@ -59,8 +59,30 @@ every page.
   re-encoding, the Audio Only page when saving sound only, and the subtitle
   options when there is a picture. A link with no picture at all (a podcast, a
   music site) is saved as sound only by itself.
+- **Laugh Track Remover:** its laugh sample, EQ band and aggressive stereo
+  option now do what they say (they were ignored): the noise reduction learns
+  the laughter from the sample when one is given, the EQ dips the band set, and
+  aggressive keeps only the centre of the mix. Each step's settings now show
+  under its own heading. It also opens in an installed copy (it tried to write
+  into the app's own folder).
+- **Timeline Editor:** Render, the output settings and the log always show; on
+  a screen under about 1130 px tall they were pushed off the page.
+- **Thumbnail Maker** scrolls: on a 1080p screen its output and its button
+  were cut off.
+- **Quick adjustments** (All-in-One Builder): a section's settings are greyed
+  while it is off, and the frame rate can be typed in once it is on.
+- **Screen Recorder** on Wayland: "Capture mouse cursor" is honoured.
 
 ### Every page
+
+- Settings that don't apply right now are greyed out instead of looking active:
+  in the Audio Exporter, Beat Sync, Screen Recorder, Thumbnail Maker,
+  Watermarker, Metadata Cleaner, Proxy Generator, Frame Rate Interpolator,
+  Audio Mixer, Background Remover, Compare & Quality, Text to Speech, Crop and
+  the Video Downloader. The Audio Exporter's "Overwrite without asking" box,
+  which did nothing, is gone (Settings decides what happens to an existing file).
+- Pages fit with the fonts of a plain Debian or Ubuntu install too: long header
+  lines wrap, file rows never cut off their buttons, and rows of buttons wrap.
 
 - Every page was checked for text that's cut off or controls that are hidden,
   in English and in German (whose words run long), and fixed where needed.
