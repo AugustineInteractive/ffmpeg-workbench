@@ -111,7 +111,7 @@ def test_dropped_files_go_where_they_belong(ui, media):
 
     intro = ui.open("Intro/Outro Maker")
     assert intro.load_file(media["png"])
-    assert intro.bg_kind() == "file"
+    assert intro.card.bg_kind() == "file"
     assert intro.load_file(media["h264"])
     assert intro.attach_key() == "before"
 
