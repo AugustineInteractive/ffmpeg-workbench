@@ -1,0 +1,8 @@
+{
+  "silence.the_pauses": "The pauses",
+  "silence.pauses.cut": "Cut them out",
+  "silence.pauses.2": "Speed them up 2×",
+  "silence.pauses.4": "Speed them up 4×",
+  "silence.pauses.8": "Speed them up 8×",
+  "silence.pauses_sped_up": "Pauses sped up: the result is {length} long"
+}

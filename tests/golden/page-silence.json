@@ -8,6 +8,7 @@
   "min_var": "0.6",
   "out_row.var": "",
   "pad_var": "0.15",
+  "pauses._text": "Cut them out",
   "src_row.var": "",
   "thr_var": "-35"
  },
@@ -483,6 +484,63 @@
             },
             "has_image": false,
             "text": "breathing room"
+           },
+           {
+            "class": "TCombobox",
+            "font": "<ui> 10",
+            "grid": {
+             "column": "1",
+             "columnspan": "2",
+             "ipadx": "0",
+             "ipady": "0",
+             "padx": "0",
+             "pady": "(8, 0)",
+             "row": "3",
+             "rowspan": "1",
+             "sticky": "w"
+            },
+            "has_postcommand": false,
+            "has_validatecommand": false,
+            "has_xscrollcommand": false,
+            "state": "readonly",
+            "textvariable": [
+             "var4",
+             "Cut them out"
+            ],
+            "ttk_state": [
+             "readonly"
+            ],
+            "values": [
+             "Cut them out",
+             "Speed them up 2×",
+             "Speed them up 4×",
+             "Speed them up 8×"
+            ],
+            "width": 24
+           },
+           {
+            "activebackground": "#E2E2E2",
+            "activeforeground": "#1A1A1A",
+            "anchor": "w",
+            "background": "#1A1A1A",
+            "borderwidth": 0,
+            "class": "Label",
+            "disabledforeground": "#2C2C2C",
+            "font": "<ui> 10",
+            "foreground": "#E2E2E2",
+            "grid": {
+             "column": "0",
+             "columnspan": "1",
+             "ipadx": "0",
+             "ipady": "0",
+             "padx": "0",
+             "pady": "(8, 0)",
+             "row": "3",
+             "rowspan": "1",
+             "sticky": "w"
+            },
+            "has_image": false,
+            "text": "The pauses"
            }
           ],
           "class": "Labelframe",
@@ -575,7 +633,7 @@
               "has_xscrollcommand": false,
               "state": "readonly",
               "textvariable": [
-               "var4",
+               "var5",
                "H.264 / AVC (most compatible)"
               ],
               "ttk_state": [
@@ -633,7 +691,7 @@
               "has_xscrollcommand": false,
               "state": "readonly",
               "textvariable": [
-               "var5",
+               "var6",
                "High"
               ],
               "ttk_state": [
@@ -693,7 +751,7 @@
               "has_xscrollcommand": false,
               "state": "readonly",
               "textvariable": [
-               "var6",
+               "var7",
                "Balanced"
               ],
               "ttk_state": [
@@ -753,7 +811,7 @@
               "has_xscrollcommand": false,
               "state": "readonly",
               "textvariable": [
-               "var7",
+               "var8",
                "Auto (use GPU if available)"
               ],
               "ttk_state": [
@@ -790,7 +848,7 @@
               "selectcolor": "#1E1E1E",
               "text": "10-bit colour (HDR-safe, less compatible)",
               "variable": [
-               "var8",
+               "var9",
                0
               ]
              },
@@ -908,7 +966,7 @@
               "selectbackground": "#3A8EE6",
               "selectforeground": "#FFFFFF",
               "textvariable": [
-               "var9",
+               "var10",
                ""
               ],
               "width": 56

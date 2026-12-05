@@ -5,7 +5,9 @@ Jump-cut away the pauses in talks, lectures and podcasts.  Silences are
 found with silencedetect (threshold, minimum length, padding kept around
 speech); the cuts are snapped to video frame boundaries and done with
 trim/atrim + concat in one exact pass (the graph is written to a file, so
-any number of cuts works), keeping picture and sound in sync.
+any number of cuts works), keeping picture and sound in sync.  The pauses
+can instead be kept and sped up (2, 4 or 8 times), for a time-lapse feel
+that doesn't jump.
 """
 
 from __future__ import annotations
@@ -24,10 +26,16 @@ from core.ops.shared import AUDIO_ONLY_EXTS
 from core.scaling import px
 from tabs import common
 from tabs.base_tab import CLR, MONO_FONT, UI_FONT, BaseTab
+from tabs.kit.widgets import ChoiceBox
 from tabs.widgets import FileRow, output_section, scroll_body
 
 if TYPE_CHECKING:
     from core.queue_manager import TaskContext
+
+
+def pause_labels() -> dict[sil.Pauses, str]:
+    """How each sil.Pauses is shown (in the current language)."""
+    return {p: t(f"silence.pauses.{p.value}") for p in sil.Pauses}
 
 
 class SilenceTab(BaseTab):
@@ -85,6 +93,8 @@ class SilenceTab(BaseTab):
             tk.Label(opt, text=hint, fg=CLR["fgdim"], font=(UI_FONT, 8)).grid(
                 row=2, column=col, sticky="w", padx=px(6)
             )
+        self.pauses = ChoiceBox(opt, pause_labels(), sil.Pauses.CUT, width=24)
+        self.form_row(opt, 3, t("silence.the_pauses"), self.pauses, span=2, pady=(8, 0))
         self.report = tk.Label(body, text="", fg=CLR["accent"], font=(MONO_FONT, 10))
         self.report.pack(anchor="w", padx=px(24), pady=px(4))
         self.encoder, self.out_row = output_section(
@@ -196,6 +206,8 @@ class SilenceTab(BaseTab):
         container = common.container_of(out)
         audio_only = not info.has_video or out.lower().endswith(AUDIO_ONLY_EXTS)
         venc = None if audio_only else self.encoder.video_encode(container)
+        pauses = self.pauses.value
+        fps = info.require_video().fps if info.has_video and info.video else 0.0
 
         def work(_p: object, _c: object, ctx: TaskContext) -> int:
             tmp = ctx.tempdir()
@@ -211,21 +223,23 @@ class SilenceTab(BaseTab):
                 raise RuntimeError(
                     "Everything is below the silence threshold - try a lower dB value."
                 )
-            kept = sum(b - a for a, b in zones)
+            graph, length = sil.pauses_graph(zones, info.duration, pauses, not audio_only, fps)
             ctx.log(
                 t(
                     "silence.keeping_zones_parts_kept_of_duration",
                     zones=len(zones),
-                    kept=ff.format_time(kept),
+                    kept=ff.format_time(sum(b - a for a, b in zones)),
                     duration=ff.format_time(info.duration),
                 )
             )
+            if pauses.speed is not None:
+                ctx.log(t("silence.pauses_sped_up", length=ff.format_time(length)))
             with open(os.path.join(tmp, "cuts.txt"), "w", encoding="utf-8") as fh:
-                fh.write(sil.cut_graph(zones, not audio_only, True))
+                fh.write(graph)
             if venc is not None and venc.filter_suffix:
                 raise RuntimeError("Choose a software or NVENC/QSV encoder for this tool.")
             cmd = sil.tighten_cmd(src, "cuts.txt", ctx.output(), venc, container)
-            ctx.span(0.25, 1.0).run(cmd, duration=kept, cwd=tmp)
+            ctx.span(0.25, 1.0).run(cmd, duration=length, cwd=tmp)
             return 0
 
         common.queue_job(
