@@ -24,5 +24,9 @@
   "thumbnail.fit_tip": "When the frame's shape differs from the size (a wide video as a vertical thumbnail): black bars, fill the picture and crop the edges, or show it all over a blurred copy.",
   "thumbnail.fits.bars": "Whole frame, black bars",
   "thumbnail.fits.fill": "Fill, edges cropped",
-  "thumbnail.fits.blur": "Whole frame, blurred background"
+  "thumbnail.fits.blur": "Whole frame, blurred background",
+  "collage.clip_names": "Show each clip's name on its picture",
+  "collage.clip_names_tip": "The file's name, or one of your own: double-click a clip in the list to type it. Not in the picture-in-picture layout.",
+  "collage.clip_name": "Clip name",
+  "collage.name_shown_on_the_collage": "The name shown on the collage (empty: the file's name):"
 }

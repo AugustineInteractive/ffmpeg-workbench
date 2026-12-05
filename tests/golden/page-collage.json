@@ -4,10 +4,8 @@
   "_bg_colour": "Black",
   "_custom_len": "30",
   "_end_var": "hold its last frame",
-  "_layout_var": "Auto - best fit for any number of clips",
   "_length_var": "As long as the longest clip",
   "_loop_var": true,
-  "_mode_var": "fit",
   "_out_h": "1080",
   "_out_var": "",
   "_out_w": "1920",
@@ -16,7 +14,10 @@
   "encoder._hw_var": "Auto (use GPU if available)",
   "encoder._quality_var": "High",
   "encoder._speed_var": "Balanced",
-  "encoder._ten_bit": false
+  "encoder._ten_bit": false,
+  "layout.mode": "fit",
+  "layout.var": "Auto - best fit for any number of clips",
+  "names.on": false
  },
  "tree": {
   "children": [
@@ -520,6 +521,9 @@
       "children": [
        {
         "background": "#0A0A0A",
+        "binds": [
+         "<Double-Button-1>"
+        ],
         "borderwidth": 0,
         "class": "Listbox",
         "disabledforeground": "#2C2C2C",
@@ -1262,6 +1266,58 @@
       "background": "#1A1A1A",
       "children": [
        {
+        "activebackground": "#1A1A1A",
+        "activeforeground": "#3A8EE6",
+        "background": "#1A1A1A",
+        "binds": [
+         "<Button>",
+         "<Enter>",
+         "<Leave>"
+        ],
+        "class": "Checkbutton",
+        "disabledforeground": "#2C2C2C",
+        "font": "<ui> 10",
+        "foreground": "#E2E2E2",
+        "has_command": false,
+        "has_image": false,
+        "highlightthickness": 0,
+        "pack": {
+         "anchor": "center",
+         "expand": "0",
+         "fill": "none",
+         "ipadx": "0",
+         "ipady": "0",
+         "padx": "0",
+         "pady": "0",
+         "side": "left"
+        },
+        "selectcolor": "#212121",
+        "text": "Show each clip's name on its picture",
+        "variable": [
+         "var11",
+         0
+        ]
+       }
+      ],
+      "class": "Frame",
+      "pack": {
+       "anchor": "center",
+       "expand": "0",
+       "fill": "x",
+       "ipadx": "0",
+       "ipady": "0",
+       "padx": "0",
+       "pady": "2",
+       "side": "top"
+      },
+      "pack_order": [
+       0
+      ]
+     },
+     {
+      "background": "#1A1A1A",
+      "children": [
+       {
         "activebackground": "#E2E2E2",
         "activeforeground": "#1A1A1A",
         "background": "#1A1A1A",
@@ -1306,7 +1362,7 @@
         "has_xscrollcommand": false,
         "state": "readonly",
         "textvariable": [
-         "var11",
+         "var12",
          "H.264 / AVC (most compatible)"
         ],
         "ttk_state": [
@@ -1364,7 +1420,7 @@
         "has_xscrollcommand": false,
         "state": "readonly",
         "textvariable": [
-         "var12",
+         "var13",
          "High"
         ],
         "ttk_state": [
@@ -1424,7 +1480,7 @@
         "has_xscrollcommand": false,
         "state": "readonly",
         "textvariable": [
-         "var13",
+         "var14",
          "Balanced"
         ],
         "ttk_state": [
@@ -1484,7 +1540,7 @@
         "has_xscrollcommand": false,
         "state": "readonly",
         "textvariable": [
-         "var14",
+         "var15",
          "Auto (use GPU if available)"
         ],
         "ttk_state": [
@@ -1552,7 +1608,8 @@
      1,
      2,
      3,
-     4
+     4,
+     5
     ],
     "padx": 15,
     "pady": 6,
@@ -1635,7 +1692,7 @@
       "selectbackground": "#3A8EE6",
       "selectforeground": "#FFFFFF",
       "textvariable": [
-       "var15",
+       "var16",
        ""
       ],
       "width": 56

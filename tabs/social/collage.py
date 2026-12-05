@@ -21,9 +21,9 @@ from __future__ import annotations
 import os
 import tkinter as tk
 from collections.abc import Callable, Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from functools import partial
-from tkinter import messagebox, ttk
+from tkinter import messagebox, simpledialog, ttk
 
 from core import ffmpeg as ff
 from core import grid
@@ -32,7 +32,7 @@ from core.ops.shared import frame_rate
 from core.scaling import px
 from core.timecode import Timecode
 from tabs import common
-from tabs.base_tab import CLR, MONO_FONT, UI_FONT, BaseTab
+from tabs.base_tab import CLR, MONO_FONT, UI_FONT, BaseTab, add_tooltip
 from tabs.kit import dialogs
 from tabs.kit.tktyped import linked_scrollbar, on_write, selected_rows
 from tabs.widgets import EncoderPanel, SaveRow
@@ -63,6 +63,12 @@ class _Slot:
     duration: float
     aspect: float
     has_audio: bool
+    label: str = ""  # a name of its own, typed (else the file's name)
+
+    @property
+    def shown_name(self) -> str:
+        """The name drawn on the collage."""
+        return self.label or os.path.splitext(self.name)[0]
 
 
 LAYOUTS = {  # stable ids; labels are what the user sees
@@ -235,6 +241,29 @@ class LayoutBox:
         self._label.config(text=lay.describe() + extra)
 
 
+class NamesBox:
+    """Each clip's name on its picture: a tick (a clip's own name is typed by
+    double-clicking it in the list)."""
+
+    def __init__(self, parent: tk.Misc) -> None:
+        row = tk.Frame(parent)
+        row.pack(fill="x", pady=px(2))
+        self.on = tk.BooleanVar(value=False)
+        tick = tk.Checkbutton(row, text=t("collage.clip_names"), variable=self.on)
+        tick.pack(side="left")
+        add_tooltip(tick, t("collage.clip_names_tip"))
+
+    def script(self, clips: list[_Slot], placed: list[grid.Placed], canvas: grid.Canvas) -> str:
+        """The names' subtitle file for the collage ("" when they're off)."""
+        if not self.on.get():
+            return ""
+        from core.paths import temp_dir
+
+        names = {i: s.shown_name for i, s in enumerate(clips)}
+        path = os.path.join(temp_dir("collage_names_"), "names.ass")
+        return grid.names_script(placed, names, canvas).write(path)
+
+
 class VideoCollageTab(BaseTab):
     def __init__(self, parent: tk.Misc) -> None:
         super().__init__(parent)
@@ -300,6 +329,7 @@ class VideoCollageTab(BaseTab):
             relief="flat",
             bd=0,
         )
+        self._slot_list.bind("<Double-Button-1>", lambda _e: self._rename())
         lsb = linked_scrollbar(list_f, self._slot_list)
         self._slot_list.pack(side="left", fill="both", expand=True)
         lsb.pack(side="right", fill="y")
@@ -389,6 +419,7 @@ class VideoCollageTab(BaseTab):
         )
         self._end_cb.pack(side="left", padx=px(4))
         self._end_cb.bind("<<ComboboxSelected>>", lambda _e: self._changed())
+        self.names = NamesBox(out_lf)
         self.encoder = EncoderPanel(out_lf, codecs=("h264", "hevc", "av1"), show_ten_bit=False)
         self.encoder.pack(anchor="w", pady=px(4, 0))
 
@@ -483,6 +514,22 @@ class VideoCollageTab(BaseTab):
             self._refresh_list()
             self._slot_list.selection_set(i + 1)
 
+    def _rename(self) -> None:
+        """Type the selected clip's own name (shown on the collage)."""
+        sel = selected_rows(self._slot_list)
+        if not sel:
+            return
+        slot = self._slots[sel[0]]
+        text = simpledialog.askstring(
+            t("collage.clip_name"),
+            t("collage.name_shown_on_the_collage"),
+            initialvalue=slot.shown_name,
+            parent=self,
+        )
+        if text is not None:
+            self._slots[sel[0]] = replace(slot, label=text.strip())
+            self._refresh_list()
+
     def _clear_all(self) -> None:
         self._slots.clear()
         self._refresh_list()
@@ -490,7 +537,8 @@ class VideoCollageTab(BaseTab):
     def _refresh_list(self) -> None:
         self._slot_list.delete(0, "end")
         for i, s in enumerate(self._slots):
-            self._slot_list.insert("end", f"  #{i + 1}   {s.name:<40s}  {_fmt(s.duration)}")
+            name = f"{s.name} ({s.label})" if s.label else s.name
+            self._slot_list.insert("end", f"  #{i + 1}   {name:<40s}  {_fmt(s.duration)}")
         self._slot_count_lbl.config(text=t("collage.slots_clip_s", slots=len(self._slots)))
         self._changed()
 
@@ -539,9 +587,9 @@ class VideoCollageTab(BaseTab):
         canvas = grid.Canvas(
             W, H, fps=fps, gap=self._gap(), mode=self.layout.mode.get(), background=bg
         )
-        return grid.collage_filter(
-            gclips, canvas, grid.Timing(total, loop=loop, end=end, audio=audio), layouts
-        )
+        timing = grid.Timing(total, loop=loop, end=end, audio=audio)
+        names = self.names.script(clips, grid.where_shown(gclips, canvas, timing, layouts), canvas)
+        return grid.collage_filter(gclips, canvas, timing, layouts, names_ass=names)
 
     def _render(self) -> None:
         key = self.layout.key()

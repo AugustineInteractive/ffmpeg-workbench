@@ -23,6 +23,7 @@ import math
 from collections.abc import Iterator, Mapping, Sequence
 from dataclasses import dataclass
 
+from core import ass
 from core import encoders as enc
 from core.filters import even, exact_length
 from core.ops.shared import graph_encode_cmd
@@ -263,15 +264,40 @@ class Timing:
     audio: str = "first"
 
 
+def _segments(clips: Sequence[Clip], total: float) -> list[tuple[float, float, list[Clip]]]:
+    """For "reflow": (from, to, the clips still playing) for each stretch."""
+    cuts = sorted({0.0, total, *[c.duration for c in clips if 0 < c.duration < total]})
+    spans = [(a, b) for a, b in itertools.pairwise(cuts) if b - a > 0.02]
+    return [(a, b, [c for c in clips if c.duration > a + 1e-3]) for a, b in spans]
+
+
+def _group_layout(
+    group: Sequence[Clip], canvas: Canvas, layouts: Mapping[LayoutKey, Layout]
+) -> Layout:
+    """The layout for the clips of one "reflow" stretch."""
+    return layouts.get(tuple(c.index for c in group)) or best_layout(
+        [c.aspect for c in group], canvas.width, canvas.height, gap=canvas.gap, mode=canvas.mode
+    )
+
+
+def _fixed_layout(
+    clips: Sequence[Clip], canvas: Canvas, layouts: Mapping[LayoutKey, Layout]
+) -> Layout:
+    """The one layout of a collage that doesn't re-arrange."""
+    return layouts.get("all") or best_layout(
+        [c.aspect for c in clips], canvas.width, canvas.height, gap=canvas.gap, mode=canvas.mode
+    )
+
+
 def _reflow_video(
     clips: Sequence[Clip], canvas: Canvas, total: float, layouts: Mapping[LayoutKey, Layout]
 ) -> list[str]:
     """Clips that end leave the frame and the others re-arrange: one segment per
     set of clips still playing, joined -> [v]."""
     W, H, fps = canvas.width, canvas.height, canvas.fps
-    cuts = sorted({0.0, total, *[c.duration for c in clips if 0 < c.duration < total]})
-    segments = [(a, b) for a, b in itertools.pairwise(cuts) if b - a > 0.02]
-    active = [[c for c in clips if c.duration > a + 1e-3] for a, _b in segments]
+    stretches = _segments(clips, total)
+    segments = [(a, b) for a, b, _g in stretches]
+    active = [g for _a, _b, g in stretches]
     parts: list[str] = []
     branch: dict[int, list[str]] = {}
     for c in clips:  # each clip split into as many branches as segments it plays in
@@ -289,9 +315,7 @@ def _reflow_video(
         )
         cur = f"[bg{k}]"
         if group:
-            lay = layouts.get(tuple(c.index for c in group)) or best_layout(
-                [c.aspect for c in group], W, H, gap=canvas.gap, mode=canvas.mode
-            )
+            lay = _group_layout(group, canvas, layouts)
             for j, c in enumerate(group):
                 src, rect = branch[c.index].pop(0), lay.rects[j]
                 crop = lay.crop[j] if lay.crop else None
@@ -312,9 +336,7 @@ def _fixed_video(
     """One layout for the whole collage -> [v]; a clip that ends holds its last
     frame, or (end="background" without looping) leaves its cell empty."""
     W, H, fps = canvas.width, canvas.height, canvas.fps
-    lay = layouts.get("all") or best_layout(
-        [c.aspect for c in clips], W, H, gap=canvas.gap, mode=canvas.mode
-    )
+    lay = _fixed_layout(clips, canvas, layouts)
     parts = [
         f"color=c={canvas.background}:s={W}x{H}:r={fps}:d={timing.total:.3f},format=yuv420p[bg]"
     ]
@@ -358,15 +380,79 @@ def collage_filter(
     canvas: Canvas,
     timing: Timing,
     layouts: Mapping[LayoutKey, Layout] | None = None,
+    *,
+    names_ass: str = "",
 ) -> tuple[str, bool]:
-    """filter_complex for the collage -> (graph, has_audio)."""
+    """filter_complex for the collage -> (graph, has_audio); *names_ass* (a
+    ``names_script`` written out) draws each clip's name on it."""
     fixed = layouts or {}
     if not timing.loop and timing.end == "reflow":
         parts = _reflow_video(clips, canvas, timing.total, fixed)
     else:
         parts = _fixed_video(clips, canvas, timing, fixed)
+    if names_ass:  # the last video step ends in [v]: the names go on top of it
+        parts[-1] = parts[-1].removesuffix("[v]") + f",{ass.subtitles_filter(names_ass)}[v]"
     audio = _collage_audio(clips, timing.audio, timing.total)
     return ";".join(parts + audio), bool(audio)
+
+
+@dataclass(frozen=True, slots=True)
+class Placed:
+    """Clip *index* shown in *rect* from *start* to *end* seconds."""
+
+    index: int
+    rect: Rect
+    start: float
+    end: float
+
+
+def where_shown(
+    clips: Sequence[Clip],
+    canvas: Canvas,
+    timing: Timing,
+    layouts: Mapping[LayoutKey, Layout] | None = None,
+) -> list[Placed]:
+    """Where each clip is on the frame, and when (as ``collage_filter`` lays them
+    out): all the time in one place, or - re-arranging - a place per stretch."""
+    fixed = layouts or {}
+    if not timing.loop and timing.end == "reflow":
+        out: list[Placed] = []
+        for a, b, group in _segments(clips, timing.total):
+            lay = _group_layout(group, canvas, fixed) if group else None
+            out += [Placed(c.index, lay.rects[j], a, b) for j, c in enumerate(group) if lay]
+        return out
+    lay = _fixed_layout(clips, canvas, fixed)
+    gone = not timing.loop and timing.end == "background"  # a finished clip leaves its cell
+    return [
+        Placed(c.index, lay.rects[j], 0.0, min(c.duration, timing.total) if gone else timing.total)
+        for j, c in enumerate(clips)
+    ]
+
+
+def names_script(
+    placed: Sequence[Placed], names: Mapping[int, str], canvas: Canvas, font: str = "Montserrat"
+) -> ass.Script:
+    """Each clip's name (*names*: by clip index; a blank one is left out) in the
+    bottom-left corner of its picture, on a dark box, sized to the picture."""
+    sc = ass.Script(canvas.width, canvas.height)
+    styles: set[int] = set()
+    for p in placed:
+        name = names.get(p.index, "").strip()
+        if not name:
+            continue
+        x, y, w, h = p.rect
+        size = max(12, min(64, round(min(w, h * 1.6) * 0.045)))
+        if size not in styles:
+            sc.style(
+                ass.Style(
+                    f"N{size}", font=font, size=size, bold=True, border_style=3, back_alpha=0.45
+                )
+            )
+            styles.add(size)
+        pad = max(4, size // 2)
+        text = f"{{\\an1\\pos({x + pad},{y + h - pad})\\bord{max(2, size // 6)}}}{ass.escape(name)}"
+        sc.add(p.start, p.end, text, f"N{size}")
+    return sc
 
 
 def pip_filter(
