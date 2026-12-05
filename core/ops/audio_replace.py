@@ -47,18 +47,42 @@ def replace_graph(r: Replacement, video_dur: float, *, has_orig: bool = True) ->
     return f"{new}[a]"
 
 
-def replace_cmd(src: str, audio: str, out: str, info: ff.MediaInfo, r: Replacement) -> list[str]:
-    """*src*'s picture (copied) with the sound from *audio*, as long as the video."""
+#: audio options that take a stream specifier, and the form it is added in
+_PER_STREAM = {"-c:a": "-c:a:{n}", "-b:a": "-b:a:{n}", "-q:a": "-q:a:{n}", "-ar": "-ar:a:{n}"}
+
+
+def for_stream(args: list[str], n: int) -> list[str]:
+    """Audio encoding *args* made to apply to output sound track *n* only."""
+    return [_PER_STREAM[a].format(n=n) if a in _PER_STREAM else a for a in args]
+
+
+def added_track_args(container: str, original_codecs: list[str]) -> list[str]:
+    """Codecs when the new sound is added after the original tracks: each
+    original copied when *container* can hold its codec (else re-encoded), the
+    new one (the last) encoded with the container's usual codec."""
+    args: list[str] = []
+    for n, codec in enumerate(original_codecs):
+        keep = enc.audio_ok_for(container, codec)
+        args += [f"-c:a:{n}", "copy"] if keep else for_stream(enc.default_audio(container), n)
+    return [*args, *for_stream(enc.default_audio(container), len(original_codecs))]
+
+
+def replace_cmd(
+    src: str, audio: str, out: str, info: ff.MediaInfo, r: Replacement, *, add: bool = False
+) -> list[str]:
+    """*src*'s picture (copied) with the sound from *audio*, as long as the video;
+    when *add*, the new sound is an extra track after the original ones (kept)."""
     container = os.path.splitext(out)[1].lstrip(".").lower() or "mp4"
-    graph = replace_graph(r, info.duration, has_orig=info.has_audio)
+    graph = replace_graph(r, info.duration, has_orig=info.has_audio and not add)
     loop = ["-stream_loop", "-1"] if r.loop else []
     cmd = [ff.ffmpeg_path(), "-y", "-i", src, *loop, "-i", audio, "-filter_complex", graph]
-    cmd += ["-map", "0:v", "-c:v", "copy", "-map", "[a]"]
-    cmd += [
-        *enc.default_audio(container),
-        "-t",
-        f"{info.duration:.3f}",
-    ]
+    cmd += ["-map", "0:v", "-c:v", "copy"]
+    if add and info.has_audio:
+        codecs = [a.codec for a in info.audio_streams]
+        cmd += ["-map", "0:a", "-map", "[a]", *added_track_args(container, codecs)]
+    else:
+        cmd += ["-map", "[a]", *enc.default_audio(container)]
+    cmd += ["-t", f"{info.duration:.3f}"]
     if container in ("mp4", "mov", "m4v"):
         cmd += ["-movflags", "+faststart"]
     return [*cmd, out]

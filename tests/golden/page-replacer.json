@@ -383,9 +383,10 @@
             "values": [
              "Replace the soundtrack",
              "Mix with the original sound",
+             "Add as an extra track, keep the original",
              "Remove all sound"
             ],
-            "width": 30
+            "width": 40
            },
            {
             "activebackground": "#3A8EE6",

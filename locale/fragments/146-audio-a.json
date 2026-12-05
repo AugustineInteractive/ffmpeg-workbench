@@ -5,5 +5,6 @@
   "silence.pauses.4": "Speed them up 4×",
   "silence.pauses.8": "Speed them up 8×",
   "silence.pauses_sped_up": "Pauses sped up: the result is {length} long",
-  "extractor.every_track": "Every track (one file each)"
+  "extractor.every_track": "Every track (one file each)",
+  "replacer.modes.add": "Add as an extra track, keep the original"
 }

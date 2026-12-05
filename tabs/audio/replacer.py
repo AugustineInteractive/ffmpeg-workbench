@@ -5,7 +5,9 @@ Swap or mix a video's soundtrack with another audio file (music, a
 voice-over, a cleaned recording).  The video always keeps its full length:
 the new audio is offset (positive or negative), optionally looped and faded,
 and padded or trimmed to the picture.  Mixing keeps both at the levels you
-choose (no automatic halving) with a limiter against clipping.
+choose (no automatic halving) with a limiter against clipping.  The new
+audio can also be added as an extra track (a commentary, another language),
+the original sound kept untouched as the first.
 """
 
 from __future__ import annotations
@@ -30,6 +32,17 @@ MODES = Labels(
         "strip": "Remove all sound",
     },
 )
+
+
+def modes() -> dict[str, str]:
+    """Every mode by its code, as shown (in the current language)."""
+    shown = dict(MODES.items())
+    return {
+        "replace": shown["replace"],
+        "mix": shown["mix"],
+        "add": t("replacer.modes.add"),
+        "strip": shown["strip"],
+    }
 
 
 class AudioReplacerTab(BaseTab):
@@ -61,7 +74,11 @@ class AudioReplacerTab(BaseTab):
         opt.pack(fill="x", padx=px(20), pady=px(4))
         self.mode_var = tk.StringVar(value=MODES["replace"])
         ttk.Combobox(
-            opt, textvariable=self.mode_var, values=list(MODES.values()), state="readonly", width=30
+            opt,
+            textvariable=self.mode_var,
+            values=list(modes().values()),
+            state="readonly",
+            width=40,
         ).grid(row=0, column=0, columnspan=2, sticky="w")
         self.new_vol, self.orig_vol = tk.DoubleVar(value=1.0), tk.DoubleVar(value=0.35)
         tk.Scale(
@@ -110,7 +127,7 @@ class AudioReplacerTab(BaseTab):
         info = common.check_source(self, src)
         if info is None:
             return
-        mode = next((k for k, v in MODES.items() if v == self.mode_var.get()), "replace")
+        mode = next((k for k, v in modes().items() if v == self.mode_var.get()), "replace")
         out = common.output_for(self, self.out_row, src, "new_audio", inputs=[self.audio_row.path])
         if not out:
             return
@@ -137,7 +154,7 @@ class AudioReplacerTab(BaseTab):
                 loop=self.loop_var.get(),
                 fade=1.0 if self.fade_var.get() else 0.0,
             )
-            cmd = ar.replace_cmd(src, self.audio_row.path, out, info, r)
+            cmd = ar.replace_cmd(src, self.audio_row.path, out, info, r, add=mode == "add")
         self.run_ffmpeg(
             cmd,
             self.console,

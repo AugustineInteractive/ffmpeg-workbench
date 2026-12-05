@@ -1,11 +1,13 @@
 """Audio tools, part 1 - what 1.4.6 added: sped-up pauses (Silence Remover),
-every track at once (Audio Extractor)."""
+every track at once (Audio Extractor), the new sound as an extra track
+(Audio Replacer)."""
 
 import subprocess
 
 import pytest
 
 from core import ffmpeg as ff
+from core.ops import audio_replace as ar
 from core.ops import extractor as xo
 from core.ops import silence as sil
 
@@ -52,6 +54,22 @@ def test_extractor_names_one_file_per_track():
     assert xo.track_paths("/x/film_audio.m4a", [".m4a", ".mp3"]) == [
         "/x/film_audio_track1.m4a",
         "/x/film_audio_track2.mp3",
+    ]
+
+
+# ── Audio Replacer: the new sound as an extra track ─────────────────────────
+
+
+def test_added_track_keeps_what_the_container_can_hold():
+    args = ar.added_track_args("mp4", ["aac", "pcm_s16le"])
+    assert args[:2] == ["-c:a:0", "copy"]
+    assert args[2:4] == ["-c:a:1", "aac"] and "-b:a:1" in args  # PCM can't go in MP4
+    assert args[-4:] == ["-c:a:2", "aac", "-b:a:2", "192k"]
+    assert ar.for_stream(["-c:a", "libopus", "-ar", "48000"], 3) == [
+        "-c:a:3",
+        "libopus",
+        "-ar:a:3",
+        "48000",
     ]
 
 
@@ -153,3 +171,27 @@ def test_extractor_offers_every_track_only_with_several(ui, media):
     tab = ui.open("Audio Extractor")
     _src(ui, tab, media["h264"])
     assert i18n.t("extractor.every_track") not in tab.track_box.cget("values")
+
+
+@pytest.mark.gui
+@pytest.mark.ffmpeg
+def test_replacer_adds_an_extra_track(ui, media, outdir):
+    """The original sound stays (copied, first); the new one follows it."""
+    from tabs.audio import replacer
+
+    ui.reset()
+    tab = ui.open("Audio Replacer")
+    _src(ui, tab, media["h264"])
+    tab.audio_row.set(media["mp3"])
+    tab.mode_var.set(replacer.modes()["add"])
+    out = str(outdir / "two_tracks.mp4")
+    tab.out_row.set(out)
+    tab._render()
+    ui.wait_idle(120)
+    _ok(ui)
+    info = ff.probe(out, use_cache=False)
+    first, second = info.audio_streams
+    original = ff.probe(media["h264"]).require_audio()
+    assert first.codec == original.codec and first.channels == original.channels
+    assert second.codec == "aac" and second.channels == 2
+    assert second.duration == pytest.approx(info.require_video().duration, abs=0.15)
