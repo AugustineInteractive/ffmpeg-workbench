@@ -4,11 +4,14 @@ tabs/visuals/deshaker.py  -  Deshaker
 Two-pass stabilisation with vid.stab (vidstabdetect -> vidstabtransform),
 run as one queued job with progress and cancel.  Falls back to FFmpeg's
 single-pass ``deshake`` filter when the FFmpeg build has no vid.stab.
-Optionally renders a side-by-side comparison (original | stabilised).
+Optionally renders a side-by-side comparison (original | stabilised).  The
+motion analysis is kept: another try with different smoothing, zoom, edges or
+sharpening goes straight to the second pass.
 """
 
 from __future__ import annotations
 
+import os
 import tkinter as tk
 from tkinter import ttk
 
@@ -218,6 +221,8 @@ class DeshakerTab(BaseTab):
             )
         container = common.container_of(out)
         duration = info.duration or None
+        kept = ds.analysis_path(src, settings) if two_pass else None
+        reuse = kept is not None and os.path.isfile(kept)
         job = ds.DeshakeJob(
             src=src,
             settings=settings,
@@ -225,12 +230,15 @@ class DeshakerTab(BaseTab):
             venc=self.encoder.video_encode(container),
             audio=keep_audio_args(info, container),
             duration=duration,
+            analysis=kept,
         )
+        if reuse:
+            status = t("deshaker.status_reusing")
+        else:
+            status = t("deshaker.status_two_pass") if two_pass else t("deshaker.status_one_pass")
 
         def on_start(_tid: str) -> None:
-            self.status_lbl.config(
-                text="Stabilising… (analysis pass first)" if two_pass else "Stabilising…"
-            )
+            self.status_lbl.config(text=status)
 
         common.queue_job(
             self,

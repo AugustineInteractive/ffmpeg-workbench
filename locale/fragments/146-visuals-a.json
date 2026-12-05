@@ -37,5 +37,8 @@
   "speed_ramp.fit_hint": "seconds or m:ss - sets the speed, or speeds the whole ramp up or down, to match",
   "speed_ramp.fit_bad_length": "Type how long the result should last, in seconds or as m:ss (for example 15 or 1:30).",
   "speed_ramp.fit_no_video": "Choose a video first: its length decides the speed.",
-  "speed_ramp.fit_out_of_range": "That length needs a speed outside {lo}× to {hi}×. Choose a length nearer the video's own."
+  "speed_ramp.fit_out_of_range": "That length needs a speed outside {lo}× to {hi}×. Choose a length nearer the video's own.",
+  "deshaker.status_two_pass": "Stabilising… (analysing the camera motion first)",
+  "deshaker.status_one_pass": "Stabilising…",
+  "deshaker.status_reusing": "Stabilising… (re-using the camera motion analysed last time)"
 }

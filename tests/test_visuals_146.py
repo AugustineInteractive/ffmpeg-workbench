@@ -456,3 +456,46 @@ def test_fitting_keeps_the_ramp_shape_and_hits_the_length():
     assert sr.output_duration(sr.normalise_points(fitted, 10.0)) == pytest.approx(4.0)
     ratios = {round(new / old, 9) for (_tm, old), new in zip(points, speeds, strict=True)}
     assert len(ratios) == 1  # one factor for every point: the same curve, faster
+
+
+# ── Deshaker: the motion analysis kept for the next try ─────────────────────
+
+
+def test_the_kept_analysis_follows_the_file_and_the_analysis_settings(tmp_path):
+    import os
+
+    from core.ops import deshake as ds
+
+    src = tmp_path / "clip.mp4"
+    src.write_bytes(b"x" * 100)
+    folder = str(tmp_path / "kept")
+    base = ds.Stabilise(shakiness=5, accuracy=15, smoothing=10)
+    path = ds.analysis_path(str(src), base, folder)
+    assert path is not None and path.startswith(folder)
+    # what only pass 2 uses doesn't matter; what pass 1 uses does
+    same = ds.Stabilise(shakiness=5, accuracy=15, smoothing=40, zoom=5, edges="black")
+    assert ds.analysis_path(str(src), same, folder) == path
+    for changed in (
+        ds.Stabilise(shakiness=8, accuracy=15),
+        ds.Stabilise(shakiness=5, accuracy=9),
+        ds.Stabilise(shakiness=5, accuracy=15, tripod=True),
+    ):
+        assert ds.analysis_path(str(src), changed, folder) != path
+    os.utime(src, ns=(1, 1))  # the file changed
+    assert ds.analysis_path(str(src), base, folder) != path
+    assert ds.analysis_path(str(tmp_path / "gone.mp4"), base, folder) is None
+
+
+def test_only_the_newest_analyses_are_kept(tmp_path):
+    import os
+
+    from core.ops import deshake as ds
+
+    made = tmp_path / "transforms.trf"
+    made.write_text("motion")
+    folder = tmp_path / "kept"
+    for i in range(5):
+        ds.keep_analysis(str(made), str(folder / f"{i}.trf"), keep=3)
+        os.utime(folder / f"{i}.trf", (1000 + i, 1000 + i))
+    assert sorted(os.listdir(folder)) == ["2.trf", "3.trf", "4.trf"]
+    assert (folder / "4.trf").read_text() == "motion"

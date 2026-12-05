@@ -223,3 +223,33 @@ def test_speed_ramper_makes_it_last_exactly(ui, page, media, outdir, mode):
     _no_errors(ui)
     info = ff.probe(out, use_cache=False)
     assert info.require_video().duration == pytest.approx(2.5, abs=0.12)
+
+
+def test_deshaker_second_try_skips_the_analysis(ui, page, media, outdir, tmp_path):
+    import shutil
+
+    src = str(tmp_path / "shaky.mp4")
+    shutil.copyfile(media["h264"], src)  # a file of its own: nothing analysed yet
+    ui.reset()
+    tab = page("Deshaker")
+    tab.src_var.set(src)
+    ui.pump(0.6)
+    first = str(outdir / "steady_1.mp4")
+    tab.out_row.set(first)
+    tab._render()
+    ui.wait_idle(300)
+    _no_errors(ui)
+    log = ui.console_text(tab)
+    assert "vidstabdetect" in log and "Re-using" not in log
+    tab.console.config(state="normal")
+    tab.console.delete("1.0", "end")
+    tab.smooth_var.set(40)  # only pass 2 changes
+    second = str(outdir / "steady_2.mp4")
+    tab.out_row.set(second)
+    tab._render()
+    ui.wait_idle(300)
+    _no_errors(ui)
+    assert "re-using" in tab.status_lbl.cget("text").lower()
+    log = ui.console_text(tab)
+    assert "Re-using" in log and "vidstabdetect" not in log
+    ui.assert_media(second, video=True, audio=True, min_duration=3.5)

@@ -1,17 +1,26 @@
 """
 core/ops/deshake.py - the Deshaker (tabs/visuals/deshaker.py): two-pass vid.stab
 (analyse the camera's motion, then smooth it), or the single-pass deshake filter
-on builds without vid.stab; optionally side by side with the original.
+on builds without vid.stab; optionally side by side with the original.  The
+motion analysis is kept, so trying other smoothing, zoom or edges re-renders
+without analysing the video again.
 """
 
 from __future__ import annotations
 
+import contextlib
+import hashlib
+import logging
+import os
+import shutil
 from collections.abc import Sequence
 from dataclasses import dataclass
 
 from core import encoders as enc
 from core import ffmpeg as ff
 from core.queue_manager import TaskContext
+
+logger = logging.getLogger("crossfader.ops.deshake")
 
 TRF = "transforms.trf"  # relative: pass 1 and 2 run inside the job's temp dir
 
@@ -94,6 +103,47 @@ def encode_cmd(
     return [*cmd, *audio, *venc.args, out]
 
 
+# ── The motion analysis, kept for the next render ────────────────────────────
+
+#: analyses kept: the newest ones, for trying other smoothing, zoom or edges
+KEEP_ANALYSES = 8
+
+
+def analysis_path(src: str, s: Stabilise, folder: str | None = None) -> str | None:
+    """Where pass 1's result for *src* with *s*'s analysis settings (shakiness,
+    accuracy, tripod) is kept - named by the file (path, size, time changed) and
+    those settings, so a changed file or setting is analysed afresh.  None when
+    *src* can't be read."""
+    try:
+        st = os.stat(src)
+    except OSError:
+        return None
+    if folder is None:
+        from core.paths import cache_dir
+
+        folder = os.path.join(cache_dir(), "deshake")
+    ident = f"{os.path.abspath(src)}|{st.st_size}|{st.st_mtime_ns}|"
+    ident += f"{s.shakiness}|{s.accuracy}|{int(s.tripod)}|{ff.ffmpeg_path()}"
+    return os.path.join(folder, hashlib.sha256(ident.encode()).hexdigest()[:20] + ".trf")
+
+
+def keep_analysis(made: str, path: str, keep: int = KEEP_ANALYSES) -> None:
+    """Copy the analysis *made* to *path*, and forget all but the newest *keep*."""
+    folder = os.path.dirname(path)
+    os.makedirs(folder, exist_ok=True)
+    tmp = f"{path}.{os.getpid()}.tmp"
+    shutil.copyfile(made, tmp)
+    os.replace(tmp, path)
+    kept = sorted(
+        (os.path.join(folder, f) for f in os.listdir(folder) if f.endswith(".trf")),
+        key=os.path.getmtime,
+        reverse=True,
+    )
+    for old in kept[keep:]:
+        with contextlib.suppress(OSError):
+            os.remove(old)
+
+
 @dataclass(frozen=True, slots=True, kw_only=True)
 class DeshakeJob:
     src: str
@@ -102,18 +152,34 @@ class DeshakeJob:
     venc: enc.VideoEncode
     audio: Sequence[str]
     duration: float | None
+    #: where the analysis is kept between renders (None: analyse every time)
+    analysis: str | None = None
 
     def run(self, _p: object, _c: object, ctx: TaskContext) -> int:
         workdir = ctx.tempdir()  # both passes run here: TRF is relative
         if self.two_pass:
-            ctx.log("Pass 1 of 2 - analysing camera motion…")
-            ctx.span(0.0, 0.4).run(
-                detect_cmd(self.src, self.settings), duration=self.duration, cwd=workdir
-            )
-            ctx.log("Pass 2 of 2 - stabilising and encoding…")
-            ctx.span(0.4, 1.0)
+            self._analyse(ctx, workdir)
         cmd = encode_cmd(
             self.src, self.settings, self.venc, self.audio, ctx.output(), two_pass=self.two_pass
         )
         ctx.run(cmd, duration=self.duration, cwd=workdir)
         return 0
+
+    def _analyse(self, ctx: TaskContext, workdir: str) -> None:
+        """Pass 1 - or the analysis kept from last time, when nothing it depends on changed."""
+        trf = os.path.join(workdir, TRF)
+        if self.analysis and os.path.isfile(self.analysis):
+            shutil.copyfile(self.analysis, trf)
+            ctx.log("Re-using the camera motion analysed last time: straight to stabilising…")
+            return
+        ctx.log("Pass 1 of 2 - analysing camera motion…")
+        ctx.span(0.0, 0.4).run(
+            detect_cmd(self.src, self.settings), duration=self.duration, cwd=workdir
+        )
+        if self.analysis and os.path.isfile(trf):
+            try:
+                keep_analysis(trf, self.analysis)
+            except OSError:
+                logger.warning("could not keep the motion analysis", exc_info=True)
+        ctx.log("Pass 2 of 2 - stabilising and encoding…")
+        ctx.span(0.4, 1.0)
