@@ -148,7 +148,8 @@ PAGES: Final[Mapping[ToolId, LazyTab]] = {
 TOOLS: Final[dict[str, list[tuple[str, LazyTab]]]] = {
     cat.value: [(s.name, PAGES[s.id]) for s in sidebar(cat)]
     for cat in Category
-    if cat not in (Category.PINNED, Category.HIDDEN)
+    if cat
+    not in (Category.PINNED, Category.HIDDEN, Category.CUSTOM)  # the person's own: tabs/custom
 }
 PINNED: Final[tuple[str, LazyTab]] = (
     spec(ToolId.ALL_IN_ONE_BUILDER).name,
