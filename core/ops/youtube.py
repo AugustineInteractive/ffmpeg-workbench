@@ -257,6 +257,93 @@ def common_args(o: Options) -> list[str]:
     return args + (shlex.split(o.custom) if o.custom else [])
 
 
+class Mode(StrEnum):
+    """How a download is made: copied as the site has it, re-encoded after, or sound only."""
+
+    COPY = "copy"
+    ENCODE = "encode"
+    AUDIO = "audio"
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class Sound:
+    """Sound only: its format, yt-dlp's quality (0 best - 9 worst), and whether the
+    cover picture and tags go in."""
+
+    format: str
+    quality: str
+    thumbnail: bool
+    metadata: bool
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class Subtitles:
+    """The subtitles to download with the video (*burn*: into the picture, when re-encoding)."""
+
+    lang: str
+    format: str
+    auto: bool
+    embed: bool
+    burn: bool
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class Request:
+    """Everything the downloader's settings say about one download."""
+
+    mode: Mode
+    fmt: str  # the chosen quality row's yt-dlp format (copying)
+    container: str
+    playlist: bool
+    sound: Sound
+    subtitles: Subtitles | None  # None: not downloaded
+    options: Options
+    section: tuple[float, float] | None  # only this part (seconds)
+    encode: Encode
+
+
+def sound_path(out: str, audio_format: str) -> str:
+    """Where sound only is saved: *out* with the sound format's extension."""
+    return os.path.splitext(out)[0] + "." + audio_format
+
+
+def single_argv(ytdlp: str, url: str, r: Request, out: str) -> list[str]:
+    """The yt-dlp command for one download to *out* - for re-encoding, the best
+    quality as MKV (*out* a file FFmpeg encodes afterwards)."""
+    if r.mode is Mode.AUDIO:
+        s = r.sound
+        cmd = audio_argv(
+            ytdlp, url, s.format, s.quality, playlist=r.playlist, thumbnail=s.thumbnail,
+            metadata=s.metadata,
+        )  # fmt: skip
+    elif r.mode is Mode.ENCODE:
+        cmd = download_argv(ytdlp, url, BEST, "mkv", playlist=r.playlist)
+    else:
+        cmd = download_argv(ytdlp, url, r.fmt, r.container, playlist=r.playlist)
+        if r.subtitles is not None:
+            sub = r.subtitles
+            cmd += subtitle_args(sub.lang, sub.format, auto=sub.auto, embed=sub.embed)
+    cmd += common_args(r.options)
+    cmd += section_args(*r.section) if r.section else []
+    return cmd + output_args(out, url)
+
+
+def batch_argv(
+    ytdlp: str, url: str, save_as: str, sound: Sound, options: Options, *, audio: bool
+) -> list[str]:
+    """A queued link's command, without the output: a video in the *save_as*
+    container (the shareable format), or - *audio* - sound only as *save_as*,
+    with *sound*'s quality, cover picture and tags."""
+    if audio:
+        cmd = audio_argv(
+            ytdlp, url, save_as, sound.quality, playlist=True, thumbnail=sound.thumbnail,
+            metadata=sound.metadata,
+        )  # fmt: skip
+    else:
+        cmd = download_argv(ytdlp, url, SHARE, save_as, playlist=True)
+    return cmd + common_args(options)
+
+
 # ── FFmpeg ───────────────────────────────────────────────────────────────────
 
 

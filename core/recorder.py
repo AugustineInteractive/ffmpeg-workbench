@@ -307,6 +307,47 @@ def ffmpeg_command(
     return [*cmd, out]
 
 
+def quality_for_crf(crf: int) -> str:
+    """The Advanced tab's CRF (0 best - 51 worst) as an encoder quality."""
+    if crf <= 18:
+        return "very_high"
+    if crf <= 22:
+        return "high"
+    if crf <= 26:
+        return "good"
+    return "low" if crf <= 30 else "lowest"
+
+
+#: x264's presets as encoder speeds (the fastest when unknown)
+_SPEEDS = {
+    "ultrafast": "fastest",
+    "superfast": "fastest",
+    "veryfast": "fast",
+    "faster": "fast",
+    "fast": "balanced",
+    "medium": "balanced",
+    "slow": "slow",
+}
+
+
+def speed_for_preset(preset: str) -> str:
+    return _SPEEDS.get(preset, "fastest")
+
+
+def auto_stop(hours: str, minutes: str, seconds: str) -> int | None:
+    """The auto-stop time typed as hours, minutes and seconds (blank: 0); None for
+    none at all.  ValueError when one isn't a whole number."""
+    return (int(hours or 0) * 3600 + int(minutes or 0) * 60 + int(seconds or 0)) or None
+
+
+def wayland_audio(sources: Sequence[str]) -> tuple[str, ...]:
+    """The Wayland recorder's sound for chosen sources: a monitor is the computer's
+    own sound ("output"), anything else a microphone ("input")."""
+    return tuple(
+        "output" if src.endswith(".monitor") or "monitor" in src else "input" for src in sources
+    )
+
+
 def wayland_command(
     tool: str,
     out: str,

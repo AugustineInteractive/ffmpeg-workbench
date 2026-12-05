@@ -124,30 +124,33 @@ def downloader(ui, monkeypatch):
     monkeypatch.setattr(ytdlp, "ytdlp_path", lambda: "/opt/yt-dlp")
     monkeypatch.setattr(ytdlp, "fetch_info", lambda *_a, **_k: dict(_INFO))
     tab = ui.open("Video Downloader")
-    monkeypatch.setattr(tab, "_load_thumbnail", lambda _url: None)
+    monkeypatch.setattr(tab.facts, "load_thumbnail", lambda _url: None)
     return tab
 
 
 @pytest.mark.gui
 def test_the_quality_list_starts_with_the_shareable_choice(ui, downloader):
     tab = downloader
-    tab._url_var.set("https://youtu.be/aqz-KE-bpKQ")
-    tab._on_fetch()
-    ui.wait_for(lambda: len(tab._format_options) > 2)
-    assert tab._format_cb.current() == 0 and tab._chosen_format() == yto.SHARE
+    tab.link.url.set("https://youtu.be/aqz-KE-bpKQ")
+    tab.fetch()
+    ui.wait_for(lambda: len(tab.settings.quality.options) > 2)
+    assert (
+        tab.settings.quality.box.current() == 0
+        and tab.settings.quality.chosen_format() == yto.SHARE
+    )
     # a filtered list: the row chosen is the row downloaded (it used to be
     # looked up by position in the whole list)
-    tab._filter_var.set("720")
-    tab._apply_format_filter()
-    assert tab._format_cb.get().startswith("720p")
-    assert tab._chosen_format().startswith("136+ba[acodec~=")
+    tab.settings.quality.filter.set("720")
+    tab.settings.quality.apply_filter()
+    assert tab.settings.quality.box.get().startswith("720p")
+    assert tab.settings.quality.chosen_format().startswith("136+ba[acodec~=")
 
 
 @pytest.mark.gui
 def test_a_link_pasted_on_start_opens_the_downloader_and_downloads(ui, downloader, monkeypatch):
     tab = downloader
     started: list[str] = []
-    monkeypatch.setattr(tab, "_download", lambda: started.append(tab._url_var.get()))
+    monkeypatch.setattr(tab, "start_download", lambda: started.append(tab.link.url.get()))
     start = ui.open("Start")
     start.clear_search()
     start._search.focus_force()
@@ -158,7 +161,7 @@ def test_a_link_pasted_on_start_opens_the_downloader_and_downloads(ui, downloade
     ui.wait_for(lambda: bool(started))
     assert ui.app.current_page is ToolId.VIDEO_DOWNLOADER
     assert started == ["https://www.youtube.com/watch?v=aqz-KE-bpKQ"]
-    assert tab._title_var.get() == "Big Buck Bunny"
+    assert tab.facts.title.get() == "Big Buck Bunny"
     assert start._query() == ""  # the search box is left empty
 
 
@@ -166,11 +169,11 @@ def test_a_link_pasted_on_start_opens_the_downloader_and_downloads(ui, downloade
 def test_a_playlist_link_is_fetched_but_not_downloaded(ui, downloader, monkeypatch):
     tab = downloader
     started: list[str] = []
-    monkeypatch.setattr(tab, "_download", lambda: started.append("x"))
+    monkeypatch.setattr(tab, "start_download", lambda: started.append("x"))
     start = ui.open("Start")
     start.search("https://www.youtube.com/playlist?list=PL123")
     start._search_enter()
-    ui.wait_for(lambda: tab._title_var.get() == "Big Buck Bunny")
+    ui.wait_for(lambda: tab.facts.title.get() == "Big Buck Bunny")
     ui.pump(0.2)
     assert ui.app.current_page is ToolId.VIDEO_DOWNLOADER and not started
 
@@ -181,12 +184,17 @@ def test_the_link_starts_the_download_with_the_shareable_format(
 ):
     tab = downloader
     cmds: list[list[str]] = []
-    monkeypatch.setattr(tab, "_stream_ytdlp", lambda cmd, **_k: cmds.append(list(cmd)))
+    monkeypatch.setattr(tab.downloads, "stream", lambda cmd, *_a: cmds.append(list(cmd)))
     monkeypatch.setattr(yto, "base_argv", lambda *a, **k: ["/opt/yt-dlp"])
-    tab._url_var.set("https://youtu.be/aqz-KE-bpKQ")
-    tab._on_fetch()
-    ui.wait_for(lambda: len(tab._format_options) > 2)
-    tab._run_direct_copy("https://youtu.be/aqz-KE-bpKQ", str(tmp_path / "x.mp4"), "/opt/yt-dlp", [])
+    tab.link.url.set("https://youtu.be/aqz-KE-bpKQ")
+    tab.fetch()
+    ui.wait_for(lambda: len(tab.settings.quality.options) > 2)
+    request = tab.settings.request(playlist=False, section=None)
+    url = "https://youtu.be/aqz-KE-bpKQ"
+    tab.downloads.run(
+        "/opt/yt-dlp", url, request, str(tmp_path / "x.mp4"), finished=print, duration=0
+    )
+    ui.wait_for(lambda: bool(cmds))
     cmd = cmds[-1]
     assert cmd[cmd.index("-f") + 1] == yto.SHARE
 
@@ -196,40 +204,43 @@ def test_one_save_as_choice_decides_video_or_sound(ui, downloader, monkeypatch, 
     """Sound only is one choice - picked in "Save as", the Download Mode, the
     filter or the Audio page, or typed as song.mp3 - and the rest follows."""
     tab = downloader
-    tab._url_var.set("https://youtu.be/aqz-KE-bpKQ")
-    tab._on_fetch()
-    ui.wait_for(lambda: len(tab._format_options) > 2)
+    tab.link.url.set("https://youtu.be/aqz-KE-bpKQ")
+    tab.fetch()
+    ui.wait_for(lambda: len(tab.settings.quality.options) > 2)
     out = str(tmp_path / "Big Buck Bunny.mp4")
-    tab._out_var.set(out)
-    tab._set_save_as("mp3")
-    assert tab._dl_mode.get() == "audio" and tab._audio_fmt_var.get() == "mp3"
-    assert tab._out_var.get().endswith("Big Buck Bunny.mp3")
-    assert str(tab._format_cb.cget("state")) == "disabled"
-    assert "MP3" in tab._quality_note.cget("text")
-    tab._dl_mode.set("copy")  # the Download Mode back to video
-    tab._mode_clicked()
-    assert tab._save_as_code() == "mp4" and tab._out_var.get().endswith(".mp4")
-    tab._filter_var.set("audio")  # the filter's "Sound only"
-    tab._filter_clicked()
-    assert tab._save_as_code() == "mp3" and tab._dl_mode.get() == "audio"
-    tab._filter_var.set("720")  # a picture size: a video after all
-    tab._filter_clicked()
-    assert tab._save_as_code() == "mp4" and tab._format_cb.get().startswith("720p")
-    tab._audio_fmt_var.set("flac")  # the Audio page
-    assert tab._save_as_code() == "flac" and tab._dl_mode.get() == "audio"
-    tab._container_var.set("mkv")  # the Encode page
-    assert tab._save_as_code() == "mkv" and tab._out_var.get().endswith(".mkv")
+    tab.save_to.var.set(out)
+    tab.settings.set_save_as("mp3")
+    assert tab.settings.quality.mode.get() == "audio" and tab.settings.audio.format.get() == "mp3"
+    assert tab.save_to.var.get().endswith("Big Buck Bunny.mp3")
+    assert str(tab.settings.quality.box.cget("state")) == "disabled"
+    assert "MP3" in tab.settings.quality.note.cget("text")
+    tab.settings.quality.mode.set("copy")  # the Download Mode back to video
+    tab.settings.mode_clicked()
+    assert tab.settings.save_as_code() == "mp4" and tab.save_to.var.get().endswith(".mp4")
+    tab.settings.quality.filter.set("audio")  # the filter's "Sound only"
+    tab.settings.filter_clicked()
+    assert tab.settings.save_as_code() == "mp3" and tab.settings.quality.mode.get() == "audio"
+    tab.settings.quality.filter.set("720")  # a picture size: a video after all
+    tab.settings.filter_clicked()
+    assert tab.settings.save_as_code() == "mp4" and tab.settings.quality.box.get().startswith(
+        "720p"
+    )
+    tab.settings.audio.format.set("flac")  # the Audio page
+    assert tab.settings.save_as_code() == "flac" and tab.settings.quality.mode.get() == "audio"
+    tab.settings.encode.container.set("mkv")  # the Encode page
+    assert tab.settings.save_as_code() == "mkv" and tab.save_to.var.get().endswith(".mkv")
 
     ran: list[str] = []
     monkeypatch.setattr(yto, "check_route", lambda *_a: None)
-    monkeypatch.setattr(tab, "_run_audio_only", lambda *_a: ran.append("audio"))
-    monkeypatch.setattr(tab, "_run_direct_copy", lambda *_a: ran.append("video"))
+    monkeypatch.setattr(
+        tab.downloads, "run", lambda _y, _u, request, out, **_k: ran.append(request.mode) or out
+    )
     monkeypatch.setattr("core.tasks.submit", lambda fn: fn())
-    tab._out_var.set(str(tmp_path / "song.mp3"))  # typed: sound only
-    tab._download()
-    assert ran == ["audio"] and tab._save_as_code() == "mp3"
-    tab._reset_download_ui()
-    tab._set_save_as("mp4")
+    tab.save_to.var.set(str(tmp_path / "song.mp3"))  # typed: sound only
+    tab.start_download()
+    assert ran == [yto.Mode.AUDIO] and tab.settings.save_as_code() == "mp3"
+    tab.downloads.reset()
+    tab.settings.set_save_as("mp4")
 
 
 def test_a_link_without_a_picture_is_sound_only():
@@ -243,7 +254,7 @@ def test_a_link_without_a_picture_is_sound_only():
 
 
 def _shown(tab, page) -> bool:
-    nb = tab._settings_nb
+    nb = tab.settings.nb
     return str(nb.tk.call(str(nb), "tab", str(page), "-state")) != "hidden"
 
 
@@ -257,17 +268,19 @@ def test_only_the_pages_for_the_download_mode_show(ui, downloader):
         ("encode", True, False),
         ("audio", False, True),
     ):
-        tab._dl_mode.set(mode)
-        tab._mode_clicked()
+        tab.settings.quality.mode.set(mode)
+        tab.settings.mode_clicked()
         ui.pump()
-        assert _shown(tab, tab._tab_encode) is encode, mode
-        assert _shown(tab, tab._tab_audio) is audio, mode
-        assert bool(tab._subs_rows.winfo_manager()) is (mode != "audio"), mode
-        assert bool(tab._burn_subs_cb.winfo_manager()) is (mode == "encode"), mode
-    names = [str(x) for x in tab._settings_nb.tabs()]
-    assert names.index(str(tab._tab_audio)) < names.index(str(tab._tab_subs))  # back in its place
-    tab._set_save_as("mp4")
-    assert not _shown(tab, tab._tab_audio) and tab._dl_mode.get() == "copy"
+        assert _shown(tab, tab.settings.tab_encode) is encode, mode
+        assert _shown(tab, tab.settings.tab_audio) is audio, mode
+        assert bool(tab.settings.subs.rows.winfo_manager()) is (mode != "audio"), mode
+        assert bool(tab.settings.subs.burn_cb.winfo_manager()) is (mode == "encode"), mode
+    names = [str(x) for x in tab.settings.nb.tabs()]
+    assert names.index(str(tab.settings.tab_audio)) < names.index(
+        str(tab.settings.tab_subs)
+    )  # back in its place
+    tab.settings.set_save_as("mp4")
+    assert not _shown(tab, tab.settings.tab_audio) and tab.settings.quality.mode.get() == "copy"
 
 
 @pytest.mark.gui
@@ -285,33 +298,33 @@ def test_a_sound_only_link_is_saved_as_sound(ui, downloader, monkeypatch):
 
     def fetch(info) -> None:
         monkeypatch.setattr(ytdlp, "fetch_info", lambda *_a, **_k: dict(info))
-        tab._title_var.set("")
-        tab._url_var.set("https://youtu.be/aqz-KE-bpKQ")
-        tab._on_fetch()
-        ui.wait_for(lambda: tab._title_var.get() == info["title"])
+        tab.facts.title.set("")
+        tab.link.url.set("https://youtu.be/aqz-KE-bpKQ")
+        tab.fetch()
+        ui.wait_for(lambda: tab.facts.title.get() == info["title"])
 
     fetch(podcast)
-    assert tab._audio_wanted() and tab._dl_mode.get() == "audio"
-    assert _shown(tab, tab._tab_audio)
+    assert tab.settings.audio_wanted() and tab.settings.quality.mode.get() == "audio"
+    assert _shown(tab, tab.settings.tab_audio)
     fetch(_INFO)
-    assert not tab._audio_wanted() and tab._dl_mode.get() == "copy"
-    tab._set_save_as("m4a")  # chosen by the person: it stays
+    assert not tab.settings.audio_wanted() and tab.settings.quality.mode.get() == "copy"
+    tab.settings.set_save_as("m4a")  # chosen by the person: it stays
     fetch(_INFO)
-    assert tab._save_as_code() == "m4a"
-    tab._set_save_as("mp4")
+    assert tab.settings.save_as_code() == "m4a"
+    tab.settings.set_save_as("mp4")
 
 
 @pytest.mark.gui
 def test_quality_rows_are_short_and_the_list_opens_wide(ui, downloader):
     tab = downloader
-    tab._url_var.set("https://youtu.be/aqz-KE-bpKQ")
-    tab._on_fetch()
-    ui.wait_for(lambda: len(tab._format_options) > 2)
-    labels = [label for label, _f in tab._format_options]
+    tab.link.url.set("https://youtu.be/aqz-KE-bpKQ")
+    tab.fetch()
+    ui.wait_for(lambda: len(tab.settings.quality.options) > 2)
+    labels = [label for label, _f in tab.settings.quality.options]
     assert all(len(label) <= 40 for label in labels), labels
-    assert "Plays and posts everywhere" in tab._quality_note.cget("text")
-    tab._format_cb.tk.eval(str(tab._format_cb.cget("postcommand")))
-    style = str(tab._format_cb.cget("style"))
+    assert "Plays and posts everywhere" in tab.settings.quality.note.cget("text")
+    tab.settings.quality.box.tk.eval(str(tab.settings.quality.box.cget("postcommand")))
+    style = str(tab.settings.quality.box.cget("style"))
     assert style.endswith(".TCombobox")
 
 
@@ -419,3 +432,68 @@ def test_the_proxy_swap_works_when_the_proxy_comes_last():
     assert yto.with_proxy(["yt-dlp", "--proxy", "a", "--proxy", "b"], "c") == [
         "yt-dlp", "--proxy", "a", "--proxy", "c",
     ]  # fmt: skip
+
+
+# ── one request, read from the page, made into commands without it ──────────
+
+
+def _request(**changes: object) -> yto.Request:
+    base: dict[str, object] = {
+        "mode": yto.Mode.COPY,
+        "fmt": yto.SHARE,
+        "container": "mkv",
+        "playlist": False,
+        "sound": yto.Sound(format="mp3", quality="0", thumbnail=True, metadata=False),
+        "subtitles": None,
+        "options": yto.Options(rate_limit="1M"),
+        "section": None,
+        "encode": yto.Encode(
+            vcodec="libx264", crf=18, preset="fast", container="mp4",
+            resolution=yto.Resolution.ORIGINAL, custom_size="", acodec="aac",
+            abitrate="192k", sample_rate="48000",
+        ),
+    }  # fmt: skip
+    return yto.Request(**{**base, **changes})  # type: ignore[arg-type]
+
+
+def test_a_copy_gets_its_format_subtitles_options_section_and_file(monkeypatch):
+    monkeypatch.setattr(yto, "base_argv", lambda *a, **k: ["yt-dlp"])
+    subs = yto.Subtitles(lang="de", format="srt", auto=True, embed=True, burn=False)
+    cmd = yto.single_argv(
+        "yt-dlp", "https://youtu.be/x", _request(subtitles=subs, section=(1.0, 5.5)), "/o/a.mkv"
+    )
+    assert cmd[cmd.index("-f") + 1] == yto.SHARE and cmd[cmd.index("--remux-video") + 1] == "mkv"
+    assert cmd.index("--sub-lang") < cmd.index("--rate-limit") < cmd.index("--download-sections")
+    assert "--write-auto-sub" in cmd and "--embed-subs" in cmd
+    assert cmd[cmd.index("--download-sections") + 1] == "*1.000-5.500"
+    assert cmd[-3:] == ["-o", "/o/a.mkv", "https://youtu.be/x"]
+
+
+def test_sound_only_and_re_encoding_download_what_they_need(monkeypatch):
+    monkeypatch.setattr(yto, "base_argv", lambda *a, **k: ["yt-dlp"])
+    subs = yto.Subtitles(lang="de", format="srt", auto=False, embed=False, burn=True)
+    sound = yto.single_argv(
+        "yt-dlp", "u", _request(mode=yto.Mode.AUDIO, subtitles=subs), "/o/a.mp3"
+    )
+    assert sound[sound.index("--audio-format") + 1] == "mp3" and "--embed-thumbnail" in sound
+    assert "--add-metadata" not in sound and "--write-sub" not in sound
+    best = yto.single_argv(
+        "yt-dlp", "u", _request(mode=yto.Mode.ENCODE, subtitles=subs), "/t/x.mkv"
+    )
+    assert best[best.index("-f") + 1] == yto.BEST and best[best.index("--remux-video") + 1] == "mkv"
+    assert "--write-sub" not in best  # burned in from their own download, after
+    assert yto.sound_path("/o/Big Buck Bunny.mp4", "flac") == "/o/Big Buck Bunny.flac"
+
+
+def test_a_queued_link_is_a_video_or_sound_as_save_as_says(monkeypatch):
+    monkeypatch.setattr(yto, "base_argv", lambda *a, **k: ["yt-dlp"])
+    sound = yto.Sound(format="m4a", quality="5", thumbnail=False, metadata=True)
+    options = yto.Options(proxy="socks5://127.0.0.1:9050")
+    video = yto.batch_argv("yt-dlp", "u", "webm", sound, options, audio=False)
+    assert video[video.index("-f") + 1] == yto.SHARE and "--yes-playlist" in video
+    assert video[video.index("--merge-output-format") + 1] == "webm" and video[-2:] == [
+        "--proxy",
+        "socks5://127.0.0.1:9050",
+    ]
+    audio = yto.batch_argv("yt-dlp", "u", "m4a", sound, options, audio=True)
+    assert audio[audio.index("--audio-quality") + 1] == "5" and "--add-metadata" in audio

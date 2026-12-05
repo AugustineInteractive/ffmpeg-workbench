@@ -455,7 +455,7 @@ def test_downloader_banner_follows_tails_route(monkeypatch):
 
     monkeypatch.setattr(tails, "direct_enabled", lambda: True)
     ui.pump(2.0)
-    assert tab._route_banner.winfo_ismapped()
+    assert tab.route_banner.winfo_ismapped()
     monkeypatch.setattr(tails, "direct_enabled", lambda: False)
     ui.pump(2.0)
-    assert not tab._route_banner.winfo_ismapped()
+    assert not tab.route_banner.winfo_ismapped()

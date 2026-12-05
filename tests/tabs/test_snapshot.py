@@ -421,7 +421,7 @@ def test_ctrl_a_selects_everything_in_any_text_box(ui):
     ui.reset()
     tab = ui.open("Video Downloader")
     url = "https://www.youtube.com/watch?v=aqz-KE-bpKQ"
-    tab._url_var.set(url)
+    tab.link.url.set(url)
     box = next(w for w in ui.walk(tab) if isinstance(w, tk.Entry) and w.get() == url)
     win = tk.Toplevel(ui.app)  # and in a dialog's boxes too
     others = [ttk.Entry(win), ttk.Combobox(win), tk.Spinbox(win, from_=0, to=99), ttk.Spinbox(win)]

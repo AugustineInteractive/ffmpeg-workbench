@@ -8,8 +8,11 @@ Advanced mode features:
   • Custom output folder + filename template ({date}, {time}, {counter} tokens)
   • Auto-stop after configurable duration (adds -t to FFmpeg)
 
-The page is built from parts, one file each, each class adding to the one
-before it: state (what the parts share) -> capture -> recording -> studio -> tab (the page itself).
+The page (tab.py) is made of parts that own their widgets and settings: the
+Advanced tab's boxes (panels.py: source, video, audio, output, auto-stop), the
+hotkey (hotkey.py), and one recording's run (recording.py).  What the settings
+mean for the recorder (quality, speed, the auto-stop time, Wayland's sound) is
+decided in core/recorder.py.
 """
 
 from tabs.social.screen_recorder.tab import ScreenRecorderTab

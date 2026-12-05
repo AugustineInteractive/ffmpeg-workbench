@@ -23,15 +23,14 @@ def test_cancel_kills_child_not_app(ui):
     script = "import time\nwhile True: time.sleep(0.1)"
     done = []
     t = threading.Thread(
-        target=tab._stream_ytdlp,
-        args=([sys.executable, "-c", script],),
-        kwargs={"on_done": done.append},
+        target=tab.downloads.stream,
+        args=([sys.executable, "-c", script], "https://www.youtube.com/", done.append),
         daemon=True,
     )
     t.start()
-    ui.wait_for(lambda: tab._active_proc is not None, 10)
-    child = tab._active_proc
-    tab._cancel_download()
+    ui.wait_for(lambda: tab.runner.active is not None, 10)
+    child = tab.runner.active
+    tab.cancel()
     t.join(10)
     assert child.poll() is not None  # the download is gone
     assert os.getpid()  # ...and we are still alive

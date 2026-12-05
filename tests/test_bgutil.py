@@ -424,7 +424,7 @@ def test_the_downloader_page_sets_the_login_for_every_run(ui, tmp_path, monkeypa
 
     monkeypatch.setattr(browsers, "find", find_in_fake_home)
     tab = ui.open(spec(ToolId.VIDEO_DOWNLOADER).name)
-    panel = tab._login
+    panel = tab.settings.login
     panel.find_browsers(announce=False)  # the page may have looked before HOME was changed
     fake = f"firefox:{home / '.mozilla/firefox'}"
     ui.wait_for(lambda: fake in panel._args.values(), timeout=10)

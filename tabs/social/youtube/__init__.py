@@ -16,9 +16,13 @@ Requirements
     1. bin/yt-dlp.exe  (drop it next to ffmpeg.exe - recommended)
     2. yt-dlp on the system PATH  (pip install yt-dlp)
 
-The page is built from parts, one file each, each class adding to the one
-before it: state (what the parts share) -> history -> fetch -> download ->
-batch -> options -> layout -> tab (the page itself).
+The page (tab.py) is made of parts, one file each, that own their widgets and
+settings and talk through what they're given: the link row and live tools
+(link.py), the video's facts (facts.py), the settings notebook (settings.py,
+with its pages in quality.py and pages.py), the time range (time_range.py),
+where it's saved and one download's run (download.py), yt-dlp itself and the
+progress bar (runner.py), the batch queue (batch.py) and the history
+(history.py).  The settings are read into one core.ops.youtube.Request.
 """
 
 from tabs.social.youtube.tab import YouTubeDownloaderTab

@@ -5,9 +5,10 @@ from __future__ import annotations
 import logging
 import os
 import tkinter as tk
-from collections.abc import Callable, Sequence
+from collections.abc import Callable
 from functools import partial
 from tkinter import messagebox, ttk
+from typing import Any
 
 from core import proc as _proc
 from core import tasks
@@ -18,16 +19,41 @@ from core.ops import youtube as yto
 from core.scaling import px
 from tabs.base_tab import CLR, MONO_FONT, UI_FONT
 from tabs.kit.tktyped import linked_scrollbar
-from tabs.social.youtube.download import DownloadPart
+from tabs.social.youtube.runner import ProgressRow, Runner, Say
 
 logger = logging.getLogger("crossfader.social.youtube")
 
 
-class BatchPart(DownloadPart):
-    """Video Downloader: the batch queue - many links, downloaded one after another."""
+def _button(parent: tk.Misc, text: str, command: Callable[[], object], **look: Any) -> tk.Button:
+    return tk.Button(
+        parent, text=text, relief="flat", cursor="hand2", command=command, **look
+    )  # fmt: skip
 
-    def _build_batch_panel(self, root: tk.Frame) -> None:
-        self._batch_frame = tk.LabelFrame(
+
+class BatchQueue:
+    """Paste links, queue them, download them all with the current "Save as"
+    (*argv* makes each one's command; *remember* keeps each downloaded one in the
+    history).  Hidden until Batch mode is pressed."""
+
+    def __init__(
+        self,
+        root: tk.Misc,
+        *,
+        runner: Runner,
+        progress: ProgressRow,
+        say: Say,
+        remember: Callable[[str, str, str, str], object],
+        argv: Callable[[str], Callable[[str], list[str]]],
+    ) -> None:
+        self._root = root
+        self._runner = runner
+        self._progress = progress
+        self._say = say
+        self._remember = remember  # (title, duration, link, file): kept in the history
+        self._argv = argv
+        self.running = False
+        self.visible = False
+        self.frame = tk.LabelFrame(
             root,
             text=t("youtube.batch_queue"),
             padx=px(10),
@@ -38,23 +64,22 @@ class BatchPart(DownloadPart):
             bd=px(1),
             relief="solid",
         )
-        self._build_batch_urls()
-        self._build_batch_queue()
+        self._build_links()
+        self._build_queue()
 
-    def _build_batch_urls(self) -> None:
+    def _build_links(self) -> None:
         """The pasted list of links and the buttons that fill the queue."""
-        # URL textarea
-        url_area_f = tk.Frame(self._batch_frame, bg=CLR["bg"])
-        url_area_f.pack(fill="x", pady=px(0, 6))
+        area = tk.Frame(self.frame, bg=CLR["bg"])
+        area.pack(fill="x", pady=px(0, 6))
         tk.Label(
-            url_area_f,
+            area,
             text=t("youtube.paste_urls_one_per_line"),
             font=(UI_FONT, 9),
             bg=CLR["bg"],
             fg=CLR["fgdim"],
         ).pack(anchor="w")
-        self._batch_text = tk.Text(
-            url_area_f,
+        self.text = tk.Text(
+            area,
             height=4,
             width=70,
             bg=CLR["input_bg"],
@@ -65,103 +90,74 @@ class BatchPart(DownloadPart):
             highlightthickness=px(1),
             highlightbackground=CLR["border"],
         )
-        self._batch_text.pack(fill="x")
-
-        batch_ctrl_f = tk.Frame(self._batch_frame, bg=CLR["bg"])
-        batch_ctrl_f.pack(fill="x", pady=px(4, 6))
-        tk.Button(
-            batch_ctrl_f,
-            text=t("youtube.add_urls"),
-            relief="flat",
-            font=(UI_FONT, 9),
-            cursor="hand2",
-            bg=CLR["panel"],
-            fg=CLR["fg"],
-            activebackground=CLR["accent"],
-            activeforeground="white",
-            command=self._batch_add_urls,
+        self.text.pack(fill="x")
+        row = tk.Frame(self.frame, bg=CLR["bg"])
+        row.pack(fill="x", pady=px(4, 6))
+        look: dict[str, Any] = {
+            "font": (UI_FONT, 9),
+            "bg": CLR["panel"],
+            "fg": CLR["fg"],
+            "activeforeground": "white",
+        }
+        _button(
+            row, t("youtube.add_urls"), self.add_typed, activebackground=CLR["accent"], **look
         ).pack(side="left", padx=px(0, 6))
-        tk.Button(
-            batch_ctrl_f,
-            text=t("btn.clear"),
-            relief="flat",
-            font=(UI_FONT, 9),
-            cursor="hand2",
-            bg=CLR["panel"],
-            fg=CLR["fg"],
-            activebackground=CLR["red"],
-            activeforeground="white",
-            command=self._batch_clear,
-        ).pack(side="left")
+        _button(row, t("btn.clear"), self.clear, activebackground=CLR["red"], **look).pack(
+            side="left"
+        )
 
-    def _build_batch_queue(self) -> None:
+    def _build_queue(self) -> None:
         """The queue (title, link, status) and Download all / Stop."""
-        # Queue treeview
-        tree_f = tk.Frame(self._batch_frame, bg=CLR["bg"])
-        tree_f.pack(fill="both", expand=True)
-        cols = ("title", "url", "status")
-        self._batch_tree = ttk.Treeview(tree_f, columns=cols, show="headings", height=5)
+        frame = tk.Frame(self.frame, bg=CLR["bg"])
+        frame.pack(fill="both", expand=True)
+        self.tree = ttk.Treeview(
+            frame, columns=("title", "url", "status"), show="headings", height=5
+        )
         for col, text, width in (
             ("title", t_or("youtube.col_title", "Title"), 220),
             ("url", t_or("youtube.col_link", "Link"), 280),
             ("status", t_or("youtube.col_status", "Status"), 120),
         ):
-            self._batch_tree.heading(col, text=text)
-            self._batch_tree.column(col, width=px(width))
-        b_sb = linked_scrollbar(tree_f, self._batch_tree)
-        self._batch_tree.pack(side="left", fill="both", expand=True)
-        b_sb.pack(side="right", fill="y")
+            self.tree.heading(col, text=text)
+            self.tree.column(col, width=px(width))
+        sb = linked_scrollbar(frame, self.tree)
+        self.tree.pack(side="left", fill="both", expand=True)
+        sb.pack(side="right", fill="y")
+        row = tk.Frame(self.frame, bg=CLR["bg"])
+        row.pack(fill="x", pady=px(6, 0))
+        self.btn_all = _button(
+            row, t("youtube.download_all"), self.download_all, font=(UI_FONT, 10, "bold"),
+            bg=CLR["green"], fg="white", activebackground=CLR["accent"], activeforeground="white",
+        )  # fmt: skip
+        self.btn_all.pack(side="left", padx=px(0, 8))
+        self.btn_stop = _button(
+            row, t("youtube.stop_batch"), self.stop, font=(UI_FONT, 10), bg=CLR["red"],
+            fg="white", activebackground=CLR["pink"], activeforeground="white", state="disabled",
+        )  # fmt: skip
+        self.btn_stop.pack(side="left")
 
-        batch_act_f = tk.Frame(self._batch_frame, bg=CLR["bg"])
-        batch_act_f.pack(fill="x", pady=px(6, 0))
-        self._btn_dl_all = tk.Button(
-            batch_act_f,
-            text=t("youtube.download_all"),
-            relief="flat",
-            font=(UI_FONT, 10, "bold"),
-            cursor="hand2",
-            bg=CLR["green"],
-            fg="white",
-            activebackground=CLR["accent"],
-            activeforeground="white",
-            command=self._batch_download_all,
-        )
-        self._btn_dl_all.pack(side="left", padx=px(0, 8))
-        self._btn_stop_batch = tk.Button(
-            batch_act_f,
-            text=t("youtube.stop_batch"),
-            relief="flat",
-            font=(UI_FONT, 10),
-            cursor="hand2",
-            bg=CLR["red"],
-            fg="white",
-            activebackground=CLR["pink"],
-            activeforeground="white",
-            state="disabled",
-            command=self._batch_stop,
-        )
-        self._btn_stop_batch.pack(side="left")
-
-    def _toggle_batch(self) -> None:
-        self._batch_visible = not self._batch_visible
-        if self._batch_visible:
-            self._batch_frame.pack(fill="x", padx=px(20), pady=px(0, 8))
+    def toggle(self) -> None:
+        self.visible = not self.visible
+        if self.visible:
+            self.frame.pack(fill="x", padx=px(20), pady=px(0, 8))
         else:
-            self._batch_frame.pack_forget()
+            self.frame.pack_forget()
 
-    def _batch_add_urls(self) -> None:
-        raw = self._batch_text.get("1.0", tk.END).strip()
-        urls = [ln.strip() for ln in raw.splitlines() if ln.strip()]
-        for url in urls:
-            self._batch_tree.insert("", tk.END, values=("-", url, "Queued"))
-        self._batch_text.delete("1.0", tk.END)
+    def queue(self, url: str) -> None:
+        self.tree.insert("", tk.END, values=("-", url, "Queued"))
 
-    def _batch_clear(self) -> None:
-        for item in self._batch_tree.get_children():
-            self._batch_tree.delete(item)
+    def add_typed(self) -> None:
+        raw = self.text.get("1.0", tk.END).strip()
+        for url in [ln.strip() for ln in raw.splitlines() if ln.strip()]:
+            self.queue(url)
+        self.text.delete("1.0", tk.END)
 
-    def _batch_download_all(self) -> None:
-        items = self._batch_tree.get_children()
+    def clear(self) -> None:
+        for item in self.tree.get_children():
+            self.tree.delete(item)
+
+    def download_all(self) -> None:
+        items = self.tree.get_children()
         if not items:
             messagebox.showwarning(t("common.warning"), t("youtube.add_urls_to_the_queue_first"))
             return
@@ -169,112 +165,75 @@ class BatchPart(DownloadPart):
         if not ytdlp:
             messagebox.showerror(t("common.error"), t("youtube.install_yt_dlp_first"))
             return
-        self._batch_running = True
-        self._cancel_requested = False
-        self._btn_dl_all.config(state="disabled")
-        self._btn_stop_batch.config(state="normal")
-        tasks.submit(partial(self._batch_worker, items, ytdlp, self._batch_argv(ytdlp)))
+        self.running = True
+        self._runner.cancel_requested = False
+        self.btn_all.config(state="disabled")
+        self.btn_stop.config(state="normal")
+        links = [(item, self._link(item)) for item in items]
+        tasks.submit(partial(self._work, links, ytdlp, self._argv(ytdlp)))
 
-    def _batch_argv(self, ytdlp: str) -> Callable[[str], list[str]]:
-        """The download command for a queued link, as "Save as" says now:
-        a video in its container, or sound only."""
-        if self._audio_wanted():
-            fmt = self._save_as_code()
-            quality = self._audio_quality_var.get().split()[0]
-            thumb, meta = self._embed_thumb_var.get(), self._add_metadata_var.get()
-            return lambda url: yto.audio_argv(
-                ytdlp, url, fmt, quality, playlist=True, thumbnail=thumb, metadata=meta
-            )
-        container = self._save_as_code()
-        return lambda url: yto.download_argv(ytdlp, url, yto.SHARE, container, playlist=True)
+    def _link(self, item: str) -> str:
+        values = self.tree.item(item, "values")
+        return str(values[1]) if values else ""
 
-    def _batch_row(self, item: str, title: str, status: str) -> None:
-        """Show *title* and *status* in batch row *item* (its link stays)."""
-        url = self._batch_tree.item(item, "values")[1]
-        self._batch_tree.item(item, values=(title, url, status))
+    def _show(self, item: str, status: str, title: str | None = None) -> None:
+        """*status* (and *title*) in row *item*; its link stays."""
+        values = self.tree.item(item, "values")
+        first = title if title is not None else values[0]
+        self.tree.item(item, values=(first, values[1], status))
 
-    def _batch_status(self, item: str, status: str) -> None:
-        """Set the status column of a batch row (its URL and title stay)."""
-        url, title = self._batch_tree.item(item, "values")[:2]
-        self._batch_tree.item(item, values=(url, title, status))
-
-    def _batch_worker(
-        self, items: Sequence[str], ytdlp: str, argv: Callable[[str], list[str]]
+    def _work(
+        self, links: list[tuple[str, str]], ytdlp: str, argv: Callable[[str], list[str]]
     ) -> None:
-        for item in items:
-            if not self._batch_running:
+        """Worker thread: each queued link in turn."""
+        later = self._runner.later
+        folder = os.path.join(os.path.expanduser("~"), "Downloads")
+        for item, url in links:
+            if not self.running:
                 break
-            vals = self._batch_tree.item(item, "values")
-            url = vals[1] if vals else ""
             if not url:
                 continue
-
-            self.after(0, self._batch_status, item, "Fetching…")
-
-            # Quick title fetch
-            title = "-"
-            try:
-                from core import network as _net
-
-                r = _proc.run(
-                    yto.title_argv(ytdlp, url),
-                    timeout=20,
-                    env=_net.subprocess_env(url=url),
-                )
-                if r.returncode == 0:
-                    title = r.stdout.strip().splitlines()[0][:60]
-            except (ProcessError, OSError, ValueError):
-                logger.debug("_batch_worker: best-effort step failed", exc_info=True)
-
-            self.after(
-                0,
-                partial(self._batch_row, item, title, "Downloading…"),
-            )
-
-            dl_dir = os.path.join(os.path.expanduser("~"), "Downloads")
-            out_path = os.path.join(dl_dir, "%(title)s.%(ext)s")
-
+            later(self._show, item, "Fetching…")
+            title = _title_of(ytdlp, url)
+            later(self._show, item, "Downloading…", title)
             try:
                 cmd = argv(url)
             except OSError as exc:
                 from core import network as _net
 
-                self.after(
-                    0, partial(self.log_tagged, self.console, _net.explain_error(exc), "error")
-                )
+                self._say(_net.explain_error(exc), "error")
                 break
-            cmd += self._build_common_ytdlp_args()
-            cmd += yto.output_args(out_path, url)
-
-            rc = self._run_ytdlp_sync_batch(cmd, url=url)
-            status = "✔ Done" if rc == 0 else f"✘ Error ({rc})"
-
-            self.after(
-                0,
-                partial(self._batch_row, item, title, status),
-            )
+            cmd += yto.output_args(os.path.join(folder, "%(title)s.%(ext)s"), url)
+            rc = self._runner.run(cmd, url, batch=True)
+            later(self._show, item, "✔ Done" if rc == 0 else f"✘ Error ({rc})", title)
             if rc == 0:
-                self._append_history(title, "-", url, dl_dir)
+                later(self._remember, title, "-", url, folder)
+        later(self._finished)
 
-        self.after(0, self._batch_finished)
+    def stop(self) -> None:
+        self.running = False
+        try:
+            self._runner.stop()
+        except OSError:
+            logger.debug("stop: best-effort step failed", exc_info=True)
+        self._say(t("youtube.batch_stopped"), "warn")
 
-    def _run_ytdlp_sync_batch(self, cmd: list[str], url: str = "https://www.youtube.com/") -> int:
-        return self._run_with_fresh_circuits(cmd, url, batch=True)
+    def _finished(self) -> None:
+        self.running = False
+        self.btn_all.config(state="normal")
+        self.btn_stop.config(state="disabled")
+        self._progress.show(0, "Batch complete.")
+        self._say(t("youtube.batch_download_finished"), "success")
 
-    def _batch_stop(self) -> None:
-        self._batch_running = False
-        proc = self._active_proc
-        if proc:
-            try:
-                self._kill_process_tree(proc)
-            except OSError:
-                logger.debug("_batch_stop: best-effort step failed", exc_info=True)
-        self.log_tagged(self.console, t("youtube.batch_stopped"), "warn")
 
-    def _batch_finished(self) -> None:
-        self._batch_running = False
-        self._btn_dl_all.config(state="normal")
-        self._btn_stop_batch.config(state="disabled")
-        self._progress["value"] = 0
-        self._prog_status_var.set("Batch complete.")
-        self.log_tagged(self.console, t("youtube.batch_download_finished"), "success")
+def _title_of(ytdlp: str, url: str) -> str:
+    """Worker thread: a queued link's title, quickly ("-" when it can't be had)."""
+    from core import network as _net
+
+    try:
+        r = _proc.run(yto.title_argv(ytdlp, url), timeout=20, env=_net.subprocess_env(url=url))
+        if r.returncode == 0:
+            return r.stdout.strip().splitlines()[0][:60]
+    except (ProcessError, OSError, ValueError, IndexError):
+        logger.debug("_title_of: best-effort step failed", exc_info=True)
+    return "-"

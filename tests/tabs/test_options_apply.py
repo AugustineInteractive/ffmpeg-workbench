@@ -65,17 +65,24 @@ def test_screen_recorder_greys_what_wayland_cannot_use(ui, monkeypatch):
 
     tab = ui.open("screen_recorder")
     monkeypatch.setattr(recorder, "session", lambda: "x11")
-    tab._grey_for_wayland()
-    assert _enabled(tab._crf_row) and _enabled(tab.vcodec)  # X11: everything applies
+    tab.grey_for_wayland()
+    assert _enabled(tab.video.crf_row) and _enabled(tab.video.vcodec)  # X11: everything applies
     monkeypatch.setattr(recorder, "session", lambda: "wayland")
     monkeypatch.setattr(recorder, "wayland_tool", lambda: "/app/gpu-screen-recorder")
-    tab._grey_for_wayland()
-    for w in (tab.vcodec, tab._crf_row, tab.chroma, tab._preset_cb, tab._acodec_cb, tab.region_row):
+    tab.grey_for_wayland()
+    for w in (
+        tab.video.vcodec,
+        tab.video.crf_row,
+        tab.video.chroma,
+        tab.video.preset_cb,
+        tab.audio.acodec_cb,
+        tab.sources.region_row,
+    ):
         assert not _enabled(w), w
-    assert tab._wayland_note is not None and tab._wayland_note.winfo_manager()
+    assert tab.sources.wayland_note is not None and tab.sources.wayland_note.winfo_manager()
     monkeypatch.setattr(recorder, "session", lambda: "x11")
-    tab._grey_for_wayland()
-    assert _enabled(tab._crf_row) and _enabled(tab.region_row)
+    tab.grey_for_wayland()
+    assert _enabled(tab.video.crf_row) and _enabled(tab.sources.region_row)
 
 
 @pytest.mark.gui
@@ -219,11 +226,11 @@ def test_crop_size_only_when_scaling(ui):
 @pytest.mark.gui
 def test_recorder_auto_stop_time_only_when_ticked(ui):
     tab = ui.open("screen_recorder")
-    tab.autostop_var.set(False)
-    assert not any(_enabled(w) for w in tab._autostop_fields)
-    tab.autostop_var.set(True)
-    assert all(_enabled(w) for w in tab._autostop_fields)
-    tab.autostop_var.set(False)
+    tab.autostop.on.set(False)
+    assert not any(_enabled(w) for w in tab.autostop.fields)
+    tab.autostop.on.set(True)
+    assert all(_enabled(w) for w in tab.autostop.fields)
+    tab.autostop.on.set(False)
 
 
 @pytest.mark.gui
@@ -231,8 +238,8 @@ def test_downloader_subtitle_details_only_when_downloading_them(ui):
     from core.tools import ToolId
 
     tab = ui.open(ToolId.VIDEO_DOWNLOADER)
-    tab._dl_subs_var.set(False)
-    assert not any(_row_enabled(r) for r in tab._sub_detail_rows)
-    tab._dl_subs_var.set(True)
-    assert all(_row_enabled(r) for r in tab._sub_detail_rows)
-    tab._dl_subs_var.set(False)
+    tab.settings.subs.download.set(False)
+    assert not any(_row_enabled(r) for r in tab.settings.subs.detail_rows)
+    tab.settings.subs.download.set(True)
+    assert all(_row_enabled(r) for r in tab.settings.subs.detail_rows)
+    tab.settings.subs.download.set(False)
