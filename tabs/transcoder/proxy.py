@@ -5,7 +5,9 @@ Lightweight copies of camera files for smooth editing, made the way editors
 expect them: short GOP or intra-frame codecs, even sizes, every audio track
 as PCM in MOV, timecode and metadata kept, names that relink easily
 (same name + suffix, or the same name in a "Proxy" folder).  Each file is
-checked; failures are reported and never counted as done.
+checked; failures are reported and never counted as done.  The clip's name and
+timecode can be burnt into the picture, and clips that already have a proxy
+can be skipped (so a folder can be run again as new cards come in).
 """
 
 from __future__ import annotations
@@ -17,7 +19,6 @@ from tkinter import messagebox, ttk
 
 from core.i18n import Labels, t
 from core.ops import proxy as px_ops
-from core.outputs import free_name
 from core.scaling import px
 from tabs import common
 from tabs.base_tab import MONO_FONT, UI_FONT, BaseTab
@@ -68,7 +69,7 @@ class ProxyGenTab(BaseTab):
         bf.pack(pady=px(4))
         for label, cmd in (
             (t("converter.btn_add_files"), self._add),
-            ("Add a folder…", self._add_folder),
+            (t("proxy.add_a_folder"), self._add_folder),
             (t("converter.btn_remove"), self._remove),
             (t("converter.btn_clear"), self._clear),
         ):
@@ -110,6 +111,14 @@ class ProxyGenTab(BaseTab):
             side="left", padx=px(12)
         )
         self._build_places(opt)
+        r5 = tk.Frame(opt)
+        r5.pack(fill="x", pady=px(3))
+        self.burn_in_var = tk.BooleanVar(value=False)
+        tk.Checkbutton(r5, text=t("proxy.burn_in"), variable=self.burn_in_var).pack(side="left")
+        self.skip_var = tk.BooleanVar(value=False)
+        tk.Checkbutton(r5, text=t("proxy.skip_existing"), variable=self.skip_var).pack(
+            side="left", padx=px(12)
+        )
         self.btn_render = self.make_render_btn(
             self, t("proxy.render_button"), self._render, width=28
         )
@@ -217,19 +226,23 @@ class ProxyGenTab(BaseTab):
         preset = PRESET_LABELS.code_of(self.preset_var.get(), "prores")
         size_key = SIZE_LABELS.code_of(self.size_var.get(), "half")
         ext = px_ops.PRESETS[preset].ext
-        sources = {os.path.normcase(os.path.abspath(p)) for p in self.file_paths}
-        jobs: list[tuple[str, str]] = []
-        taken: set[str] = set()
         try:
-            for src in self.file_paths:
-                out = free_name(self._target(src, ext), taken | sources)
-                taken.add(os.path.normcase(out))
-                jobs.append((src, out))
+            wanted = [(src, self._target(src, ext)) for src in self.file_paths]
         except ValueError as exc:
             messagebox.showwarning(t("common.warning"), str(exc), parent=self)
             return
+        jobs, skipped = px_ops.assign_outputs(wanted, skip_existing=self.skip_var.get())
+        for src in skipped:
+            self.log(self.console, t("proxy.skipped_has_one", name=os.path.basename(src)))
+        if not jobs:
+            messagebox.showinfo(t("tab.proxy_generator"), t("proxy.all_have_proxies"), parent=self)
+            return
         batch = px_ops.ProxyBatch(
-            jobs=jobs, preset=preset, size=size_key, audio=self.audio_var.get()
+            jobs=jobs,
+            preset=preset,
+            size=size_key,
+            audio=self.audio_var.get(),
+            burn_in=self.burn_in_var.get(),
         )
 
         common.queue_job(
@@ -238,7 +251,7 @@ class ProxyGenTab(BaseTab):
                 name=f"Proxies ({len(jobs)} files)",
                 out=os.path.dirname(jobs[0][1]),
                 work=batch.run,
-                inputs=list(self.file_paths),
+                inputs=[src for src, _out in jobs],
             ),
             btn=self.btn_render,
             console=self.console,

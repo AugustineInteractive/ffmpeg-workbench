@@ -2,9 +2,11 @@
  "settings": {
   "_dir_row.var": "",
   "audio_var": true,
+  "burn_in_var": false,
   "place_var": "folder",
   "preset_var": "ProRes Proxy (.mov) - Premiere, Resolve, Final Cut",
   "size_var": "Half size",
+  "skip_var": false,
   "suffix_var": "_proxy"
  },
  "tree": {
@@ -813,6 +815,82 @@
        1,
        2
       ]
+     },
+     {
+      "background": "#1A1A1A",
+      "children": [
+       {
+        "activebackground": "#1A1A1A",
+        "activeforeground": "#3A8EE6",
+        "background": "#1A1A1A",
+        "class": "Checkbutton",
+        "disabledforeground": "#2C2C2C",
+        "font": "<ui> 10",
+        "foreground": "#E2E2E2",
+        "has_command": false,
+        "has_image": false,
+        "highlightthickness": 0,
+        "pack": {
+         "anchor": "center",
+         "expand": "0",
+         "fill": "none",
+         "ipadx": "0",
+         "ipady": "0",
+         "padx": "0",
+         "pady": "0",
+         "side": "left"
+        },
+        "selectcolor": "#212121",
+        "text": "Burn in the clip name and timecode",
+        "variable": [
+         "var6",
+         0
+        ]
+       },
+       {
+        "activebackground": "#1A1A1A",
+        "activeforeground": "#3A8EE6",
+        "background": "#1A1A1A",
+        "class": "Checkbutton",
+        "disabledforeground": "#2C2C2C",
+        "font": "<ui> 10",
+        "foreground": "#E2E2E2",
+        "has_command": false,
+        "has_image": false,
+        "highlightthickness": 0,
+        "pack": {
+         "anchor": "center",
+         "expand": "0",
+         "fill": "none",
+         "ipadx": "0",
+         "ipady": "0",
+         "padx": "12",
+         "pady": "0",
+         "side": "left"
+        },
+        "selectcolor": "#212121",
+        "text": "Skip clips that already have a proxy",
+        "variable": [
+         "var7",
+         0
+        ]
+       }
+      ],
+      "class": "Frame",
+      "pack": {
+       "anchor": "center",
+       "expand": "0",
+       "fill": "x",
+       "ipadx": "0",
+       "ipady": "0",
+       "padx": "0",
+       "pady": "3",
+       "side": "top"
+      },
+      "pack_order": [
+       0,
+       1
+      ]
      }
     ],
     "class": "Labelframe",
@@ -831,7 +909,8 @@
     "pack_order": [
      0,
      1,
-     2
+     2,
+     3
     ],
     "padx": 15,
     "pady": 8,

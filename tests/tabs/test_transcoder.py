@@ -360,6 +360,112 @@ def test_proxy_generator(ui, media, tmp_path):
 
 
 @pytest.mark.ffmpeg
+def test_proxy_burn_in_and_names(media, tmp_path):
+    from core.ops import proxy as px_ops
+
+    assert px_ops.timecode_rate(ff.probe(media["h264"])) == "30/1"
+    assert px_ops.timecode_rate(ff.probe(media["h264_1080p25"])) == "25/1"
+    ntsc = px_ops.burn_in_filter(str(tmp_path / "n.txt"), "01:00:00;00", "30000/1001")
+    assert "timecode=01\\\\:00\\\\:00\\;00" in ntsc and "rate=30000/1001" in ntsc
+    pal = px_ops.burn_in_filter(str(tmp_path / "n.txt"), "01:00:00;00", "25/1")
+    assert ";" not in pal.split("timecode=")[1]  # no drop-frame counting at 25 fps
+    assert "timecode=00\\\\:00\\\\:00\\\\:00" in px_ops.burn_in_filter("n.txt", None, "24/1")
+
+    a, b, c = (str(tmp_path / f"{n}.mov") for n in "abc")
+    (tmp_path / "Proxy").mkdir()
+    done = str(tmp_path / "Proxy" / "a.mov")
+    open(done, "wb").close()
+    wanted = [(a, done), (b, str(tmp_path / "Proxy" / "b.mov")), (c, b)]
+    jobs, skipped = px_ops.assign_outputs(wanted, skip_existing=True)
+    assert skipped == [a] and jobs[0] == (b, str(tmp_path / "Proxy" / "b.mov"))
+    assert jobs[1][1] == str(tmp_path / "b (2).mov")  # never over another source
+    jobs, skipped = px_ops.assign_outputs(wanted, skip_existing=False)
+    assert not skipped and jobs[0][1] == str(tmp_path / "Proxy" / "a (2).mov")
+
+
+@pytest.mark.gui
+@pytest.mark.ffmpeg
+def test_proxy_burns_in_name_and_timecode_and_skips_done_clips(ui, media, tmp_path):
+    from tabs.transcoder.proxy import PRESET_LABELS
+
+    src = tmp_path / "A001_C003.mov"
+    subprocess.run(
+        [
+            ff.ffmpeg_path(),
+            "-v",
+            "error",
+            "-i",
+            media["h264"],
+            "-c",
+            "copy",
+            "-timecode",
+            "01:00:00:00",
+            str(src),
+        ],
+        check=True,
+        timeout=60,
+    )
+    ui.reset()
+    tab = ui.open("Proxy Generator")
+    tab._clear()
+    tab.load_file(str(src))
+    tab.preset_var.set(PRESET_LABELS["h264"])
+    tab.place_var.set("suffix")
+    tab.suffix_var.set("_plain")
+    tab._render()
+    ui.wait_idle(240)
+    tab.place_var.set("folder")
+    tab.burn_in_var.set(True)
+    tab._render()
+    ui.wait_idle(240)
+    _ok(ui)
+    plain, burnt = tmp_path / "A001_C003_plain.mp4", tmp_path / "Proxy" / "A001_C003.mp4"
+    from core.ops.proxy import source_timecode
+
+    assert source_timecode(ff.probe(str(burnt), use_cache=False)) == "01:00:00:00"
+
+    def grab(path, crop):
+        r = subprocess.run(
+            [
+                ff.ffmpeg_path(),
+                "-v",
+                "error",
+                "-ss",
+                "1",
+                "-i",
+                str(path),
+                "-frames:v",
+                "1",
+                "-vf",
+                f"{crop},scale=16:16,format=gray",
+                "-f",
+                "rawvideo",
+                "-",
+            ],
+            capture_output=True,
+            timeout=60,
+        )
+        return r.stdout
+
+    def diff(crop):
+        a, b = grab(plain, crop), grab(burnt, crop)
+        return sum(abs(x - y) for x, y in zip(a, b, strict=True)) / len(a)
+
+    assert diff("crop=iw/3:ih/3:0:0") < 4  # the top: untouched
+    assert diff("crop=iw/3:ih/12:0:ih*11/12") > 15  # bottom left: the name
+    assert diff("crop=iw/3:ih/12:iw*2/3:ih*11/12") > 15  # bottom right: the timecode
+
+    tab.skip_var.set(True)  # run again: the clip has its proxy now
+    tab._render()
+    ui.wait_idle(60)
+    infos = [d for d in ui.dialogs.log if d[0] == "showinfo"]
+    assert infos and "nothing to do" in infos[-1][2]
+    assert sorted(os.listdir(tmp_path / "Proxy")) == ["A001_C003.mp4"]
+    tab.burn_in_var.set(False)
+    tab.skip_var.set(False)
+
+
+@pytest.mark.ffmpeg
 @pytest.mark.parametrize(
     "vcodec,acodec,ext",
     [
