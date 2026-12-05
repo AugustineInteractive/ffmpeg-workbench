@@ -1,5 +1,5 @@
 """TTS Voice-Over: where the speech goes - saved alone in a chosen format, or put
-on a video (where, mixed or replacing its sound) - and the extra options."""
+on a video (where; mixed with, replacing or ducking its sound) - and the extra options."""
 
 from __future__ import annotations
 
@@ -97,7 +97,11 @@ class VideoBox:
         row = _line(self.box)
         _label(row, "tts.audio_mode_label")
         self.mix_mode = tk.StringVar(value="mix")
-        for key, value in (("tts.mix_option", "mix"), ("tts.replace_option", "replace")):
+        for value, key in (
+            ("mix", "tts.mix_option"),
+            ("replace", "tts.replace_option"),
+            ("duck", "tts.duck_option"),
+        ):
             tk.Radiobutton(row, text=t(key), variable=self.mix_mode, value=value).pack(
                 side="left", padx=px(8)
             )
@@ -115,7 +119,7 @@ class VideoBox:
         self.fmt.pack(side="left", padx=px(8))
 
     def _build_original_volume(self) -> None:
-        """The original sound's volume: for mixing only."""
+        """The original sound's volume: for mixing (and, ducking, while the voice speaks)."""
         self.orig_row = _line(self.box)
         _label(self.orig_row, "tts.orig_vol_label")
         self.orig_vol = tk.DoubleVar(value=0.5)
@@ -131,14 +135,25 @@ class VideoBox:
         shown = tk.Label(self.orig_row, text="50%", fg=CLR["accent"], font=(MONO_FONT, 9), width=6)
         shown.pack(side="left")
         on_write(self.orig_vol, lambda: shown.config(text=f"{int(self.orig_vol.get() * 100)}%"))
-        tk.Label(
+        self._orig_hint = tk.Label(
             self.orig_row,
             text=t("tts.original_video_audio_when_mixing"),
             fg=CLR["fgdim"],
             font=(UI_FONT, 8),
-        ).pack(side="left", padx=px(6))
-        # mixing only: "replace" drops the original sound
-        on_write(self.mix_mode, lambda: set_enabled(self.mix_mode.get() == "mix", self.orig_row))
+        )
+        self._orig_hint.pack(side="left", padx=px(6))
+        on_write(self.mix_mode, self._mode_changed)
+
+    def _mode_changed(self) -> None:
+        """Mixing and ducking only: "replace" drops the original sound."""
+        set_enabled(self.keeps_original(), self.orig_row)
+        duck = self.mix_mode.get() == "duck"
+        hint = "tts.duck_level_hint" if duck else "tts.original_video_audio_when_mixing"
+        self._orig_hint.config(text=t(hint))
+
+    def keeps_original(self) -> bool:
+        """The video's own sound is heard (mixed, or ducked under the voice)."""
+        return self.mix_mode.get() != "replace"
 
     def show(self, shown: bool, after: tk.Misc) -> None:
         """Shown (right after *after*) or hidden."""

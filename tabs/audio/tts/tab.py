@@ -225,6 +225,7 @@ class TTSVoiceOverTab(BaseTab):
             normalise=self.extras.normalise.get(),
             fmt=self.output.fmt.value,
             replace=self.video.mix_mode.get() == "replace",
+            duck=self.video.mix_mode.get() == "duck",
             original_volume=float(self.video.orig_vol.get()),
             video_out=self.video.fmt.value,
         )

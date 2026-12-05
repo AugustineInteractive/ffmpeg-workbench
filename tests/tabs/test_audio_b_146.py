@@ -2,9 +2,12 @@
 
 from __future__ import annotations
 
+import shutil
+
 import pytest
 
 from core import ffmpeg as ff
+from core.i18n import t
 from tests.test_audio_b_146 import levels
 
 
@@ -98,3 +101,39 @@ def test_laugh_track_only_between(ui, media, outdir):
     untouched = lv[0:4] + lv[9:12]
     assert max(untouched) - min(untouched) < 1.0  # the theme tune left alone
     assert all(v < lv[0] - 10 for v in lv[5:8])
+
+
+@pytest.mark.gui
+@pytest.mark.ffmpeg
+@pytest.mark.skipif(
+    not (shutil.which("espeak-ng") or shutil.which("espeak")), reason="no offline voice"
+)
+def test_tts_ducks_the_video_under_the_voice(ui, media, outdir):
+    from tabs.audio.tts import shared as tts_tab
+
+    ui.reset()
+    tab = ui.open("TTS Voice-Over")
+    tab.engine.var.set(tts_tab.engine_system())
+    tab.script.box.delete("1.0", "end")
+    tab.script.box.insert("1.0", "Testing the voice over.")
+    tab.load_file(media["h264"])  # 6 s of 440 Hz: on a video
+    tab.video.mix_mode.set("duck")
+    assert str(tab.video.orig_row.winfo_children()[1].cget("state")) == "normal"
+    assert tab.video._orig_hint.cget("text") == t("tts.duck_level_hint")
+    tab.video.orig_vol.set(0.0)
+    out = str(outdir / "tts_duck.mp4")
+    tab.output.out.set(out)
+    try:
+        tab._render()
+        ui.wait_idle(180)
+    finally:  # the page is shared with the other tests
+        tab.video.mix_mode.set("mix")
+        tab.video.orig_vol.set(0.5)
+        tab.output.mode.set("standalone")
+        tab._mode_changed()
+    _ok(ui)
+    info = ff.probe(out, use_cache=False)
+    assert info.duration == pytest.approx(6.0, abs=0.15)
+    tone = levels(out, 0.5, pre="bandpass=f=440:w=40,bandpass=f=440:w=40")
+    assert min(tone[1:3]) < tone[-1] - 15  # silenced while speaking at the start
+    assert abs(tone[-1] - tone[-2]) < 1.0  # back to full once the voice is done

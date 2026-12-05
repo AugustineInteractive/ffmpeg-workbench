@@ -1,12 +1,14 @@
 """
 core/ops/voiceover.py - the TTS Voice-Over's mix (tabs/audio/tts.py): the spoken
-track placed, levelled and saved alone, or laid over (or replacing) a video's sound.
+track placed, levelled and saved alone, or laid over (or replacing) a video's sound -
+or ducking it: the video's sound lowered only while the voice speaks.
 """
 
 from __future__ import annotations
 
 import os
 import re
+from collections.abc import Sequence
 from dataclasses import dataclass
 from enum import StrEnum
 
@@ -44,7 +46,9 @@ class VideoOut(StrEnum):
 @dataclass(frozen=True, slots=True, kw_only=True)
 class Placement:
     """Where the speech goes: alone (*video* False, saved as *fmt*) or into the
-    video (mixed with its sound at *original_volume*, or *replace* it)."""
+    video (mixed with its sound at *original_volume*, or *replace* it; with *duck*
+    the sound stays at full level and drops to *original_volume* only while the
+    voice speaks)."""
 
     video: bool
     pads: tuple[float, float]  # silence before and after
@@ -55,6 +59,62 @@ class Placement:
     replace: bool = False
     original_volume: float = 0.3
     video_out: VideoOut = VideoOut.COPY
+    duck: bool = False
+
+
+#: ducking: how quiet counts as a pause in the speech, the shortest pause that
+#: lets the video's sound come back up (s), and how long it takes to go down / up
+PAUSE_DB = -40
+DUCK_GAP = 0.8
+DUCK_RAMP = 0.25
+
+Span = tuple[float, float]
+
+
+def pauses_cmd(speech: str) -> list[str]:
+    """Find the pauses in *speech* (silencedetect, read with :func:`speaking`)."""
+    return [
+        ff.ffmpeg_path(),
+        "-hide_banner",
+        "-nostdin",
+        "-i",
+        speech,
+        "-map",
+        "0:a:0",
+        "-af",
+        f"silencedetect=n={PAUSE_DB}dB:d={DUCK_GAP}",
+        "-f",
+        "null",
+        "-",
+    ]
+
+
+def speaking(log: Sequence[str], length: float, shift: float = 0.0) -> list[Span]:
+    """When the voice speaks, from silencedetect's *log* of a *length*-second
+    speech: the stretches between pauses, moved *shift* seconds later."""
+    spans: list[Span] = []
+    start = 0.0
+    for line in log:
+        if "silence_start:" in line:
+            end = float(line.split("silence_start:")[1].split()[0])
+            if end > start:
+                spans.append((start, end))
+            start = length
+        elif "silence_end:" in line:
+            start = float(line.split("silence_end:")[1].split()[0])
+    if start < length:
+        spans.append((start, length))
+    return [(a + shift, b + shift) for a, b in spans if b - a > 0.01]
+
+
+def duck_filters(spans: Sequence[Span], level: float, ramp: float = DUCK_RAMP) -> list[str]:
+    """Gain at *level* during each of *spans* (and 1 between them), going down
+    *ramp* seconds before the voice starts and back up after it stops."""
+    parts: list[str] = []
+    for a, b in spans:
+        w = f"clip(min(t-{a - ramp:.3f},{b + ramp:.3f}-t)/{ramp:g},0,1)"
+        parts.append(f"volume='1-{1 - level:.3f}*{w}':eval=frame")
+    return ["asetnsamples=n=1024:p=0", *parts] if parts else []
 
 
 def speech_chain(p: Placement) -> list[str]:
@@ -72,9 +132,15 @@ def speech_chain(p: Placement) -> list[str]:
 
 
 def voiceover_cmd(
-    speech: str, out: str, video: str, info: ff.MediaInfo | None, p: Placement
+    speech: str,
+    out: str,
+    video: str,
+    info: ff.MediaInfo | None,
+    p: Placement,
+    spoken: Sequence[Span] = (),
 ) -> tuple[list[str], float | None]:
-    """(command, length): the speech alone, or the *video* with it (length then the video's)."""
+    """(command, length): the speech alone, or the *video* with it (length then the
+    video's).  *spoken*: when the voice speaks, in the video's time (for *duck*)."""
     chain = speech_chain(p)
     if not p.video or info is None:
         cmd = [ff.ffmpeg_path(), "-y", "-i", speech, "-af", ",".join(chain), "-vn"]
@@ -88,8 +154,10 @@ def voiceover_cmd(
     if p.replace or not info.has_audio:
         graph = f"{tts}[aout]"
     else:
+        level = ",".join(duck_filters(spoken, p.original_volume) if p.duck else [])
+        level = level or f"volume={p.original_volume:.3f}"
         graph = (
-            f"[0:a:0]aformat=sample_rates=48000:channel_layouts=stereo,volume={p.original_volume:.3f},"
+            f"[0:a:0]aformat=sample_rates=48000:channel_layouts=stereo,{level},"
             f"{exact_length(dur)}[orig];{tts}[tts];"
             "[orig][tts]amix=inputs=2:duration=first:normalize=0,alimiter=limit=0.97[aout]"
         )
@@ -153,8 +221,11 @@ class VoiceoverJob:
             self.text, speech, self.voice, subtitles=self.subtitles, cancelled=ctx.cancelled
         )
         ctx.progress(0.3)
+        spoken = self._spoken(ctx, speech)
         ctx.log("Step 2/2: building the output…")
-        cmd, dur = voiceover_cmd(speech, ctx.output(out), self.video, self.info, self.placement)
+        cmd, dur = voiceover_cmd(
+            speech, ctx.output(out), self.video, self.info, self.placement, spoken
+        )
         ctx.span(0.3, 1.0).run(cmd, duration=dur)
         if self.subtitles and srt:
             shift = self.placement.pads[0] + self.placement.offset
@@ -163,3 +234,13 @@ class VoiceoverJob:
                 fh.write(shift_srt(srt, shift) if shift else srt)
             ctx.log(f"Subtitles saved: {os.path.basename(srt_path)}")
         return 0
+
+    def _spoken(self, ctx: TaskContext, speech: str) -> list[Span]:
+        """When the voice speaks in the video (only needed for ducking)."""
+        p = self.placement
+        if not (p.video and p.duck and self.info is not None and self.info.has_audio):
+            return []
+        ctx.log("Finding where the voice speaks…")
+        length = ff.duration_of(speech)
+        res = ctx.span(0.3, 0.35).run(pauses_cmd(speech), duration=length, tail=100000)
+        return speaking(res.log_tail, length, p.pads[0] + p.offset)

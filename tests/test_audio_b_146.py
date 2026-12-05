@@ -9,10 +9,12 @@ import pytest
 
 from core import ffmpeg as ff
 from core.ops import audio_span
+from core.ops import voiceover as vo
 
 
-def levels(path: str, step: float = 0.25) -> list[float]:
-    """RMS level (dB) of every *step* seconds of *path*'s first sound track."""
+def levels(path: str, step: float = 0.25, pre: str = "") -> list[float]:
+    """RMS level (dB) of every *step* seconds of *path*'s first sound track
+    (through filter *pre* first, if given)."""
     rate = ff.probe(path, use_cache=False).require_audio().sample_rate or 48000
     r = subprocess.run(
         [
@@ -24,7 +26,7 @@ def levels(path: str, step: float = 0.25) -> list[float]:
             "-map",
             "0:a:0",
             "-af",
-            f"asetnsamples=n={round(rate * step)},astats=metadata=1:reset=1,"
+            f"{pre + ',' if pre else ''}asetnsamples=n={round(rate * step)},astats=metadata=1:reset=1,"
             "ametadata=print:key=lavfi.astats.Overall.RMS_level",
             "-f",
             "null",
@@ -106,3 +108,66 @@ def test_laugh_track_only_between():
     assert surround is not None and "aformat=channel_layouts=stereo" in surround
     nothing = lt.Cleanup(profile=False, centre=False, eq=False, between=(1, 2))
     assert lt.filter_chain(nothing) is None
+
+
+# ── TTS Voice-Over: the video's sound ducked under the voice ────────────────
+
+
+def test_speaking_spans_and_duck_gain():
+    log = [
+        "[silencedetect @ 0x1] silence_start: 1.5",
+        "[silencedetect @ 0x1] silence_end: 3 | silence_duration: 1.5",
+        "[silencedetect @ 0x1] silence_start: 4.25",
+    ]
+    assert vo.speaking(log, 5.0) == [(0.0, 1.5), (3.0, 4.25)]
+    assert vo.speaking(log, 5.0, shift=2.0) == [(2.0, 3.5), (5.0, 6.25)]
+    lead = ["silence_start: 0", "silence_end: 0.5 | silence_duration: 0.5"]
+    assert vo.speaking(lead, 2.0) == [(0.5, 2.0)]
+    assert vo.speaking([], 2.0) == [(0.0, 2.0)]
+    assert vo.duck_filters([], 0.3) == []
+    gain = vo.duck_filters([(2.0, 3.0)], 0.25)
+    assert gain == [
+        "asetnsamples=n=1024:p=0",
+        "volume='1-0.750*clip(min(t-1.750,3.250-t)/0.25,0,1)':eval=frame",
+    ]
+
+
+@pytest.mark.ffmpeg
+def test_ducked_voiceover_lowers_the_video_only_while_speaking(media, tmp_path):
+    speech = str(tmp_path / "speech.wav")
+    subprocess.run(  # "speaks" (1 kHz) for 1.5 s, pauses 2 s, speaks 1 s
+        [
+            ff.ffmpeg_path(),
+            "-hide_banner",
+            "-loglevel",
+            "error",
+            "-y",
+            "-f",
+            "lavfi",
+            "-i",
+            "sine=1000:d=1.5,apad=pad_dur=2[a];sine=1000:d=1[b];[a][b]concat=n=2:v=0:a=1",
+            speech,
+        ],
+        check=True,
+    )
+    log = subprocess.run(vo.pauses_cmd(speech), capture_output=True, text=True).stderr
+    spoken = vo.speaking(log.splitlines(), ff.duration_of(speech), shift=0.5)
+    assert [(round(a, 1), round(b, 1)) for a, b in spoken] == [(0.5, 2.0), (4.0, 5.0)]
+    p = vo.Placement(
+        video=True,
+        pads=(0.0, 0.0),
+        offset=0.5,
+        volume=1.0,
+        normalise=False,
+        original_volume=0.1,
+        duck=True,
+    )
+    out = str(tmp_path / "ducked.mp4")
+    info = ff.probe(media["h264"])  # 6 s of 440 Hz
+    cmd, _ = vo.voiceover_cmd(speech, out, media["h264"], info, p, spoken)
+    subprocess.run(cmd, check=True, capture_output=True)
+    tone = levels(out, 0.5, pre="bandpass=f=440:w=40,bandpass=f=440:w=40")
+    full = tone[11]  # after the voice (it ducks 0.25 s ahead, so not the start)
+    assert all(v < full - 12 for v in tone[2:4])  # 1-2 s: speaking
+    assert all(abs(v - full) < 1.5 for v in tone[5:7])  # 2.5-3.5 s: the pause
+    assert all(v < full - 12 for v in tone[8:10])  # 4-5 s: speaking again

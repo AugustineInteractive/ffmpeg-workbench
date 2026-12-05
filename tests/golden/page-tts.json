@@ -1633,6 +1633,35 @@
                "var10",
                "mix"
               ]
+             },
+             {
+              "activebackground": "#1A1A1A",
+              "activeforeground": "#3A8EE6",
+              "background": "#1A1A1A",
+              "class": "Radiobutton",
+              "disabledforeground": "#2C2C2C",
+              "font": "<ui> 10",
+              "foreground": "#E2E2E2",
+              "has_command": false,
+              "has_image": false,
+              "highlightthickness": 0,
+              "pack": {
+               "anchor": "center",
+               "expand": "0",
+               "fill": "none",
+               "ipadx": "0",
+               "ipady": "0",
+               "padx": "8",
+               "pady": "0",
+               "side": "left"
+              },
+              "selectcolor": "#3A8EE6",
+              "text": "Lower it while the voice speaks",
+              "value": "duck",
+              "variable": [
+               "var10",
+               "mix"
+              ]
              }
             ],
             "class": "Frame",
@@ -1649,7 +1678,8 @@
             "pack_order": [
              0,
              1,
-             2
+             2,
+             3
             ]
            },
            {
