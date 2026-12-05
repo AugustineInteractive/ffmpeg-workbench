@@ -1,6 +1,6 @@
 """
 core/ops/audio_export.py - the Audio Converter (tabs/audio/exporter.py): formats,
-codec arguments, the filter chain (trim, silence, volume, fades, ReplayGain,
+codec arguments, the filter chain (trim, silence, speed, volume, fades, ReplayGain,
 loudness or peak normalisation) and the export job.
 """
 
@@ -12,6 +12,7 @@ from dataclasses import dataclass, field
 from enum import StrEnum
 
 from core import ffmpeg as ff
+from core.filters import atempo_chain
 from core.i18n import Labels
 from core.queue_manager import TaskContext
 
@@ -218,6 +219,11 @@ class Export:
     bitrate: str | None = None
     depth: str = ""
     compression: str = "5"
+    speed: float = 1.0  # faster or slower, the pitch kept (audiobooks, lectures)
+
+    def played(self, seconds: float) -> float:
+        """How long *seconds* of the source last at this speed."""
+        return seconds / self.speed
 
 
 def number(text: str, label: str, lo: float, hi: float) -> float:
@@ -276,12 +282,15 @@ def codec_args(e: Export, seconds: float) -> list[str]:
 
 
 def base_chain(e: Export, length: float, keep: tuple[float, float] | None = None) -> list[str]:
-    """Filters before normalisation: silence trim, volume, fades (no full-file buffering)."""
+    """Filters before normalisation: silence trim, speed, volume, fades (no
+    full-file buffering)."""
     chain: list[str] = []
     a, b = keep if keep else (0.0, length)
     if keep:
         chain += [f"atrim=start={a:.3f}:end={b:.3f}", "asetpts=PTS-STARTPTS"]
-    final = max(0.01, b - a)
+    if abs(e.speed - 1.0) > 1e-6:
+        chain.append(atempo_chain(e.speed))
+    final = e.played(max(0.01, b - a))
     if e.volume:
         chain.append(f"volume={e.volume:g}dB")
     if e.fade_in > 0:
@@ -438,11 +447,11 @@ class ExportJob:
         e = self.export
         inp = _input_args(self.src, e.start, self.end)
         keep = _silence_kept(ctx, inp, self.length) if e.strip_silence else None
-        seg_len = keep[1] - keep[0] if keep else self.length
+        seg_len = e.played(keep[1] - keep[0] if keep else self.length)
         chain = base_chain(e, self.length, keep)
         if e.replay_gain:
-            chain.append(_replay_gain(ctx, inp, chain, self.length))
-        level = _levelling(ctx, inp, chain, e, self.length, self.rate)
+            chain.append(_replay_gain(ctx, inp, chain, e.played(self.length)))
+        level = _levelling(ctx, inp, chain, e, e.played(self.length), self.rate)
         chain += [level] if level else []
         cmd = [*inp, "-map", "0:a:0"]
         if self.cover is not None:

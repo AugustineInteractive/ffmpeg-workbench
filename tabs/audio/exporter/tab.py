@@ -214,6 +214,7 @@ class AudioExporterTab(BaseTab):
         volume = ae.number(fx.volume.get(), t("exporter.volume"), -60, 40)
         fade_in = ae.number(fx.fade_in.get(), t("pip.fade_in"), 0, 600)
         fade_out = ae.number(fx.fade_out.get(), t("exporter.fade_out_2"), 0, 600)
+        speed = ae.number(fx.speed.get().strip() or "1", t("exporter.speed"), 0.25, 4)
         lufs, tp = fx.levels()
         return ae.Export(
             fmt=self.fmt.value,
@@ -237,6 +238,7 @@ class AudioExporterTab(BaseTab):
             bitrate=bitrate,
             depth=self.quality.depth_value(),
             compression=self.quality.compression(),
+            speed=speed,
         )
 
     def _export(self) -> None:
@@ -277,7 +279,7 @@ class AudioExporterTab(BaseTab):
                 (s.index for s in info.streams if s.type == "video" and s.attached_pic), None
             )
         try:
-            ae.codec_args(cfg, length)
+            ae.codec_args(cfg, cfg.played(length))
         except ValueError as exc:
             messagebox.showwarning(t("common.warning"), str(exc), parent=self)
             return
@@ -299,7 +301,7 @@ class AudioExporterTab(BaseTab):
                 name="Audio Converter",
                 out=out,
                 work=partial(job.run, out=out),
-                duration=length,
+                duration=cfg.played(length),
                 inputs=[src],
             ),
             btn=self.btn_render,

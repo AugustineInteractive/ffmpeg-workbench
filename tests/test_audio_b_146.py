@@ -312,3 +312,28 @@ def test_karaoke_two_lines_render(tmp_path):
     assert rows and min(rows) < 360 - 40 - 54 and max(rows) > 360 - 40 - 40
     gap = [y for y in range(min(rows), max(rows)) if y not in rows]
     assert gap  # two rows of text, not one
+
+
+# ── Audio Converter: faster or slower, the pitch kept ───────────────────────
+
+
+def test_converter_speed_chain_and_lengths():
+    from core.ops import audio_export as ae
+
+    plain = ae.Export(fmt=ae.AudioFormat.WAV, fade_out=2)
+    assert ae.base_chain(plain, 10.0) == ["afade=t=out:st=8.000:d=2.000"]  # as before
+    fast = ae.Export(fmt=ae.AudioFormat.MP3, speed=2.0, fade_in=1, fade_out=2, size_bytes=1e6)
+    chain = ae.base_chain(fast, 10.0, (1.0, 9.0))
+    assert chain == [
+        "atrim=start=1.000:end=9.000",
+        "asetpts=PTS-STARTPTS",
+        "atempo=2.000000",
+        "afade=t=in:st=0:d=1.000",
+        "afade=t=out:st=2.000:d=2.000",  # 8 s at twice the speed: 4 s long
+    ]
+    assert ae.base_chain(ae.Export(fmt=ae.AudioFormat.WAV, speed=0.25), 4.0) == [
+        "atempo=0.5,atempo=0.500000"
+    ]
+    assert fast.played(60) == 30
+    # a size limit is worked out from the length heard: half as long, twice the bitrate
+    assert ae.codec_args(fast, fast.played(60)) == ["-c:a", "libmp3lame", "-b:a", "258k"]

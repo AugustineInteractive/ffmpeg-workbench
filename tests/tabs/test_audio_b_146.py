@@ -274,3 +274,45 @@ def test_karaoke_two_lines_reaches_the_job(ui, media, outdir, monkeypatch):
     _ok(ui)
     settings = queued[0]["work"].args[2]
     assert settings.two_lines is True
+
+
+@pytest.mark.gui
+@pytest.mark.ffmpeg
+def test_converter_speed(ui, media, outdir):
+    from core.ops import audio_export as ae
+
+    ui.reset()
+    tab = ui.open("Audio Converter")
+    tab.src_var.set(media["mp3"])  # 8 s: 220 Hz left, 330 Hz right
+    tab.fmt.box.value = ae.AudioFormat.WAV
+    tab._format_changed()
+    tab.effects.speed.set("1.6")
+    tab.effects.fade_out.set("1")
+    out = str(outdir / "faster.wav")
+    tab.out_var.set(out)
+    try:
+        tab._export()
+        ui.wait_idle(120)
+    finally:  # the page is shared with the other tests
+        tab.effects.speed.set("1")
+        tab.effects.fade_out.set("0")
+    _ok(ui)
+    assert ff.probe(out, use_cache=False).duration == pytest.approx(5.0, abs=0.1)
+    low = levels(out, 0.5, pre="pan=mono|c0=c0,bandpass=f=220:w=30,bandpass=f=220:w=30")
+    sped = levels(out, 0.5, pre="pan=mono|c0=c0,bandpass=f=352:w=30,bandpass=f=352:w=30")
+    assert low[3] > sped[3] + 20  # still 220 Hz, not 352: the pitch kept
+    assert abs(low[1] - low[6]) < 1.0
+    assert low[-1] < low[6] - 6  # the fade out at the new end
+
+
+@pytest.mark.gui
+def test_converter_speed_out_of_range_is_said(ui, media):
+    ui.reset()
+    tab = ui.open("Audio Converter")
+    tab.src_var.set(media["mp3"])
+    tab.effects.speed.set("10")
+    try:
+        tab._export()
+    finally:
+        tab.effects.speed.set("1")
+    assert "Speed" in str(ui.dialogs.warnings()) and not ui.ffmpeg_commands()

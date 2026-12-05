@@ -11,5 +11,7 @@
   "ducker.fade_in": "Fade in (s)",
   "ducker.fade_out": "Fade out (s)",
   "ducker.fades_hint": "(the music fades in as the video starts and out as it ends)",
-  "karaoke.two_lines": "Show the next line while singing (two lines)"
+  "karaoke.two_lines": "Show the next line while singing (two lines)",
+  "exporter.speed": "Speed",
+  "exporter.speed_hint": "×  (0.25 to 4: 1.25 listens faster, 0.8 slower; the pitch stays the same)"
 }

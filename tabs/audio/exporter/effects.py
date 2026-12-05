@@ -1,4 +1,4 @@
-"""Audio Converter: the trim, effects (fades, volume, normalising, silence,
+"""Audio Converter: the trim, effects (fades, volume, speed, normalising, silence,
 ReplayGain), size-limit and metadata sections - each builds its box, owns its
 settings and reads them into plain values (core/ops/audio_export.py checks them)."""
 
@@ -63,8 +63,8 @@ class TrimPanel:
 
 
 class EffectsPanel:
-    """Fades, a volume change, loudness or peak normalising, silence trimmed
-    from the ends, and ReplayGain tags."""
+    """Fades, a volume change, the speed, loudness or peak normalising, silence
+    trimmed from the ends, and ReplayGain tags."""
 
     def __init__(self, inner: tk.Misc) -> None:
         sec = make_section(inner, title=t("exporter.section.effects"))
@@ -82,6 +82,11 @@ class EffectsPanel:
         self.volume = tk.StringVar(value="0")
         entry(r1, self.volume, 6)
         hint(r1, t("exporter.volume_hint"))
+        speed = line(sec)
+        bold(speed, t("exporter.speed"))
+        self.speed = tk.StringVar(value="1")
+        entry(speed, self.speed, 6)
+        hint(speed, t("exporter.speed_hint"))
         r2 = line(sec)
         bold(r2, t("exporter.normalize"))
         self.norm = ChoiceBox(
