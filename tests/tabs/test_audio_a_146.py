@@ -1,14 +1,16 @@
 """Audio tools, part 1 - what 1.4.6 added: sped-up pauses (Silence Remover),
 every track at once (Audio Extractor), the new sound as an extra track
-(Audio Replacer)."""
+(Audio Replacer), every track normalised (Loudness Normalizer)."""
 
 import subprocess
 
 import pytest
 
 from core import ffmpeg as ff
+from core import loudness as ln
 from core.ops import audio_replace as ar
 from core.ops import extractor as xo
+from core.ops import loudness as lo
 from core.ops import silence as sil
 
 # ── Silence Remover: the pauses sped up instead of cut ──────────────────────
@@ -71,6 +73,20 @@ def test_added_track_keeps_what_the_container_can_hold():
         "-ar:a:3",
         "48000",
     ]
+
+
+# ── Loudness Normalizer: every track ────────────────────────────────────────
+
+
+def test_every_track_has_its_own_filter_and_keeps_its_tags():
+    cmd = lo.all_tracks_cmd("in.mkv", ["volume=2", "volume=0.5"], "out.mkv", True)
+    graph = cmd[cmd.index("-filter_complex") + 1]
+    assert graph == "[0:a:0]volume=2[a0];[0:a:1]volume=0.5[a1]"
+    assert cmd[cmd.index("[a1]") + 1 : cmd.index("[a1]") + 3] == ["-map_metadata:s:a:1", "0:s:a:1"]
+    assert "0:v?" in cmd and "0:s?" in cmd
+    assert "0:v?" not in lo.all_tracks_cmd("in.mkv", ["anull"], "out.mka", True)
+    assert lo.holds_several_tracks("x.mkv") and lo.holds_several_tracks("x.m4a")
+    assert not lo.holds_several_tracks("x.wav") and not lo.holds_several_tracks("x.MP3")
 
 
 # ── The pages ────────────────────────────────────────────────────────────────
@@ -195,3 +211,43 @@ def test_replacer_adds_an_extra_track(ui, media, outdir):
     assert first.codec == original.codec and first.channels == original.channels
     assert second.codec == "aac" and second.channels == 2
     assert second.duration == pytest.approx(info.require_video().duration, abs=0.15)
+
+
+@pytest.mark.gui
+@pytest.mark.ffmpeg
+def test_loudness_every_track(ui, two_tracks, outdir):
+    """Both tracks measured and normalised on their own; the picture kept."""
+    from core import i18n
+
+    ui.reset()
+    tab = ui.open("Loudness Normalizer")
+    _src(ui, tab, two_tracks)
+    tab.track_var.set(i18n.t("loudness.every_track"))
+    tab._analyse()
+    ui.wait_idle(120)
+    assert tab.report.cget("text").count("LUFS") == 2
+    out = str(outdir / "both_loud.mkv")
+    tab.out_row.set(out)
+    tab._render()
+    ui.wait_idle(180)
+    _ok(ui)
+    info = ff.probe(out, use_cache=False)
+    assert info.has_video and len(info.audio_streams) == 2
+    for n in range(2):
+        assert ln.measure(out, -16, -1.5, 11, stream=n).input_i == pytest.approx(-16, abs=1.0)
+
+
+@pytest.mark.gui
+@pytest.mark.ffmpeg
+def test_loudness_every_track_needs_a_file_that_holds_them(ui, two_tracks, outdir):
+    from core import i18n
+
+    ui.reset()
+    tab = ui.open("Loudness Normalizer")
+    _src(ui, tab, two_tracks)
+    tab.track_var.set(i18n.t("loudness.every_track"))
+    tab.out_row.set(str(outdir / "both.wav"))
+    tab._render()
+    ui.wait_idle(30)
+    assert ui.dialogs.warnings()
+    assert not list(outdir.iterdir())

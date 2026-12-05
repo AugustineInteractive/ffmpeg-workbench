@@ -6,5 +6,8 @@
   "silence.pauses.8": "Speed them up 8×",
   "silence.pauses_sped_up": "Pauses sped up: the result is {length} long",
   "extractor.every_track": "Every track (one file each)",
-  "replacer.modes.add": "Add as an extra track, keep the original"
+  "replacer.modes.add": "Add as an extra track, keep the original",
+  "loudness.every_track": "Every track (each measured on its own)",
+  "loudness.track_n": "Track {n}:",
+  "loudness.one_track_file": "This type of file holds only one sound track. Save as a video, .mka or .m4a to keep every track."
 }

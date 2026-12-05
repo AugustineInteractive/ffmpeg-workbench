@@ -5,13 +5,13 @@ Measure and normalise loudness to a standard (EBU R128 / streaming
 targets) with a proper two-pass loudnorm: one exact gain for the whole
 file, true-peak limited, back at the source sample rate.  Works on audio
 files and videos (picture and other tracks kept).  "Analyse" just reports
-the current loudness.
+the current loudness.  A file with several sound tracks can have every
+track normalised at once, each measured on its own.
 """
 
 from __future__ import annotations
 
 import tkinter as tk
-from functools import partial
 from tkinter import messagebox, ttk
 from typing import TYPE_CHECKING
 
@@ -19,6 +19,7 @@ from core import ffmpeg as ff
 from core import loudness as ln
 from core import tasks
 from core.i18n import Labels, t, t_or
+from core.ops import loudness as lo
 from core.ops.shared import audio_filter_cmd
 from core.scaling import px
 from tabs import common
@@ -123,7 +124,8 @@ class LoudnessNormTab(BaseTab):
             if info
             else []
         )
-        self.track_box.config(values=tracks or ["(no audio)"])
+        every = [t("loudness.every_track")] if len(tracks) > 1 else []
+        self.track_box.config(values=[*tracks, *every] or ["(no audio)"])
         self.track_var.set(tracks[0] if tracks else "(no audio)")
         if not self.out_row.path:
             self.out_row.set(self.suggest_output(path, "normalised"))
@@ -135,28 +137,36 @@ class LoudnessNormTab(BaseTab):
             common.number(self.lra_var.get(), t("loudness.range"), 1, 50),
         )
 
-    def _stream(self) -> int:
+    def _streams(self, info: ff.MediaInfo) -> list[int]:
+        """The sound tracks chosen: one, or every track."""
+        if self.track_var.get() == t("loudness.every_track"):
+            return list(range(len(info.audio_streams)))
         values = list(self.track_box.cget("values"))
-        return values.index(self.track_var.get()) if self.track_var.get() in values else 0
+        return [values.index(self.track_var.get()) if self.track_var.get() in values else 0]
 
     def _analyse(self) -> None:
         src = self.src_row.path
         info = common.check_source(self, src, need_video=False)
         if info is None:
             return
-        stream = self._stream()
+        streams = self._streams(info)
         self.btn_analyse.config(state="disabled", text=t("loudness.measuring"))
 
-        def done(m: ln.Measurement) -> None:
-            self.btn_analyse.config(state="normal", text=t("loudness.analyse"))
-            self.report.config(
-                text=t(
-                    "loudness.integrated_input_i_1f_lufs_true_peak",
-                    input_i=m.input_i,
-                    input_tp=m.input_tp,
-                    input_lra=m.input_lra,
-                )
+        def measure_all() -> list[ln.Measurement]:
+            return [ln.measure(src, -16, -1.5, 11, stream=n) for n in streams]
+
+        def line(n: int, m: ln.Measurement) -> str:
+            text = t(
+                "loudness.integrated_input_i_1f_lufs_true_peak",
+                input_i=m.input_i,
+                input_tp=m.input_tp,
+                input_lra=m.input_lra,
             )
+            return t("loudness.track_n", n=n + 1) + "   " + text if len(streams) > 1 else text
+
+        def done(found: list[ln.Measurement]) -> None:
+            self.btn_analyse.config(state="normal", text=t("loudness.analyse"))
+            self.report.config(text="\n".join(map(line, streams, found)))
 
         def failed(exc: BaseException) -> None:
             self.btn_analyse.config(state="normal", text=t("loudness.analyse"))
@@ -165,7 +175,7 @@ class LoudnessNormTab(BaseTab):
             )
 
         tasks.submit(
-            partial(ln.measure, src, -16, -1.5, 11, stream=stream),
+            measure_all,
             on_done=done,
             on_error=failed,
             name="LoudnessMeasure",
@@ -189,25 +199,33 @@ class LoudnessNormTab(BaseTab):
         out = common.output_for(self, self.out_row, src, "normalised")
         if not out:
             return
-        stream = self._stream()
-        sr = info.audio_streams[stream].sample_rate if info.audio_streams else 48000
+        streams = self._streams(info)
+        if len(streams) > 1 and not lo.holds_several_tracks(out):
+            messagebox.showwarning(t("common.warning"), t("loudness.one_track_file"), parent=self)
+            return
+        rates = [info.audio_streams[n].sample_rate or 48000 for n in streams]
         dur = info.duration or None
-        result = {}
 
         def work(_p: object, _c: object, ctx: TaskContext) -> int:
             ctx.log(t("loudness.pass_1_of_2_measuring"))
-            m = ln.measure(src, i, tp, lra, stream=stream, ctx=ctx.span(0.0, 0.45))
-            result["before"] = m
-            ctx.log(
-                t(
-                    "loudness.measured_input_i_1f_lufs_peak_input",
-                    input_i=m.input_i,
-                    input_tp=m.input_tp,
+            filters: list[str] = []
+            for k, n in enumerate(streams):
+                part = (0.45 * k / len(streams), 0.45 * (k + 1) / len(streams))
+                m = ln.measure(src, i, tp, lra, stream=n, ctx=ctx.span(*part))
+                ctx.log(
+                    (t("loudness.track_n", n=n + 1) + "   " if len(streams) > 1 else "")
+                    + t(
+                        "loudness.measured_input_i_1f_lufs_peak_input",
+                        input_i=m.input_i,
+                        input_tp=m.input_tp,
+                    )
                 )
-            )
+                filters.append(ln.normalise_filter(i, tp, lra, m, rates[k]))
             ctx.log(t("loudness.pass_2_of_2_normalising"))
-            af = ln.normalise_filter(i, tp, lra, m, sr)
-            cmd = audio_filter_cmd(src, af, ctx.output(), info, stream=stream)
+            if len(streams) > 1:
+                cmd = lo.all_tracks_cmd(src, filters, ctx.output(), info.has_video)
+            else:
+                cmd = audio_filter_cmd(src, filters[0], ctx.output(), info, stream=streams[0])
             ctx.span(0.45, 1.0).run(cmd, duration=dur)
             return 0
 
