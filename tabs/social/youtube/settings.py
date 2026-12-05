@@ -24,6 +24,7 @@ from tabs.social.youtube.pages import (
     SubsPage,
     ytdlp_options,
 )
+from tabs.social.youtube.playlists import PlaylistPage
 from tabs.social.youtube.quality import QualityPage
 from tabs.social.youtube.shared import AUDIO_TYPES, SAVE_AS
 
@@ -65,6 +66,7 @@ class DownloadSettings:
         self.subs = SubsPage(self._page(t("youtube.subs_meta")))
         self.tab_subs = self._last
         self.sponsor = SponsorPage(self._page(t("youtube.sponsorblock")))
+        self.playlists = PlaylistPage(self._page(t("downloader.playlists")))
         self.network = NetworkPage(self._page(t("youtube.network_advanced")))
         # PO tokens and the person's own login (saved; every yt-dlp run uses them)
         self.tab_login = self._page(t_or("youtube.login.tab", "Sign-in & bot checks"))
@@ -182,10 +184,12 @@ class DownloadSettings:
 
     # ── Read once, for a download ────────────────────────────────────
     def options(self) -> yto.Options:
-        return ytdlp_options(self.network, self.subs, self.sponsor)
+        """The yt-dlp options (ValueError: the playlist's list of videos can't be read)."""
+        return self.playlists.apply(ytdlp_options(self.network, self.subs, self.sponsor))
 
     def request(self, *, playlist: bool, section: tuple[float, float] | None) -> yto.Request:
-        """Everything chosen, as one plain value (read on the Tk thread)."""
+        """Everything chosen, as one plain value (read on the Tk thread; ValueError:
+        a box can't be read)."""
         return yto.Request(
             mode=yto.Mode(self.quality.mode.get()),
             fmt=self.quality.chosen_format(),
@@ -200,7 +204,7 @@ class DownloadSettings:
 
     def batch_argv(self, ytdlp: str) -> Callable[[str], list[str]]:
         """The command for a queued link, as "Save as" says now: a video in its
-        container, or sound only."""
+        container, or sound only (ValueError: a box can't be read)."""
         return partial(
             yto.batch_argv,
             ytdlp,

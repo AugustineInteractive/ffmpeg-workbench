@@ -1,60 +1,62 @@
 {
  "settings": {
-  "_abitrate_var": "192k",
-  "_acodec_var": "aac",
-  "_add_metadata_var": true,
-  "_asamplerate_var": "48000",
-  "_audio_fmt_var": "mp3",
-  "_audio_quality_var": "0 (best)",
-  "_burn_subs_var": false,
-  "_channel_var": "-",
-  "_container_var": "mp4",
-  "_crf_entry_var": "18",
-  "_crf_var": 18,
-  "_custom_args_var": "",
-  "_custom_res_var": "1280×720",
-  "_dl_mode": "copy",
-  "_dl_subs_var": false,
-  "_dur_var": "-",
-  "_embed_chapters_var": true,
-  "_embed_metadata_var": true,
-  "_embed_subs_var": false,
-  "_embed_thumb_var": true,
-  "_end_var": "00:00:00",
-  "_filter_var": "all",
-  "_live_var": "",
-  "_login._browser_var": "Don't use",
-  "_login._cookies_var": "",
-  "_login._po_var": true,
-  "_out_var": "",
-  "_password_var": "",
-  "_playlist_var": false,
-  "_preset_var": "fast",
-  "_prog_status_var": "",
-  "_proxy_var": "",
-  "_ratelimit_var": "",
-  "_res._text": "Original",
-  "_save_as_var": "MP4 video (plays everywhere)",
-  "_sb_action_var": "remove",
-  "_sb_vars[interaction]": false,
-  "_sb_vars[intro]": false,
-  "_sb_vars[music_offtopic]": false,
-  "_sb_vars[outro]": false,
-  "_sb_vars[preview]": false,
-  "_sb_vars[selfpromo]": false,
-  "_sb_vars[sponsor]": true,
-  "_section.start.var": "00:00:00",
-  "_size_var": "",
-  "_sub_auto_var": false,
-  "_sub_fmt_var": "srt",
-  "_sub_lang_var": "en",
-  "_title_var": "-",
-  "_trim_var": false,
-  "_url_var": "",
-  "_use_aria2c_var": false,
-  "_username_var": "",
-  "_vcodec_var": "libx264",
-  "_views_var": "-"
+  "facts.channel": "-",
+  "facts.duration": "-",
+  "facts.live": "",
+  "facts.title": "-",
+  "facts.views": "-",
+  "live._row.playlist": false,
+  "live._row.url": "",
+  "progress.status": "",
+  "save_to.var": "",
+  "settings.audio.format": "mp3",
+  "settings.audio.metadata": true,
+  "settings.audio.quality": "0 (best)",
+  "settings.audio.thumbnail": true,
+  "settings.encode._crf_typed": "18",
+  "settings.encode.abitrate": "192k",
+  "settings.encode.acodec": "aac",
+  "settings.encode.container": "mp4",
+  "settings.encode.crf": 18,
+  "settings.encode.custom_size": "1280×720",
+  "settings.encode.preset": "fast",
+  "settings.encode.res._text": "Original",
+  "settings.encode.sample_rate": "48000",
+  "settings.encode.vcodec": "libx264",
+  "settings.login._browser_var": "Don't use",
+  "settings.login._cookies_var": "",
+  "settings.login._po_var": true,
+  "settings.network.aria2c": false,
+  "settings.network.custom": "",
+  "settings.network.password": "",
+  "settings.network.proxy": "",
+  "settings.network.rate_limit": "",
+  "settings.network.username": "",
+  "settings.playlists.items": "",
+  "settings.playlists.skip_before": false,
+  "settings.quality.filter": "all",
+  "settings.quality.mode": "copy",
+  "settings.quality.save_as": "MP4 video (plays everywhere)",
+  "settings.quality.size": "",
+  "settings.sponsor.action": "remove",
+  "settings.sponsor.segments[interaction]": false,
+  "settings.sponsor.segments[intro]": false,
+  "settings.sponsor.segments[music_offtopic]": false,
+  "settings.sponsor.segments[outro]": false,
+  "settings.sponsor.segments[preview]": false,
+  "settings.sponsor.segments[selfpromo]": false,
+  "settings.sponsor.segments[sponsor]": true,
+  "settings.subs.auto": false,
+  "settings.subs.burn": false,
+  "settings.subs.chapters": true,
+  "settings.subs.download": false,
+  "settings.subs.embed": false,
+  "settings.subs.format": "srt",
+  "settings.subs.lang": "en",
+  "settings.subs.tags": true,
+  "time_range.section.end.var": "00:00:00",
+  "time_range.section.start.var": "00:00:00",
+  "time_range.trim": false
  },
  "tree": {
   "children": [
@@ -3209,7 +3211,7 @@
                    "pady": "0",
                    "side": "left"
                   },
-                  "text": "Username:",
+                  "text": "Only these videos:",
                   "width": 14
                  },
                  {
@@ -3238,6 +3240,168 @@
                   "selectforeground": "#FFFFFF",
                   "textvariable": [
                    "var41",
+                   ""
+                  ],
+                  "width": 24
+                 }
+                ],
+                "class": "Frame",
+                "pack": {
+                 "anchor": "center",
+                 "expand": "0",
+                 "fill": "x",
+                 "ipadx": "0",
+                 "ipady": "0",
+                 "padx": "0",
+                 "pady": "3",
+                 "side": "top"
+                },
+                "pack_order": [
+                 0,
+                 1
+                ]
+               },
+               {
+                "activebackground": "#E2E2E2",
+                "activeforeground": "#1A1A1A",
+                "background": "#1A1A1A",
+                "borderwidth": 0,
+                "class": "Label",
+                "disabledforeground": "#2C2C2C",
+                "font": "<ui> 8",
+                "foreground": "#7A7A7A",
+                "has_image": false,
+                "pack": {
+                 "anchor": "w",
+                 "expand": "0",
+                 "fill": "none",
+                 "ipadx": "0",
+                 "ipady": "0",
+                 "padx": "20",
+                 "pady": "0",
+                 "side": "top"
+                },
+                "text": "Their places in the playlist, counted from 1: such as 1-10, 15, 20-25. Empty: all of them."
+               },
+               {
+                "activebackground": "#1A1A1A",
+                "activeforeground": "#3A8EE6",
+                "background": "#1A1A1A",
+                "class": "Checkbutton",
+                "disabledforeground": "#2C2C2C",
+                "font": "<ui> 9",
+                "foreground": "#E2E2E2",
+                "has_command": false,
+                "has_image": false,
+                "highlightthickness": 0,
+                "pack": {
+                 "anchor": "w",
+                 "expand": "0",
+                 "fill": "none",
+                 "ipadx": "0",
+                 "ipady": "0",
+                 "padx": "4",
+                 "pady": "(6, 0)",
+                 "side": "top"
+                },
+                "selectcolor": "#212121",
+                "text": "Skip videos downloaded before",
+                "variable": [
+                 "var42",
+                 0
+                ]
+               },
+               {
+                "activebackground": "#E2E2E2",
+                "activeforeground": "#1A1A1A",
+                "background": "#1A1A1A",
+                "borderwidth": 0,
+                "class": "Label",
+                "disabledforeground": "#2C2C2C",
+                "font": "<ui> 8",
+                "foreground": "#7A7A7A",
+                "has_image": false,
+                "justify": "left",
+                "pack": {
+                 "anchor": "w",
+                 "expand": "0",
+                 "fill": "none",
+                 "ipadx": "0",
+                 "ipady": "0",
+                 "padx": "20",
+                 "pady": "0",
+                 "side": "top"
+                },
+                "text": "Remembers each video it downloads, so a playlist downloaded again only brings the new ones.\nFor playlists and the batch queue; a single video you ask for is always downloaded."
+               }
+              ],
+              "class": "Frame",
+              "notebook": {},
+              "pack_order": [
+               0,
+               1,
+               2,
+               3
+              ],
+              "padx": 10,
+              "pady": 8
+             },
+             {
+              "background": "#1A1A1A",
+              "children": [
+               {
+                "background": "#1A1A1A",
+                "children": [
+                 {
+                  "activebackground": "#E2E2E2",
+                  "activeforeground": "#1A1A1A",
+                  "anchor": "e",
+                  "background": "#1A1A1A",
+                  "borderwidth": 0,
+                  "class": "Label",
+                  "disabledforeground": "#2C2C2C",
+                  "font": "<ui> 9",
+                  "foreground": "#7A7A7A",
+                  "has_image": false,
+                  "pack": {
+                   "anchor": "center",
+                   "expand": "0",
+                   "fill": "none",
+                   "ipadx": "0",
+                   "ipady": "0",
+                   "padx": "0",
+                   "pady": "0",
+                   "side": "left"
+                  },
+                  "text": "Username:",
+                  "width": 14
+                 },
+                 {
+                  "background": "#1E1E1E",
+                  "class": "Entry",
+                  "disabledforeground": "#2C2C2C",
+                  "font": "<ui> 9",
+                  "foreground": "#E2E2E2",
+                  "has_validatecommand": false,
+                  "has_xscrollcommand": false,
+                  "highlightbackground": "#2C2C2C",
+                  "highlightcolor": "#3A8EE6",
+                  "insertbackground": "#3A8EE6",
+                  "pack": {
+                   "anchor": "center",
+                   "expand": "0",
+                   "fill": "none",
+                   "ipadx": "0",
+                   "ipady": "0",
+                   "padx": "6",
+                   "pady": "0",
+                   "side": "left"
+                  },
+                  "relief": "flat",
+                  "selectbackground": "#3A8EE6",
+                  "selectforeground": "#FFFFFF",
+                  "textvariable": [
+                   "var43",
                    ""
                   ],
                   "width": 32
@@ -3312,7 +3476,7 @@
                   "selectforeground": "#FFFFFF",
                   "show": "*",
                   "textvariable": [
-                   "var42",
+                   "var44",
                    ""
                   ],
                   "width": 32
@@ -3386,7 +3550,7 @@
                   "selectbackground": "#3A8EE6",
                   "selectforeground": "#FFFFFF",
                   "textvariable": [
-                   "var43",
+                   "var45",
                    ""
                   ],
                   "width": 14
@@ -3482,7 +3646,7 @@
                   "selectbackground": "#3A8EE6",
                   "selectforeground": "#FFFFFF",
                   "textvariable": [
-                   "var44",
+                   "var46",
                    ""
                   ],
                   "width": 28
@@ -3569,7 +3733,7 @@
                   "selectcolor": "#212121",
                   "text": "Use aria2c (Fast external downloader, requires aria2 installed)",
                   "variable": [
-                   "var45",
+                   "var47",
                    0
                   ]
                  }
@@ -3641,7 +3805,7 @@
                   "selectbackground": "#3A8EE6",
                   "selectforeground": "#FFFFFF",
                   "textvariable": [
-                   "var46",
+                   "var48",
                    ""
                   ],
                   "width": 40
@@ -3737,7 +3901,7 @@
                     "selectcolor": "#212121",
                     "text": "Answer YouTube's bot check automatically (PO tokens)",
                     "variable": [
-                     "var47",
+                     "var49",
                      1
                     ]
                    },
@@ -3892,7 +4056,7 @@
                     "state": "readonly",
                     "style": "Fit#.TCombobox",
                     "textvariable": [
-                     "var48",
+                     "var50",
                      "Don't use"
                     ],
                     "ttk_state": [
@@ -4023,7 +4187,7 @@
                     "selectbackground": "#3A8EE6",
                     "selectforeground": "#FFFFFF",
                     "textvariable": [
-                     "var49",
+                     "var51",
                      ""
                     ],
                     "width": 36
@@ -4189,6 +4353,10 @@
               "normal"
              ],
              [
+              "Playlists",
+              "normal"
+             ],
+             [
               "Network & Advanced",
               "normal"
              ],
@@ -4249,7 +4417,7 @@
                 "selectcolor": "#212121",
                 "text": "Trim section only",
                 "variable": [
-                 "var50",
+                 "var52",
                  0
                 ]
                },
@@ -4306,7 +4474,7 @@
                     "selectforeground": "#FFFFFF",
                     "state": "disabled",
                     "textvariable": [
-                     "var51",
+                     "var53",
                      "00:00:00"
                     ],
                     "width": 10
@@ -4377,7 +4545,7 @@
                     "selectforeground": "#FFFFFF",
                     "state": "disabled",
                     "textvariable": [
-                     "var52",
+                     "var54",
                      "00:00:00"
                     ],
                     "width": 10
@@ -4680,7 +4848,7 @@
             "selectbackground": "#3A8EE6",
             "selectforeground": "#FFFFFF",
             "textvariable": [
-             "var53",
+             "var55",
              ""
             ],
             "width": 56
@@ -4769,7 +4937,7 @@
              "side": "left"
             },
             "textvariable": [
-             "var54",
+             "var56",
              ""
             ],
             "width": 38

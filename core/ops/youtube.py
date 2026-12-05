@@ -10,8 +10,9 @@ the bundled JS runtime, FFmpeg's folder and the app's network route for the URL.
 from __future__ import annotations
 
 import os
+import re
 from collections.abc import Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from enum import StrEnum
 from typing import Any
 from urllib.parse import parse_qs, urlsplit
@@ -237,6 +238,8 @@ class Options:
     sponsorblock: tuple[str, ...] = ()
     sponsorblock_mark: bool = True  # mark the segments as chapters (else cut them)
     custom: str = ""  # typed by the person, shell-style
+    items: str = ""  # playlists: only these (``playlist_items``)
+    archive: str = ""  # playlists: a file of the videos downloaded before, skipped
 
 
 def common_args(o: Options) -> list[str]:
@@ -254,7 +257,42 @@ def common_args(o: Options) -> list[str]:
     if o.sponsorblock:
         action = "--sponsorblock-mark" if o.sponsorblock_mark else "--sponsorblock-remove"
         args += [action, ",".join(o.sponsorblock)]
+    args += ["--playlist-items", o.items] if o.items else []
+    args += ["--download-archive", o.archive] if o.archive else []
     return args + (shlex.split(o.custom) if o.custom else [])
+
+
+_ITEMS = re.compile(r"\d+(-\d+)?(,\d+(-\d+)?)*")
+
+
+def playlist_items(text: str) -> str:
+    """Which videos of a playlist, as typed ("1-10, 15, 20-25"; counted from 1)
+    -> yt-dlp's spelling ("1-10,15,20-25"); "" for all of them.  ValueError (a
+    sentence) when it can't be read."""
+    items = re.sub(r"\s*([-,])\s*", r"\1", text.strip())
+    if not items:
+        return ""
+    if (
+        not _ITEMS.fullmatch(items)
+        or any(int(a) > int(b) for a, b in re.findall(r"(\d+)-(\d+)", items))
+        or "0" in re.split(r"[-,]", items)
+    ):
+        raise ValueError(
+            f'"{text.strip()}" isn\'t a list of playlist videos: use numbers and ranges '
+            "counted from 1, such as 1-10, 15, 20-25."
+        )
+    return items
+
+
+#: the list of videos downloaded before (in the app's data folder)
+ARCHIVE_NAME = "downloaded_before.txt"
+
+
+def archive_file() -> str:
+    """Where "Skip videos downloaded before" keeps its list."""
+    from core.paths import data_dir
+
+    return os.path.join(data_dir(), ARCHIVE_NAME)
 
 
 class Mode(StrEnum):
@@ -309,7 +347,11 @@ def sound_path(out: str, audio_format: str) -> str:
 
 def single_argv(ytdlp: str, url: str, r: Request, out: str) -> list[str]:
     """The yt-dlp command for one download to *out* - for re-encoding, the best
-    quality as MKV (*out* a file FFmpeg encodes afterwards)."""
+    quality as MKV (*out* a file FFmpeg encodes afterwards).  The playlist
+    choices (which items, skipping ones downloaded before) apply to playlists
+    only: one video asked for is always downloaded."""
+    if not r.playlist:
+        r = replace(r, options=replace(r.options, items="", archive=""))
     if r.mode is Mode.AUDIO:
         s = r.sound
         cmd = audio_argv(

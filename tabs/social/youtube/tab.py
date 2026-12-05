@@ -320,6 +320,9 @@ class YouTubeDownloaderTab(BaseTab):
             return
         try:
             section = self.time_range.span()
+            request = self.settings.request(
+                playlist=bool(self.link.playlist.get()), section=section
+            )
         except ValueError as exc:
             messagebox.showwarning(t("common.warning"), str(exc))
             return
@@ -330,7 +333,6 @@ class YouTubeDownloaderTab(BaseTab):
 
             messagebox.showwarning(t("common.warning"), _net.explain_error(exc), parent=self)
             return
-        request = self.settings.request(playlist=bool(self.link.playlist.get()), section=section)
         self.downloads.started()
         saved = self.downloads.run(
             ytdlp,

@@ -28,5 +28,10 @@
   "collage.clip_names": "Show each clip's name on its picture",
   "collage.clip_names_tip": "The file's name, or one of your own: double-click a clip in the list to type it. Not in the picture-in-picture layout.",
   "collage.clip_name": "Clip name",
-  "collage.name_shown_on_the_collage": "The name shown on the collage (empty: the file's name):"
+  "collage.name_shown_on_the_collage": "The name shown on the collage (empty: the file's name):",
+  "downloader.playlists": "Playlists",
+  "downloader.only_these_videos": "Only these videos:",
+  "downloader.only_these_videos_hint": "Their places in the playlist, counted from 1: such as 1-10, 15, 20-25. Empty: all of them.",
+  "downloader.skip_videos_downloaded_before": "Skip videos downloaded before",
+  "downloader.skip_videos_downloaded_before_hint": "Remembers each video it downloads, so a playlist downloaded again only brings the new ones.\nFor playlists and the batch queue; a single video you ask for is always downloaded."
 }

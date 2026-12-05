@@ -165,12 +165,17 @@ class BatchQueue:
         if not ytdlp:
             messagebox.showerror(t("common.error"), t("youtube.install_yt_dlp_first"))
             return
+        try:
+            argv = self._argv(ytdlp)
+        except ValueError as exc:
+            messagebox.showwarning(t("common.warning"), str(exc))
+            return
         self.running = True
         self._runner.cancel_requested = False
         self.btn_all.config(state="disabled")
         self.btn_stop.config(state="normal")
         links = [(item, self._link(item)) for item in items]
-        tasks.submit(partial(self._work, links, ytdlp, self._argv(ytdlp)))
+        tasks.submit(partial(self._work, links, ytdlp, argv))
 
     def _link(self, item: str) -> str:
         values = self.tree.item(item, "values")
