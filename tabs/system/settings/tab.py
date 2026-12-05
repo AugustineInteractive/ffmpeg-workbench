@@ -17,6 +17,7 @@ from core.scaling import px
 from core.settings import load_settings
 from tabs.base_tab import CLR, UI_FONT, BaseTab, make_header
 from tabs.kit.hotkeys_panel import HotkeysPanel
+from tabs.kit.privacy_panel import PrivacyPanel
 from tabs.kit.settings_panels import BehaviourPanel, StoragePanel
 from tabs.kit.tktyped import show_tab
 from tabs.system.settings.appearance import SkinsPage
@@ -53,6 +54,8 @@ class SettingsTab(BaseTab):
         self._build_language_tab(nb)
         self.storage = StoragePanel(nb)
         nb.add(self.storage, text=t_or("settings.tab_storage", "Storage"))
+        self.privacy = PrivacyPanel(nb)
+        nb.add(self.privacy, text=t("settings.tab_privacy"))
         self.system = SystemPage(self, nb)
         self.dev = DevPage(self, nb)
 

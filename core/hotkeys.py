@@ -265,12 +265,12 @@ def clashes(aid: str, key: str) -> list[str]:
     ]
 
 
-def lookup(key: str, tool: ToolId | None) -> list[str]:
+def lookup(key: str, tool: str | None) -> list[str]:
     """What *key* does with *tool* open, the first to try first: the tool's
     own action, then the tool-wide one, then the global one."""
     scopes: list[str] = []
     if tool is not None:
-        scopes += [tool.value, TOOLS]
+        scopes += [str(tool), TOOLS]
     scopes.append(GLOBAL)
     return [a.id for s in scopes for a in ACTIONS if a.scope == s and key in keys_of(a.id)]
 

@@ -18,7 +18,7 @@ from tkinter import ttk
 
 from core import hotkeys
 from core.hardware import launch_preview
-from core.tools import ToolId
+from core.tools import Key
 from tabs import framestep
 from tabs.kit.contracts import (
     HasHotkeys,
@@ -74,7 +74,7 @@ class Shortcuts:
         current: Callable[[], tk.Misc | None],
         stop_previews: Callable[[], object],
         *,
-        current_tool: Callable[[], ToolId | None] = lambda: None,
+        current_tool: Callable[[], Key | None] = lambda: None,
         globals_: Mapping[str, Callable[[], object]] | None = None,
     ) -> None:
         self._window = window

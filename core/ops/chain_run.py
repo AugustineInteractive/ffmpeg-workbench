@@ -86,10 +86,14 @@ def execute(
 
 class StepContext:
     """What a Python step's job sees as its task: its output is the plan's
-    file *writes*; the command that writes it gets *encode*'s encoding."""
+    file *writes*; the command that writes it gets *encode*'s encoding.
+    *reads* is the file the plan hands it (the step before's result)."""
 
-    def __init__(self, parent: Any, writes: str, encode: chain.Encode | None) -> None:
+    def __init__(
+        self, parent: Any, writes: str, encode: chain.Encode | None, reads: str = ""
+    ) -> None:
         self._parent = parent
+        self.reads = reads
         self._encode = encode
         self.task = RenderTask(
             id=parent.task.id + "-step", name=parent.task.name, output_path=writes
@@ -143,7 +147,7 @@ def _run_python(
     p: chain.Pass, ctx: TaskContext, share: tuple[float, float], final: chain.Encode
 ) -> None:
     encode = None if p.own_format else (final if p.final else chain.LOSSLESS_ENCODE)
-    step_ctx = StepContext(ctx, p.writes, encode)
+    step_ctx = StepContext(ctx, p.writes, encode, p.reads)
     ctx.span(*share)
     fn = p.run
     try:

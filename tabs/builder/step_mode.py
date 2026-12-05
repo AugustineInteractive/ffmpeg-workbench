@@ -149,7 +149,14 @@ class StepHost:
         from tabs.registry import PAGES
 
         tool = catalog.kind_of(self.kind)
-        page = QuickAdjustTab(holder) if tool is None else PAGES[tool](holder)
+        if tool is not None:
+            page = PAGES[tool](holder)
+        elif catalog.design(self.kind) is not None:  # a custom tab as one step
+            from tabs.custom.page import CustomTab
+
+            page = CustomTab(holder, self.kind)
+        else:
+            page = QuickAdjustTab(holder)
         page.pack(fill="both", expand=True)
         return page
 

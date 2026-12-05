@@ -18,7 +18,7 @@ import tkinter as tk
 from collections.abc import Callable, Mapping
 from typing import Protocol, runtime_checkable
 
-from core.tools import ToolId
+from core.tools import Key, ToolId
 from tabs.kit.tktyped import set_scale
 
 
@@ -121,7 +121,7 @@ class Showable(Protocol):
 class Navigating(Protocol):
     """Opens other tools (the Start and Home pages)."""
 
-    def set_navigator(self, navigate: Callable[[ToolId], object]) -> None: ...
+    def set_navigator(self, navigate: Callable[[Key], object]) -> None: ...
 
 
 @runtime_checkable

@@ -39,7 +39,7 @@ from core.paths import log_dir, resource_path
 from core.queue_manager import RenderQueueManager
 from core.scaling import px
 from core.skins import UI_FONT, get_skin, load_skin_name, save_skin_name
-from core.tools import Category, ToolId
+from core.tools import Category, Key, ToolId
 from shell import chime, menus
 from shell.files import FileOpener
 from shell.pages import PageHost
@@ -49,6 +49,8 @@ from shell.statusbar import StatusBar
 from shell.versions import ToolVersions
 from shell.visits import Visits
 from shell.wheel import WheelRouter
+from tabs import custom
+from tabs.custom import manage
 from tabs.kit import labels
 from tabs.kit.contracts import ClosingAware, Previewing
 from tabs.kit.crash import show_crash
@@ -102,7 +104,11 @@ class App(tk.Tk):
         body = tk.Frame(self, bg=self.skin["sb_bg"])
         body.pack(fill="both", expand=True)
         self.sidebar = Sidebar(
-            body, self.skin, on_select=self.show_page, debug_mode=self.debug_mode
+            body,
+            self.skin,
+            on_select=self.show_page,
+            debug_mode=self.debug_mode,
+            on_new=self.new_custom_tab,
         )
         self.sidebar.pack(side="left", fill="y")
         tk.Frame(body, bg=self.skin.get("border", "#2C2C2C"), width=px(1)).pack(
@@ -114,6 +120,7 @@ class App(tk.Tk):
         area = tk.Frame(self.content, bg=self.skin["content"])
         area.pack(side="top", fill="both", expand=True)
         self.pages = PageHost(area, self.show_page)
+        manage.on_change(self._custom_tabs_changed)
         return area
 
     def _wire_up(self) -> None:
@@ -134,6 +141,7 @@ class App(tk.Tk):
                 check_updates=lambda: self.versions.check_all(),
                 open_logs=lambda: open_in_explorer(log_dir()),
                 about=self._show_about,
+                new_custom_tab=self.new_custom_tab,
             ),
             debug_mode=self.debug_mode,
             theme=load_skin_name(),
@@ -218,8 +226,10 @@ class App(tk.Tk):
 
     # ── The Shell contract (tabs/kit/contracts.py) ────────────────────────────
     def show_page(self, tool: ToolId | str) -> tk.Misc | None:
-        """Open *tool* (an id, or its English name) and return its page."""
-        tid = tool if isinstance(tool, ToolId) else tools.parse(tool)
+        """Open *tool* (an id, its English name, or a custom tab's id) and return its page."""
+        tid: Key | None = tool if isinstance(tool, ToolId) else tools.parse(tool)
+        if tid is None and custom.exists(tool):
+            tid = tool
         if tid is None:
             logger.warning("no such tool: %r", tool)
             return None
@@ -230,7 +240,7 @@ class App(tk.Tk):
         self.statusbar.show_ytdlp(tid is ToolId.VIDEO_DOWNLOADER)
         self.sidebar.set_active(tid)
         self.visits.opened(tid)
-        label = labels.tool(tid)
+        label = labels.page(tid)
         self.title(f"{APP_NAME}  ·  {label}")
         self.statusbar.set_tool(label)
         return page
@@ -239,13 +249,37 @@ class App(tk.Tk):
         return self.pages.get(self.pages.current) if self.pages.current is not None else None
 
     @property
-    def current_page(self) -> ToolId | None:
+    def current_page(self) -> Key | None:
         return self.pages.current
 
     def page(self, tool: ToolId | str) -> tk.Misc | None:
         """*tool*'s page if it has been opened (never builds one)."""
-        tid = tool if isinstance(tool, ToolId) else tools.parse(tool)
+        tid: Key | None = tool if isinstance(tool, ToolId) else tools.parse(tool)
+        if tid is None and custom.exists(tool):
+            tid = tool
         return self.pages.get(tid) if tid is not None else None
+
+    def new_custom_tab(self) -> None:
+        """ "＋ New custom tab": ask its name, make it, and open it to change."""
+        tab_id = custom.new_tab(self)
+        if tab_id:
+            page = self.show_page(tab_id)
+            if page is not None and hasattr(page, "toggle_edit"):
+                page.toggle_edit()  # type: ignore[attr-defined]
+
+    def _custom_tabs_changed(self) -> None:
+        """A custom tab was made, renamed, moved or deleted."""
+        self.sidebar.refresh()
+        current = self.pages.current
+        for key in self.pages.opened():
+            if not isinstance(key, ToolId) and not custom.exists(key):
+                self.pages.forget(key)
+        if current is not None and not isinstance(current, ToolId) and not custom.exists(current):
+            self.show_page(ToolId.HOME)
+        elif current is not None:
+            label = labels.page(current)
+            self.title(f"{APP_NAME}  ·  {label}")
+            self.statusbar.set_tool(label)
 
     def _focus_on_screen(self) -> bool:
         """The keyboard focus is in a widget that can be seen.  Switching tools
@@ -282,24 +316,24 @@ class App(tk.Tk):
         """The Video Downloader found yt-dlp."""
         self.versions.set_ytdlp(version, path, force)
 
-    def first_page(self) -> ToolId:
+    def first_page(self) -> Key:
         """Settings > "Start the app on"."""
         choice = settings.START_PAGE.get()
         if choice == "home":
             return ToolId.HOME
         if choice == "last":
-            recent = self.visits.recent or tools.parse_all(settings.RECENT_TOOLS.get())
+            recent = self.visits.recent
             if recent:
                 return recent[0]
         return ToolId.START
 
-    def recent_tools(self) -> list[ToolId]:
+    def recent_tools(self) -> list[Key]:
         """Recently used tools, newest first (saved to settings after a quiet moment)."""
         return list(self.visits.recent)
 
     def _file_loaded(self, path: str) -> None:
         tool = self.pages.current
-        name = labels.tool(tool) if tool is not None else ""
+        name = labels.page(tool) if tool is not None else ""
         self.title(f"{APP_NAME}  ·  {name}  ·  {os.path.basename(path)}")
         self.set_status(
             t_or("app.status.loaded", "Loaded: {name}").format(name=os.path.basename(path)),

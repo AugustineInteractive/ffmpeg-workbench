@@ -29,6 +29,7 @@ class Category(StrEnum):
     AUDIO = "🔊  AUDIO ENGINEERING"
     TRANSCODER = "⚙  TRANSCODER"
     VISUALS = "🎨  COLOR & VISUALS"
+    CUSTOM = "🧩  MY TABS"  # the person's own tabs (core/custom_tabs.py)
     SETTINGS = "⚙  SETTINGS"
     HIDDEN = "hidden"  # pages reached from elsewhere (Start, Home)
 
@@ -894,6 +895,10 @@ _RENAMED: Final[Mapping[str, ToolId]] = {
     "advanced_settings": ToolId.SETTINGS,
     "Advanced Settings": ToolId.SETTINGS,
 }
+
+
+#: what a page is opened by: a tool, or a custom tab's id ("custom:..."; core/custom_tabs.py)
+Key = ToolId | str
 
 
 def parse(value: str) -> ToolId | None:

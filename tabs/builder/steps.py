@@ -123,7 +123,7 @@ class StepList:
                 out_ext=s.out_ext,
                 in_path=s.in_path,
                 out_path=s.out_path,
-                alone=i in alone,
+                alone=i in alone or catalog.alone(s.kind),
                 own_format=catalog.own_format(s.kind),
             )
             for i, s in enumerate(steps)

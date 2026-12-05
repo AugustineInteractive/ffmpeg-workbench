@@ -11,7 +11,7 @@ from core import APP_NAME
 from core import hotkeys as hk
 from core.i18n import t
 from core.skins import SKINS, Skin
-from core.tools import Category, ToolId, sidebar
+from core.tools import Category, Key, ToolId, sidebar
 from tabs.kit import labels
 
 
@@ -19,7 +19,7 @@ from tabs.kit import labels
 class MenuActions:
     """What the menu items do (all provided by the window)."""
 
-    show: Callable[[ToolId], object]
+    show: Callable[[Key], object]
     open_files: Callable[[], object]
     open_output_folder: Callable[[], object]
     quit: Callable[[], object]
@@ -31,6 +31,7 @@ class MenuActions:
     check_updates: Callable[[], object]
     open_logs: Callable[[], object]
     about: Callable[[], object]
+    new_custom_tab: Callable[[], object] = lambda: None
 
 
 @dataclass(slots=True)
@@ -103,20 +104,38 @@ def _edit_menu(bar: tk.Menu, skin: Skin, actions: MenuActions, debug_mode: tk.Bo
 
 
 def _tool_menus(bar: tk.Menu, skin: Skin, actions: MenuActions) -> None:
-    """One menu per sidebar category, listing its tools."""
+    """One menu per sidebar category, listing its tools and the person's custom
+    tabs in it (filled each time it opens, so a new or moved tab is there)."""
     for category in Category:
         if category in (Category.PINNED, Category.HIDDEN):
             continue
         tools = _menu(bar, skin)
+        tools.configure(postcommand=lambda m=tools, c=category: _fill_tools(m, c, actions))
         bar.add_cascade(label=labels.menu_section(category), menu=tools)
-        for spec in sidebar(category):
-            tools.add_command(
-                label=labels.tool(spec.id),
-                command=lambda t=spec.id: actions.show(t),
-                accelerator=hk.label(f"go.{spec.id.value}")
-                if f"go.{spec.id.value}" in hk.BY_ID
-                else "",
-            )
+        _fill_tools(tools, category, actions)
+
+
+def _fill_tools(tools: tk.Menu, category: Category, actions: MenuActions) -> None:
+    from tabs import custom
+
+    tools.delete(0, "end")
+    for spec in sidebar(category):
+        tools.add_command(
+            label=labels.tool(spec.id),
+            command=lambda t=spec.id: actions.show(t),
+            accelerator=hk.label(f"go.{spec.id.value}")
+            if f"go.{spec.id.value}" in hk.BY_ID
+            else "",
+        )
+    mine = custom.in_section(category)
+    if mine and sidebar(category):
+        tools.add_separator()
+    for d in mine:
+        tools.add_command(label=f"{d.icon}  {d.name}", command=lambda k=d.id: actions.show(k))
+    if category is Category.CUSTOM:
+        if mine:
+            tools.add_separator()
+        tools.add_command(label=t("custom.add_tab"), command=actions.new_custom_tab)
 
 
 def _view_menu(

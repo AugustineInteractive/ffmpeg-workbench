@@ -13,10 +13,11 @@ import tkinter as tk
 from collections.abc import Callable, Iterator
 from tkinter import ttk
 
+from core import custom_tabs
 from core.i18n import t
 from core.scaling import px
 from core.skins import UI_FONT
-from core.tools import ToolId, spec
+from core.tools import Key, ToolId, spec
 from tabs.kit.contracts import Navigating, Showable
 from tabs.registry import PAGES
 
@@ -47,23 +48,27 @@ class ErrorPage(ttk.Frame):
 class PageHost:
     """Owns the pages inside *area*: builds them on demand and shows one."""
 
-    def __init__(self, area: tk.Frame, navigate: Callable[[ToolId], object]) -> None:
+    def __init__(self, area: tk.Frame, navigate: Callable[[Key], object]) -> None:
         self._area = area
         self._navigate = navigate
-        self._pages: dict[ToolId, tk.Widget] = {}
-        self.current: ToolId | None = None
+        self._pages: dict[Key, tk.Widget] = {}
+        self.current: Key | None = None
 
     def __contains__(self, tool: object) -> bool:
         return tool in self._pages
 
-    def get(self, tool: ToolId) -> tk.Widget | None:
+    def get(self, tool: Key) -> tk.Widget | None:
         """The page if it has been built (never builds one)."""
         return self._pages.get(tool)
+
+    def opened(self) -> list[Key]:
+        """The pages built so far, by what opened them."""
+        return list(self._pages)
 
     def built(self) -> Iterator[tk.Widget]:
         return iter(list(self._pages.values()))
 
-    def build(self, tool: ToolId) -> tk.Widget:
+    def build(self, tool: Key) -> tk.Widget:
         existing = self._pages.get(tool)
         if isinstance(existing, ErrorPage) and tool != self.current:
             existing.destroy()  # try loading the tool again
@@ -72,16 +77,31 @@ class PageHost:
             return existing
         page: tk.Widget
         try:
-            page = PAGES[tool](self._area)
+            page = self._make(tool)
         except Exception as exc:  # a broken tool must not take the app down
-            logger.exception("Could not load tool %r", tool.value)
-            page = ErrorPage(self._area, spec(tool).name, f"{type(exc).__name__}: {exc}")
+            logger.exception("Could not load tool %r", str(tool))
+            page = ErrorPage(self._area, _name(tool), f"{type(exc).__name__}: {exc}")
         if isinstance(page, Navigating):
             page.set_navigator(self._navigate)
         self._pages[tool] = page
         return page
 
-    def show(self, tool: ToolId) -> tk.Widget:
+    def _make(self, tool: Key) -> tk.Widget:
+        if isinstance(tool, ToolId):
+            return PAGES[tool](self._area)
+        from tabs import custom
+
+        return custom.open_page(self._area, tool)
+
+    def forget(self, tool: Key) -> None:
+        """Drop *tool*'s page (a custom tab deleted, or changed elsewhere): built again when opened."""
+        page = self._pages.pop(tool, None)
+        if page is not None:
+            page.destroy()
+        if self.current == tool:
+            self.current = None
+
+    def show(self, tool: Key) -> tk.Widget:
         page = self.build(tool)
         previous = self._pages.get(self.current) if self.current is not None else None
         if previous is not None and previous is not page:
@@ -92,5 +112,13 @@ class PageHost:
             try:
                 page.on_show()
             except Exception:  # a page's refresh failing is its own bug
-                logger.exception("on_show failed in %s", tool.value)
+                logger.exception("on_show failed in %s", str(tool))
         return page
+
+
+def _name(tool: Key) -> str:
+    if isinstance(tool, ToolId):
+        return spec(tool).name
+    from tabs import custom
+
+    return custom.name(tool) if custom_tabs.is_custom(tool) else str(tool)

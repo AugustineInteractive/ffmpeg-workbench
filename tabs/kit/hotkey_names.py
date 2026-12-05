@@ -32,11 +32,11 @@ def _lines(actions: list[str]) -> list[str]:
     return [f"  {k.ljust(width)}   {n}" for k, n in rows]
 
 
-def shortcuts_help(tool: ToolId | None) -> str:
+def shortcuts_help(tool: str | None) -> str:
     """F1: the keys of the tool on show, the tool-wide ones and the global ones."""
     groups: list[tuple[str, list[str]]] = []
-    if tool is not None and tool.value in hk.tool_scopes():
-        groups.append((scope_name(tool.value), [a.id for a in hk.in_scope(tool.value)]))
+    if tool is not None and str(tool) in hk.tool_scopes():
+        groups.append((scope_name(str(tool)), [a.id for a in hk.in_scope(str(tool))]))
     groups.append((scope_name(hk.TOOLS), [a.id for a in hk.in_scope(hk.TOOLS)]))
     everywhere = [a.id for a in hk.in_scope(hk.GLOBAL)]
     groups.append((scope_name(hk.GLOBAL), [a for a in everywhere if not a.startswith("go.")]))

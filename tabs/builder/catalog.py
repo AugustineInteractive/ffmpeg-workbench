@@ -12,16 +12,24 @@ several clips, make many files, record or download aren't steps.
 * ``ONE_VIDEO`` - tools whose settings only make sense for the video they
   were set up on (the Text Blurrer's picks): a recipe used on another video
   asks for them to be set up again.
+
+Besides the tools: the builder's own Quick adjustments (``QUICK``), a custom
+tab with one file in and one out (its id, ``custom:...``), and - inside a
+custom tab only - the person's own FFmpeg command (``OWN_COMMAND``) and
+Python code (``OWN_PYTHON``), which always run on their own, as written.
 """
 
 from __future__ import annotations
 
 from typing import Final
 
+from core import custom_tabs
 from core.tools import Category, ToolId, spec
 from tabs.kit import labels
 
 QUICK: Final = "quick"  # the builder's own "Quick adjustments" step
+OWN_COMMAND: Final = "own_command"  # a custom tab's own FFmpeg command
+OWN_PYTHON: Final = "own_python"  # a custom tab's own Python code
 
 STEP_TOOLS: Final[tuple[ToolId, ...]] = (
     # Cutting room
@@ -118,8 +126,18 @@ ONE_VIDEO: Final = frozenset({ToolId.TEXT_BLURRER})
 
 
 def kind_of(kind: str) -> ToolId | None:
-    """The tool a step kind names (None for the builder's own quick step)."""
-    return None if kind == QUICK else ToolId(kind)
+    """The tool a step kind names (None for the builder's quick step, a custom
+    tab, or a custom tab's own command or code)."""
+    if kind in (QUICK, OWN_COMMAND, OWN_PYTHON) or custom_tabs.is_custom(kind):
+        return None
+    return ToolId(kind)
+
+
+def design(kind: str) -> custom_tabs.TabDesign | None:
+    """The custom tab a step kind names (None when it's not one, or was deleted)."""
+    if not custom_tabs.is_custom(kind):
+        return None
+    return next((d for d in custom_tabs.load() if d.id == kind), None)
 
 
 def name(kind: str) -> str:
@@ -127,12 +145,35 @@ def name(kind: str) -> str:
     from core.i18n import t
 
     tool = kind_of(kind)
-    return labels.tool(tool) if tool is not None else t("builder.quick")
+    if tool is not None:
+        return labels.tool(tool)
+    if custom_tabs.is_custom(kind):
+        found = design(kind)
+        return found.name if found else t("custom.deleted_tab")
+    return {
+        OWN_COMMAND: t("custom.block.command"),
+        OWN_PYTHON: t("custom.block.python"),
+    }.get(kind, t("builder.quick"))
 
 
 def icon(kind: str) -> str:
     tool = kind_of(kind)
-    return spec(tool).icon if tool is not None else "🎛"
+    if tool is not None:
+        return spec(tool).icon
+    if custom_tabs.is_custom(kind):
+        found = design(kind)
+        return found.icon if found else custom_tabs.DEFAULT_ICON
+    return {OWN_COMMAND: "⌨", OWN_PYTHON: "🐍"}.get(kind, "🎛")
+
+
+def custom_steps() -> list[tuple[str, list[str]]]:
+    """The custom tabs that can be a step (one file in, actions, one out), by
+    sidebar section: (section's name, their ids)."""
+    groups: dict[str, list[str]] = {}
+    for d in custom_tabs.load():
+        if d.is_step:
+            groups.setdefault(d.category, []).append(d.id)
+    return list(groups.items())
 
 
 def menu() -> list[tuple[str, list[str]]]:
@@ -146,21 +187,33 @@ def menu() -> list[tuple[str, list[str]]]:
         Category.AUDIO,
         Category.TRANSCODER,
         Category.VISUALS,
+        Category.SETTINGS,
+        Category.CUSTOM,
     ]
+    for section, ids in custom_steps():
+        groups.setdefault(Category[section], []).extend(ids)
     return [(labels.menu_section(c), groups[c]) for c in order if c in groups]
 
 
 def known(kind: str) -> bool:
     """True for the kinds a step can be (a recipe may name others)."""
-    return kind == QUICK or kind in {t.value for t in STEP_TOOLS}
+    if custom_tabs.is_custom(kind):
+        return design(kind) is not None
+    return kind in (QUICK, OWN_COMMAND, OWN_PYTHON) or kind in {t.value for t in STEP_TOOLS}
 
 
 def own_format(kind: str) -> bool:
-    return kind_of(kind) in OWN_FORMAT
+    return kind in (OWN_COMMAND, OWN_PYTHON) or kind_of(kind) in OWN_FORMAT
+
+
+def alone(kind: str) -> bool:
+    """Never joined with the steps beside it: the person's own command or code runs as written."""
+    return kind in (OWN_COMMAND, OWN_PYTHON)
 
 
 def placed(kind: str) -> bool:
-    return kind == QUICK or kind_of(kind) in PLACED
+    # a custom tab may hold tools that place things: a check after an earlier step changes
+    return kind == QUICK or custom_tabs.is_custom(kind) or kind_of(kind) in PLACED
 
 
 def one_video(kind: str) -> bool:

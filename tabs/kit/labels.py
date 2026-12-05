@@ -7,7 +7,7 @@ import re
 import unicodedata
 
 from core.i18n import t
-from core.tools import Category, ToolId, spec
+from core.tools import Category, Key, ToolId, spec
 
 _SECTION_KEYS: dict[Category, str] = {
     Category.CUTTING: "cat.cutting",
@@ -16,6 +16,7 @@ _SECTION_KEYS: dict[Category, str] = {
     Category.TRANSCODER: "cat.transcoder",
     Category.VISUALS: "cat.visuals",
     Category.SETTINGS: "cat.settings",
+    Category.CUSTOM: "cat.custom",
 }
 
 
@@ -59,3 +60,20 @@ def tool(tid: ToolId) -> str:
     )
     translated = t("tab." + slug)
     return name if translated.startswith("tab.") else translated
+
+
+def page(key: Key) -> str:
+    """What a page is called: a tool's name (translated), or a custom tab's own name."""
+    if isinstance(key, ToolId):
+        return tool(key)
+    from tabs import custom
+
+    return custom.name(key)
+
+
+def page_icon(key: Key) -> str:
+    if isinstance(key, ToolId):
+        return spec(key).icon
+    from tabs import custom
+
+    return custom.icon(key)

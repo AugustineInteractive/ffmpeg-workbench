@@ -27,7 +27,8 @@ from core import settings as _settings
 from core import tools
 from core.i18n import t, t_or
 from core.scaling import px
-from core.tools import Category, ToolId
+from core.tools import Category, Key, ToolId
+from tabs import custom
 from tabs.base_tab import CLR, UI_FONT, BaseTab, make_header
 from tabs.kit import labels
 from tabs.widgets import scroll_body
@@ -47,7 +48,9 @@ def _quick() -> list[tuple[ToolId, str]]:
     return [(tid, icon + labels.tool(tid)) for tid, icon in _QUICK]
 
 
-Card = ToolId | tuple[ToolId, str]
+Card = Key | tuple[Key, str]
+#: the card that makes a new custom tab (not a tool)
+NEW_TAB = "+new-custom-tab"
 
 
 class HomeTab(BaseTab):
@@ -63,7 +66,7 @@ class HomeTab(BaseTab):
 
     def __init__(self, parent: tk.Misc) -> None:
         super().__init__(parent)
-        self._navigate: Callable[[ToolId], object] | None = None
+        self._navigate: Callable[[Key], object] | None = None
         self._sections_frame: tk.Frame | None = None
         self._fav_section_frame = None
         self._build_ui()
@@ -71,26 +74,31 @@ class HomeTab(BaseTab):
         self.bind("<Configure>", self._on_resize, add=True)
 
     # ── Public hook used by main.py ──────────────────────────────────────────
-    def set_navigator(self, navigate: Callable[[ToolId], object]) -> None:
+    def set_navigator(self, navigate: Callable[[Key], object]) -> None:
         """*navigate(tool)* opens a tool (set by the window)."""
         self._navigate = navigate
 
-    def _go(self, tool: ToolId) -> None:
+    def _go(self, tool: Key) -> None:
         if self._navigate is not None:
             self._navigate(tool)
 
     # ── Favourites (stored as tool ids; names from older versions still read) ─
-    def _favourites(self) -> list[ToolId]:
-        return tools.parse_all(_settings.FAVOURITE_TABS.get())
+    def _favourites(self) -> list[Key]:
+        return custom.keys_of(_settings.FAVOURITE_TABS.get())
 
-    def _is_fav(self, tool: ToolId) -> bool:
+    def _is_fav(self, tool: Key) -> bool:
         return tool in self._favourites()
 
-    def _toggle_fav(self, tool: ToolId) -> None:
+    def _toggle_fav(self, tool: Key) -> None:
         favs = self._favourites()
-        favs = [f for f in favs if f is not tool] if tool in favs else [*favs, tool]
-        _settings.FAVOURITE_TABS.set([f.value for f in favs])
+        favs = [f for f in favs if f != tool] if tool in favs else [*favs, tool]
+        _settings.FAVOURITE_TABS.set([str(f) for f in favs])
         self._refresh()
+
+    def _new_tab(self) -> None:
+        tab_id = custom.new_tab(self)
+        if tab_id:
+            self._go(tab_id)
 
     # ── UI build ─────────────────────────────────────────────────────────────
     def _build_ui(self) -> None:
@@ -156,7 +164,10 @@ class HomeTab(BaseTab):
         for category in Category:
             if category in (Category.PINNED, Category.HIDDEN):
                 continue
-            visible = [s.id for s in tools.sidebar(category) if s.id not in quick]
+            visible: list[Card] = [s.id for s in tools.sidebar(category) if s.id not in quick]
+            visible += [d.id for d in custom.in_section(category)]
+            if category is Category.CUSTOM:
+                visible.append((NEW_TAB, t("custom.add_tab")))
             if not visible:
                 continue
             icon = category.value.strip().split(" ", 1)[0]
@@ -200,9 +211,10 @@ class HomeTab(BaseTab):
         cols = max(self._MIN_COLS, min(self._MAX_COLS, max(1, avail // col_w)))
 
         for i, item in enumerate(items):
-            tool, display = item if isinstance(item, tuple) else (item, labels.tool(item))
+            tool, display = item if isinstance(item, tuple) else (item, labels.page(item))
             r, c = divmod(i, cols)
-            self._build_card(grid, tool, display).grid(
+            make = self._new_card if tool == NEW_TAB else self._build_card
+            make(grid, tool, display).grid(
                 row=r,
                 column=c,
                 padx=px(self._GRID_PAD_X),
@@ -212,7 +224,7 @@ class HomeTab(BaseTab):
         for c in range(cols):
             grid.grid_columnconfigure(c, weight=1, uniform="cards")
 
-    def _build_card(self, parent: tk.Misc, tool: ToolId, display: str) -> tk.Frame:
+    def _build_card(self, parent: tk.Misc, tool: Key, display: str) -> tk.Frame:
         """A single tool card: clickable body + star toggle on the right."""
         is_fav = self._is_fav(tool)
         card = tk.Frame(
@@ -289,4 +301,30 @@ class HomeTab(BaseTab):
             w.bind("<Enter>", on_enter, add=True)
             w.bind("<Leave>", on_leave, add=True)
 
+        return card
+
+    def _new_card(self, parent: tk.Misc, _tool: Key, display: str) -> tk.Frame:
+        """ "＋ New custom tab": makes one and opens it."""
+        card = tk.Frame(
+            parent,
+            bg=CLR["bg"],
+            highlightthickness=px(1),
+            highlightbackground=CLR["accent"],
+            cursor="hand2",
+        )
+        card.config(width=px(self._CARD_WIDTH), height=px(self._CARD_HEIGHT))
+        card.pack_propagate(False)
+        label = tk.Label(
+            card,
+            text=display,
+            font=(UI_FONT, 10, "bold"),
+            bg=CLR["bg"],
+            fg=CLR["accent"],
+            anchor="w",
+            padx=px(12),
+            cursor="hand2",
+        )
+        label.pack(side="left", fill="both", expand=True)
+        for w in (card, label):
+            w.bind("<Button-1>", lambda _e: self._new_tab())
         return card

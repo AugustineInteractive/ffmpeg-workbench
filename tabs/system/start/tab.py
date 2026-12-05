@@ -29,7 +29,8 @@ from core import settings as _settings
 from core.i18n import t, t_or
 from core.ops import youtube as yto
 from core.scaling import px
-from core.tools import ToolId
+from core.tools import Key, ToolId
+from tabs import custom
 from tabs.base_tab import CLR, UI_FONT, BaseTab
 from tabs.kit.contracts import AcceptsFiles, TakesLink
 from tabs.system.start.cards import Cards
@@ -47,7 +48,7 @@ PLACEHOLDER = "Search, or paste a video link - e.g. too big, vertical, subtitles
 class StartTab(BaseTab):
     def __init__(self, parent: tk.Misc) -> None:
         super().__init__(parent)
-        self._navigate: Callable[[ToolId], object] | None = None
+        self._navigate: Callable[[Key], object] | None = None
         self._file: tuple[str, ff.MediaInfo] | None = None  # (path, MediaInfo) to suggest tools for
         self._goal: str | None = None
         self._cols = 0
@@ -56,7 +57,7 @@ class StartTab(BaseTab):
         self._build_ui()
 
     # ── Hooks used by main.py ─────────────────────────────────────────────
-    def set_navigator(self, navigate: Callable[[ToolId], object]) -> None:
+    def set_navigator(self, navigate: Callable[[Key], object]) -> None:
         self._navigate = navigate
 
     def on_show(self) -> None:
@@ -189,15 +190,15 @@ class StartTab(BaseTab):
                 self._render_results()
 
     # ── Navigation ────────────────────────────────────────────────────────
-    def _go(self, tool: ToolId) -> object:
+    def _go(self, tool: Key) -> object:
         return self._navigate(tool) if self._navigate is not None else None
 
     def open_tool(self, name: str) -> None:
         """Open tool *name*; with a file chosen, load it there too."""
         spec = tools.by_name(name)
-        if spec is None:
+        if spec is None and not custom.exists(name):
             return
-        page = self._go(spec.id)
+        page = self._go(spec.id if spec is not None else name)
         if self._file and isinstance(page, AcceptsFiles):
             page.load_file(self._file[0])
 
@@ -238,7 +239,7 @@ class StartTab(BaseTab):
     def _search_enter(self, _e: object = None) -> None:
         if self.take_link_if_any():
             return
-        hits = catalog.search(self._query())
+        hits = _hits(self._query())
         if hits:
             self.open_tool(hits[0])
 
@@ -247,7 +248,7 @@ class StartTab(BaseTab):
         self._search_focus()
         self._search_var.set(text)
         self._render_results()
-        return catalog.search(text) if text.strip() else []
+        return _hits(text) if text.strip() else []
 
     def clear_search(self) -> None:
         self._search_var.set("")
@@ -333,7 +334,7 @@ class StartTab(BaseTab):
             w.destroy()
         q = self._query()
         if q:
-            hits = catalog.search(q)
+            hits = _hits(q)
             self.cards.section(
                 self._results, f"Tools for “{q}”" if hits else f"Nothing matches “{q}”"
             )
@@ -390,3 +391,8 @@ class StartTab(BaseTab):
             )
         for c in range(cols):
             grid.grid_columnconfigure(c, weight=1, uniform="t")
+
+
+def _hits(text: str) -> list[str]:
+    """The tools whose words match *text*, best first, then the custom tabs that do."""
+    return catalog.search(text) + [d.id for d in custom.search(text)]

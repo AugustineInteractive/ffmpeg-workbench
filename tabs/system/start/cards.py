@@ -11,6 +11,7 @@ from core import catalog
 from core.i18n import t
 from core.scaling import px
 from tabs.base_tab import CLR, UI_FONT
+from tabs.custom import manage
 from tabs.kit import labels
 
 
@@ -122,7 +123,10 @@ class Cards:
 
     def tool_row(self, parent: tk.Misc, name: str, reason: str = "") -> Card:
         info = catalog.TOOLS.get(name)
+        mine = manage.find(name) if info is None else None  # a custom tab
         icon, about = (info.icon, catalog.tool_blurb(name)) if info is not None else ("•", "")
+        if mine is not None:
+            icon, about = mine.icon, mine.blurb
         card = self.card(parent)
         card.tool = name
         tk.Label(card, text=icon, font=(UI_FONT, 17), bg=CLR["panel"], fg=CLR["fg"], width=2).pack(
@@ -133,7 +137,7 @@ class Cards:
         ).pack(side="right", padx=px(12))
         text = tk.Frame(card, bg=CLR["panel"])
         text.pack(side="left", fill="both", expand=True, pady=px(8))
-        shown = labels.tool(info.id) if info is not None else name
+        shown = labels.tool(info.id) if info is not None else (mine.name if mine else name)
         tk.Label(
             text, text=shown, font=(UI_FONT, 10, "bold"), bg=CLR["panel"], fg=CLR["fg"], anchor="w"
         ).pack(anchor="w")

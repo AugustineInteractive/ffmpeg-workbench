@@ -45,6 +45,50 @@ def log_file() -> str:
     return os.path.join(log_dir(), "app.log")
 
 
+def keeping() -> bool:
+    """The person keeps a log (Settings > Privacy; on unless turned off)."""
+    from core import settings
+
+    return settings.KEEP_LOGS.get()
+
+
+def _file_handlers(logger: logging.Logger) -> list[logging.handlers.RotatingFileHandler]:
+    return [h for h in logger.handlers if isinstance(h, logging.handlers.RotatingFileHandler)]
+
+
+def set_keeping(on: bool, *, debug: bool = False) -> None:
+    """Start or stop writing the log file now (nothing is written while off)."""
+    logger = logging.getLogger(LOGGER_NAME)
+    if not on:
+        for h in _file_handlers(logger):
+            logger.removeHandler(h)
+            h.close()
+        return
+    if _file_handlers(logger):
+        return
+    try:
+        fh = logging.handlers.RotatingFileHandler(
+            log_file(), maxBytes=2_000_000, backupCount=5, encoding="utf-8"
+        )
+    except OSError:
+        return
+    fh.setLevel(logging.DEBUG if debug else logging.INFO)
+    fh.setFormatter(logging.Formatter("%(asctime)s %(levelname)-7s %(name)s: %(message)s"))
+    logger.addHandler(fh)
+
+
+def log_files() -> list[str]:
+    """The log files there are now (today's and the older ones)."""
+    from core.paths import log_dir
+
+    folder = log_dir()
+    try:
+        names = sorted(os.listdir(folder))
+    except OSError:
+        return []
+    return [os.path.join(folder, n) for n in names if os.path.isfile(os.path.join(folder, n))]
+
+
 def setup(debug: bool = False) -> logging.Logger:
     """Configure logging once; later calls only adjust the console level."""
     logger = logging.getLogger(LOGGER_NAME)
@@ -57,15 +101,7 @@ def setup(debug: bool = False) -> logging.Logger:
         return logger
     logger.setLevel(logging.DEBUG)
     fmt = logging.Formatter("%(asctime)s %(levelname)-7s %(name)s: %(message)s")
-    try:
-        fh = logging.handlers.RotatingFileHandler(
-            log_file(), maxBytes=2_000_000, backupCount=5, encoding="utf-8"
-        )
-        fh.setLevel(logging.DEBUG if debug else logging.INFO)
-        fh.setFormatter(fmt)
-        logger.addHandler(fh)
-    except OSError:
-        pass
+    set_keeping(keeping(), debug=debug)
     if sys.stderr is not None:  # pythonw / windowed builds have no stderr
         sh = logging.StreamHandler()
         sh.setLevel(logging.DEBUG if debug else logging.WARNING)

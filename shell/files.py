@@ -15,7 +15,7 @@ from typing import Any
 
 from core import deps, settings
 from core.i18n import t
-from core.tools import ToolId
+from core.tools import Key, ToolId
 from tabs.kit import dialogs
 from tabs.kit.contracts import AcceptsFiles
 from tabs.kit.tktyped import split_list
@@ -47,7 +47,7 @@ class FileOpener:
         window: tk.Tk,
         recent_menu: tk.Menu,
         *,
-        current: Callable[[], tuple[ToolId | None, tk.Misc | None]],
+        current: Callable[[], tuple[Key | None, tk.Misc | None]],
         show: Callable[[ToolId], tk.Misc | None],
         loaded: Callable[[str], object],
     ) -> None:

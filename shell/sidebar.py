@@ -16,7 +16,7 @@ from core.i18n import t, t_or
 from core.paths import resource_path
 from core.scaling import px
 from core.skins import UI_FONT, Skin
-from core.tools import Category, ToolId, sidebar
+from core.tools import Category, Key, ToolId, sidebar
 from shell.wheel import yview
 from tabs.kit import labels
 from tabs.kit.tktyped import draw_image, linked_scrollbar
@@ -42,60 +42,33 @@ class Sidebar(tk.Frame):
         master: tk.Misc,
         skin: Skin,
         *,
-        on_select: Callable[[ToolId], object],
+        on_select: Callable[[Key], object],
         debug_mode: tk.BooleanVar,
+        on_new: Callable[[], object] = lambda: None,
     ) -> None:
         super().__init__(master, bg=skin["sb_bg"], width=px(WIDTH))
         self.pack_propagate(False)
         self.skin = skin
         self._on_select = on_select
-        self.buttons: dict[ToolId, tk.Button] = {}
-        self.indicators: dict[ToolId, tk.Frame] = {}
+        self._on_new = on_new  # "＋ New custom tab"
+        self.buttons: dict[Key, tk.Button] = {}
+        self.indicators: dict[Key, tk.Frame] = {}
         self._rows: list[tuple[str, tk.Frame]] = []  # (search text, row) per tool
         self._sections: dict[Category, _Section] = {}
-        self._active: ToolId | None = None
+        self._listed: list[Key] = []  # the tools in the sections (not the pinned ones)
+        self._active: Key | None = None
         self._search_job: str | None = None
         self._build_header()
         self._build_list()
-        self._build_footer(debug_mode)
+        _footer(self, self.skin, debug_mode)
 
     # ── Building ──────────────────────────────────────────────────────────────
     def _build_header(self) -> None:
         top = tk.Frame(self, bg=self.skin["sb_bg"])
         top.pack(side="top", fill="x")
-        self._build_logo(top)
+        self._badge = _logo(top, self.skin)
         self._build_pinned(top)
         self._build_search(top)
-
-    def _build_logo(self, top: tk.Frame) -> None:
-        """The app's badge and name."""
-        skin = self.skin
-        bg = self.skin["sb_bg"]
-        border = self.skin.get("border", "#2C2C2C")
-        logo = tk.Frame(top, bg=bg)
-        logo.pack(fill="x", padx=px(16), pady=px(20, 0))
-        badge = tk.Canvas(logo, width=px(38), height=px(34), bg=bg, highlightthickness=0)
-        badge.pack(side="left", padx=px(0, 12))
-        try:
-            size = min(
-                (32, 48, 64, 128), key=lambda n: (abs(n - px(32)), n)
-            )  # sharpest at this scale
-            self._badge = tk.PhotoImage(
-                master=self, file=resource_path("assets", "icons", f"app_{size}.png")
-            )
-            draw_image(badge, px(19), px(17), self._badge)
-        except tk.TclError:
-            badge.create_rectangle(0, 0, px(38), px(34), fill=skin["accent"], outline="")
-        names = tk.Frame(logo, bg=bg)
-        names.pack(side="left", anchor="w")
-        # the app's name is a name: the same in every language
-        tk.Label(
-            names, text=t("adv.tab.ffmpeg"), font=(UI_FONT, 11, "bold"), bg=bg, fg="#CCCCCC"
-        ).pack(anchor="w")
-        tk.Label(names, text=t("sidebar.workbench"), font=(UI_FONT, 8), bg=bg, fg="#5A5A5A").pack(
-            anchor="w"
-        )
-        tk.Frame(top, bg=border, height=px(1)).pack(fill="x", padx=px(14), pady=px(16, 0))
 
     def _build_pinned(self, top: tk.Frame) -> None:
         """The two flagship tools, above everything: Timeline Editor, All-in-One."""
@@ -172,14 +145,40 @@ class Sidebar(tk.Frame):
         self.canvas.unbind_class("Canvas", "<<FocusIn>>")
         bar.pack(side="right", fill="y")
         self.canvas.pack(side="left", fill="both", expand=True)
+        self._fill_list()
+
+    def _fill_list(self) -> None:
+        """The sections and their tools - the app's own and the person's custom
+        tabs (built again when a custom tab is made, moved or deleted)."""
+        from tabs import custom
+
+        for child in self.inner.winfo_children():
+            child.destroy()
+        for key in self._listed:
+            self.buttons.pop(key, None)
+            self.indicators.pop(key, None)
+        self._listed, self._rows = [], []
+        expanded = {c: s.expanded for c, s in self._sections.items()}
+        self._sections.clear()
         for category in Category:
-            specs = sidebar(category)
-            if specs and category not in (Category.PINNED, Category.HIDDEN):
-                self._build_section(category, [s.id for s in specs])
-        tk.Frame(self.inner, bg=bg, height=px(20)).pack()
+            if category in (Category.PINNED, Category.HIDDEN):
+                continue
+            keys: list[Key] = [s.id for s in sidebar(category)]
+            keys += [d.id for d in custom.in_section(category)]
+            if keys or category is Category.CUSTOM:
+                self._build_section(category, keys)
+                if not expanded.get(category, True):
+                    self.expand(category, False)
+        tk.Frame(self.inner, bg=self.skin["sb_bg"], height=px(20)).pack()
         self.after_idle(self._update_scrollregion)  # once laid out: bbox() is empty before
 
-    def _build_section(self, category: Category, tools: list[ToolId]) -> None:
+    def refresh(self) -> None:
+        """A custom tab was made, renamed, moved or deleted: list them again."""
+        self._fill_list()
+        self.set_active(self._active)
+        self.filter()
+
+    def _build_section(self, category: Category, tools: list[Key]) -> None:
         skin, bg = self.skin, self.skin["sb_bg"]
         header = tk.Frame(self.inner, bg=bg, cursor="hand2")
         header.pack(fill="x", pady=px(10, 0))
@@ -214,18 +213,19 @@ class Sidebar(tk.Frame):
         for tool in tools:
             row = tk.Frame(section.items, bg=bg)
             row.pack(fill="x", padx=px(6), pady=0)
-            label = labels.tool(tool)
+            label = labels.page(tool)
             self._add_button(
                 row, tool, f"    {label}", font=(UI_FONT, 9), fg=skin["sb_btn"], pady=px(3)
             )
-            self._rows.append(
-                (f"{tool.value} {labels.tool(tool).casefold()} {label.casefold()}", row)
-            )
+            self._listed.append(tool)
+            self._rows.append((f"{tool} {label.casefold()}", row))
+        if category is Category.CUSTOM:
+            _new_button(section.items, self.skin, self._on_new)
 
     def _add_button(
         self,
         row: tk.Frame,
-        tool: ToolId,
+        tool: Key,
         text: str,
         *,
         font: tuple[str, int] | tuple[str, int, str],
@@ -263,30 +263,8 @@ class Sidebar(tk.Frame):
         self.buttons[tool] = btn
         self.indicators[tool] = mark
 
-    def _build_footer(self, debug_mode: tk.BooleanVar) -> None:
-        bg, border = self.skin["sb_bg"], self.skin.get("border", "#2C2C2C")
-        footer = tk.Frame(self, bg=bg)
-        footer.pack(side="bottom", fill="x")
-        tk.Frame(footer, bg=border, height=px(1)).pack(fill="x")
-        inner = tk.Frame(footer, bg=bg)
-        inner.pack(fill="x", padx=px(14), pady=px(7))
-        tk.Label(inner, text=f"v{APP_VERSION}", bg=bg, fg="#343434", font=(UI_FONT, 8)).pack(
-            side="left"
-        )
-        tk.Checkbutton(
-            inner,
-            text="DEBUG",
-            variable=debug_mode,
-            bg=bg,
-            fg="#343434",
-            selectcolor=bg,
-            activebackground=bg,
-            font=(UI_FONT, 8),
-            cursor="hand2",
-        ).pack(side="right")
-
     # ── The active tool ───────────────────────────────────────────────────────
-    def set_active(self, tool: ToolId | None) -> None:
+    def set_active(self, tool: Key | None) -> None:
         skin = self.skin
         previous = self._active
         if previous is not None and previous in self.buttons:
@@ -305,7 +283,7 @@ class Sidebar(tk.Frame):
             self.indicators[tool].config(bg=skin["accent"])
             self.scroll_to(tool)
 
-    def scroll_to(self, tool: ToolId) -> None:
+    def scroll_to(self, tool: Key) -> None:
         """Bring *tool*'s button into view if it is scrolled out of sight."""
         btn = self.buttons.get(tool)
         box = self.canvas.bbox("all")
@@ -420,3 +398,75 @@ class Sidebar(tk.Frame):
         for mark in self.indicators.values():
             mark.config(bg=skin["sb_bg"])
         self.set_active(self._active)
+
+
+def _logo(top: tk.Frame, skin: Skin) -> tk.PhotoImage | None:
+    """The app's badge and name."""
+    bg = skin["sb_bg"]
+    border = skin.get("border", "#2C2C2C")
+    logo = tk.Frame(top, bg=bg)
+    logo.pack(fill="x", padx=px(16), pady=px(20, 0))
+    badge = tk.Canvas(logo, width=px(38), height=px(34), bg=bg, highlightthickness=0)
+    badge.pack(side="left", padx=px(0, 12))
+    try:
+        size = min((32, 48, 64, 128), key=lambda n: (abs(n - px(32)), n))  # sharpest at this scale
+        badge_img = tk.PhotoImage(
+            master=top, file=resource_path("assets", "icons", f"app_{size}.png")
+        )
+        draw_image(badge, px(19), px(17), badge_img)
+    except tk.TclError:
+        badge.create_rectangle(0, 0, px(38), px(34), fill=skin["accent"], outline="")
+        badge_img = None
+    names = tk.Frame(logo, bg=bg)
+    names.pack(side="left", anchor="w")
+    # the app's name is a name: the same in every language
+    tk.Label(names, text=t("adv.tab.ffmpeg"), font=(UI_FONT, 11, "bold"), bg=bg, fg="#CCCCCC").pack(
+        anchor="w"
+    )
+    tk.Label(names, text=t("sidebar.workbench"), font=(UI_FONT, 8), bg=bg, fg="#5A5A5A").pack(
+        anchor="w"
+    )
+    tk.Frame(top, bg=border, height=px(1)).pack(fill="x", padx=px(14), pady=px(16, 0))
+    return badge_img
+
+
+def _new_button(items: tk.Frame, skin: Skin, on_new: Callable[[], object]) -> None:
+    """The "＋ New custom tab" button, under the person's own tabs."""
+    tk.Button(
+        items,
+        text=f"    {t('custom.add_tab')}",
+        font=(UI_FONT, 9, "italic"),
+        bg=skin["sb_bg"],
+        fg=skin["accent"],
+        relief="flat",
+        anchor="w",
+        cursor="hand2",
+        activebackground=skin["sb_hover"],
+        command=lambda: on_new(),
+        bd=0,
+        padx=px(9),
+        pady=px(3),
+    ).pack(fill="x", padx=px(6))
+
+
+def _footer(owner: tk.Frame, skin: Skin, debug_mode: tk.BooleanVar) -> None:
+    bg, border = skin["sb_bg"], skin.get("border", "#2C2C2C")
+    footer = tk.Frame(owner, bg=bg)
+    footer.pack(side="bottom", fill="x")
+    tk.Frame(footer, bg=border, height=px(1)).pack(fill="x")
+    inner = tk.Frame(footer, bg=bg)
+    inner.pack(fill="x", padx=px(14), pady=px(7))
+    tk.Label(inner, text=f"v{APP_VERSION}", bg=bg, fg="#343434", font=(UI_FONT, 8)).pack(
+        side="left"
+    )
+    tk.Checkbutton(
+        inner,
+        text="DEBUG",
+        variable=debug_mode,
+        bg=bg,
+        fg="#343434",
+        selectcolor=bg,
+        activebackground=bg,
+        font=(UI_FONT, 8),
+        cursor="hand2",
+    ).pack(side="right")
