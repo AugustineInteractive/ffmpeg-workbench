@@ -1,6 +1,7 @@
 """
 core/ops/duck.py - the Music Ducker (tabs/audio/ducker.py): music under a video's
-voice, turned down whenever the voice speaks (side-chain compression).
+voice, turned down whenever the voice speaks (side-chain compression), started
+from any point of the track and faded in and out.
 """
 
 from __future__ import annotations
@@ -20,11 +21,17 @@ class Ducking:
     music_volume: float = 0.6
     loop_music: bool = False  # repeat the music to fill the video
     normalise: bool = False  # loudness-normalise the mix
+    music_start: float = 0.0  # where in the music it starts (s)
+    fade_in: float = 0.0  # the music fades in over the video's first seconds
+    fade_out: float = 0.0  # and out over its last
 
     def clamped(self) -> Ducking:
         """Within sidechaincompress's ranges."""
         return replace(
             self,
+            music_start=max(0.0, self.music_start),
+            fade_in=max(0.0, self.fade_in),
+            fade_out=max(0.0, self.fade_out),
             threshold=max(0.000976, min(1.0, self.threshold)),
             ratio=max(1.0, min(20.0, self.ratio)),
             attack=max(0.01, min(2000.0, self.attack)),
@@ -40,7 +47,7 @@ def duck_graph(d: Ducking, duration: float) -> tuple[str, str]:
     st = "aformat=sample_rates=48000:channel_layouts=stereo"
     parts = [
         f"[0:a:0]{st},asplit=2[voice][key]",
-        f"[1:a:0]{st},volume={d.music_volume:.3f},{exact_length(duration)}[music]",
+        f"[1:a:0]{st},volume={d.music_volume:.3f},{exact_length(duration)}{music_fades(d, duration)}[music]",
         f"[music][key]sidechaincompress=threshold={d.threshold}:ratio={d.ratio}:attack={d.attack}:release={d.release}[ducked]",
         "[voice][ducked]amix=inputs=2:duration=first:normalize=0,alimiter=limit=0.97[mixed]",
     ]
@@ -50,10 +57,24 @@ def duck_graph(d: Ducking, duration: float) -> tuple[str, str]:
     return ";".join(parts), "[mixed]"
 
 
+def music_fades(d: Ducking, duration: float) -> str:
+    """The music's fade in and out over a *duration*-second video ("" for none;
+    each at most half the video, so they never overlap)."""
+    fades = ""
+    half = duration / 2
+    if d.fade_in > 0:
+        fades += f",afade=t=in:st=0:d={min(d.fade_in, half):.3f}"
+    if d.fade_out > 0:
+        out = min(d.fade_out, half)
+        fades += f",afade=t=out:st={duration - out:.3f}:d={out:.3f}"
+    return fades
+
+
 def duck_cmd(src: str, music: str, out: str, duration: float, d: Ducking) -> list[str]:
     """*src* (picture copied) with *music* ducked under its voice."""
     graph, sound = duck_graph(d, duration)
     loop = ["-stream_loop", "-1"] if d.loop_music else []
-    cmd = [ff.ffmpeg_path(), "-y", "-i", src, *loop, "-i", music, "-filter_complex", graph]
+    seek = ["-ss", f"{d.music_start:.3f}"] if d.music_start > 0 else []
+    cmd = [ff.ffmpeg_path(), "-y", "-i", src, *loop, *seek, "-i", music, "-filter_complex", graph]
     cmd += ["-map", "0:v?", "-map", sound, "-c:v", "copy", "-c:a", "aac", "-b:a", "256k"]
     return [*cmd, "-t", f"{duration:.3f}", "-movflags", "+faststart", out]

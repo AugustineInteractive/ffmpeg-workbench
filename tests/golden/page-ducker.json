@@ -10,7 +10,10 @@
   "_ratio": 8.0,
   "_release": "300",
   "_src_var": "",
-  "_threshold": 0.015
+  "_threshold": 0.015,
+  "timing.fade_in": "0",
+  "timing.fade_out": "0",
+  "timing.start.var": "0"
  },
  "tree": {
   "children": [
@@ -1071,6 +1074,225 @@
      {
       "activebackground": "#E2E2E2",
       "activeforeground": "#1A1A1A",
+      "background": "#1A1A1A",
+      "borderwidth": 0,
+      "class": "Label",
+      "disabledforeground": "#2C2C2C",
+      "font": "<ui> 10",
+      "foreground": "#E2E2E2",
+      "has_image": false,
+      "pack": {
+       "anchor": "center",
+       "expand": "0",
+       "fill": "none",
+       "ipadx": "0",
+       "ipady": "0",
+       "padx": "0",
+       "pady": "0",
+       "side": "left"
+      },
+      "text": "Music starts at"
+     },
+     {
+      "background": "#1A1A1A",
+      "children": [
+       {
+        "background": "#1E1E1E",
+        "class": "Entry",
+        "disabledforeground": "#2C2C2C",
+        "font": "<ui> 10",
+        "foreground": "#E2E2E2",
+        "has_validatecommand": false,
+        "has_xscrollcommand": false,
+        "highlightthickness": 0,
+        "insertbackground": "#E2E2E2",
+        "pack": {
+         "anchor": "center",
+         "expand": "0",
+         "fill": "none",
+         "ipadx": "0",
+         "ipady": "0",
+         "padx": "(2, 0)",
+         "pady": "0",
+         "side": "left"
+        },
+        "relief": "flat",
+        "selectbackground": "#3A8EE6",
+        "selectforeground": "#FFFFFF",
+        "textvariable": [
+         "var10",
+         "0"
+        ],
+        "width": 9
+       }
+      ],
+      "class": "Frame",
+      "pack": {
+       "anchor": "center",
+       "expand": "0",
+       "fill": "none",
+       "ipadx": "0",
+       "ipady": "0",
+       "padx": "(4, 16)",
+       "pady": "0",
+       "side": "left"
+      },
+      "pack_order": [
+       0
+      ]
+     },
+     {
+      "activebackground": "#E2E2E2",
+      "activeforeground": "#1A1A1A",
+      "background": "#1A1A1A",
+      "borderwidth": 0,
+      "class": "Label",
+      "disabledforeground": "#2C2C2C",
+      "font": "<ui> 10",
+      "foreground": "#E2E2E2",
+      "has_image": false,
+      "pack": {
+       "anchor": "center",
+       "expand": "0",
+       "fill": "none",
+       "ipadx": "0",
+       "ipady": "0",
+       "padx": "0",
+       "pady": "0",
+       "side": "left"
+      },
+      "text": "Fade in (s)"
+     },
+     {
+      "background": "#1E1E1E",
+      "class": "Entry",
+      "disabledforeground": "#2C2C2C",
+      "font": "<ui> 10",
+      "foreground": "#E2E2E2",
+      "has_validatecommand": false,
+      "has_xscrollcommand": false,
+      "highlightthickness": 0,
+      "insertbackground": "#E2E2E2",
+      "pack": {
+       "anchor": "center",
+       "expand": "0",
+       "fill": "none",
+       "ipadx": "0",
+       "ipady": "0",
+       "padx": "(4, 12)",
+       "pady": "0",
+       "side": "left"
+      },
+      "relief": "flat",
+      "selectbackground": "#3A8EE6",
+      "selectforeground": "#FFFFFF",
+      "textvariable": [
+       "var11",
+       "0"
+      ],
+      "width": 5
+     },
+     {
+      "activebackground": "#E2E2E2",
+      "activeforeground": "#1A1A1A",
+      "background": "#1A1A1A",
+      "borderwidth": 0,
+      "class": "Label",
+      "disabledforeground": "#2C2C2C",
+      "font": "<ui> 10",
+      "foreground": "#E2E2E2",
+      "has_image": false,
+      "pack": {
+       "anchor": "center",
+       "expand": "0",
+       "fill": "none",
+       "ipadx": "0",
+       "ipady": "0",
+       "padx": "0",
+       "pady": "0",
+       "side": "left"
+      },
+      "text": "Fade out (s)"
+     },
+     {
+      "background": "#1E1E1E",
+      "class": "Entry",
+      "disabledforeground": "#2C2C2C",
+      "font": "<ui> 10",
+      "foreground": "#E2E2E2",
+      "has_validatecommand": false,
+      "has_xscrollcommand": false,
+      "highlightthickness": 0,
+      "insertbackground": "#E2E2E2",
+      "pack": {
+       "anchor": "center",
+       "expand": "0",
+       "fill": "none",
+       "ipadx": "0",
+       "ipady": "0",
+       "padx": "(4, 12)",
+       "pady": "0",
+       "side": "left"
+      },
+      "relief": "flat",
+      "selectbackground": "#3A8EE6",
+      "selectforeground": "#FFFFFF",
+      "textvariable": [
+       "var12",
+       "0"
+      ],
+      "width": 5
+     },
+     {
+      "activebackground": "#E2E2E2",
+      "activeforeground": "#1A1A1A",
+      "background": "#1A1A1A",
+      "borderwidth": 0,
+      "class": "Label",
+      "disabledforeground": "#2C2C2C",
+      "font": "<ui> 9",
+      "foreground": "#7A7A7A",
+      "has_image": false,
+      "pack": {
+       "anchor": "center",
+       "expand": "0",
+       "fill": "none",
+       "ipadx": "0",
+       "ipady": "0",
+       "padx": "0",
+       "pady": "0",
+       "side": "left"
+      },
+      "text": "(the music fades in as the video starts and out as it ends)"
+     }
+    ],
+    "class": "Frame",
+    "pack": {
+     "anchor": "center",
+     "expand": "0",
+     "fill": "x",
+     "ipadx": "0",
+     "ipady": "0",
+     "padx": "16",
+     "pady": "4",
+     "side": "top"
+    },
+    "pack_order": [
+     0,
+     1,
+     2,
+     3,
+     4,
+     5,
+     6
+    ]
+   },
+   {
+    "background": "#1A1A1A",
+    "children": [
+     {
+      "activebackground": "#E2E2E2",
+      "activeforeground": "#1A1A1A",
       "anchor": "w",
       "background": "#1A1A1A",
       "borderwidth": 0,
@@ -1142,7 +1364,7 @@
       "selectbackground": "#3A8EE6",
       "selectforeground": "#FFFFFF",
       "textvariable": [
-       "var10",
+       "var13",
        ""
       ],
       "width": 56
@@ -1304,7 +1526,8 @@
    6,
    7,
    8,
-   9
+   9,
+   10
   ],
   "ttk_state": []
  }

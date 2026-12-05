@@ -17,6 +17,7 @@ from core.ops import duck as dk
 from core.scaling import px
 from tabs.base_tab import CLR, UI_FONT, BaseTab, make_header
 from tabs.kit import dialogs
+from tabs.kit.time_fields import MomentPicker
 from tabs.kit.tktyped import on_write
 from tabs.widgets import SaveRow
 
@@ -26,6 +27,36 @@ PRESETS = {
     t("ducker.aggressive_speech"): dict(threshold=0.010, ratio=15, attack=5, release=200),
     t("ducker.full_mute_on_voice"): dict(threshold=0.010, ratio=20, attack=5, release=150),
 }
+
+
+class MusicTiming:
+    """Where in the music it starts, and how long it fades in and out."""
+
+    def __init__(self, parent: tk.Misc) -> None:
+        row = tk.Frame(parent)
+        row.pack(fill="x", padx=px(16), pady=px(4))
+        tk.Label(row, text=t("ducker.music_starts_at")).pack(side="left")
+        self.start = MomentPicker(row, value="0", width=9)
+        self.start.pack(side="left", padx=px(4, 16))
+        self.fade_in = tk.StringVar(value="0")
+        self.fade_out = tk.StringVar(value="0")
+        for key, var in (("ducker.fade_in", self.fade_in), ("ducker.fade_out", self.fade_out)):
+            tk.Label(row, text=t(key)).pack(side="left")
+            tk.Entry(row, textvariable=var, width=5, relief="flat").pack(
+                side="left", padx=px(4, 12)
+            )
+        tk.Label(row, text=t("ducker.fades_hint"), fg=CLR["fgdim"], font=(UI_FONT, 9)).pack(
+            side="left"
+        )
+
+    def values(self) -> tuple[float, float, float]:
+        """(start, fade in, fade out) in seconds.  ValueError with a sentence."""
+        from tabs import common
+
+        start = self.start.seconds(0.0, t("ducker.music_starts_at")) or 0.0
+        fade_in = common.number(self.fade_in.get() or "0", t("ducker.fade_in"), 0, 600)
+        fade_out = common.number(self.fade_out.get() or "0", t("ducker.fade_out"), 0, 600)
+        return start, fade_in, fade_out
 
 
 class AudioDuckerTab(BaseTab):
@@ -239,6 +270,7 @@ class AudioDuckerTab(BaseTab):
         tk.Checkbutton(opt_f, text=t("ducker.opt_normalize"), variable=self._normalize).pack(
             side="left"
         )
+        self.timing = MusicTiming(self)
 
     def _build_output(self, lw: int) -> None:
         """Output."""
@@ -323,6 +355,11 @@ class AudioDuckerTab(BaseTab):
         except ValueError:
             messagebox.showwarning(t("common.warning"), t("ducker.msg_invalid_values"))
             return
+        try:
+            music_start, fade_in, fade_out = self.timing.values()
+        except ValueError as exc:
+            messagebox.showwarning(t("common.warning"), str(exc), parent=self)
+            return
 
         duck = dk.Ducking(
             threshold=threshold,
@@ -332,6 +369,9 @@ class AudioDuckerTab(BaseTab):
             music_volume=music_vol,
             loop_music=self._loop_music.get(),
             normalise=self._normalize.get(),
+            music_start=music_start,
+            fade_in=fade_in,
+            fade_out=fade_out,
         ).clamped()
         dur = info.duration
         cmd = dk.duck_cmd(src, music, out, dur, duck)

@@ -6,5 +6,9 @@
   "tts.duck_option": "Lower it while the voice speaks",
   "tts.duck_level_hint": "(the video's sound while the voice speaks; full level in the gaps)",
   "waveform.bleep_button": "Bleep Selection",
-  "waveform.play_selection": "▶ Play selection"
+  "waveform.play_selection": "▶ Play selection",
+  "ducker.music_starts_at": "Music starts at",
+  "ducker.fade_in": "Fade in (s)",
+  "ducker.fade_out": "Fade out (s)",
+  "ducker.fades_hint": "(the music fades in as the video starts and out as it ends)"
 }

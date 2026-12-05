@@ -189,3 +189,32 @@ def test_waveform_bleep_and_preview_filters():
     heard = wf.preview_filter(regions, 4.0, 8.0)  # only the boost touches 4-8 s
     assert heard == wf.region_filter([(1.0, 2.0, "boost", 6.0)])
     assert wf.preview_filter(regions, 2.5, 4.5) == ""
+
+
+# ── Music Ducker: the music started later in the track, faded in and out ────
+
+
+def test_ducker_music_start_and_fades():
+    from core.ops import duck as dk
+
+    plain = dk.Ducking()
+    assert dk.music_fades(plain, 10) == ""
+    graph, _ = dk.duck_graph(plain, 10)
+    assert "afade" not in graph  # as before
+    assert "-ss" not in dk.duck_cmd("v.mp4", "m.mp3", "o.mp4", 10, plain)
+    d = dk.Ducking(music_start=12.5, fade_in=2, fade_out=3, loop_music=True)
+    assert dk.music_fades(d, 10) == ",afade=t=in:st=0:d=2.000,afade=t=out:st=7.000:d=3.000"
+    assert dk.music_fades(dk.Ducking(fade_in=9, fade_out=9), 4) == (
+        ",afade=t=in:st=0:d=2.000,afade=t=out:st=2.000:d=2.000"  # half the video each at most
+    )
+    cmd = dk.duck_cmd("v.mp4", "m.mp3", "o.mp4", 10, d)
+    assert cmd[cmd.index("m.mp3") - 5 : cmd.index("m.mp3")] == [
+        "-stream_loop",
+        "-1",
+        "-ss",
+        "12.500",
+        "-i",
+    ]
+    graph, _ = dk.duck_graph(d, 10)
+    assert "apad=whole_dur=10.000,atrim=duration=10.000,afade=t=in" in graph
+    assert dk.Ducking(music_start=-1, fade_in=-2).clamped().music_start == 0.0

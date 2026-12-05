@@ -189,3 +189,64 @@ def test_waveform_bleep_and_play_selection(ui, media, outdir, monkeypatch):
     assert voice[5] < min(voice[0:3]) - 30  # and the sound under it muted
     tab._clear_regions()
     tab._export_mode.set("video")
+
+
+@pytest.mark.gui
+@pytest.mark.ffmpeg
+def test_ducker_music_starts_later_and_fades(ui, media, outdir, tmp_path):
+    import subprocess
+
+    music = str(tmp_path / "intro_then_song.wav")  # 2 s of 1 kHz "intro", then 220 Hz
+    subprocess.run(
+        [
+            ff.ffmpeg_path(),
+            "-loglevel",
+            "error",
+            "-y",
+            "-f",
+            "lavfi",
+            "-i",
+            "sine=1000:d=2[a];sine=220:d=8[b];[a][b]concat=n=2:v=0:a=1",
+            music,
+        ],
+        check=True,
+    )
+    ui.reset()
+    tab = ui.open("Music Ducker")
+    tab._src_var.set(media["h264"])  # 6 s
+    tab._music_var.set(music)
+    tab._normalize.set(False)
+    tab.timing.start.set(2.0)
+    tab.timing.fade_in.set("1.5")
+    tab.timing.fade_out.set("1.5")
+    out = str(outdir / "ducked_faded.mp4")
+    tab._out_var.set(out)
+    try:
+        tab._render()
+        ui.wait_idle(120)
+    finally:  # the page is shared with the other tests
+        tab._normalize.set(True)
+        tab.timing.start.set(0.0)
+        tab.timing.fade_in.set("0")
+        tab.timing.fade_out.set("0")
+    _ok(ui)
+    intro = levels(out, 0.5, pre="bandpass=f=1000:w=50,bandpass=f=1000:w=50")
+    song = levels(out, 0.5, pre="bandpass=f=220:w=30,bandpass=f=220:w=30")
+    assert max(intro) < -60  # the intro skipped
+    middle = song[5]  # 2.5-3 s: full level
+    assert song[0] < middle - 10 and song[-1] < middle - 10  # faded in and out
+    assert abs(song[4] - middle) < 1.5
+
+
+@pytest.mark.gui
+def test_ducker_bad_fade_is_said(ui, media):
+    ui.reset()
+    tab = ui.open("Music Ducker")
+    tab._src_var.set(media["h264"])
+    tab._music_var.set(media["mp3"])
+    tab.timing.fade_in.set("soon")
+    try:
+        tab._render()
+    finally:
+        tab.timing.fade_in.set("0")
+    assert "Fade in" in str(ui.dialogs.warnings()) and not ui.ffmpeg_commands()
