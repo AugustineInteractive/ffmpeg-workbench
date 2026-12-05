@@ -17,12 +17,13 @@ from tkinter import messagebox
 from core import ffmpeg as ff
 from core import tasks
 from core.i18n import t, t_or
-from core.ops.auto_cropper import detect_bars
+from core.ops.auto_cropper import detect_bars, trim_edges
 from core.ops.crop import crop_chain
 from core.ops.shared import RenderJob
 from core.scaling import px
 from tabs import common
 from tabs.base_tab import CLR, UI_FONT, BaseTab
+from tabs.kit.tktyped import on_write
 from tabs.widgets import CompareView, FileRow, output_section, scroll_body
 
 
@@ -57,6 +58,7 @@ class AutoCropperTab(BaseTab):
             body, text=t("auto_cropper.detect_again"), relief="flat", command=self._detect
         )
         self.btn_detect.pack()
+        self._build_edges(body)
 
         self.encoder, self.out_row = output_section(
             body,
@@ -69,6 +71,44 @@ class AutoCropperTab(BaseTab):
         )
         self.btn_render.pack(pady=px(8))
         self.console = self.make_console_block(body, height=5)
+
+    def _build_edges(self, body: tk.Frame) -> None:
+        """Trim a few more pixels off every side (a thin line left by the bars,
+        or a noisy edge on a video without bars)."""
+        row = tk.Frame(body)
+        row.pack(pady=px(4))
+        self.edge_var = tk.StringVar(value="0")
+        self.form_row(
+            row,
+            0,
+            t("auto_cropper.trim_edges"),
+            tk.Spinbox(row, from_=0, to=200, increment=2, textvariable=self.edge_var, width=5),
+            tk.Label(
+                row, text=t("auto_cropper.trim_edges_hint"), fg=CLR["fgdim"], font=(UI_FONT, 8)
+            ),
+        )
+        on_write(self.edge_var, lambda: self._show_box())
+
+    def final_box(self) -> tuple[int, int, int, int] | None:
+        """What is kept: the picture found, less the edge trim (None: nothing to
+        crop).  ValueError when the edge box isn't a number or leaves too little."""
+        if self._info is None or not self._info.has_video:
+            return self.box
+        w, h = self._info.require_video().display_size
+        margin = int(common.number(self.edge_var.get(), t("auto_cropper.trim_edges"), 0, 4000))
+        try:
+            return trim_edges(self.box, margin, w, h)
+        except ValueError:
+            raise ValueError(t("auto_cropper.trim_edges_too_much")) from None
+
+    def _show_box(self) -> None:
+        """Preview and outline what will be kept."""
+        try:
+            box = self.final_box()
+        except ValueError:
+            return
+        self.compare.set_filter(crop_chain(*box) if box else "")
+        self._draw_bars()
 
     def _source_changed(self, path: str) -> None:
         self._info = ff.try_probe(path)
@@ -91,16 +131,13 @@ class AutoCropperTab(BaseTab):
             if not box or (box[2] >= w - 2 and box[3] >= h - 2):
                 self.box = None
                 self.result_lbl.config(text=t("auto_cropper.no_black_bars_found_nothing_to_crop"))
-                self.compare.set_filter("")
-                self._draw_bars()
-                return
-            self.box = box
-            x, y, bw, bh = box
-            self.result_lbl.config(
-                text=t("auto_cropper.picture_is_bw_bh_at_x_y", bw=bw, bh=bh, x=x, y=y, w=w, h=h)
-            )
-            self.compare.set_filter(crop_chain(x, y, bw, bh))
-            self._draw_bars()
+            else:
+                self.box = box
+                x, y, bw, bh = box
+                self.result_lbl.config(
+                    text=t("auto_cropper.picture_is_bw_bh_at_x_y", bw=bw, bh=bh, x=x, y=y, w=w, h=h)
+                )
+            self._show_box()
 
         tasks.submit(
             partial(detect_bars, path, info.duration),
@@ -114,12 +151,16 @@ class AutoCropperTab(BaseTab):
         c = view.canvas
         c.delete("bars")
         shown = view.image_box()
-        if shown is None or self.box is None or self._info is None or not self._info.has_video:
+        try:
+            keep = self.final_box()
+        except ValueError:
+            keep = None
+        if shown is None or keep is None or self._info is None or not self._info.has_video:
             return
         ix, iy, iw, ih = shown
         vw, vh = self._info.require_video().display_size
         sx, sy = iw / max(1, vw), ih / max(1, vh)
-        x, y, bw, bh = self.box
+        x, y, bw, bh = keep
         kx0, ky0, kx1, ky1 = ix + x * sx, iy + y * sy, ix + (x + bw) * sx, iy + (y + bh) * sy
         for box in (
             (ix, iy, ix + iw, ky0),
@@ -133,7 +174,7 @@ class AutoCropperTab(BaseTab):
                     c.create_text(
                         (box[0] + box[2]) / 2,
                         (box[1] + box[3]) / 2,
-                        text="removed",
+                        text=t("auto_cropper.removed"),
                         fill="#FFFFFF",
                         font=(UI_FONT, 8, "bold"),
                         tags="bars",
@@ -157,7 +198,12 @@ class AutoCropperTab(BaseTab):
         info = common.check_source(self, src)
         if info is None:
             return
-        if not self.box:
+        try:
+            box = self.final_box()
+        except ValueError as exc:
+            messagebox.showwarning(t("common.warning"), str(exc), parent=self)
+            return
+        if not box:
             messagebox.showinfo(
                 t("common.warning"), t("auto_cropper.no_black_bars_were_found_in_this"), parent=self
             )
@@ -165,7 +211,7 @@ class AutoCropperTab(BaseTab):
         out = common.output_for(self, self.out_row, src, "nobars")
         if not out:
             return
-        x, y, w, h = self.box
+        x, y, w, h = box
         common.render(
             self,
             RenderJob(

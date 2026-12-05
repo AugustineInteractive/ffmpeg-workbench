@@ -2,5 +2,9 @@
   "shortifier.start_at": "Start at",
   "shortifier.start_at_hint": "(where the short begins; the length limit counts from here)",
   "shortifier.start_here_tip": "Start where the preview is",
-  "shortifier.start_past_end": "The start is after the end of the video."
+  "shortifier.start_past_end": "The start is after the end of the video.",
+  "auto_cropper.trim_edges": "Trim edges too",
+  "auto_cropper.trim_edges_hint": "px off every side (for a thin line or noisy edge left over)",
+  "auto_cropper.trim_edges_too_much": "Trimming that much off every side leaves almost no picture.",
+  "auto_cropper.removed": "removed"
 }

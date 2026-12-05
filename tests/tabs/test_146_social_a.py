@@ -88,3 +88,50 @@ def test_shortifier_start_past_the_end_is_refused(ui, media, outdir):
     tab.start.var.set("0")
     assert ui.dialogs.warnings()
     assert not (outdir / "never.mp4").exists()
+
+
+# --- Auto-Cropper: trim the edges too ---------------------------------------------
+
+
+def test_auto_cropper_trim_edges():
+    from core.ops.auto_cropper import trim_edges
+
+    assert trim_edges((160, 90, 960, 540), 0, 1280, 720) == (160, 90, 960, 540)
+    assert trim_edges(None, 0, 1280, 720) is None
+    assert trim_edges((160, 90, 960, 540), 4, 1280, 720) == (164, 94, 952, 532)
+    assert trim_edges((160, 90, 960, 540), 3, 1280, 720) == (164, 94, 952, 532)  # kept even
+    assert trim_edges(None, 10, 1281, 721) == (10, 10, 1260, 700)  # no bars: the whole frame
+    with pytest.raises(ValueError):
+        trim_edges(None, 30, 64, 64)
+
+
+@pytest.mark.gui
+@pytest.mark.ffmpeg
+def test_auto_cropper_trims_edges_without_bars(ui, media, outdir):
+    ui.reset()
+    tab = ui.open("Auto-Cropper")
+    _src(ui, tab, media["h264"])
+    ui.wait_for(lambda: str(tab.btn_detect.cget("state")) == "normal", 60)
+    w, h = ff.probe(media["h264"]).require_video().display_size
+    tab.edge_var.set("8")
+    out = str(outdir / "edges.mp4")
+    tab.out_row.set(out)
+    tab._render()
+    ui.wait_idle(120)
+    tab.edge_var.set("0")
+    _ok(ui)
+    assert ff.probe(out, use_cache=False).require_video().display_size == (w - 16, h - 16)
+
+
+@pytest.mark.gui
+def test_auto_cropper_refuses_too_much_trim(ui, media, outdir):
+    ui.reset()
+    tab = ui.open("Auto-Cropper")
+    _src(ui, tab, media["h264"])
+    ui.wait_for(lambda: str(tab.btn_detect.cget("state")) == "normal", 60)
+    tab.edge_var.set("4000")
+    tab.out_row.set(str(outdir / "never.mp4"))
+    tab._render()
+    tab.edge_var.set("0")
+    assert ui.dialogs.warnings()
+    assert not (outdir / "never.mp4").exists()

@@ -47,3 +47,23 @@ def detect_bars(path: str, duration: float, samples: int = 6) -> tuple[int, int,
     x0, y0 = min(b[0] for b in boxes), min(b[1] for b in boxes)
     x1, y1 = max(b[2] for b in boxes), max(b[3] for b in boxes)
     return x0 // 2 * 2, y0 // 2 * 2, (x1 - x0) // 2 * 2, (y1 - y0) // 2 * 2
+
+
+#: the smallest picture an edge trim may leave (each side)
+MIN_SIDE = 16
+
+
+def trim_edges(
+    box: tuple[int, int, int, int] | None, margin: int, width: int, height: int
+) -> tuple[int, int, int, int] | None:
+    """*box* (the picture found inside any bars; None: the whole *width* x *height*
+    frame) with another *margin* px (rounded up to even) taken off every side -
+    for the thin soft or noisy line bars often leave.  None when there is nothing
+    to crop; ValueError when the margin leaves too little picture."""
+    if margin <= 0:
+        return box
+    m = (margin + 1) // 2 * 2
+    x, y, w, h = box if box is not None else (0, 0, width // 2 * 2, height // 2 * 2)
+    if w - 2 * m < MIN_SIDE or h - 2 * m < MIN_SIDE:
+        raise ValueError(margin)
+    return x + m, y + m, w - 2 * m, h - 2 * m
