@@ -21,5 +21,6 @@
   "dynamics.low_pass_hz": "Low-pass (Hz)",
   "dynamics.cleanup_hint": "Cuts rumble (traffic, handling, air-con) below the high-pass and hiss above the low-pass. At 20000 Hz the top is left alone.",
   "mixer.duck_music": "Duck the music under the voices",
-  "mixer.duck_hint": "music, instrumental and ambience tracks dip whenever narration, an interview or the video's own sound is heard"
+  "mixer.duck_hint": "music, instrumental and ambience tracks dip whenever narration, an interview or the video's own sound is heard",
+  "voice_isolation.hear_removed": "▶ Hear what's removed (12 s)"
 }

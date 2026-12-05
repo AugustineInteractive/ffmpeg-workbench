@@ -23,12 +23,17 @@ def denoise_filter(
     reduction_db: float = 12,
     strength: float = 0.00015,
     rumble: bool = True,
+    removed: bool = False,
 ) -> str:
-    parts = ["highpass=f=80"] if rumble else []
+    """The clean-up filter; with *removed*, what it takes away instead (the noise
+    alone, rumble included), to check that no voice goes with it."""
+    parts = ["highpass=f=80"] if rumble and not removed else []
     if method == "neural":
-        parts.append(f"arnndn=model={fl.filter_path(model)}:mix={1.0 - blend:.2f}")
+        mix = -(1.0 - blend) if removed else 1.0 - blend
+        parts.append(f"arnndn=model={fl.filter_path(model)}:mix={mix:.2f}")
     elif method == "nlm":
-        parts.append(f"anlmdn=s={strength:g}")
+        parts.append(f"anlmdn=s={strength:g}" + (":o=n" if removed else ""))
     else:
-        parts.append(f"afftdn=nf={floor_db:g}:nr={reduction_db:g}:tn=1")
+        mode = ":om=n" if removed else ""
+        parts.append(f"afftdn=nf={floor_db:g}:nr={reduction_db:g}:tn=1{mode}")
     return ",".join(parts)

@@ -2,7 +2,8 @@
 every track at once (Audio Extractor), the new sound as an extra track
 (Audio Replacer), every track normalised (Loudness Normalizer), drift fixed (Audio Sync Shifter),
 moments turned down (The Muter), rumble & hiss filter (Audio Dynamics),
-music ducked under the voices (Audio Mixer)."""
+music ducked under the voices (Audio Mixer), what's removed heard on its own
+(Voice Isolation)."""
 
 import subprocess
 
@@ -18,6 +19,7 @@ from core.ops import mixer as mx
 from core.ops import mute
 from core.ops import silence as sil
 from core.ops import sync as sy
+from core.ops import voice_isolation as vi
 
 # ── Silence Remover: the pauses sped up instead of cut ──────────────────────
 
@@ -158,6 +160,19 @@ def test_mix_graph_without_voices_or_ducking_is_as_before():
         assert graph == mx.mix_graph([plain, plain], mx.Master(), 10.0)
     graph = mx.mix_graph([plain, music], mx.Master(duck=False), 10.0)
     assert "sidechaincompress" not in graph
+
+
+# ── Voice Isolation: hear what's removed ────────────────────────────────────
+
+
+def test_denoise_filter_can_give_what_it_removes():
+    neural = vi.denoise_filter("neural", model="/m/sh.rnnn", blend=0.25, removed=True)
+    assert neural.startswith("arnndn=") and neural.endswith(":mix=-0.75")  # no high-pass
+    assert vi.denoise_filter("fft", floor_db=-40, reduction_db=20, removed=True) == (
+        "afftdn=nf=-40:nr=20:tn=1:om=n"
+    )
+    assert vi.denoise_filter("nlm", rumble=False, removed=True) == "anlmdn=s=0.00015:o=n"
+    assert vi.denoise_filter("fft", rumble=False) == "afftdn=nf=-30:nr=12:tn=1"
 
 
 # ── The pages ────────────────────────────────────────────────────────────────
@@ -454,3 +469,33 @@ def test_mixer_ducks_the_music_under_the_voice(ui, media, talk, outdir):
         dips.append(speaking - quiet)
     assert dips[0] == pytest.approx(0, abs=1.0)
     assert dips[1] < -6
+
+
+@pytest.mark.gui
+@pytest.mark.ffmpeg
+def test_voice_isolation_lets_you_hear_what_is_removed(ui, outdir, tmp_path, monkeypatch):
+    """The button previews the noise alone: run through FFmpeg, a tone in hiss
+    comes out as hiss with the tone left out."""
+    from tabs import common
+
+    noisy = str(tmp_path / "noisy.wav")
+    cmd = [ff.ffmpeg_path(), "-y", "-f", "lavfi", "-i", "sine=frequency=440:duration=4"]
+    cmd += ["-f", "lavfi", "-i", "anoisesrc=d=4:c=white:a=0.02:r=44100"]
+    cmd += ["-filter_complex", "[0][1]amix=inputs=2:normalize=0", noisy]
+    subprocess.run(cmd, check=True, capture_output=True)
+    heard = []
+    monkeypatch.setattr(common, "preview_audio", lambda _tab, src, af: heard.append((src, af)))
+    ui.reset()
+    tab = ui.open("Voice Isolation")
+    _src(ui, tab, noisy)
+    tab.method_var.set("fft")
+    tab._preview_removed()
+    _ok(ui)
+    ((src, af),) = heard
+    assert src == noisy and af.endswith(":om=n") and "highpass" not in af
+    removed = str(outdir / "removed.wav")
+    run = [ff.ffmpeg_path(), "-y", "-i", noisy, "-af", af, removed]
+    subprocess.run(run, check=True, capture_output=True)
+    tone_in, tone_out = _band_volume(noisy, 440, 1, 2), _band_volume(removed, 440, 1, 2)
+    assert tone_out < tone_in - 15  # the tone (the "voice") stays out of it...
+    assert _mean_volume(removed, 1, 2) > -60  # ...the hiss is there

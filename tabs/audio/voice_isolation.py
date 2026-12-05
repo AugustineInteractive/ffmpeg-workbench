@@ -10,7 +10,8 @@ Remove background noise from speech.
 * Non-local means (anlmdn): only offered when it passes a self-test - the
   filter crashes in some FFmpeg builds (9.0.2 included).
 
-Optional rumble filter, preview, audio-only or video output.
+Optional rumble filter, preview - of the result, or of just what is taken
+away, to check no voice goes with the noise - audio-only or video output.
 """
 
 from __future__ import annotations
@@ -155,6 +156,12 @@ class VoiceIsolationTab(BaseTab):
         tk.Button(
             opt, text=t("voice_changer.preview_12_s"), relief="flat", command=self._preview
         ).pack(anchor="w", pady=px(4))
+        tk.Button(
+            opt,
+            text=t("voice_isolation.hear_removed"),
+            relief="flat",
+            command=self._preview_removed,
+        ).pack(anchor="w", pady=px(0, 4))
 
     def _build_output(self, body: tk.Frame) -> None:
         """Where the result goes, the button and the log."""
@@ -176,7 +183,8 @@ class VoiceIsolationTab(BaseTab):
         else:
             self.custom_row.pack_forget()
 
-    def _filter(self) -> str:
+    def _filter(self, removed: bool = False) -> str:
+        """The clean-up filter (*removed*: what it takes away, alone)."""
         method = self.method_var.get()
         model = ""
         if method == "neural":
@@ -200,15 +208,20 @@ class VoiceIsolationTab(BaseTab):
                 self.red_var.get(), t("voice_isolation.reduction"), 0.01, 97
             ),
             rumble=self.rumble_var.get(),
+            removed=removed,
         )
 
-    def _preview(self) -> None:
+    def _preview(self, removed: bool = False) -> None:
         try:
-            af = self._filter()
+            af = self._filter(removed)
         except ValueError as exc:
             messagebox.showwarning(t("common.warning"), str(exc), parent=self)
             return
         common.preview_audio(self, self.src_row.path, af)
+
+    def _preview_removed(self) -> None:
+        """Listen to just what the clean-up takes away: noise, never words."""
+        self._preview(removed=True)
 
     def _render(self) -> None:
         src = self.src_row.path
