@@ -1,4 +1,11 @@
 {
   "contact_sheet.skip_dark_frames": "Skip dark frames",
-  "contact_sheet.skip_dark_frames_tip": "A frame that is nearly all black (a fade, the gap between two scenes) is swapped for a moment just before or after it."
+  "contact_sheet.skip_dark_frames_tip": "A frame that is nearly all black (a fade, the gap between two scenes) is swapped for a moment just before or after it.",
+  "snapshot.sharpest_nearby": "Sharpest nearby",
+  "snapshot.sharpest_nearby_tip": "Moves to the sharpest frame within half a second either side: less motion blur, crisper edges.",
+  "snapshot.looking_for_the_sharpest": "Looking for the sharpest frame nearby…",
+  "snapshot.this_frame_is_the_sharpest": "This frame is already the sharpest one nearby.",
+  "snapshot.moved_later_to_sharpest": "Moved {n} frames later, to the sharpest one nearby.",
+  "snapshot.moved_earlier_to_sharpest": "Moved {n} frames earlier, to the sharpest one nearby.",
+  "snapshot.couldn_t_measure_sharpness": "Couldn't measure the frames here."
 }

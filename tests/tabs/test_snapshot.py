@@ -446,3 +446,73 @@ def test_ctrl_a_selects_everything_in_any_text_box(ui):
         assert text.get("sel.first", "sel.last").rstrip("\n") == "one\ntwo"
     finally:
         win.destroy()
+
+
+# ── Sharpest nearby ──────────────────────────────────────────────────────────
+
+
+def test_blur_is_read_per_frame_from_the_log():
+    log = [
+        "[Parsed_metadata_2 @ 0x1] frame:0    pts:0       pts_time:0",
+        "[Parsed_metadata_2 @ 0x1] lavfi.blur=14.1",
+        "[Parsed_metadata_2 @ 0x1] frame:1    pts:512     pts_time:0.04",
+        "[Parsed_metadata_2 @ 0x1] lavfi.blur=5.2",
+        "something else",
+    ]
+    assert snapshot.parse_blur(log, 10.0) == [(10.0, 14.1), (10.04, 5.2)]
+    assert snapshot.parse_blur([], 0.0) == []
+
+
+def test_the_sharpest_frame_wins_and_a_sharp_enough_one_stays():
+    scores = [(1.0, 9.0), (1.1, 4.0), (1.2, 8.0), (1.5, 4.05)]
+    assert snapshot.sharpest(scores, 1.2) == 1.1  # the least blur
+    assert snapshot.sharpest(scores, 1.45) == 1.5  # as sharp (within 3 %) and nearer
+    assert snapshot.sharpest([(1.0, 5.0), (1.04, 4.9)], 1.0) == 1.0  # no point moving
+    assert snapshot.sharpest([], 1.0) is None
+
+
+@pytest.fixture
+def mostly_blurred(tmp_path):
+    """4 s at 25 fps, blurred except frames 40 to 45 (1.6 s to 1.8 s)."""
+    path = str(tmp_path / "blurred.mp4")
+    graph = "[0]split[a][b];[b]gblur=sigma=6[bl];[bl][a]overlay=enable='between(n,40,45)'"
+    head = [ff.ffmpeg_path(), "-hide_banner", "-loglevel", "error", "-y", "-f", "lavfi"]
+    cmd = [*head, "-i", "testsrc2=s=640x360:r=25:d=4", "-filter_complex", graph]
+    r = subprocess.run(
+        [*cmd, "-c:v", "libx264", "-pix_fmt", "yuv420p", path], capture_output=True, text=True
+    )
+    assert r.returncode == 0, r.stderr
+    return path
+
+
+@pytest.mark.ffmpeg
+def test_blurdetect_finds_the_sharp_frames(mostly_blurred):
+    from core import proc
+
+    cmd = snapshot.sharpness_cmd(mostly_blurred, 1.2, 1.0)
+    log = proc.run(cmd, timeout=60, merge_stderr=True).stdout.splitlines()
+    scores = snapshot.parse_blur(log, 1.2)
+    assert 25 <= len(scores) <= 26  # one second at 25 fps, both ends
+    best = snapshot.sharpest(scores, 1.3)
+    assert best is not None and 1.6 - 1e-3 <= best <= 1.8 + 1e-3
+
+
+@pytest.mark.gui
+@pytest.mark.ffmpeg
+def test_sharpest_nearby_moves_the_slider_to_a_sharp_frame(ui, mostly_blurred):
+    ui.reset()
+    tab = ui.open("Snapshot")
+    assert tab.load_file(mostly_blurred)
+    ui.pump(0.3)
+    framestep.touch(tab.slider)
+    for _ in range(32):  # frame 32, 1.28 s: blurred
+        framestep.on_key(ui.app, None, 1)
+    assert tab._frame() == 32
+    tab.btn_sharp.invoke()
+    ui.wait_for(lambda: str(tab.btn_sharp.cget("state")) == "normal", timeout=60)
+    assert 40 <= tab._frame() <= 45
+    assert "later" in tab.result_lbl.cget("text"), tab.result_lbl.cget("text")
+
+    tab.btn_sharp.invoke()  # already there
+    ui.wait_for(lambda: str(tab.btn_sharp.cget("state")) == "normal", timeout=60)
+    assert "already" in tab.result_lbl.cget("text")

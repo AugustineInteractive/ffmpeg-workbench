@@ -33,7 +33,19 @@ from core import proc as _proc
 from core import tasks
 from core.hardware import reveal_file
 from core.i18n import Labels, t, t_or
-from core.ops.snapshot import Box, Picture, build_chain, frame_name, out_size, sar, save_command
+from core.ops.snapshot import (
+    NEARBY,
+    Box,
+    Picture,
+    build_chain,
+    frame_name,
+    out_size,
+    parse_blur,
+    sar,
+    save_command,
+    sharpest,
+    sharpness_cmd,
+)
 from core.procenv import child_env
 from core.scaling import px
 from tabs import framestep
@@ -286,11 +298,19 @@ class SnapshotTab(BaseTab):
             )
             b.pack(side="left", padx=px(0, 2))
             add_tooltip(b, tip)
+        self._build_sharpest(row)
         self.pos_lbl = tk.Label(row, text="", fg=CLR["accent"], font=(MONO_FONT, 10, "bold"))
         self.pos_lbl.pack(side="left", padx=px(12, 0))
         tk.Label(row, text=t("snapshot.go_to")).pack(side="left", padx=px(16, 4))
         self.goto_var = tk.StringVar()
         return body, row
+
+    def _build_sharpest(self, row: tk.Frame) -> None:
+        self.btn_sharp = tk.Button(
+            row, text=t("snapshot.sharpest_nearby"), relief="flat", command=self._find_sharpest
+        )
+        self.btn_sharp.pack(side="left", padx=px(6, 0))
+        add_tooltip(self.btn_sharp, t("snapshot.sharpest_nearby_tip"))
 
     def _build_picture(self, body: tk.Frame, row: tk.Frame) -> None:
         goto = tk.Entry(row, textvariable=self.goto_var, width=13, relief="flat")
@@ -415,6 +435,50 @@ class SnapshotTab(BaseTab):
         )
         framestep.touch(self.slider)
 
+    def _find_sharpest(self) -> None:
+        """Look half a second either side for the frame with the least blur."""
+        if self._info is None:
+            self.result_lbl.config(text=t("time_fields.choose_a_video_first"), fg=CLR["orange"])
+            return
+        at = self._frame() / self._fps
+        start = self._seek(max(0.0, at - NEARBY))
+        cmd = sharpness_cmd(self.file_path, start, 2 * NEARBY + 1.0 / self._fps)
+        self.btn_sharp.config(state="disabled")
+        self.result_lbl.config(text=t("snapshot.looking_for_the_sharpest"), fg=CLR["fgdim"])
+        tasks.submit(
+            partial(_blur_scores, cmd, start),
+            on_done=partial(self._sharpest_found, self.file_path, at),
+            on_error=self._sharpest_failed,
+            name="SnapshotSharpest",
+        )
+
+    def _sharpest_found(self, path: str, at: float, scores: list[tuple[float, float]]) -> None:
+        self.btn_sharp.config(state="normal")
+        if path != self.file_path:
+            return
+        best = sharpest(scores, at)
+        if best is None:
+            self._sharpest_failed(None)
+            return
+        moved = round(framestep.snap(best, self._fps) * self._fps) - self._frame()
+        last = float(self.slider.cget("to"))
+        set_scale(self.slider, min(last, max(0.0, framestep.snap(best, self._fps))))
+        framestep.touch(self.slider)
+        if moved == 0:
+            text = t("snapshot.this_frame_is_the_sharpest")
+        else:
+            key = (
+                "snapshot.moved_later_to_sharpest"
+                if moved > 0
+                else "snapshot.moved_earlier_to_sharpest"
+            )
+            text = t(key, n=abs(moved))
+        self.result_lbl.config(text=text, fg=CLR["fgdim"])
+
+    def _sharpest_failed(self, _exc: BaseException | None) -> None:
+        self.btn_sharp.config(state="normal")
+        self.result_lbl.config(text=t("snapshot.couldn_t_measure_sharpness"), fg=CLR["orange"])
+
     # ── Picture ───────────────────────────────────────────────────────
     def chain(self) -> str:
         info = self._info
@@ -535,3 +599,8 @@ class SnapshotTab(BaseTab):
     def _reveal(self) -> None:
         if self._saved and os.path.isfile(self._saved):
             reveal_file(self._saved)
+
+
+def _blur_scores(cmd: list[str], start: float) -> list[tuple[float, float]]:
+    """(time, blur) of each frame ``sharpness_cmd`` looked at (run off the UI thread)."""
+    return parse_blur(_proc.run(cmd, timeout=120, merge_stderr=True).stdout.splitlines(), start)

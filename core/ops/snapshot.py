@@ -7,6 +7,8 @@ Pure functions: values in, FFmpeg arguments out - no widgets, no Tk.
 from __future__ import annotations
 
 import os
+import re
+from collections.abc import Sequence
 from dataclasses import dataclass
 
 from core import ffmpeg as ff
@@ -179,3 +181,60 @@ def save_command(path: str, at: float, chain: str, out: str) -> list[str]:
         "mixed",
         out,
     ]
+
+
+# ── The sharpest frame nearby ────────────────────────────────────────────────
+
+#: how far either side of the frame shown "Sharpest nearby" looks (seconds)
+NEARBY = 0.5
+_FRAME = re.compile(r"pts_time:(-?\d+(?:\.\d+)?)")
+_BLUR = re.compile(r"lavfi\.blur=(\d+(?:\.\d+)?)")
+
+
+def sharpness_cmd(path: str, start: float, length: float) -> list[str]:
+    """How blurred each frame from *start* for *length* seconds is (FFmpeg's
+    blurdetect, on a smaller copy so it is quick); ``parse_blur`` reads the log."""
+    vf = "scale=640:-2,blurdetect=block_width=32:block_height=32,metadata=print:key=lavfi.blur"
+    head = [ff.ffmpeg_path(), "-hide_banner", "-nostdin", "-ss", ff.ts(start), "-i", path]
+    return [
+        *head,
+        "-t",
+        f"{length:.3f}",
+        "-map",
+        "0:v:0",
+        "-an",
+        "-sn",
+        "-dn",
+        "-vf",
+        vf,
+        "-f",
+        "null",
+        "-",
+    ]
+
+
+def parse_blur(log: Sequence[str], start: float) -> list[tuple[float, float]]:
+    """(time in the video, blur) per frame from ``sharpness_cmd``'s log, where
+    the command started at *start* (its times count from there)."""
+    out: list[tuple[float, float]] = []
+    at: float | None = None
+    for line in log:
+        if m := _FRAME.search(line):
+            at = start + float(m.group(1))
+        elif (m := _BLUR.search(line)) and at is not None:
+            out.append((round(at, 4), float(m.group(1))))
+            at = None
+    return out
+
+
+def sharpest(scores: Sequence[tuple[float, float]], around: float) -> float | None:
+    """The time of the sharpest frame in *scores* (the least blur), the one
+    nearest *around* when several are as sharp.  The frame at *around* stays
+    when it is within 3 % of the sharpest (no point moving).  None: no scores."""
+    if not scores:
+        return None
+    best = min(blur for _t, blur in scores)
+    here = min(scores, key=lambda s: abs(s[0] - around))
+    if here[1] <= best * 1.03:
+        return here[0]
+    return min((s for s in scores if s[1] <= best * 1.03), key=lambda s: abs(s[0] - around))[0]

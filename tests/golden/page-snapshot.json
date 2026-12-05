@@ -1,20 +1,20 @@
 {
  "settings": {
-  "accurate_var": true,
-  "brightness_var": 0.0,
-  "contrast_var": 1.0,
-  "crop_var": false,
-  "deep_var": false,
-  "deint_var": true,
-  "denoise_var": "Off",
   "goto_var": "",
+  "picture.accurate_var": true,
+  "picture.brightness_var": 0.0,
+  "picture.contrast_var": 1.0,
+  "picture.crop_var": false,
+  "picture.deep_var": false,
+  "picture.deint_var": true,
+  "picture.denoise_var": "Off",
+  "picture.saturation_var": 1.0,
+  "picture.sharpen_var": "Off",
+  "picture.size_var": "The video's own size",
+  "picture.square_var": true,
+  "picture.tonemap_var": true,
   "pos_var": 0.0,
-  "saturation_var": 1.0,
-  "sharpen_var": "Off",
-  "size_var": "The video's own size",
-  "square_var": true,
-  "src_row.var": "",
-  "tonemap_var": true
+  "src_row.var": ""
  },
  "tree": {
   "children": [
@@ -642,6 +642,37 @@
               "width": 4
              },
              {
+              "activebackground": "#1C1C1C",
+              "activeforeground": "#FFFFFF",
+              "background": "#212121",
+              "binds": [
+               "<Button>",
+               "<Enter>",
+               "<Leave>"
+              ],
+              "borderwidth": 0,
+              "class": "Button",
+              "cursor": "hand2",
+              "disabledforeground": "#2C2C2C",
+              "font": "<ui> 10",
+              "foreground": "#E2E2E2",
+              "has_command": true,
+              "has_image": false,
+              "highlightthickness": 0,
+              "pack": {
+               "anchor": "center",
+               "expand": "0",
+               "fill": "none",
+               "ipadx": "0",
+               "ipady": "0",
+               "padx": "(6, 0)",
+               "pady": "0",
+               "side": "left"
+              },
+              "relief": "flat",
+              "text": "Sharpest nearby"
+             },
+             {
               "activebackground": "#E2E2E2",
               "activeforeground": "#1A1A1A",
               "background": "#1A1A1A",
@@ -761,7 +792,8 @@
              4,
              5,
              6,
-             7
+             7,
+             8
             ]
            }
           ],
