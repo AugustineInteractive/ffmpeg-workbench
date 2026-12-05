@@ -14,6 +14,7 @@ import os
 import shutil
 import tkinter as tk
 from collections.abc import Mapping
+from functools import partial
 from tkinter import messagebox, ttk
 
 from core import ffmpeg as ff
@@ -22,7 +23,8 @@ from core.ops.shared import frame_rate
 from core.ops.side_by_side import Arrangement, Clip, build_graph, labels_script, sbs_cmd
 from core.scaling import px
 from tabs import common
-from tabs.base_tab import BaseTab
+from tabs.base_tab import BaseTab, add_tooltip
+from tabs.kit.time_fields import MomentPicker
 from tabs.widgets import FileRow, output_section, scroll_body
 
 LAYOUTS = Labels(
@@ -60,6 +62,10 @@ LENGTH = Labels(
 )
 
 
+def _path_of(row: FileRow) -> str:
+    return row.path
+
+
 class SideBySideTab(BaseTab):
     def __init__(self, parent: tk.Misc) -> None:
         super().__init__(parent)
@@ -84,6 +90,7 @@ class SideBySideTab(BaseTab):
         self.rows: list[FileRow] = []
         self.label_vars: list[tk.StringVar] = []
         self.speed_vars: list[tk.StringVar] = []
+        self.starts: list[MomentPicker] = []
         for i in range(4):
             line = tk.Frame(clips)
             line.pack(fill="x", pady=px(2))
@@ -106,9 +113,14 @@ class SideBySideTab(BaseTab):
                 values=["0.25", "0.5", "0.75", "1.0", "1.25", "1.5", "2.0"],
                 width=5,
             ).pack(side="left")
+            tk.Label(line, text=t("side_by_side.from")).pack(side="left", padx=px(6, 2))
+            start = MomentPicker(line, value="0", width=8, source=partial(_path_of, fr))
+            start.pack(side="left")
+            add_tooltip(start.entry, t("side_by_side.from_tip"))
             self.rows.append(fr)
             self.label_vars.append(lv)
             self.speed_vars.append(sv)
+            self.starts.append(start)
 
         lay = tk.LabelFrame(body, text=t("side_by_side.layout"), padx=px(12), pady=px(6))
         lay.pack(fill="x", padx=px(20), pady=px(4))
@@ -234,10 +246,17 @@ class SideBySideTab(BaseTab):
                 speed = common.number(
                     self.speed_vars[i].get(), t("side_by_side.clip_i_speed", i=i + 1), 0.1, 4
                 )
+                start = self.starts[i].seconds(0.0, t("side_by_side.clip_i_from", i=i + 1)) or 0.0
             except ValueError as exc:
                 messagebox.showwarning(t("common.warning"), str(exc), parent=self)
                 return None
-            clips.append(Clip(path, info.duration, info.has_audio, self.label_vars[i].get(), speed))
+            if start >= info.duration - 0.1:
+                messagebox.showwarning(
+                    t("common.warning"), t("side_by_side.starts_after_end", i=i + 1), parent=self
+                )
+                return None
+            label = self.label_vars[i].get()
+            clips.append(Clip(path, info.duration, info.has_audio, label, speed, start))
         return clips
 
     def _render(self) -> None:
@@ -260,7 +279,7 @@ class SideBySideTab(BaseTab):
         if not out:
             return
         length = self._key(LENGTH, self.length_var, "shortest")
-        longest = max(c.duration / c.speed for c in clips)
+        longest = max(c.length for c in clips)
         from core.paths import temp_dir
 
         work = temp_dir("sbs_")

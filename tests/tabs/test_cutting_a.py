@@ -226,3 +226,26 @@ def test_rotate_flip_as_a_builder_step_turns_only_its_own_video(ui, media):
 
     step = add_step(ui, tab, "rotate_flip", turn)
     assert step.cmds and len(step.cmds) == 1
+
+
+@pytest.mark.gui
+@pytest.mark.ffmpeg
+def test_side_by_side_starts_each_clip_where_asked(ui, media, outdir):
+    tab = ui.open("Side-by-Side")
+    tab.rows[0].var.set(media["h264"])
+    tab.rows[1].var.set(media["h264_b"])
+    tab.starts[0].var.set("00:02.5")
+    clips = tab._clips("side")
+    assert [c.start for c in clips] == [2.5, 0.0]
+    tab.starts[1].var.set("9")  # past the end of a 4 s clip
+    assert tab._clips("side") is None and ui.dialogs.warnings()
+    tab.starts[1].var.set("soon")
+    assert tab._clips("side") is None and len(ui.dialogs.warnings()) == 2
+    tab.starts[1].var.set("0")
+    out = str(outdir / "sbs.mp4")
+    tab.out_row.set(out)
+    tab._render()
+    ui.wait_idle(180)
+    assert not ui.dialogs.errors(), ui.dialogs.errors()
+    ui.assert_media(out, video=True, audio=True, min_duration=3.4, max_duration=3.6)
+    tab.starts[0].var.set("0")

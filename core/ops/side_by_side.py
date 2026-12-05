@@ -25,6 +25,12 @@ class Clip:
     has_audio: bool
     label: str = ""
     speed: float = 1.0
+    start: float = 0.0  # where in the clip it starts (to line clips up)
+
+    @property
+    def length(self) -> float:
+        """How long it plays: from *start* to its end, at its speed."""
+        return max(0.0, self.duration - self.start) / self.speed
 
 
 def cells(layout: str, n: int, w: int, h: int) -> list[Cell]:
@@ -145,7 +151,7 @@ def _audio(clips: Sequence[Clip], arr: Arrangement, total: float) -> list[str]:
 def build_graph(clips: Sequence[Clip], arr: Arrangement) -> tuple[str, float, bool]:
     """(filter_complex, total seconds, has_audio_out)."""
     n = len(clips)
-    durs = [c.duration / c.speed for c in clips]
+    durs = [c.length for c in clips]
     total = min(durs) if arr.length == "shortest" else max(durs)
     boxes = cells(arr.layout, n, arr.width, arr.height)
     parts = [_clip_chain(i, c, boxes[min(i, len(boxes) - 1)], arr) for i, c in enumerate(clips)]
@@ -206,10 +212,12 @@ def sbs_cmd(
     loop_to: float | None = None,
 ) -> list[str]:
     """The arrangement (*graph*: [v], and [a] with *audio*), *total* seconds;
-    clips shorter than *loop_to* repeat."""
+    each clip from its start; clips shorter than *loop_to* repeat."""
     inputs: list[str] = []
     for c in clips:
-        if loop_to is not None and c.duration / c.speed < loop_to - 0.05:
+        if loop_to is not None and c.length < loop_to - 0.05:
             inputs += ["-stream_loop", "-1"]
+        if c.start > 0:
+            inputs += ["-ss", f"{c.start:.3f}"]
         inputs += ["-i", c.path]
     return graph_encode_cmd(inputs, graph, venc, container, out, audio=audio, limit=total)

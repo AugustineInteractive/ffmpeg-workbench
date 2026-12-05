@@ -28,5 +28,9 @@
   "rotate_flip.anticlockwise": "90° anticlockwise ↺",
   "rotate_flip.several": "↻ Several files at once…",
   "rotate_flip.several_tip": "Choose your settings below, then pick several videos (sideways phone clips, say): they are all turned the same way in one go. Each is saved next to its original as name_rotated, losslessly where it can be.",
-  "rotate_flip.several_queued": "Turning {n} files the same way - each is saved next to its original."
+  "rotate_flip.several_queued": "Turning {n} files the same way - each is saved next to its original.",
+  "side_by_side.from": "From",
+  "side_by_side.from_tip": "Where in this clip to start - to line the clips up, so the same moment (a clap, a jump) plays in both at once.",
+  "side_by_side.clip_i_from": "Clip {i} from",
+  "side_by_side.starts_after_end": "Clip {i} would start after it ends - choose an earlier 'From' time."
 }

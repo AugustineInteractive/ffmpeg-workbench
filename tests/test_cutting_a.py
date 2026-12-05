@@ -10,6 +10,7 @@ from core import encoders as enc
 from core import ffmpeg as ff
 from core.ops import crossfader as xf
 from core.ops import rotate_flip, splicer, trim
+from core.ops import side_by_side as sbs
 from core.ops import splitter as sp
 
 
@@ -268,3 +269,36 @@ def test_joiner_evens_out_a_quiet_clip(media, tmp_path):
 )
 def test_rotate_batch_keeps_the_container_only_when_lossless(src, lossless, want):
     assert rotate_flip.batch_extension(src, lossless) == want
+
+
+# ── Side-by-Side: each clip from its own start ───────────────────────────────
+
+
+def test_side_by_side_clip_length_counts_from_its_start():
+    assert sbs.Clip("a.mp4", 10.0, True, speed=2.0, start=4.0).length == 3.0
+    assert sbs.Clip("a.mp4", 10.0, True, start=12.0).length == 0.0
+    clips = [sbs.Clip("a.mp4", 10.0, True, start=4.0), sbs.Clip("b.mp4", 8.0, True)]
+    arr = sbs.Arrangement(layout="side", width=1280, height=720, fps="30")
+    _graph, total, _audio = sbs.build_graph(clips, arr)
+    assert total == 6.0  # the shortest: 10 s from 4 s in
+    venc = enc.video("h264", "low", speed="fastest", hw="off", container="mp4")
+    argv = sbs.sbs_cmd(clips, _graph, venc, "mp4", total, "o.mp4", audio=True)
+    assert argv[argv.index("a.mp4") - 3 : argv.index("a.mp4")] == ["-ss", "4.000", "-i"]
+    assert argv[argv.index("b.mp4") - 1] == "-i" and "-ss" not in argv[argv.index("a.mp4") :]
+
+
+@pytest.mark.ffmpeg
+def test_side_by_side_lines_up_clips_by_their_start(media, outdir):
+    a = ff.probe(media["h264"])
+    b = ff.probe(media["h264_b"])
+    clips = [
+        sbs.Clip(media["h264"], a.duration, True, start=2.5),
+        sbs.Clip(media["h264_b"], b.duration, True, start=1.0),
+    ]
+    arr = sbs.Arrangement(layout="side", width=640, height=360, fps="30")
+    graph, total, has_audio = sbs.build_graph(clips, arr)
+    out = str(outdir / "lined_up.mp4")
+    venc = enc.video("h264", "low", speed="fastest", hw="off", container="mp4")
+    argv = sbs.sbs_cmd(clips, graph, venc, "mp4", total, out, audio=has_audio)
+    assert ff.run(argv, duration=total).ok
+    assert total == pytest.approx(3.0) and ff.probe(out).duration == pytest.approx(3.0, abs=0.1)
