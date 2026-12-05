@@ -4668,7 +4668,7 @@
   "custom.choose_file_first": "Nejprve vyberte soubor ke zpracování.",
   "custom.no_actions": "Tato karta zatím nemá co spustit: přidejte nástroj, příkaz nebo kód (✏ Upravit kartu).",
   "custom.running": "Spouští se akce ({n}) karty {tab}…",
-  "custom.trying": "Akce se zkoušejí na prvních {seconds} sekundách…",
+  "custom.trying": "Zkouším akce na {seconds} s od místa náhledu…",
   "custom.tried": "Vyzkoušeno: náhledy ukazují výsledek (nic se neuložilo).",
   "custom.try_failed": "Vyzkoušení se nepovedlo: {error}",
   "custom.copied": "Příkazy jsou zkopírované (Ctrl+V je vloží):",

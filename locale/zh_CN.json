@@ -4668,7 +4668,7 @@
   "custom.choose_file_first": "请先选择要处理的文件。",
   "custom.no_actions": "此标签页还没有可运行的内容：请添加工具、命令或代码（✏ 编辑标签页）。",
   "custom.running": "正在运行 {tab} 的 {n} 个操作…",
-  "custom.trying": "正在用前 {seconds} 秒试运行这些操作…",
+  "custom.trying": "正在从预览所在位置开始，对 {seconds} 秒试用这些操作…",
   "custom.tried": "试运行完成：预览中显示的是结果（未保存任何内容）。",
   "custom.try_failed": "试运行失败：{error}",
   "custom.copied": "命令已复制（按 Ctrl+V 粘贴）：",

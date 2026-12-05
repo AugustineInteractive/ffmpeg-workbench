@@ -4668,7 +4668,7 @@
   "custom.choose_file_first": "Kies eerst het bestand om mee te werken.",
   "custom.no_actions": "Dit tabblad heeft nog niets om uit te voeren: voeg een tool, een opdracht of code toe (✏ Tabblad bewerken).",
   "custom.running": "{n} actie(s) van {tab} uitvoeren…",
-  "custom.trying": "De acties proberen op de eerste {seconds} seconden…",
+  "custom.trying": "De acties worden geprobeerd op {seconds} seconden vanaf waar het voorbeeld staat…",
   "custom.tried": "Geprobeerd: de voorbeelden tonen het resultaat (er is niets opgeslagen).",
   "custom.try_failed": "Proberen is niet gelukt: {error}",
   "custom.copied": "De opdrachten zijn gekopieerd (Ctrl+V plakt ze):",

@@ -4668,7 +4668,7 @@
   "custom.choose_file_first": "Chagua kwanza faili ya kufanyia kazi.",
   "custom.no_actions": "Kichupo hiki bado hakina cha kuendesha: ongeza zana, amri au msimbo (✏ Hariri kichupo).",
   "custom.running": "Inaendesha vitendo {n} vya {tab}…",
-  "custom.trying": "Inajaribu vitendo kwenye sekunde {seconds} za kwanza…",
+  "custom.trying": "Inajaribu vitendo kwenye sekunde {seconds} kuanzia mahali onyesho la kuhakiki lilipo…",
   "custom.tried": "Imejaribiwa: onyesho la kuhakiki linaonyesha matokeo (hakuna kilichohifadhiwa).",
   "custom.try_failed": "Jaribio halikufanikiwa: {error}",
   "custom.copied": "Amri zimenakiliwa (Ctrl+V huzibandika):",

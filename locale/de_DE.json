@@ -4668,7 +4668,7 @@
   "custom.choose_file_first": "Wählen Sie zuerst die zu bearbeitende Datei.",
   "custom.no_actions": "Dieser Tab hat noch nichts auszuführen: Fügen Sie ein Werkzeug, einen Befehl oder Code hinzu (✏ Tab bearbeiten).",
   "custom.running": "{n} Aktion(en) von {tab} werden ausgeführt…",
-  "custom.trying": "Die Aktionen werden an den ersten {seconds} Sekunden ausprobiert…",
+  "custom.trying": "Die Aktionen werden an {seconds} Sekunden ab der Vorschau-Stelle ausprobiert…",
   "custom.tried": "Ausprobiert: Die Vorschauen zeigen das Ergebnis (nichts wurde gespeichert).",
   "custom.try_failed": "Das Ausprobieren hat nicht geklappt: {error}",
   "custom.copied": "Die Befehle sind kopiert (Strg+V fügt sie ein):",

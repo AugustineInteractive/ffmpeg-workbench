@@ -4668,7 +4668,7 @@
   "custom.choose_file_first": "Pilih dulu file yang akan dikerjakan.",
   "custom.no_actions": "Tab ini belum punya apa pun untuk dijalankan: tambahkan alat, perintah, atau kode (✏ Edit tab).",
   "custom.running": "Menjalankan {n} tindakan dari {tab}…",
-  "custom.trying": "Mencoba tindakan pada {seconds} detik pertama…",
+  "custom.trying": "Mencoba aksi pada {seconds} detik dari posisi pratinjau…",
   "custom.tried": "Sudah dicoba: pratinjau menampilkan hasilnya (tidak ada yang disimpan).",
   "custom.try_failed": "Percobaan tidak berhasil: {error}",
   "custom.copied": "Perintah sudah disalin (Ctrl+V untuk menempelkannya):",

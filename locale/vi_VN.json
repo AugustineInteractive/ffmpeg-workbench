@@ -4668,7 +4668,7 @@
   "custom.choose_file_first": "Hãy chọn tệp cần xử lý trước.",
   "custom.no_actions": "Tab này chưa có gì để chạy: hãy thêm một công cụ, một lệnh hoặc mã (✏ Sửa tab).",
   "custom.running": "Đang chạy {n} thao tác của {tab}…",
-  "custom.trying": "Đang thử các thao tác trên {seconds} giây đầu…",
+  "custom.trying": "Đang thử các thao tác trên {seconds} giây từ vị trí xem trước…",
   "custom.tried": "Đã thử: bản xem trước hiển thị kết quả (không lưu gì cả).",
   "custom.try_failed": "Thử không thành công: {error}",
   "custom.copied": "Đã sao chép các lệnh (Ctrl+V để dán):",

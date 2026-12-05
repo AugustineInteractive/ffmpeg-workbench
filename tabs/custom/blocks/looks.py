@@ -107,24 +107,38 @@ class PreviewView(BlockView):
             view = self.views[1 if result else 0]
             if not result:  # a new file: the old result no longer belongs to it
                 self.views[1].clear()
-            self._load(view, path)
+            self._load(view, path, result=result)
         elif self.views:
-            self._load(self.views[0], path)
+            self._load(self.views[0], path, result=result)
         elif self.show is Preview.WAVEFORM:
             self._waveform(path)
         else:
             self._facts(path)
 
-    def _load(self, view: FramePreview, path: str) -> None:
+    def _load(self, view: FramePreview, path: str, *, result: bool) -> None:
         info = ff.try_probe(path)
-        self.duration = max(self.duration, info.duration if info else 0.0)
-        self.scale.configure(to=max(self.duration, 0.01))
-        view.load(path, info.duration if info else 0.0, min(float(self.pos.get()), self.duration))
+        length = info.duration if info else 0.0
+        if not result:
+            self.duration = length
+            self.scale.configure(to=max(length, 0.01))
+            if float(self.pos.get()) <= 0 < length:  # the very start is often black
+                self.pos.set(round(length * 0.25, 2))
+            self.ctx.moment = float(self.pos.get())
+        view.load(path, length, self._at(view, result=result))
+
+    def _at(self, view: FramePreview, *, result: bool) -> float:
+        """Where *view* shows the slider's moment (a tried piece starts later in the file)."""
+        at = float(self.pos.get())
+        return max(0.0, at - self.ctx.result_from) if result else at
 
     def _moved(self) -> None:
-        for view in self.views:
+        self.ctx.moment = float(self.pos.get())
+        for i, view in enumerate(self.views):
             if view.path:
-                view.show(float(self.pos.get()))
+                result = view.path == self.ctx.result and (
+                    self.show is not Preview.COMPARE or i == 1
+                )
+                view.show(self._at(view, result=result))
 
     def _play(self) -> None:
         playing = any(v.playing for v in self.views)

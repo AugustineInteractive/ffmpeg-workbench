@@ -173,13 +173,15 @@ def _follow(
     return -1 if cancelled() else rc
 
 
-def clip_cmd(src: str, seconds: float, out: str) -> list[str]:
-    """The first *seconds* of *src*, losslessly (what "Try it" runs the actions on)."""
+def clip_cmd(src: str, seconds: float, out: str, start: float = 0.0) -> list[str]:
+    """*seconds* of *src* from *start*, losslessly (what "Try it" runs the actions on)."""
     return [
         ff.ffmpeg_path(),
         "-y",
         "-v",
         "error",
+        "-ss",
+        f"{max(0.0, start):.3f}",
         "-t",
         f"{seconds:g}",
         "-i",

@@ -4668,7 +4668,7 @@
   "custom.choose_file_first": "Önce üzerinde çalışılacak dosyayı seçin.",
   "custom.no_actions": "Bu sekmede henüz çalıştırılacak bir şey yok: bir araç, komut ya da kod ekleyin (✏ Sekmeyi düzenle).",
   "custom.running": "{tab} sekmesinin {n} eylemi çalıştırılıyor…",
-  "custom.trying": "Eylemler ilk {seconds} saniyede deneniyor…",
+  "custom.trying": "Eylemler önizlemenin olduğu yerden {seconds} saniyede deneniyor…",
   "custom.tried": "Denendi: önizlemeler sonucu gösteriyor (hiçbir şey kaydedilmedi).",
   "custom.try_failed": "Deneme işe yaramadı: {error}",
   "custom.copied": "Komutlar kopyalandı (Ctrl+V ile yapıştırın):",

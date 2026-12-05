@@ -4668,7 +4668,7 @@
   "custom.choose_file_first": "Najpierw wybierz plik do pracy.",
   "custom.no_actions": "Ta karta nie ma jeszcze nic do uruchomienia: dodaj narzędzie, polecenie lub kod (✏ Edytuj kartę).",
   "custom.running": "Wykonywanie akcji karty {tab}: {n}…",
-  "custom.trying": "Wypróbowywanie akcji na pierwszych {seconds} sekundach…",
+  "custom.trying": "Próba działań na {seconds} s od miejsca podglądu…",
   "custom.tried": "Wypróbowano: podglądy pokazują wynik (nic nie zostało zapisane).",
   "custom.try_failed": "Wypróbowanie się nie udało: {error}",
   "custom.copied": "Polecenia zostały skopiowane (Ctrl+V je wkleja):",

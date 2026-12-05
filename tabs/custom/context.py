@@ -34,6 +34,8 @@ class TabContext:
         self.console: tk.Text | None = None  # the log block's (or the page's own, below)
         self.run_button: Callable[[], tk.Button] = lambda: page.btn_render  # type: ignore[attr-defined]
         self.result = ""  # the file the actions made last
+        self.result_from = 0.0  # where in the main file the result starts ("Try it" makes a piece)
+        self.moment = 0.0  # the moment the previews show (where "Try it" starts)
         self.save_soon: Callable[[], object] = lambda: None  # the page keeps the design
         self.set_up: Callable[[str], object] = lambda _uid: None  # a tool block's window
         self.doing: Doing | None = None  # what the buttons do (the page's runner)

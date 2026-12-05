@@ -1,5 +1,169 @@
 # Changelog
 
+## 1.4.6
+
+Make your own tabs, something new in every tool, two new skins, two new
+languages, a Privacy page, and FFmpeg 9.1.
+
+### 🧩 Your own tabs
+
+- **＋ New custom tab** (in the sidebar's new **My tabs** section, on Home and in
+  the menu bar) makes a tab of your own, as many as you like. Each can be
+  renamed, given an icon and a line about what it's for, moved to any section,
+  favourited, copied, shared as a file, or deleted.
+- A tab is made of **blocks** you add, order and set up with **✏ Edit tab**:
+  - **files in and out**, and a **time range**;
+  - **values** your commands use: a slider, a number, a choice, words, a tick
+    box, another file;
+  - **actions that run in order**, each working on what the one before made:
+    any **tool of the app** (set up in its own window, as a Builder step),
+    **your own FFmpeg command** (`{source}`, `{output}`, `{value:name}`,
+    `{start}`, `{end}` filled in; only FFmpeg or ffprobe can run, never a
+    shell), or **your own Python code** (only when turned on in Settings ›
+    Privacy);
+  - **previews**: a frame with a slider, the file playing, before and after, the
+    waveform, or the file's facts;
+  - **buttons** (run, try on 5 seconds, run one action, open the folder or the
+    result, copy the commands, cancel), **notes** and a **log**.
+- Custom tabs show up in favourites, recent tools, the Start page's search, the
+  menus, and - with one file in and one out - as **All-in-One Builder steps**.
+
+### Something new in every tool
+
+**Cutting room**
+- **Crossfader:** fade the whole result in from black and out at the end.
+- **Quick Trimmer:** keyframes shown on the timeline; start a lossless cut exactly on one.
+- **Manual Multi-Splitter:** a clip per chapter, or per time in a list copied to the clipboard.
+- **The Splicer:** take the next part of the same clip in one click; remove a segment; the total length.
+- **Batch Joiner:** even out the volume of clips recorded at different levels.
+- **Rotate & Flip:** turn several files the same way at once.
+- **Side-by-Side:** start each clip from its own moment, to line them up.
+- **Beat Sync Cutter:** cut to just part of the song, and fade it out.
+- **Smart Reframe:** place a still window anywhere, not only in the centre.
+- **Manual Crop:** the crop can glide from one place to another (a pan).
+- **Video Reverser:** play the backwards part faster or slower.
+- **Freeze Frame:** freeze at several moments in one go.
+- **Clip Looper:** repeat until the loop lasts a set time.
+- **Multi-Clip Sequencer:** fade through black between clips.
+- **Scene Detector:** save a picture of each scene.
+- **Timeline Editor:** save the frame at the playhead as a picture.
+
+**Social & format**
+- **The Shortifier:** choose where the short starts.
+- **Auto-Cropper:** trim a few more pixels off every edge.
+- **Pro GIF Maker:** a smooth loop that fades the end into the start.
+- **WebM Maker:** AV1 as well as VP9 and VP8.
+- **Watermarker:** the text tiled across the whole picture.
+- **Image Watermark:** a logo's plain white or black backdrop made see-through.
+- **Hard-Subber:** shift subtitles that are out of step with the speech.
+- **Auto-Subtitles:** subtitles for just part of a video.
+- **Subtitle Converter:** leave out the text for the hard of hearing ([door slams], JOHN:).
+- **Animated Titles:** a title card at each of the video's chapters.
+- **Frame Extractor:** the sharpest frame near the moment chosen.
+- **Contact Sheet:** skip dark frames (fades, black gaps between scenes).
+- **Snapshot:** jump to the sharpest frame nearby.
+- **Intro/Outro Maker:** a logo on the card.
+- **Slideshow Maker:** fade in from black and out at the end.
+- **Chapter Markers:** start from the chapters a video already has.
+- **Thumbnail Maker:** fill another shape without black bars (crop, or over a blurred copy).
+- **Video Collage:** each clip's name on its picture.
+- **Video Downloader:** pick some of a playlist's videos, and skip ones downloaded before.
+- **Webcam Studio:** a countdown before recording, and stop after a set time.
+- **Auto Highlights:** make one reel of the highlights.
+- **Screen Recorder:** a countdown before recording, and hide the window while it records.
+
+**Audio**
+- **Silence Remover:** speed the pauses up instead of cutting them.
+- **Audio Extractor:** save every sound track at once, one file each.
+- **Audio Replacer:** add the new sound as an extra track, keeping the original.
+- **Loudness Normalizer:** normalise every sound track at once.
+- **Audio Sync Shifter:** fix sound that drifts further out of sync over time.
+- **The Muter:** turn chosen moments down instead of silencing them.
+- **Audio Dynamics:** a rumble & hiss filter at the start of the chain.
+- **Audio Mixer:** duck the music under the voices automatically.
+- **Voice Isolation:** hear just what the clean-up takes away.
+- **Voice Changer:** change the voice only between two times.
+- **TTS Voice-Over:** lower the video's sound only while the voice speaks.
+- **Waveform Editor:** bleep out a word, and hear the selection with the changes.
+- **Laugh Track Remover:** clean only between two times, leaving the theme tunes alone.
+- **Music Ducker:** start the music anywhere in the track, and fade it in and out.
+- **Karaoke Generator:** see the next line coming (two-line karaoke).
+- **Audio Converter:** change the speed, keeping the pitch.
+- **MIDIfier:** a melody as one clean line of notes, on any of the 128 instruments.
+
+**Transcoder**
+- **Universal Downsizer:** split a long video into parts that each fit the limit.
+- **Proxy Generator:** burn the clip name and timecode in; skip clips already done.
+- **Codec Cruncher:** test 10 seconds first to see how big the file will be and how long it takes.
+- **HDR to SDR:** brightness and colour sliders for the converted picture.
+- **Tracks & Remux:** keep or leave out every track in a language with one tick.
+- **Compare & Quality:** save any moment as a picture, side by side or as the difference.
+- **Format Converter:** choose the audio quality (up to 320 kb/s), and add a whole folder.
+- **Resolution Scaler:** fill the sides with a blurred copy instead of black bars.
+- **Framerate Interpolator:** make a variable frame rate steady in one click; and
+  **smooth motion on the graphics card** (NVIDIA optical flow, new in FFmpeg 9.1)
+  where the card can do it.
+- **Encode Queue:** retry failed jobs, and move waiting jobs up or down.
+- **Preset Manager:** try a preset on 10 seconds and see how big the whole file would be.
+- **Media Inspector:** check a whole file for damage.
+- **Metadata Cleaner:** cleans photos too (JPEG, PNG, WebP), the picture untouched.
+- **Batch Processor:** take in subfolders, and skip files already done.
+
+**Colour & visuals**
+- **Media Generator:** an A/V sync test, and burnt-in timecode.
+- **Special Effects:** comic-book speed lines.
+- **LUT Applicator:** convert log footage with a camera LUT before the look.
+- **Basic Color Corrector:** auto levels and auto white balance.
+- **Colour Match:** match the whole histogram, shadows to highlights.
+- **Video Scopes:** check the whole video for exposure and level problems.
+- **Speed Ramper:** make the result last exactly as long as you say.
+- **Deshaker:** try other settings without analysing the video again.
+- **Background Remover:** colour pop, and the mask on its own for editors.
+- **Beauty & Skin:** tint the lips, and choose how much skin texture stays.
+- **Green Screen Keyer:** shrink and soften the keyed edge.
+- **Denoise:** also smooth out blockiness and colour banding.
+- **Deinterlace:** check whether the video really is interlaced.
+- **Sharpen:** sharpen edges only, leaving grain, skin and sky alone.
+- **Picture-in-Picture:** crop the inset's own edges.
+- **Privacy Blur:** oval regions, for faces.
+- **Text Blurrer:** keep each box hidden a little longer, for text that fades.
+- **Animated Zoom:** a handheld camera shake on any move.
+- **Transition Studio:** choose where the cut happens.
+
+### Settings › Privacy
+
+- **Keep a log** can be turned off: nothing more is written to the log.
+- **Delete securely**: the logs - or any files or folder you choose - are written
+  over, then deleted (with an honest note on what SSDs and copy-on-write
+  filesystems can't promise).
+- Custom tabs may run **Python code** only when you turn it on here.
+
+### Skins and languages
+
+- Two new skins: **Light** (dark text on white, for bright rooms) and **High
+  Contrast** (white and yellow on black, every text at least 4.5:1).
+- Two new languages: **Telugu (తెలుగు)** and **Swedish (Svenska)** - 34 in all.
+- Every new string translated into every language.
+
+### FFmpeg 9.1
+
+- The bundled FFmpeg is **9.1**: its rewritten AAC encoder gives better sound at
+  the same size in everything the app makes, Voice Isolation's non-local means
+  is back (9.1 fixed the crash it was hidden for), and 9.0.3's fixes are in.
+- 9.1's AAC encoder can stall on a tone in silence in its default rate control;
+  the app always uses its average-bitrate control, which never does.
+
+### Under the hood
+
+- Every page is now made of parts that own their own settings, no class is
+  over 400 lines, and what the settings mean is plain, tested code; each page's
+  look and settings are checked on every change.
+- Fixes: Freeze Frame's white flash no longer whitens the video before the
+  freeze; the Splicer understands times like 01:23.4; Snapshot works in every
+  language; the Video Downloader fetches subtitles without freezing the window
+  and its batch queue no longer stops on an item with no title; TTS
+  Voice-Over's video box sits where it belongs; more labels are translated.
+
 ## 1.4.5
 
 A bigger Timeline Editor, ten new effects, a "Surprise me" button, and work on

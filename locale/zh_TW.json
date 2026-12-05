@@ -4668,7 +4668,7 @@
   "custom.choose_file_first": "請先選擇要處理的檔案。",
   "custom.no_actions": "這個分頁還沒有可執行的內容：請新增工具、指令或程式碼（✏ 編輯分頁）。",
   "custom.running": "正在執行 {tab} 的 {n} 個動作…",
-  "custom.trying": "正在用前 {seconds} 秒試跑這些動作…",
+  "custom.trying": "正在從預覽所在位置開始，對 {seconds} 秒試用這些動作…",
   "custom.tried": "試跑完成：預覽中顯示的是結果（沒有儲存任何東西）。",
   "custom.try_failed": "試跑失敗：{error}",
   "custom.copied": "指令已複製（按 Ctrl+V 貼上）：",

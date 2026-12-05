@@ -4668,7 +4668,7 @@
   "custom.choose_file_first": "Escolha primeiro o arquivo a trabalhar.",
   "custom.no_actions": "Esta guia ainda não tem nada para executar: adicione uma ferramenta, um comando ou código (✏ Editar guia).",
   "custom.running": "Executando {n} ação(ões) de {tab}…",
-  "custom.trying": "Testando as ações nos primeiros {seconds} segundos…",
+  "custom.trying": "Testando as ações em {seconds} segundos a partir de onde está a prévia…",
   "custom.tried": "Testado: as pré-visualizações mostram o resultado (nada foi salvo).",
   "custom.try_failed": "O teste não funcionou: {error}",
   "custom.copied": "Os comandos foram copiados (Ctrl+V cola):",

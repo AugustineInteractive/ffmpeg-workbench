@@ -4668,7 +4668,7 @@
   "custom.choose_file_first": "Pilih fail untuk diusahakan dahulu.",
   "custom.no_actions": "Tab ini belum ada apa-apa untuk dijalankan: tambah alat, perintah atau kod (✏ Sunting tab).",
   "custom.running": "Menjalankan {n} tindakan dalam {tab}…",
-  "custom.trying": "Mencuba tindakan pada {seconds} saat pertama…",
+  "custom.trying": "Mencuba tindakan pada {seconds} saat dari kedudukan pratonton…",
   "custom.tried": "Sudah dicuba: pratonton menunjukkan hasilnya (tiada apa-apa disimpan).",
   "custom.try_failed": "Percubaan tidak berjaya: {error}",
   "custom.copied": "Perintah telah disalin (Ctrl+V menampalnya):",

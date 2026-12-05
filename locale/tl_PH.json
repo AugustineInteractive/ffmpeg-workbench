@@ -4668,7 +4668,7 @@
   "custom.choose_file_first": "Piliin muna ang file na gagawan.",
   "custom.no_actions": "Wala pang mapapatakbo ang tab na ito: magdagdag ng tool, command o code (✏ I-edit ang tab).",
   "custom.running": "Pinapatakbo ang {n} aksyon ng {tab}…",
-  "custom.trying": "Sinusubukan ang mga aksyon sa unang {seconds} segundo…",
+  "custom.trying": "Sinusubukan ang mga aksyon sa {seconds} segundo mula sa kinalalagyan ng preview…",
   "custom.tried": "Nasubukan na: ipinapakita ng mga preview ang resulta (walang na-save).",
   "custom.try_failed": "Hindi gumana ang pagsubok: {error}",
   "custom.copied": "Nakopya na ang mga command (Ctrl+V para i-paste):",

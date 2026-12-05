@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "ffmpeg-workbench"
-version = "1.4.5"
+version = "1.4.6"
 description = "FFmpeg Workbench: a video and audio toolkit powered by FFmpeg"
 requires-python = ">=3.11"
 license = "PolyForm-Noncommercial-1.0.0"

@@ -4668,7 +4668,7 @@
   "custom.choose_file_first": "먼저 작업할 파일을 선택하세요.",
   "custom.no_actions": "이 탭에는 아직 실행할 것이 없습니다: 도구, 명령 또는 코드를 추가하세요(✏ 탭 편집).",
   "custom.running": "{tab}의 작업 {n}개 실행 중…",
-  "custom.trying": "처음 {seconds}초로 작업을 시험하는 중…",
+  "custom.trying": "미리보기 위치부터 {seconds}초 동안 작업을 시험하는 중…",
   "custom.tried": "시험 완료: 미리보기에 결과가 표시됩니다(아무것도 저장하지 않았습니다).",
   "custom.try_failed": "시험하지 못했습니다: {error}",
   "custom.copied": "명령을 복사했습니다(Ctrl+V로 붙여넣기):",

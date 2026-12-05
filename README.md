@@ -22,8 +22,8 @@ stick...) and run it. No administrator password needed.
 
 | System | Download | Run |
 |---|---|---|
-| **Windows 10 / 11** (64-bit) | `FFmpeg-Workbench_1.4.5_Windows_Portable.zip` | Unzip it, then double-click **Start FFmpeg Workbench** in the folder. |
-| **Linux** (any distribution from 2018 on, 64-bit) | `ffmpeg-workbench-1.4.5-linux-x86_64-portable.tar.gz` | Extract it, then run `./ffmpeg-workbench` in the folder. `./add-to-menu.sh` adds it to your applications menu. |
+| **Windows 10 / 11** (64-bit) | `FFmpeg-Workbench_1.4.6_Windows_Portable.zip` | Unzip it, then double-click **Start FFmpeg Workbench** in the folder. |
+| **Linux** (any distribution from 2018 on, 64-bit) | `ffmpeg-workbench-1.4.6-linux-x86_64-portable.tar.gz` | Extract it, then run `./ffmpeg-workbench` in the folder. `./add-to-menu.sh` adds it to your applications menu. |
 
 Everything is included: FFmpeg, the downloader, offline speech recognition, the
 upscalers and the app's own Python. Nothing else needs to be set up. The portable
@@ -35,11 +35,11 @@ between computers.
 
 | System | Download | Install |
 |---|---|---|
-| **Windows 10 / 11** (64-bit) | `FFmpeg-Workbench_1.4.5_Windows_Setup.exe` | Run it. An earlier version is upgraded in place. |
-| **Ubuntu** | `ffmpeg-workbench_1.4.5_ubuntu_amd64.deb` | `sudo apt install ./ffmpeg-workbench_1.4.5_ubuntu_amd64.deb` |
-| **Debian** | `ffmpeg-workbench_1.4.5_debian_amd64.deb` | `sudo apt install ./ffmpeg-workbench_1.4.5_debian_amd64.deb` |
-| **Fedora** | `ffmpeg-workbench-1.4.5-fedora.tar.gz` | Extract it, then run `./install.sh` |
-| **Arch** | `ffmpeg-workbench-1.4.5-arch.tar.gz` | Extract it, then run `makepkg -si` (or `./install.sh`) |
+| **Windows 10 / 11** (64-bit) | `FFmpeg-Workbench_1.4.6_Windows_Setup.exe` | Run it. An earlier version is upgraded in place. |
+| **Ubuntu** | `ffmpeg-workbench_1.4.6_ubuntu_amd64.deb` | `sudo apt install ./ffmpeg-workbench_1.4.6_ubuntu_amd64.deb` |
+| **Debian** | `ffmpeg-workbench_1.4.6_debian_amd64.deb` | `sudo apt install ./ffmpeg-workbench_1.4.6_debian_amd64.deb` |
+| **Fedora** | `ffmpeg-workbench-1.4.6-fedora.tar.gz` | Extract it, then run `./install.sh` |
+| **Arch** | `ffmpeg-workbench-1.4.6-arch.tar.gz` | Extract it, then run `makepkg -si` (or `./install.sh`) |
 
 </details>
 
@@ -57,6 +57,19 @@ thumbnails and waveforms on the clips; and an autosave that brings your work
 back after a crash.
 
 ![Timeline Editor](screenshots/00_timeline_editor.png)
+
+### 🧩 Your own tabs
+
+Make a tab of your own - as many as you like - from blocks: the file to work on,
+sliders and other values, previews (a frame, the file playing, before and after,
+the waveform), buttons, notes and a log, and the actions that make the result,
+run in order: any tool of the app (set up in its own window), your own FFmpeg
+command with `{source}`, `{output}` and `{value:name}` filled in (only FFmpeg or
+ffprobe can run - never a shell), or, if you turn it on, your own Python code.
+Rename it, give it an icon, move it to any section, favourite it, share it as a
+file - and use it as a step of the All-in-One Builder.
+
+![A custom tab](screenshots/01_custom_tab.png)
 
 ### 📷 Webcam Studio
 
@@ -211,7 +224,8 @@ Every tool has a screenshot in [Every tool, up close](#every-tool-up-close).
 | 🔊 **Audio** | Loudness Normalizer · Voice Isolation · Silence Remover · Audio Mixer · Music Ducker · Audio Replacer · Audio Sync Shifter · The Muter · Audio Dynamics · Voice Changer · TTS Voice-Over · Waveform Editor · Laugh Track Remover · Karaoke Generator · Audio Converter · Audio Extractor · MIDIfier |
 | ⚙ **Transcoder** | Universal Downsizer · Codec Cruncher · HDR to SDR · Tracks & Remux · Compare & Quality · Format Converter · Resolution Scaler (with FSR/NIS/AI upscaling) · Framerate Interpolator · Proxy Generator · Encode Queue · Preset Manager · Media Inspector · Metadata Cleaner · Batch Processor |
 | 🎨 **Colour & visuals** | Basic Color Corrector · LUT Applicator · Colour Match · Video Scopes · Special Effects · Background Remover · Beauty & Skin · Speed Ramper · Deshaker · Green Screen Keyer · Denoise · Sharpen · Deinterlace · Picture-in-Picture · Privacy Blur · Text Blurrer · Animated Zoom · Transition Studio · Media Generator |
-| ⚙ **Settings** | FFmpeg · Defaults · Behaviour · Hotkeys · Network · Skins · Language · Storage · System Info · Developer |
+| 🧩 **My tabs** | Your own tabs, made from blocks - as many as you like |
+| ⚙ **Settings** | FFmpeg · Defaults · Behaviour · Hotkeys · Network · Skins (incl. Light and High Contrast) · Language (34) · Storage · Privacy · System Info · Developer |
 
 ![Home: every tool at a glance](screenshots/home.png)
 
@@ -899,7 +913,7 @@ copies of:
 | Tool | Version | Used for |
 |---|---|---|
 | [Python](https://www.python.org/) with Tk | 3.14.10 (Tk 9.0.4) | Runs the app; included, so it doesn't need to be installed |
-| [FFmpeg](https://ffmpeg.org/) | 9.0.2 | All video and audio processing, with libplacebo, libvmaf, rubberband and more |
+| [FFmpeg](https://ffmpeg.org/) | 9.1 | All video and audio processing, with libplacebo, libvmaf, rubberband and more |
 | [yt-dlp](https://github.com/yt-dlp/yt-dlp) | 2026.11.23 | Video Downloader |
 | [Deno](https://deno.com/) | 2.9.8 | A JavaScript runtime yt-dlp uses for some sites |
 | [bgutil-ytdlp-pot-provider](https://github.com/Brainicism/bgutil-ytdlp-pot-provider) | 2.0.2 | The Video Downloader's bot checks (run by Deno) |

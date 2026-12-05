@@ -4668,7 +4668,7 @@
   "custom.choose_file_first": "まず処理するファイルを選んでください。",
   "custom.no_actions": "このタブにはまだ実行するものがありません: ツール、コマンド、コードのいずれかを追加してください (✏ タブを編集)。",
   "custom.running": "{tab} のアクションを {n} 件実行中…",
-  "custom.trying": "最初の {seconds} 秒でアクションを試しています…",
+  "custom.trying": "プレビューの位置から {seconds} 秒間でアクションを試しています…",
   "custom.tried": "試しました: プレビューに結果が表示されています (何も保存していません)。",
   "custom.try_failed": "試せませんでした: {error}",
   "custom.copied": "コマンドをコピーしました (Ctrl+V で貼り付け):",

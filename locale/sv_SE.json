@@ -4668,7 +4668,7 @@
   "custom.choose_file_first": "Välj filen att arbeta med först.",
   "custom.no_actions": "Den här fliken har inget att köra än: lägg till ett verktyg, ett kommando eller kod (✏ Redigera flik).",
   "custom.running": "Kör {n} åtgärd(er) i {tab}…",
-  "custom.trying": "Testar åtgärderna på de första {seconds} sekunderna…",
+  "custom.trying": "Provar åtgärderna på {seconds} sekunder från där förhandsvisningen är…",
   "custom.tried": "Testat: förhandsvisningarna visar resultatet (inget sparades).",
   "custom.try_failed": "Testet fungerade inte: {error}",
   "custom.copied": "Kommandona är kopierade (Ctrl+V klistrar in dem):",

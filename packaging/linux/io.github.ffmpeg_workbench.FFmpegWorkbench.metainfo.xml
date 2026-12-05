@@ -21,6 +21,13 @@
   <url type="bugtracker">@REPO_URL@/issues</url>
   <content_rating type="oars-1.1"/>
   <releases>
+    <release version="1.4.6" date="2026-12-06">
+      <description>
+        <p>Make your own tabs from blocks (tools, your own FFmpeg commands, previews and
+          buttons), something new in every tool, Light and High Contrast skins, Telugu and
+          Swedish, a Privacy page (turn the log off, delete securely), and FFmpeg 9.1.</p>
+      </description>
+    </release>
     <release version="1.4.5" date="2026-12-05">
       <description>
         <p>A bigger Timeline Editor (copy and paste, ripple delete, close gaps, detach sound,

@@ -4668,7 +4668,7 @@
   "custom.choose_file_first": "Scegli prima il file su cui lavorare.",
   "custom.no_actions": "Questa scheda non ha ancora niente da eseguire: aggiungi uno strumento, un comando o del codice (✏ Modifica scheda).",
   "custom.running": "Esecuzione di {n} azione/i di {tab}…",
-  "custom.trying": "Prova delle azioni sui primi {seconds} secondi…",
+  "custom.trying": "Prova delle azioni su {seconds} secondi dal punto dell'anteprima…",
   "custom.tried": "Prova fatta: le anteprime mostrano il risultato (non è stato salvato nulla).",
   "custom.try_failed": "La prova non è riuscita: {error}",
   "custom.copied": "I comandi sono stati copiati (Ctrl+V li incolla):",

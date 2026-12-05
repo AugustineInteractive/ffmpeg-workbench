@@ -4668,7 +4668,7 @@
   "custom.choose_file_first": "Choose the file wey you wan work on first.",
   "custom.no_actions": "This tab never get anything to run: add one tool, command or code (✏ Edit tab).",
   "custom.running": "E dey run {n} action(s) of {tab}…",
-  "custom.trying": "E dey try the actions for the first {seconds} seconds…",
+  "custom.trying": "We dey try the actions for {seconds} seconds from where the preview dey…",
   "custom.tried": "We don try am: the previews dey show the result (nothing save).",
   "custom.try_failed": "The try no work: {error}",
   "custom.copied": "The commands don copy (Ctrl+V go paste dem):",

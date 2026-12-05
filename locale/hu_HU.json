@@ -4668,7 +4668,7 @@
   "custom.choose_file_first": "Előbb válassza ki a feldolgozandó fájlt.",
   "custom.no_actions": "Ezen a lapon még nincs mit futtatni: adjon hozzá eszközt, parancsot vagy kódot (✏ Lap szerkesztése).",
   "custom.running": "{n} művelet futtatása ezen a lapon: {tab}…",
-  "custom.trying": "A műveletek kipróbálása az első {seconds} másodpercen…",
+  "custom.trying": "A műveletek kipróbálása {seconds} másodpercen, az előnézet helyétől…",
   "custom.tried": "Kipróbálva: az előnézetek az eredményt mutatják (semmi sem lett mentve).",
   "custom.try_failed": "A kipróbálás nem sikerült: {error}",
   "custom.copied": "A parancsok a vágólapra kerültek (Ctrl+V-vel beillesztheti őket):",

@@ -86,11 +86,14 @@ class CommandView(BlockView):
             font=(UI_FONT, 8),
             anchor="w",
             justify="left",
+            wraplength=px(900),
         ).pack(fill="x")
         self.text = tk.Text(box, height=3, wrap="word", font=(MONO_FONT, 10), undo=True)
         self.text.insert("1.0", str(self.option("command")))
         self.text.pack(fill="x", pady=px(4))
-        self.status = tk.Label(box, text="", anchor="w", justify="left", font=(MONO_FONT, 8))
+        self.status = tk.Label(
+            box, text="", anchor="w", justify="left", font=(MONO_FONT, 8), wraplength=px(900)
+        )
         self.status.pack(fill="x")
         self._typed = changed_soon(box, self._check, 400)
         self.text.bind("<<Modified>>", self._modified)

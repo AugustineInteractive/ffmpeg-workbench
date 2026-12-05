@@ -4668,7 +4668,7 @@
   "custom.choose_file_first": "Choose the file to work on first.",
   "custom.no_actions": "This tab has nothing to run yet: add a tool, a command or code (✏ Edit tab).",
   "custom.running": "Running {n} action(s) of {tab}…",
-  "custom.trying": "Trying the actions on the first {seconds} seconds…",
+  "custom.trying": "Trying the actions on {seconds} seconds from where the preview is…",
   "custom.tried": "Tried: the previews show the result (nothing was saved).",
   "custom.try_failed": "Trying it didn't work: {error}",
   "custom.copied": "The commands are copied (Ctrl+V pastes them):",

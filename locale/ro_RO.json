@@ -4668,7 +4668,7 @@
   "custom.choose_file_first": "Alegeți mai întâi fișierul de prelucrat.",
   "custom.no_actions": "Această filă nu are încă nimic de rulat: adăugați un instrument, o comandă sau cod (✏ Editează fila).",
   "custom.running": "Se rulează {n} acțiune(i) din {tab}…",
-  "custom.trying": "Se încearcă acțiunile pe primele {seconds} secunde…",
+  "custom.trying": "Se încearcă acțiunile pe {seconds} secunde de la locul previzualizării…",
   "custom.tried": "Încercat: previzualizările arată rezultatul (nu s-a salvat nimic).",
   "custom.try_failed": "Încercarea nu a reușit: {error}",
   "custom.copied": "Comenzile au fost copiate (Ctrl+V le lipește):",

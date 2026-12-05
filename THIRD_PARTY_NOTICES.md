@@ -12,7 +12,7 @@ The exact versions and download checksums for each release are recorded in
 
 | Component | Version | Licence | Upstream |
 |-----------|---------|---------|----------|
-| FFmpeg (`ffmpeg`, `ffprobe`, `ffplay`), BtbN "gpl-shared" build | 9.0.2 (release/9.0 branch, `n9.0.2-39-g7adfbe40dc`) | GPL-3.0-or-later | https://ffmpeg.org · builds: https://github.com/FFmpeg-Builds/FFmpeg-Builds |
+| FFmpeg (`ffmpeg`, `ffprobe`, `ffplay`), BtbN "gpl-shared" build | 9.1 (release/9.1 branch, `n9.1-7-gb19b76de55`) | GPL-3.0-or-later | https://ffmpeg.org · builds: https://github.com/FFmpeg-Builds/FFmpeg-Builds |
 | yt-dlp (stand-alone executable) | 2026.11.23 | Unlicense; the stand-alone executable is a GPL-3.0-or-later combined work (see `THIRD_PARTY_LICENSES.txt`) | https://github.com/yt-dlp/yt-dlp |
 | Deno (JavaScript runtime that yt-dlp needs for YouTube) | 2.9.8 | MIT | https://deno.com |
 | bgutil-ytdlp-pot-provider (`bgutil/`: yt-dlp plugin and token script for YouTube's PO tokens) | 2.0.2 | GPL-3.0-only (`licenses/bgutil`) | https://github.com/Brainicism/bgutil-ytdlp-pot-provider |

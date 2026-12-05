@@ -4668,7 +4668,7 @@
   "custom.choose_file_first": "Choisissez d'abord le fichier à traiter.",
   "custom.no_actions": "Cet onglet n'a encore rien à exécuter : ajoutez un outil, une commande ou du code (✏ Modifier l'onglet).",
   "custom.running": "Exécution de {n} action(s) de {tab}…",
-  "custom.trying": "Essai des actions sur les {seconds} premières secondes…",
+  "custom.trying": "Essai des actions sur {seconds} secondes à partir de l'aperçu…",
   "custom.tried": "Essai fait : les aperçus montrent le résultat (rien n'a été enregistré).",
   "custom.try_failed": "L'essai n'a pas marché : {error}",
   "custom.copied": "Les commandes sont copiées (Ctrl+V les colle) :",

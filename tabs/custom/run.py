@@ -187,8 +187,12 @@ class Actions:
             common.Job(self.ctx.design.name, out, work, duration, (src,)),
             btn=self.ctx.run_button(),
             console=self.ctx.log_box(),
-            hooks=common.Hooks(on_complete=lambda _tid, rc: rc == 0 and self.ctx.made(out)),
+            hooks=common.Hooks(on_complete=lambda _tid, rc: rc == 0 and self._made(out)),
         )
+
+    def _made(self, out: str) -> None:
+        self.ctx.result_from = 0.0  # the whole file
+        self.ctx.made(out)
 
     def commands(self) -> str:
         """The FFmpeg commands a run would use, one a line, to paste elsewhere."""
@@ -222,6 +226,9 @@ class Actions:
 
         self.flow.busy = False
         src = self.ctx.main_source()
+        info = self.ctx.info()
+        length = info.duration if info else 0.0
+        start = max(0.0, min(self.ctx.moment, length - seconds))  # where the previews are
         clip = os.path.join(self.ctx.workdir, "try-in.mkv")
         out = os.path.join(self.ctx.workdir, "try-out" + self.ctx.out_ext())
         encode = chain.Encode(tuple(chain.PREVIEW))
@@ -234,7 +241,7 @@ class Actions:
             from core import custom_run
             from core import ffmpeg as ff
 
-            ff.run(custom_run.clip_cmd(src, seconds, clip), timeout=120)
+            ff.run(custom_run.clip_cmd(src, seconds, clip, start), timeout=120)
             ctx = chain_run.LocalContext(lambda _f: None, lambda: False)
             try:
                 return chain_run.execute(plan, ctx, src=clip, final=encode, duration=seconds)
@@ -243,6 +250,7 @@ class Actions:
 
         def done(rc: int) -> None:
             if rc == 0 and os.path.exists(out):
+                self.ctx.result_from = start
                 self.ctx.made(out)
                 self.ctx.log(t("custom.tried"))
 

@@ -4668,7 +4668,7 @@
   "custom.choose_file_first": "Elija primero el archivo con el que trabajar.",
   "custom.no_actions": "Esta pestaña aún no tiene nada que ejecutar: añada una herramienta, un comando o código (✏ Editar pestaña).",
   "custom.running": "Ejecutando {n} acción(es) de {tab}…",
-  "custom.trying": "Probando las acciones en los primeros {seconds} segundos…",
+  "custom.trying": "Probando las acciones en {seconds} segundos desde donde está la vista previa…",
   "custom.tried": "Probado: las vistas previas muestran el resultado (no se guardó nada).",
   "custom.try_failed": "La prueba no funcionó: {error}",
   "custom.copied": "Los comandos están copiados (Ctrl+V los pega):",
