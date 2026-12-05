@@ -480,16 +480,16 @@ class Harness:
 
     @staticmethod
     def variables(tab) -> dict[str, tuple[str, Any]]:
-        """Return {attribute: (VariableType, value)} for a tab's tk Variables."""
-        import tkinter as tk
+        """Return {name: (VariableType, value)} for a tab's tk Variables - its own
+        and its panels', by the names a Builder recipe saves them under."""
+        from tabs.builder.step_mode import variables
 
         out = {}
-        for name, val in sorted(vars(tab).items()):
-            if isinstance(val, tk.Variable):
-                try:
-                    out[name] = (type(val).__name__, val.get())
-                except Exception:
-                    out[name] = (type(val).__name__, "<unreadable>")
+        for name, val in sorted(variables(tab).items()):
+            try:
+                out[name] = (type(val).__name__, val.get())
+            except Exception:
+                out[name] = (type(val).__name__, "<unreadable>")
         return out
 
     def set_var(self, tab, attr: str, value: Any) -> None:

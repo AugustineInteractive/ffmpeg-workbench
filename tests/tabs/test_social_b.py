@@ -192,9 +192,9 @@ def test_slideshow(ui, media, outdir, tmp_path, trans):
     added = tab.add_paths([media["png"], str(portrait), media["png"]])
     assert added == 3
     tab.slides[0].caption = NASTY_TEXT
-    tab.dur_var.set("2")
-    tab.trans_dur_var.set("0.5")
-    tab.trans_var.set(slideshow.TRANSITIONS[trans])
+    tab._show.seconds.set("2")
+    tab._show.trans_seconds.set("0.5")
+    tab._show.transition.set(slideshow.TRANSITIONS[trans])
     tab.set_music([(media["mp3"], ff.duration_of(media["mp3"]))])
     out = str(outdir / f"slides_{trans}.mp4")
     tab.out_row.set(out)
@@ -234,12 +234,12 @@ def test_slideshow_of_every_kind_fitted_to_the_music_on_the_beat(ui, media, outd
     ]
     tab.slides[1].card = ss.Card("Chapter two", "the GIF")
     tab.slides[0].transition = "squares"
-    tab.trans_dur_var.set("0.5")
-    tab.res_var.set("1280×720 (HD)")
+    tab._show.trans_seconds.set("0.5")
+    tab._show.size.set("1280×720 (HD)")
     song = ff.duration_of(media["mp3"])
     tab.set_music([(media["mp3"], song)])
-    tab.fit_music_var.set(True)
-    tab.on_beat_var.set(True)
+    tab._music.fit.set(True)
+    tab._music.on_beat.set(True)
     slides, joins, _music = tab._plan()
     total = ss.timeline([s.seconds for s in slides], joins)[1]
     assert total == pytest.approx(song, abs=0.05) and slides[3].seconds == pytest.approx(2.0)
@@ -261,5 +261,5 @@ def test_slideshow_transition_preview(media):
         ss.Slide(kind=ss.Kind.PHOTO, path=media["png"], seconds=2.0, motion="zoom_in"),
         ss.Slide(kind=ss.Kind.CARD, seconds=2.0, card=ss.Card("Next")),
     ]
-    out = slideshow._make_preview(pair, ss.Join("swirl", 0.8), ss.Look(320, 180, "25"))
+    out = slideshow.make_preview(pair, ss.Join("swirl", 0.8), ss.Look(320, 180, "25"))
     assert ff.probe(out, use_cache=False).duration == pytest.approx(3.2, abs=0.15)

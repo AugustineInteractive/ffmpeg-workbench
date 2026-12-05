@@ -27,6 +27,9 @@ _PACK = ("side", "fill", "expand", "anchor", "padx", "pady", "ipadx", "ipady")
 _GRID = ("row", "column", "columnspan", "rowspan", "sticky", "padx", "pady")
 
 
+_SIZE = re.compile(r"\d+(?:[.,]\d+)?\s?(?:[KMGT]i?B|kB|bytes)\b")
+
+
 def _opt(w: tk.Misc, name: str) -> Any:
     options = w.keys()  # cget("text") on an Entry would answer its -textvariable
     if name not in options:
@@ -35,7 +38,9 @@ def _opt(w: tk.Misc, name: str) -> Any:
         value = w.cget(name)
     except (tk.TclError, ValueError):
         return None
-    if isinstance(value, (str, int, float, bool)) or value is None:
+    if isinstance(value, str):  # how much the app's folders hold changes run to run
+        return _SIZE.sub("<size>", value)
+    if isinstance(value, (int, float, bool)) or value is None:
         return value
     return str(value)
 
