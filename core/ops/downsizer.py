@@ -23,6 +23,12 @@ LADDER = (2160, 1440, 1080, 900, 720, 540, 480, 360, 240, 180)
 
 MARGIN = 0.97  # container overhead + encoder slack
 
+#: the most parts a video is split into to fit the limit
+MAX_PARTS = 20
+
+#: a part is "watchable" when its picture keeps at least this many lines (or the source's)
+WATCHABLE_LINES = 480
+
 
 @dataclass(frozen=True, slots=True)
 class Goal:
@@ -124,6 +130,69 @@ def plan(
             "Expect visible blockiness - a shorter clip or a bigger size would look better."
         )
     return Plan(v_kbps, a_kbps, mono, out_w, out_h, out_fps, notes, goal)
+
+
+def looks_clean(p: Plan, size: tuple[int, int]) -> bool:
+    """True when *p* keeps a clean picture at a watchable size (at least 480 lines, or the
+    source's own size when that is smaller)."""
+    min_bpp = MIN_BPP.get(p.goal.codec, 0.045)
+    lines = min(p.width, p.height)
+    return (
+        _bpp(p.video_kbps, p.width, p.height, p.fps) >= min_bpp
+        and lines >= min(min(size), WATCHABLE_LINES) - 1
+    )
+
+
+def split_plan(
+    goal: Goal,
+    duration: float,
+    size: tuple[int, int],
+    fps: float,
+    *,
+    has_audio: bool = True,
+    audio_src_kbps: int = 0,
+) -> tuple[int, Plan]:
+    """(parts, plan for one part): the fewest equal parts (up to MAX_PARTS) that each fit
+    *goal* with a clean picture at a watchable size - 1 when the whole video does.  When
+    even MAX_PARTS can't look clean, the most parts that fit at all.  Raises ValueError when
+    not even MAX_PARTS parts can hold a watchable video."""
+    last: tuple[int, Plan] | None = None
+    error: ValueError | None = None
+    for parts in range(1, MAX_PARTS + 1):
+        try:
+            p = plan(
+                goal,
+                duration / parts,
+                size,
+                fps,
+                has_audio=has_audio,
+                audio_src_kbps=audio_src_kbps,
+            )
+        except ValueError as exc:
+            error = error or exc
+            continue
+        if looks_clean(p, size):
+            return parts, p
+        last = parts, p
+    if last is None:
+        raise error or ValueError("The video's length is unknown.")
+    return last
+
+
+def part_spans(start: float, end: float, parts: int) -> list[tuple[float, float]]:
+    """*start*..*end* cut into *parts* equal, back-to-back pieces."""
+    step = (end - start) / max(1, parts)
+    return [
+        (start + i * step, end if i == parts - 1 else start + (i + 1) * step) for i in range(parts)
+    ]
+
+
+def part_names(out: str, parts: int) -> list[str]:
+    """Where each part goes: *out* itself for one part, else "name_part1.ext", "name_part2.ext"..."""
+    if parts <= 1:
+        return [out]
+    base, ext = os.path.splitext(out)
+    return [f"{base}_part{i}{ext}" for i in range(1, parts + 1)]
 
 
 def retry_kbps(v_kbps: int, target_bytes: int, actual_bytes: int, audio_bytes: int = 0) -> int:
@@ -286,3 +355,34 @@ def encode_to_size(
         "Could not get the video under the size limit - choose a bigger size, trim it, or allow a "
         "lower resolution."
     )
+
+
+def encode_parts(
+    src: str,
+    finals: list[str],
+    info: ff.MediaInfo,
+    p: Plan,
+    steps: Steps,
+    *,
+    fast: bool = False,
+    start: float = 0.0,
+    end: float | None = None,
+) -> int:
+    """Encode *src* (*start*..*end*) as len(*finals*) back-to-back parts, each under the
+    plan's target size (see :func:`encode_to_size`)."""
+    end = info.duration if end is None else end
+    spans = part_spans(start, end, len(finals))
+    share = 1 / len(spans)
+    for n, ((a, b), final) in enumerate(zip(spans, finals, strict=True)):
+        if len(spans) > 1:
+            steps.log(f"Part {n + 1} of {len(spans)} ({ff.format_time(a)} - {ff.format_time(b)})")
+
+        def run(
+            cmd: list[str], duration: float, lo: float, hi: float, base: float = n * share
+        ) -> object:
+            return steps.run(cmd, duration, base + lo * share, base + hi * share)
+
+        encode_to_size(
+            src, final, info, p, Steps(run, steps.log, steps.tmp), fast=fast, start=a, end=b
+        )
+    return 0

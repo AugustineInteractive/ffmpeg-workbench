@@ -13,7 +13,8 @@ best quality that fits.
   limit it is re-encoded at a lower bitrate automatically, so the result is
   never over the limit.
 * HDR sources are tone-mapped to SDR for H.264 (and kept HDR for HEVC/AV1).
-* Optional start/end trim for clips that are too long to fit nicely.
+* Optional start/end trim for clips that are too long to fit nicely - or a
+  split into back-to-back parts that each fit the limit.
 """
 
 from __future__ import annotations
@@ -26,8 +27,9 @@ from typing import TYPE_CHECKING
 
 from core import ffmpeg as ff
 from core.i18n import Choices, Labels, t, t_or
-from core.ops.downsizer import Goal, Plan, encode_to_size, plan
+from core.ops.downsizer import Goal, Plan, encode_parts, part_names, plan, split_plan
 from core.ops.shared import Steps
+from core.outputs import free_name
 from core.scaling import px
 from tabs import common
 from tabs.base_tab import CLR, BaseTab
@@ -174,6 +176,13 @@ class UniversalDownsizerTab(BaseTab):
             variable=self._allow_fps,
             command=self._changed,
         ).pack(side="left", padx=px(10))
+        self._split = tk.BooleanVar(value=False)
+        tk.Checkbutton(
+            perm,
+            text=t("downsizer.may_split_into_parts"),
+            variable=self._split,
+            command=self._changed,
+        ).pack(side="left", padx=px(10))
         self.form_row(opt, 4, t("downsizer.allowed"), perm, label_width=14)
         self.trim = RangePicker(
             opt,
@@ -249,7 +258,8 @@ class UniversalDownsizerTab(BaseTab):
             self.out_row.set(self.suggest_output(path, "small", ".mp4"))
         self._changed()
 
-    def _plan(self) -> tuple[Plan, tuple[float, float]]:
+    def _plan(self) -> tuple[Plan, tuple[float, float], int]:
+        """(the plan for one part, the span used, how many parts)."""
         info = self._info
         if info is None or not info.has_video:
             raise ValueError("Choose a video first.")
@@ -264,15 +274,15 @@ class UniversalDownsizerTab(BaseTab):
             allow_res=self._allow_res.get(),
             allow_fps=self._allow_fps.get(),
         )
-        p = plan(
-            goal,
-            b - a,
-            common.even_size(info),
-            info.require_video().fps,
-            has_audio=info.has_audio,
-            audio_src_kbps=src_kbps,
-        )
-        return p, (a, b)
+        size = common.even_size(info)
+        fps = info.require_video().fps
+        if self._split.get():
+            parts, p = split_plan(
+                goal, b - a, size, fps, has_audio=info.has_audio, audio_src_kbps=src_kbps
+            )
+            return p, (a, b), parts
+        p = plan(goal, b - a, size, fps, has_audio=info.has_audio, audio_src_kbps=src_kbps)
+        return p, (a, b), 1
 
     def _changed(self) -> None:
         self.custom_entry.config(
@@ -288,7 +298,7 @@ class UniversalDownsizerTab(BaseTab):
             self.plan_lbl.config(text="")
             return
         try:
-            p, (a, b) = self._plan()
+            p, (a, b), parts = self._plan()
         except ValueError as exc:
             self.plan_lbl.config(text=f"⚠  {exc}", fg=CLR["orange"])
             return
@@ -303,6 +313,16 @@ class UniversalDownsizerTab(BaseTab):
                 f"Plan: {p.width}×{p.height} at {p.fps:.3g} fps, video {p.video_kbps:,} kb/s{audio}"
                 + ("\n" + "\n".join(p.notes) if p.notes else "")
             )
+        if parts > 1:
+            msg = (
+                t(
+                    "downsizer.split_into_parts",
+                    parts=parts,
+                    length=ff.format_time((b - a) / parts, ms=False),
+                )
+                + "\n"
+                + msg
+            )
         self.plan_lbl.config(text=msg, fg=CLR["accent"])
 
     # ── Render ────────────────────────────────────────────────────────
@@ -313,7 +333,7 @@ class UniversalDownsizerTab(BaseTab):
             return
         self._info = info
         try:
-            p, (start, end) = self._plan()
+            p, (start, end), parts = self._plan()
             target = self._target_bytes()
         except ValueError as exc:
             messagebox.showwarning(t("common.warning"), str(exc), parent=self)
@@ -325,6 +345,7 @@ class UniversalDownsizerTab(BaseTab):
         if not out:
             return
         self.out_row.set(out)
+        finals = self._part_names(out, parts, src)
         fast = self.speed_var.get() == "fast"
         self.log(
             self.console,
@@ -340,6 +361,8 @@ class UniversalDownsizerTab(BaseTab):
         )
         for note in p.notes:
             self.log(self.console, "  " + note)
+        if parts > 1:
+            self.log(self.console, t("downsizer.split_log", parts=parts))
         length = end - start
 
         def work(_p: object, _c: object, ctx: TaskContext) -> int:
@@ -347,13 +370,26 @@ class UniversalDownsizerTab(BaseTab):
                 ctx.span(lo, hi).run(cmd, duration=duration)
 
             steps = Steps(runner, ctx.log, ctx.tempdir())
-            return encode_to_size(
-                src, ctx.output(), info, p, steps, fast=fast, start=start, end=end
-            )
+            outs = [ctx.output(f) for f in finals]
+            return encode_parts(src, outs, info, p, steps, fast=fast, start=start, end=end)
 
         common.queue_job(
             self,
-            common.Job(name="Downsizer", out=out, work=work, duration=length, inputs=[src]),
+            common.Job(name="Downsizer", out=finals[0], work=work, duration=length, inputs=[src]),
             btn=self.btn_render,
             console=self.console,
         )
+
+    @staticmethod
+    def _part_names(out: str, parts: int, src: str) -> list[str]:
+        """Where each part goes: *out* for a single file; for parts, "name_part1.mp4"...
+        none of them over an existing file or the source."""
+        names = part_names(out, parts)
+        if parts <= 1:
+            return names
+        taken = {os.path.normcase(os.path.abspath(src))}
+        finals: list[str] = []
+        for name in names:
+            finals.append(free_name(name, taken))
+            taken.add(os.path.normcase(finals[-1]))
+        return finals

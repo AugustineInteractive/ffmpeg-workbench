@@ -180,6 +180,53 @@ def test_downsizer_hits_target(ui, media, outdir, speed):
     )
 
 
+def test_downsizer_split_plan():
+    from core.ops.downsizer import MAX_PARTS, Goal, looks_clean, part_names, part_spans, split_plan
+
+    parts, p = split_plan(Goal(10_000_000), 60, (1920, 1080), 30)
+    assert parts == 1 and looks_clean(p, (1920, 1080))  # a minute fits one 10 MB file
+    parts, p = split_plan(Goal(10_000_000), 600, (1920, 1080), 30)
+    assert 1 < parts < MAX_PARTS and min(p.width, p.height) >= 480
+    assert p.video_kbps + p.audio_kbps <= 10_000_000 * 8 / 1000 / (600 / parts)
+    fewer, _p = split_plan(Goal(25_000_000), 600, (1920, 1080), 30)
+    assert fewer < parts  # a bigger limit needs fewer parts
+    parts, p = split_plan(Goal(10_000_000), 3 * 3600, (1920, 1080), 30)
+    assert parts == MAX_PARTS  # never more parts than that, even when it can't look clean
+    with pytest.raises(ValueError):
+        split_plan(Goal(100_000), 4 * 3600, (1920, 1080), 30)
+    assert part_spans(5, 65, 3) == [(5, 25), (25, 45), (45, 65)]
+    assert part_names("/v/a_small.mp4", 1) == ["/v/a_small.mp4"]
+    assert part_names("/v/a_small.mp4", 2) == ["/v/a_small_part1.mp4", "/v/a_small_part2.mp4"]
+
+
+@pytest.mark.gui
+@pytest.mark.ffmpeg
+def test_downsizer_splits_into_parts(ui, media, outdir):
+    ui.reset()
+    tab = ui.open("Universal Downsizer")
+    tab.src_row.set(media["h264_1080p25"])
+    ui.pump(0.4)
+    from tabs.transcoder.downsizer import TARGETS
+
+    tab.target_var.set(list(TARGETS)[-1])  # custom
+    tab._target_mb.set("0.2")
+    tab._split.set(True)
+    tab._show_plan()
+    assert "2" in tab.plan_lbl.cget("text").splitlines()[0]
+    tab.out_row.set(str(outdir / "small.mp4"))
+    tab._start_render()
+    ui.wait_idle(300)
+    _ok(ui)
+    assert sorted(os.listdir(outdir)) == ["small_part1.mp4", "small_part2.mp4"]
+    total = 0.0
+    for name in ("small_part1.mp4", "small_part2.mp4"):
+        assert os.path.getsize(outdir / name) <= 200_000
+        info = ff.probe(str(outdir / name), use_cache=False)
+        assert info.has_video and info.has_audio
+        total += info.duration
+    assert total == pytest.approx(ff.duration_of(media["h264_1080p25"]), abs=0.3)
+
+
 # ── Resolution Scaler / Framerate Interpolator ──────────────────────────────
 
 

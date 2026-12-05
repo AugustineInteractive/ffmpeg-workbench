@@ -1,0 +1,6 @@
+{
+  "_meta": "Strings added in 1.4.6 for the Transcoder tools (group transcoder-a), merged into en_US.json at release.",
+  "downsizer.may_split_into_parts": "May split it into parts",
+  "downsizer.split_into_parts": "In {parts} parts of {length} each - every part under the limit.",
+  "downsizer.split_log": "Split into {parts} back-to-back parts, each under the size limit."
+}

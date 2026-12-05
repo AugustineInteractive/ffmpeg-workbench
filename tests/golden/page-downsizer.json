@@ -3,6 +3,7 @@
   "_allow_fps": true,
   "_allow_res": true,
   "_out_var": "",
+  "_split": false,
   "_src_var": "",
   "_target_mb": "10",
   "audio_var": "Re-encode to fit (AAC)",
@@ -693,6 +694,34 @@
                "var7",
                1
               ]
+             },
+             {
+              "activebackground": "#1A1A1A",
+              "activeforeground": "#3A8EE6",
+              "background": "#1A1A1A",
+              "class": "Checkbutton",
+              "disabledforeground": "#2C2C2C",
+              "font": "<ui> 10",
+              "foreground": "#E2E2E2",
+              "has_command": true,
+              "has_image": false,
+              "highlightthickness": 0,
+              "pack": {
+               "anchor": "center",
+               "expand": "0",
+               "fill": "none",
+               "ipadx": "0",
+               "ipady": "0",
+               "padx": "10",
+               "pady": "0",
+               "side": "left"
+              },
+              "selectcolor": "#212121",
+              "text": "May split it into parts",
+              "variable": [
+               "var8",
+               0
+              ]
              }
             ],
             "class": "Frame",
@@ -709,7 +738,8 @@
             },
             "pack_order": [
              0,
-             1
+             1,
+             2
             ]
            },
            {
@@ -767,7 +797,7 @@
                 "selectbackground": "#3A8EE6",
                 "selectforeground": "#FFFFFF",
                 "textvariable": [
-                 "var8",
+                 "var9",
                  ""
                 ],
                 "width": 9
@@ -870,7 +900,7 @@
                 "selectbackground": "#3A8EE6",
                 "selectforeground": "#FFFFFF",
                 "textvariable": [
-                 "var9",
+                 "var10",
                  ""
                 ],
                 "width": 9
@@ -1115,7 +1145,7 @@
               "selectbackground": "#3A8EE6",
               "selectforeground": "#FFFFFF",
               "textvariable": [
-               "var10",
+               "var11",
                ""
               ],
               "width": 56
