@@ -4570,5 +4570,6 @@
   "screen_recorder.stop_button": "■ DETENER",
   "timeline.field.crossfade": "Fundido encadenado de entrada (s):",
   "settings.timeout_seconds": "Tiempo de espera (segundos):",
-  "trimmer.snapped_note": "ℹ Los cortes sin pérdidas deben empezar en un fotograma clave: empieza en {at} ({before:.2f} s antes de tu marca). Desmarca «Copia en flujo» para un corte exacto al fotograma."
+  "trimmer.snapped_note": "ℹ Los cortes sin pérdidas deben empezar en un fotograma clave: empieza en {at} ({before:.2f} s antes de tu marca). Desmarca «Copia en flujo» para un corte exacto al fotograma.",
+  "hdr.no_vulkan": "(no se encontró ningún controlador gráfico Vulkan: modo GPU no disponible)"
 }

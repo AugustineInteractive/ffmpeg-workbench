@@ -29,7 +29,7 @@ from core.ops.shared import AUDIO_ONLY_EXTS
 from core.scaling import px
 from tabs.base_tab import CLR, MONO_FONT, UI_FONT, BaseTab, make_header
 from tabs.kit import dialogs
-from tabs.kit.tktyped import on_write
+from tabs.kit.tktyped import on_write, set_enabled
 from tabs.kit.widgets import ChoiceBox
 from tabs.widgets import SaveRow, scroll_body
 
@@ -137,8 +137,9 @@ class AudioMixerTab(BaseTab):
             va_row, text=t("mixer.include_original_checkbox"), variable=self.keep_vid_audio_var
         ).pack(side="left")
         self.vid_audio_vol_var = tk.DoubleVar(value=0.5)
-        tk.Label(va_row, text=f"  {t('mixer.volume_label')}").pack(side="left", padx=px(12, 0))
-        tk.Scale(
+        vol_label = tk.Label(va_row, text=f"  {t('mixer.volume_label')}")
+        vol_label.pack(side="left", padx=px(12, 0))
+        vol_scale = tk.Scale(
             va_row,
             variable=self.vid_audio_vol_var,
             from_=0,
@@ -146,7 +147,14 @@ class AudioMixerTab(BaseTab):
             resolution=0.05,
             orient="horizontal",
             length=px(120),
-        ).pack(side="left")
+        )
+        vol_scale.pack(side="left")
+        self._vid_vol_widgets = (vol_label, vol_scale)  # with the original sound only
+        on_write(
+            self.keep_vid_audio_var,
+            lambda: set_enabled(self.keep_vid_audio_var.get(), *self._vid_vol_widgets),
+        )
+        set_enabled(False, *self._vid_vol_widgets)
 
     def _build_track_grid(self) -> None:
         """Track grid."""

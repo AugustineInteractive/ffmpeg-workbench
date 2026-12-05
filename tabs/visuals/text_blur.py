@@ -37,7 +37,7 @@ from tabs.base_tab import CLR, UI_FONT, BaseTab
 from tabs.kit import boxedit
 from tabs.kit.vision_gate import with_vision
 from tabs.kit.widgets import ChoiceBox
-from tabs.widgets import FileRow, FramePreview, output_section, scroll_body
+from tabs.widgets import FileRow, FlowBar, FramePreview, output_section, scroll_body
 
 PW, PH = 560, 315
 
@@ -211,16 +211,14 @@ class TextBlurTab(BaseTab):
             command=self._relist,
         )  # fmt: skip
         self.maybe_box.pack(anchor="w")
-        buttons = tk.Frame(right)
+        buttons = FlowBar(right, gap=4)  # wraps when the names run long
         buttons.pack(fill="x", pady=px(2))
         for label, cmd in (
             (t("text_blur.choose_all"), partial(self._choose_all, True)),
             (t("text_blur.choose_none"), partial(self._choose_all, False)),
             (t("text_blur.find_again"), self._find),
         ):
-            tk.Button(buttons, text=label, relief="flat", command=cmd).pack(
-                side="left", padx=px(0, 4)
-            )
+            buttons.add(tk.Button(buttons, text=label, relief="flat", command=cmd))
 
     def _build_style(self, body: tk.Frame) -> None:
         box = tk.LabelFrame(body, text=t("text_blur.how_to_hide"), padx=px(8), pady=px(4))

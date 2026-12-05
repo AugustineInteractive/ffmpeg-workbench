@@ -19,6 +19,7 @@ from tabs.audio.exporter.shared import CHANNEL_LAYOUTS, SAMPLE_RATES, SizeUnit
 from tabs.audio.exporter.state import ExporterState
 from tabs.base_tab import CLR
 from tabs.kit import dialogs
+from tabs.kit.tktyped import set_enabled
 
 
 class ExportPart(ExporterState):
@@ -131,6 +132,18 @@ class ExportPart(ExporterState):
             self._show_lossy_controls(fd)
         else:
             self._show_lossless_controls(fmt, fd)
+        self._sync_size_limit()
+
+    def _sync_size_limit(self) -> None:
+        """A size limit is only for lossy formats, and it decides the bitrate
+        itself: what doesn't apply is greyed out."""
+        if not hasattr(self, "_size_row"):  # the Size section isn't built yet
+            return
+        fd = ae.FORMAT_DEFS[self.fmt_box.value]
+        set_enabled(fd.lossy, self._size_row)
+        by_size = fd.lossy and self.limit_enabled.get()
+        set_enabled(not by_size, self._rb_cbr, self._cbr_row, self._vbr_row)
+        set_enabled(not by_size and fd.vbr_flag is not None, self._rb_vbr)
 
     def _show_lossy_controls(self, fd: ae.FormatDef) -> None:
         """CBR/VBR choice, and the bitrate list or the VBR quality scale."""

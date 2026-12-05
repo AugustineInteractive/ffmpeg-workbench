@@ -106,6 +106,22 @@ def show_tab(notebook: ttk.Notebook, name: str) -> None:
     notebook.select(name)  # pyright: ignore[reportUnknownMemberType] - stub gap
 
 
+def set_enabled(on: bool, *widgets: tk.Misc) -> None:
+    """Grey out *widgets* (or bring them back) when they don't apply: a frame's
+    contents go with it, and a ttk widget keeps its read-only flag."""
+    for w in widgets:
+        if isinstance(w, ttk.Widget):
+            w.state(["!disabled"] if on else ["disabled"])  # pyright: ignore[reportUnknownMemberType] - stub gap
+        elif isinstance(w, (tk.Frame, tk.LabelFrame, tk.Toplevel)):
+            set_enabled(on, *w.winfo_children())
+        elif isinstance(w, tk.Widget):
+            options = w.keys()  # a Tk widget can't be asked "in" directly
+            if "state" in options:
+                w.configure({"state": "normal" if on else "disabled"})
+        if isinstance(w, ttk.Frame | ttk.LabelFrame):
+            set_enabled(on, *w.winfo_children())
+
+
 def hide_tab(notebook: ttk.Notebook, page: tk.Misc) -> None:
     """Take *page* off *notebook*'s tabs; ``notebook.add(page)`` puts it back in its place."""
     notebook.hide(page)  # pyright: ignore[reportUnknownMemberType] - stub gap

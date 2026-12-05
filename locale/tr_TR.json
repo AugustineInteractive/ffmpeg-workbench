@@ -4570,5 +4570,6 @@
   "screen_recorder.stop_button": "■ DURDUR",
   "timeline.field.crossfade": "Çapraz geçişle giriş (s):",
   "settings.timeout_seconds": "Zaman aşımı (saniye):",
-  "trimmer.snapped_note": "ℹ Kayıpsız kesimler bir ana karede başlamalıdır: {at} konumunda başlıyor (işaretinizden {before:.2f} s önce). Kare hassasiyetinde kesim için 'Akış kopyalama' işaretini kaldırın."
+  "trimmer.snapped_note": "ℹ Kayıpsız kesimler bir ana karede başlamalıdır: {at} konumunda başlıyor (işaretinizden {before:.2f} s önce). Kare hassasiyetinde kesim için 'Akış kopyalama' işaretini kaldırın.",
+  "hdr.no_vulkan": "(Vulkan grafik sürücüsü bulunamadı - GPU modu kullanılamıyor)"
 }

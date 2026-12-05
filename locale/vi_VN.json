@@ -4570,5 +4570,6 @@
   "screen_recorder.stop_button": "■  DỪNG",
   "timeline.field.crossfade": "Mờ chéo đầu đoạn (s):",
   "settings.timeout_seconds": "Thời gian chờ (giây):",
-  "trimmer.snapped_note": "ℹ Cắt không mất dữ liệu phải bắt đầu ở khung hình chính: bắt đầu tại {at} (sớm hơn mốc của bạn {before:.2f} giây). Bỏ chọn 'Sao chép luồng' để cắt chính xác từng khung hình."
+  "trimmer.snapped_note": "ℹ Cắt không mất dữ liệu phải bắt đầu ở khung hình chính: bắt đầu tại {at} (sớm hơn mốc của bạn {before:.2f} giây). Bỏ chọn 'Sao chép luồng' để cắt chính xác từng khung hình.",
+  "hdr.no_vulkan": "(không tìm thấy trình điều khiển đồ họa Vulkan - không dùng được chế độ GPU)"
 }

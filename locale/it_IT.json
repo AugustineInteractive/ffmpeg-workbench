@@ -4570,5 +4570,6 @@
   "screen_recorder.stop_button": "■ STOP",
   "timeline.field.crossfade": "Dissolvenza incrociata in entrata (s):",
   "settings.timeout_seconds": "Timeout (secondi):",
-  "trimmer.snapped_note": "ℹ I tagli senza perdita devono iniziare su un fotogramma chiave: inizio a {at} ({before:.2f} s prima del tuo segno). Deseleziona «Copia diretta dello stream» per un taglio preciso al fotogramma."
+  "trimmer.snapped_note": "ℹ I tagli senza perdita devono iniziare su un fotogramma chiave: inizio a {at} ({before:.2f} s prima del tuo segno). Deseleziona «Copia diretta dello stream» per un taglio preciso al fotogramma.",
+  "hdr.no_vulkan": "(nessun driver grafico Vulkan trovato - modalità GPU non disponibile)"
 }

@@ -11,6 +11,7 @@ import sys
 import threading
 import tkinter as tk
 from tkinter import messagebox
+from typing import NamedTuple
 
 from core import tasks
 from core.encoders import VideoEncode
@@ -20,6 +21,18 @@ from tabs.base_tab import CLR
 from tabs.kit.tktyped import current_tab
 from tabs.social.screen_recorder.capture import CapturePart
 from tabs.social.screen_recorder.shared import RECORD_CODECS, AreaSelector, Chroma, WindowPicker
+
+
+class WaylandPick(NamedTuple):
+    """For the Wayland recorder: *remember* lets the desktop reuse the screen
+    chosen last time (full screen only: an area or a window is picked each
+    time); *cursor* draws the mouse pointer."""
+
+    remember: bool = False
+    cursor: bool = True
+
+
+ASK_EACH_TIME = WaylandPick()
 
 
 class RecordingPart(CapturePart):
@@ -140,10 +153,9 @@ class RecordingPart(CapturePart):
         region: Region | None = None,
         seconds: int | None = None,
         audio: list[str] | None = None,
-        remember: bool = False,
+        wayland: WaylandPick = ASK_EACH_TIME,
     ) -> None:
-        """*remember*: on Wayland, let the desktop reuse the screen chosen last
-        time (full screen only: an area or a window is picked each time)."""
+        """*wayland*: what the Wayland recorder is told (see :class:`WaylandPick`)."""
         from core import recorder
 
         tool = self._wayland_check()
@@ -169,7 +181,8 @@ class RecordingPart(CapturePart):
                 fps=self.fps_var.get() or "60",
                 audio=want,
                 seconds=seconds,
-                remember=remember,
+                remember=wayland.remember,
+                cursor=wayland.cursor,
             )
             self.log(
                 self.console,
@@ -194,7 +207,9 @@ class RecordingPart(CapturePart):
     def _start_express(self) -> None:
         from core import recorder
 
-        self._start_capture("Full screen", recorder.screen_input("30"), remember=True)
+        self._start_capture(
+            "Full screen", recorder.screen_input("30"), wayland=WaylandPick(remember=True)
+        )
 
     def _start_express_area(self) -> None:
         from core import recorder
@@ -329,7 +344,7 @@ class RecordingPart(CapturePart):
             region=region,
             seconds=seconds,
             audio=sources,
-            remember=not window and not region,
+            wayland=WaylandPick(remember=not window and not region, cursor=self.cursor_var.get()),
         )
 
     # ─────────────────────────────────────────────────────────────────────────

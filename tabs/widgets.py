@@ -495,11 +495,14 @@ class FileRow(tk.Frame):
             fg=clr["fg"],
             font=(UI_FONT, 10, "bold"),
         ).pack(side="left")
+        # the buttons are packed from the right first, the box last: in a narrow
+        # row the box gives way, never a button's name
+        self._browse_btn = tk.Button(
+            self, text=self._button_text(), command=self._browse, cursor="hand2", relief="flat"
+        )
+        self._browse_btn.pack(side="right")
         self.entry = tk.Entry(self, textvariable=self.var, width=width, relief="flat")
         self.entry.pack(side="left", fill="x", expand=True, padx=px(6))
-        tk.Button(
-            self, text=self._button_text(), command=self._browse, cursor="hand2", relief="flat"
-        ).pack(side="left")
         if on_change is not None:
             self.var.trace_add("write", self._changed)
 
@@ -596,7 +599,7 @@ class SaveRow(FileRow):
         self._ext, self._suggest = ext, suggest
         super().__init__(parent, label, var, kind=kind)
         self.open_btn = open_folder_button(self, lambda: self.path)
-        self.open_btn.pack(side="left", padx=px(6, 0))
+        self.open_btn.pack(side="right", padx=px(6, 0), before=self._browse_btn)
 
     @property
     def ext(self) -> str:
@@ -636,7 +639,9 @@ class FolderRow(FileRow):
         super().__init__(parent, label, var, kind="folder", width=width, label_width=label_width)
         if open_button:  # an empty row ("next to the source"): where *fallback()* says
             where = (lambda: self.path or fallback()) if fallback else (lambda: self.path)
-            open_folder_button(self, where).pack(side="left", padx=px(6, 0))
+            open_folder_button(self, where).pack(
+                side="right", padx=px(6, 0), before=self._browse_btn
+            )
 
     def _button_text(self) -> str:
         return t_or("btn.choose_folder", "Choose…")

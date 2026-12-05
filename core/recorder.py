@@ -315,6 +315,7 @@ def wayland_command(
     audio: tuple[str, ...] = ("output",),
     seconds: int | None = None,
     remember: bool = True,
+    cursor: bool = True,
 ) -> list[str]:
     """Command for gpu-screen-recorder / wf-recorder (audio: 'output' and/or 'input').
 
@@ -324,7 +325,7 @@ def wayland_command(
     if name.startswith("gpu-screen-recorder"):
         cmd = [tool, "-w", "portal", "-f", str(fps), "-k", "h264", "-ac", "aac"]
         # the graphics card encodes when it can, else the processor
-        cmd += ["-fallback-cpu-encoding", "yes"]
+        cmd += ["-fallback-cpu-encoding", "yes", "-cursor", "yes" if cursor else "no"]
         if remember:  # the desktop remembers the screen chosen, if the person lets it
             cmd += ["-restore-portal-session", "yes"]
             cmd += ["-portal-session-token-filepath", _portal_token_file()]

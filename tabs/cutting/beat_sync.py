@@ -31,7 +31,7 @@ from core.ops.shared import frame_rate
 from core.scaling import px
 from tabs import common
 from tabs.base_tab import CLR, MONO_FONT, BaseTab
-from tabs.kit.tktyped import selected_rows
+from tabs.kit.tktyped import on_write, selected_rows, set_enabled
 from tabs.widgets import FileRow, output_section, scroll_body
 
 ORDERS = Labels(
@@ -101,10 +101,14 @@ class BeatSyncCutterTab(BaseTab):
             variable=self.mode_var,
             command=self._analyse,
         ).pack(side="left", padx=px(10))
-        tk.Label(r0, text=t("beat_sync.lbl_sensitivity")).pack(side="left", padx=px(10, 2))
+        self._sens_box = tk.Frame(r0)  # sensitivity: for "every hit" only
+        self._sens_box.pack(side="left")
+        tk.Label(self._sens_box, text=t("beat_sync.lbl_sensitivity")).pack(
+            side="left", padx=px(10, 2)
+        )
         self.sens_var = tk.DoubleVar(value=0.5)
         tk.Scale(
-            r0,
+            self._sens_box,
             variable=self.sens_var,
             from_=0.05,
             to=0.95,
@@ -113,6 +117,8 @@ class BeatSyncCutterTab(BaseTab):
             length=px(120),
             command=lambda _v: self._schedule(),
         ).pack(side="left")
+        on_write(self.mode_var, self._sync_sensitivity)
+        self._sync_sensitivity()
         self.bpm_lbl = tk.Label(
             bl, text=t("beat_sync.choose_a_music_file"), fg=CLR["accent"], font=(MONO_FONT, 10)
         )
@@ -233,6 +239,9 @@ class BeatSyncCutterTab(BaseTab):
         return True
 
     # ── analysis ─────────────────────────────────────────────────────────────
+
+    def _sync_sensitivity(self) -> None:
+        set_enabled(self.mode_var.get() == "hits", self._sens_box)
 
     def _schedule(self) -> None:
         if self._job is not None:

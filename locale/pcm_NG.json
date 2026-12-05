@@ -4570,5 +4570,6 @@
   "screen_recorder.stop_button": "■  STOP",
   "timeline.field.crossfade": "Crossfade in (s):",
   "settings.timeout_seconds": "Timeout (seconds):",
-  "trimmer.snapped_note": "ℹ Cut wey no lose quality must start for keyframe: e go start for {at} ({before:.2f} s before your mark). Untick 'Stream-copy' if you want cut wey exact reach the frame."
+  "trimmer.snapped_note": "ℹ Cut wey no lose quality must start for keyframe: e go start for {at} ({before:.2f} s before your mark). Untick 'Stream-copy' if you want cut wey exact reach the frame.",
+  "hdr.no_vulkan": "(we no see Vulkan graphics driver - GPU mode no dey available)"
 }

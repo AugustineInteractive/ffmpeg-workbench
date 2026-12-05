@@ -4570,5 +4570,6 @@
   "screen_recorder.stop_button": "■  ZASTAVIT",
   "timeline.field.crossfade": "Prolnutí na začátku (s):",
   "settings.timeout_seconds": "Časový limit (sekundy):",
-  "trimmer.snapped_note": "ℹ Bezztrátový střih musí začínat na klíčovém snímku: začíná v {at} ({before:.2f} s před vaší značkou). Pro střih přesný na snímek zrušte „Kopie streamu“."
+  "trimmer.snapped_note": "ℹ Bezztrátový střih musí začínat na klíčovém snímku: začíná v {at} ({before:.2f} s před vaší značkou). Pro střih přesný na snímek zrušte „Kopie streamu“.",
+  "hdr.no_vulkan": "(nenalezen grafický ovladač Vulkan – režim GPU není k dispozici)"
 }

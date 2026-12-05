@@ -14,6 +14,7 @@ from typing import TYPE_CHECKING
 from core.i18n import Labels, t_or
 from core.queue_manager import TaskContext
 from core.scaling import px
+from tabs.kit.tktyped import on_write, set_enabled
 from tabs.kit.vision_page import VisionPage
 from tabs.kit.widgets import ColourButton
 from tabs.widgets import FileRow
@@ -145,19 +146,17 @@ class BackgroundRemoverTab(VisionPage):
         )
         self.match_box.grid(row=0, column=0, columnspan=3, sticky="w")
         self.match_strength = tk.DoubleVar(value=0.6)
-        self.form_row(
-            box,
-            1,
-            t_or("bg_remove.match_strength", "How much:"),
-            self._slider(box, self.match_strength, 0.1, 1.0, 0.05),
-        )
+        self._match_slider = self._slider(box, self.match_strength, 0.1, 1.0, 0.05)
+        self.form_row(box, 1, t_or("bg_remove.match_strength", "How much:"), self._match_slider)
         self.grain_var = tk.BooleanVar(value=False)
-        tk.Checkbutton(
+        self._grain_box = tk.Checkbutton(
             box,
             text=t_or("bg_remove.grain", "Add the scene's grain"),
             variable=self.grain_var,
             command=self.changed,
-        ).grid(row=2, column=0, columnspan=3, sticky="w")
+        )
+        self._grain_box.grid(row=2, column=0, columnspan=3, sticky="w")
+        on_write(self.match_var, self._sync_match)
 
     def settings_ready(self) -> None:
         self._background_changed()
@@ -178,6 +177,12 @@ class BackgroundRemoverTab(VisionPage):
             match_grain=bool(self.grain_var.get()),
         )
 
+    def _sync_match(self) -> None:
+        """Matching's strength and grain need a picture or video behind, and matching on."""
+        back = BACKGROUNDS.code_of(self.back_var.get(), "transparent")
+        on = back in ("image", "video") and self.match_var.get()
+        set_enabled(on, self._match_slider, self._grain_box)
+
     def _background_changed(self) -> None:
         back = BACKGROUNDS.code_of(self.back_var.get(), "transparent")
         self.colour.configure(state="normal" if back == "colour" else "disabled")
@@ -187,6 +192,7 @@ class BackgroundRemoverTab(VisionPage):
         else:
             self.picture_row.grid_remove()
             self.match_box.configure(state="disabled")
+        self._sync_match()
         current = self.out_row.path
         if current and (back == "transparent") != current.lower().endswith(
             (".webm", ".mov", ".mkv")

@@ -19,8 +19,10 @@ Features:
 from __future__ import annotations
 
 import json
+import math
 import os
 import tkinter as tk
+from tkinter import font as tkfont
 from tkinter import messagebox, ttk
 
 from core.i18n import t, t_or
@@ -30,7 +32,7 @@ from tabs import framestep
 from tabs.base_tab import CLR, MONO_FONT, UI_FONT, BaseTab, make_header
 from tabs.kit import dialogs
 from tabs.kit.tktyped import grab_when_shown, linked_scrollbar, on_write, set_scale
-from tabs.widgets import scroll_body
+from tabs.widgets import FlowBar, scroll_body
 
 
 class ChapterMarkersTab(BaseTab):
@@ -222,25 +224,33 @@ class ChapterMarkersTab(BaseTab):
         )
         export_lf.pack(fill="x", padx=px(16), pady=px(6))
 
-        exp_row = tk.Frame(export_lf)
+        exp_row = FlowBar(export_lf, gap=8)  # wraps when the labels run long
         exp_row.pack(fill="x")
-        for fmt, cmd in [
+        buttons = [
             (f"📋  {t('chapter_markers.copy_youtube_button')}", self._copy_youtube),
             (f"📄  {t('chapter_markers.save_txt_button')}", self._save_txt),
             (f"📄  {t('chapter_markers.save_srt_button')}", self._save_srt),
             ("📄  Save .vtt", self._save_vtt),
             ("📄  Save .json", self._save_json),
             (t_or("chapter_markers.embed_into_video", "🎞  Embed into video…"), self._embed),
-        ]:
-            tk.Button(
-                exp_row,
-                text=fmt,
-                bg=CLR["accent"],
-                fg="black",
-                font=(UI_FONT, 9, "bold"),
-                width=18,
-                command=cmd,
-            ).pack(side="left", padx=px(4))
+        ]
+        font = tkfont.Font(family=UI_FONT, size=9, weight="bold")
+        # all one width: 18 characters, or the widest label as this font draws it
+        width = max(
+            18, *(math.ceil(font.measure(text) / font.measure("0")) + 2 for text, _ in buttons)
+        )
+        for fmt, cmd in buttons:
+            exp_row.add(
+                tk.Button(
+                    exp_row,
+                    text=fmt,
+                    bg=CLR["accent"],
+                    fg="black",
+                    font=(UI_FONT, 9, "bold"),
+                    width=width,
+                    command=cmd,
+                )
+            )
 
         # Output preview
         preview_lf = tk.LabelFrame(

@@ -4570,5 +4570,6 @@
   "screen_recorder.stop_button": "■  LEÁLLÍTÁS",
   "timeline.field.crossfade": "Áttűnés az elején (mp):",
   "settings.timeout_seconds": "Időkorlát (másodperc):",
-  "trimmer.snapped_note": "ℹ A veszteségmentes vágásnak kulcskockán kell kezdődnie: kezdés: {at} ({before:.2f} mp-cel a jelölő előtt). Képkockapontos vágáshoz kapcsolja ki a „Stream másolása” lehetőséget."
+  "trimmer.snapped_note": "ℹ A veszteségmentes vágásnak kulcskockán kell kezdődnie: kezdés: {at} ({before:.2f} mp-cel a jelölő előtt). Képkockapontos vágáshoz kapcsolja ki a „Stream másolása” lehetőséget.",
+  "hdr.no_vulkan": "(nem található Vulkan grafikus illesztőprogram – a GPU mód nem érhető el)"
 }

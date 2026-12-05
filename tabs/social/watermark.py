@@ -25,7 +25,7 @@ from core.scaling import px
 from tabs import common
 from tabs.base_tab import CLR, UI_FONT, BaseTab
 from tabs.kit.keyframes import KeyframePanel
-from tabs.kit.tktyped import on_write
+from tabs.kit.tktyped import on_write, set_enabled
 from tabs.kit.widgets import ColourButton
 from tabs.widgets import CompareView, FileRow, output_section, scroll_body
 
@@ -169,10 +169,13 @@ class TextBurnerTab(BaseTab):
             command=self._changed,
         ).grid(row=1, column=0, sticky="w")
         self.ranges_var = tk.StringVar(value="0-5, 20-25")
-        tk.Entry(tm, textvariable=self.ranges_var, width=30).grid(row=1, column=1, sticky="w")
-        tk.Label(tm, text="e.g. 0-5, 1:20-1:30", fg=CLR["fgdim"], font=(UI_FONT, 8)).grid(
-            row=1, column=2
-        )
+        ranges_entry = tk.Entry(tm, textvariable=self.ranges_var, width=30)
+        ranges_entry.grid(row=1, column=1, sticky="w")
+        ranges_hint = tk.Label(tm, text="e.g. 0-5, 1:20-1:30", fg=CLR["fgdim"], font=(UI_FONT, 8))
+        ranges_hint.grid(row=1, column=2)
+        self._ranges_widgets = (ranges_entry, ranges_hint)  # for "Only at" only
+        on_write(self.always_var, self._sync_ranges)
+        self._sync_ranges()
         self.fade_var = tk.BooleanVar(value=True)
         tk.Checkbutton(
             tm, text=t("watermark.fade_in_and_out"), variable=self.fade_var, command=self._changed
@@ -239,6 +242,9 @@ class TextBurnerTab(BaseTab):
         self._changed()
         if not self.out_row.path:
             self.out_row.set(self.suggest_output(path, "watermarked"))
+
+    def _sync_ranges(self) -> None:
+        set_enabled(not self.always_var.get(), *self._ranges_widgets)
 
     def _changed(self) -> None:
         if self._job is not None:

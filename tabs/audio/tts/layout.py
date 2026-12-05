@@ -23,7 +23,7 @@ from tabs.audio.tts.shared import (
 )
 from tabs.base_tab import CLR, MONO_FONT, UI_FONT
 from tabs.kit.time_fields import MomentPicker
-from tabs.kit.tktyped import linked_scrollbar, on_write
+from tabs.kit.tktyped import linked_scrollbar, on_write, set_enabled
 from tabs.kit.widgets import ChoiceBox
 from tabs.widgets import SaveRow
 
@@ -261,6 +261,8 @@ class LayoutPart(RenderPart):
         tk.Label(fmt_row, text=t("tts.audio_format_label"), width=16, anchor="e").pack(side="left")
         self.audio_fmt = ChoiceBox(fmt_row, SPEECH_FORMATS, vo.SpeechFormat.MP3_320, width=18)
         self.audio_fmt.pack(side="left", padx=px(8))
+        self._fmt_row = fmt_row  # the speech on its own: into a video it is always AAC
+        on_write(self.mode_var, lambda: set_enabled(self.mode_var.get() != "video", self._fmt_row))
 
         # Output path
         self.out_var = tk.StringVar()
@@ -307,7 +309,26 @@ class LayoutPart(RenderPart):
             mix_row, text=t("tts.replace_option"), variable=self.mix_mode_var, value="replace"
         ).pack(side="left", padx=px(8))
 
-        # Original audio volume (only relevant for mix mode)
+        self._build_original_volume()
+
+        # Video output format
+        vfmt_row = tk.Frame(self._video_lf)
+        vfmt_row.pack(fill="x", pady=px(2))
+        tk.Label(vfmt_row, text=t("tts.video_output"), width=16, anchor="e").pack(side="left")
+        video_outs = {
+            vo.VideoOut.COPY: t_or(
+                "tts.copy_video_stream", "Copy video stream  (fast, no re-encode)"
+            ),
+            vo.VideoOut.CRF18: t("tts.re_encode_h_264_crf_18_high_quality"),
+            vo.VideoOut.CRF23: t("tts.re_encode_h_264_crf_23_balanced"),
+        }
+        self.vid_fmt = ChoiceBox(vfmt_row, video_outs, vo.VideoOut.COPY, width=38)
+        self.vid_fmt.pack(side="left", padx=px(8))
+
+    # ── Extras section ────────────────────────────────────────────────────
+
+    def _build_original_volume(self) -> None:
+        """The original sound's volume: for mixing only."""
         orig_row = tk.Frame(self._video_lf)
         orig_row.pack(fill="x", pady=px(2))
         tk.Label(orig_row, text=t("tts.orig_vol_label"), width=16, anchor="e").pack(side="left")
@@ -333,22 +354,12 @@ class LayoutPart(RenderPart):
             fg=CLR["fgdim"],
             font=(UI_FONT, 8),
         ).pack(side="left", padx=px(6))
+        self._orig_row = orig_row  # mixing only: "replace" drops the original sound
+        on_write(
+            self.mix_mode_var,
+            lambda: set_enabled(self.mix_mode_var.get() == "mix", self._orig_row),
+        )
 
-        # Video output format
-        vfmt_row = tk.Frame(self._video_lf)
-        vfmt_row.pack(fill="x", pady=px(2))
-        tk.Label(vfmt_row, text=t("tts.video_output"), width=16, anchor="e").pack(side="left")
-        video_outs = {
-            vo.VideoOut.COPY: t_or(
-                "tts.copy_video_stream", "Copy video stream  (fast, no re-encode)"
-            ),
-            vo.VideoOut.CRF18: t("tts.re_encode_h_264_crf_18_high_quality"),
-            vo.VideoOut.CRF23: t("tts.re_encode_h_264_crf_23_balanced"),
-        }
-        self.vid_fmt = ChoiceBox(vfmt_row, video_outs, vo.VideoOut.COPY, width=38)
-        self.vid_fmt.pack(side="left", padx=px(8))
-
-    # ── Extras section ────────────────────────────────────────────────────
     def _build_extras_section(self, parent: tk.Misc) -> None:
         lf = tk.LabelFrame(
             parent, text=f"  {t('tts.extra_options_section')}  ", padx=px(14), pady=px(8)

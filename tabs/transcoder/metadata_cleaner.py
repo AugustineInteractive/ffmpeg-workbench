@@ -27,7 +27,7 @@ from core.scaling import px
 from tabs import common
 from tabs.base_tab import CLR, BaseTab
 from tabs.kit import dialogs
-from tabs.kit.tktyped import linked_scrollbar
+from tabs.kit.tktyped import linked_scrollbar, on_write, set_enabled
 from tabs.widgets import FolderRow
 
 REMOVE, KEEP = "☑", "☐"  # the tick in front of each tag: removed, or kept
@@ -193,7 +193,7 @@ class MetadataCleanerTab(BaseTab):
             out, text=t("metadata_cleaner.into_folder"), variable=self.where_var, value="folder"
         ).pack(side="left", padx=px(12, 0))
         self.folder_var = tk.StringVar()
-        FolderRow(
+        self._folder_row = FolderRow(
             out,
             "",
             self.folder_var,
@@ -201,7 +201,13 @@ class MetadataCleanerTab(BaseTab):
             label_width=0,
             open_button=True,
             fallback=self.last_output,
-        ).pack(side="left")
+        )
+        self._folder_row.pack(side="left")
+        on_write(
+            self.where_var,
+            lambda: set_enabled(self.where_var.get() == "folder", self._folder_row),
+        )
+        set_enabled(False, self._folder_row)
         self.btn = self.make_render_btn(
             self, t("metadata_cleaner.clean_files"), self._clean, width=24
         )

@@ -31,7 +31,7 @@ from core.ops.shared import RenderJob, frame_rate
 from core.scaling import px
 from tabs import common
 from tabs.base_tab import CLR, BaseTab
-from tabs.kit.tktyped import on_write
+from tabs.kit.tktyped import on_write, set_enabled
 from tabs.widgets import FileRow, output_section, scroll_body
 
 SIZES = Choices(
@@ -366,12 +366,12 @@ class FPSInterpolatorTab(BaseTab):
             side="left"
         )
         self.factor_var = tk.StringVar(value="2")
-        ttk.Combobox(
+        factor_cb = ttk.Combobox(
             r1, textvariable=self.factor_var, values=["1.5", "2", "3", "4", "8"], width=4
-        ).pack(side="left")
-        tk.Label(r1, text=t("scaler.slower_new_frames_are_made_in_between")).pack(
-            side="left", padx=px(4)
         )
+        factor_cb.pack(side="left")
+        factor_note = tk.Label(r1, text=t("scaler.slower_new_frames_are_made_in_between"))
+        factor_note.pack(side="left", padx=px(4))
         r2 = tk.Frame(opt)
         r2.pack(anchor="w", pady=px(2))
         self.audio_var = tk.StringVar(value="slow")
@@ -383,13 +383,23 @@ class FPSInterpolatorTab(BaseTab):
             side="left"
         )
         self.parallel_var = tk.BooleanVar(value=True)
-        tk.Checkbutton(
+        parallel_cb = tk.Checkbutton(
             opt,
             text=t(
                 "scaler.use_all_processor_cores_for_motion_interpolation", value=os.cpu_count() or 1
             ),
             variable=self.parallel_var,
-        ).pack(anchor="w")
+        )
+        parallel_cb.pack(anchor="w")
+        self._slowmo_widgets = (factor_cb, factor_note, r2)  # slow motion only
+        self._parallel_cb = parallel_cb  # smooth motion only
+        for var in (self.slowmo_var, self.method_var):
+            on_write(var, self._sync_rate_options)
+        self._sync_rate_options()
+
+    def _sync_rate_options(self) -> None:
+        set_enabled(self.slowmo_var.get(), *self._slowmo_widgets)
+        set_enabled(self.method_var.get() == FPS_METHODS["motion"], self._parallel_cb)
 
     def _build_output(self, body: tk.Frame) -> None:
         """Encoder, where the result goes, the button and the log."""

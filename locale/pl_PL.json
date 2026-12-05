@@ -4570,5 +4570,6 @@
   "screen_recorder.stop_button": "■ ZATRZYMAJ",
   "timeline.field.crossfade": "Przenikanie na początku (s):",
   "settings.timeout_seconds": "Limit czasu (sekundy):",
-  "trimmer.snapped_note": "ℹ Bezstratne cięcie musi zaczynać się na klatce kluczowej: początek w {at} ({before:.2f} s przed Twoim znacznikiem). Odznacz „Kopia strumieniowa”, aby ciąć z dokładnością do klatki."
+  "trimmer.snapped_note": "ℹ Bezstratne cięcie musi zaczynać się na klatce kluczowej: początek w {at} ({before:.2f} s przed Twoim znacznikiem). Odznacz „Kopia strumieniowa”, aby ciąć z dokładnością do klatki.",
+  "hdr.no_vulkan": "(nie znaleziono sterownika graficznego Vulkan – tryb GPU niedostępny)"
 }

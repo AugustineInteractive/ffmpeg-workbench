@@ -41,9 +41,6 @@ ASSUME = Labels(
 )
 
 
-_NO_GPU = "(no Vulkan graphics driver found - GPU mode unavailable)"
-
-
 def _inspect(path: str) -> tuple[ff.MediaInfo | None, hdr.HdrInfo]:
     """Worker: what kind of HDR (if any) *path* holds."""
     info = ff.try_probe(path)
@@ -128,7 +125,7 @@ class HdrToSdrTab(BaseTab):
             self.gpu_note.config(text=t("hdr.checking_the_graphics_driver"))
             capabilities.on_ready("vulkan", self._gpu_known)
         elif not known:
-            self.gpu_note.config(text=_NO_GPU)
+            self.gpu_note.config(text=t("hdr.no_vulkan"))
         self.curve_var = tk.StringVar(value=CURVE_LABELS["bt2390"])
         cb = ttk.Combobox(
             opt,
@@ -183,7 +180,7 @@ class HdrToSdrTab(BaseTab):
     def _gpu_known(self, ok: bool) -> None:
         self.gpu_ok = bool(ok)
         self.gpu_radio.config(state="normal" if ok else "disabled")
-        self.gpu_note.config(text="" if ok else _NO_GPU)
+        self.gpu_note.config(text="" if ok else t("hdr.no_vulkan"))
         if ok:
             self.engine_var.set("gpu")  # the default whenever the GPU works
         self._changed()

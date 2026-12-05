@@ -45,14 +45,16 @@ class LayoutPart(FilesPart):
         top.columnconfigure(0, weight=1, minsize=px(208))
         top.columnconfigure(2, minsize=px(320), weight=1)
         self.inspector = ClipInspector(
-            scroll_body(inspector_box, height=px(PREVIEW[1] + 40)),
+            scroll_body(inspector_box, height=px(PREVIEW[1])),  # it scrolls
             edit=self.edit_clip,
             here=lambda: self.canvas.playhead,
             form_row=self.form_row,
         )
         self.inspector.pack(fill="both", expand=True)
-        self._build_tracks()
+        # the output, Render and the log are packed from the bottom first, so a short
+        # window takes the room from the tracks (they scroll), never from Render
         self._build_output()
+        self._build_tracks()
 
     def _button(self, bar: tk.Misc, text: str, cmd: Callable[[], object]) -> None:
         tk.Button(bar, text=text, relief="flat", cursor="hand2", command=cmd).pack(
@@ -146,7 +148,7 @@ class LayoutPart(FilesPart):
     def _build_bin(self, top: tk.Frame) -> None:
         box = tk.LabelFrame(top, text=f"  {t_or('timeline.media', 'Media')}  ")
         box.grid(row=0, column=0, sticky="nsew", padx=px(4))
-        self.bin = tk.Listbox(box, width=18, height=10, exportselection=False)
+        self.bin = tk.Listbox(box, width=18, height=7, exportselection=False)  # it scrolls
         self.bin.pack(fill="both", expand=True, padx=px(4), pady=px(4))
         self.bin.bind("<Double-Button-1>", lambda _e: self.place_selected("main"))
         add = tk.Frame(box)
@@ -198,6 +200,12 @@ class LayoutPart(FilesPart):
         xbar.pack(fill="x")
 
     def _build_output(self) -> None:
+        """Packed from the bottom up: the log, Render above it, the output above that."""
+        self.console = self.make_console_block(self, height=3, side="bottom")
+        self.btn_render = self.make_render_btn(
+            self, t_or("timeline.render", "🎬  RENDER TIMELINE"), self.render
+        )
+        self.btn_render.pack(side="bottom", pady=px(6))
         self.encoder, self.out_row = output_section(
             self,
             t("common.output_file"),
@@ -206,9 +214,4 @@ class LayoutPart(FilesPart):
         )
         out_box = self.out_row.master
         if isinstance(out_box, tk.Frame):
-            out_box.pack_configure(padx=px(10))
-        self.btn_render = self.make_render_btn(
-            self, t_or("timeline.render", "🎬  RENDER TIMELINE"), self.render
-        )
-        self.btn_render.pack(pady=px(6))
-        self.console = self.make_console_block(self, height=4)
+            out_box.pack_configure(side="bottom", padx=px(10))

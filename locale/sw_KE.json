@@ -4570,5 +4570,6 @@
   "screen_recorder.stop_button": "■  SIMAMISHA",
   "timeline.field.crossfade": "Crossfade ya kuingia (s):",
   "settings.timeout_seconds": "Muda wa kusubiri (sekunde):",
-  "trimmer.snapped_note": "ℹ Mikato bila upotevu lazima ianze kwenye fremu kuu: inaanza {at} ({before:.2f} s kabla ya alama yako). Ondoa tiki 'Nakili mtiririko' kwa mkato sahihi hadi fremu."
+  "trimmer.snapped_note": "ℹ Mikato bila upotevu lazima ianze kwenye fremu kuu: inaanza {at} ({before:.2f} s kabla ya alama yako). Ondoa tiki 'Nakili mtiririko' kwa mkato sahihi hadi fremu.",
+  "hdr.no_vulkan": "(hakuna kiendeshi cha michoro cha Vulkan kilichopatikana - hali ya GPU haipatikani)"
 }

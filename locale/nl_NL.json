@@ -4570,5 +4570,6 @@
   "screen_recorder.stop_button": "■ STOP",
   "timeline.field.crossfade": "Overvloeien bij begin (s):",
   "settings.timeout_seconds": "Time-out (seconden):",
-  "trimmer.snapped_note": "ℹ Verliesvrije knippen moeten op een keyframe beginnen: begint op {at} ({before:.2f} s vóór je markering). Zet 'Streamkopie' uit voor een framenauwkeurige knip."
+  "trimmer.snapped_note": "ℹ Verliesvrije knippen moeten op een keyframe beginnen: begint op {at} ({before:.2f} s vóór je markering). Zet 'Streamkopie' uit voor een framenauwkeurige knip.",
+  "hdr.no_vulkan": "(geen Vulkan-grafische driver gevonden - GPU-modus niet beschikbaar)"
 }

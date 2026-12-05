@@ -3,6 +3,7 @@ auto-stop settings."""
 
 from __future__ import annotations
 
+import os
 import tkinter as tk
 from tkinter import ttk
 
@@ -10,6 +11,7 @@ from core import tasks
 from core.i18n import t, t_or
 from core.scaling import px
 from tabs.base_tab import CLR, MONO_FONT, UI_FONT
+from tabs.kit.tktyped import on_write, set_enabled
 from tabs.kit.widgets import ChoiceBox
 from tabs.social.screen_recorder.recording import RecordingPart
 from tabs.social.screen_recorder.shared import (
@@ -36,6 +38,40 @@ class StudioPart(RecordingPart):
         self._build_output_path()
         self._build_auto_stop()
         self._build_start_button()
+        self._grey_for_wayland()
+
+    def _grey_for_wayland(self) -> None:
+        """On Wayland the desktop's screen-sharing dialog picks the screen, window
+        or area, and the recorder there always makes H.264 with AAC sound: the
+        settings it can't use are greyed out."""
+        from core import recorder
+
+        tool = recorder.wayland_tool() if recorder.session() == "wayland" else None
+        set_enabled(
+            not tool,
+            self.region_row,
+            self.window_row,
+            self.vcodec,
+            self._crf_row,
+            self.chroma,
+            self._preset_cb,
+            self._acodec_cb,
+        )
+        if tool and self._wayland_note is None:
+            self._wayland_note = tk.Label(
+                self._src_frame,
+                text=t(
+                    "screen_recorder.wayland_recording_with_tool_choose_the_screen",
+                    tool=os.path.basename(tool),
+                ),
+                font=(UI_FONT, 8),
+                bg=CLR["bg"],
+                fg=CLR["fgdim"],
+                justify="left",
+                anchor="w",
+                wraplength=px(560),
+            )
+            self._wayland_note.pack(fill="x", pady=px(6, 0))
 
     def _build_capture_source(self) -> None:
         # ── Capture source ────────────────────────────────────────────────────
@@ -49,6 +85,8 @@ class StudioPart(RecordingPart):
             pady=px(8),
         )
         src_f.pack(fill="x", pady=px(0, 8))
+        self._src_frame = src_f
+        self._wayland_note: tk.Label | None = None
 
         # Row 0: desktop vs window radio
         mode_row = tk.Frame(src_f, bg=CLR["bg"])
@@ -188,6 +226,7 @@ class StudioPart(RecordingPart):
     def _build_quality_row(self, vid_f: tk.LabelFrame) -> None:
         """Quality: the CRF slider and its value."""
         crf_row = tk.Frame(vid_f, bg=CLR["bg"])
+        self._crf_row = crf_row
         self.form_row(vid_f, 1, t("codec.lbl_crf_quality"), crf_row, label_width=12, pady=4)
         tk.Scale(
             crf_row,
@@ -222,6 +261,13 @@ class StudioPart(RecordingPart):
             width=32,
         )
 
+        self._preset_cb = ttk.Combobox(
+            vid_f,
+            textvariable=self.preset_var,
+            width=12,
+            state="readonly",
+            values=["ultrafast", "superfast", "veryfast", "faster", "fast", "medium", "slow"],
+        )
         self.form_row(
             vid_f,
             2,
@@ -235,13 +281,7 @@ class StudioPart(RecordingPart):
                 width=10,
                 anchor="e",
             ),
-            ttk.Combobox(
-                vid_f,
-                textvariable=self.preset_var,
-                width=12,
-                state="readonly",
-                values=["ultrafast", "superfast", "veryfast", "faster", "fast", "medium", "slow"],
-            ),
+            self._preset_cb,
             label_width=12,
             pady=4,
         )
@@ -277,17 +317,18 @@ class StudioPart(RecordingPart):
             pady=4,
         )
 
+        self._acodec_cb = ttk.Combobox(
+            aud_f,
+            textvariable=self.acodec_var,
+            width=10,
+            state="readonly",
+            values=["aac", "flac", "libopus", "pcm_s16le"],
+        )
         self.form_row(
             aud_f,
             1,
             t("codec.lbl_audio"),
-            ttk.Combobox(
-                aud_f,
-                textvariable=self.acodec_var,
-                width=10,
-                state="readonly",
-                values=["aac", "flac", "libopus", "pcm_s16le"],
-            ),
+            self._acodec_cb,
             tk.Checkbutton(
                 aud_f,
                 text=t("screen_recorder.capture_mouse_cursor"),
@@ -415,14 +456,15 @@ class StudioPart(RecordingPart):
         )
         timer_f.pack(fill="x", pady=px(0, 8))
 
-        tk.Checkbutton(
+        autostop_box = tk.Checkbutton(
             timer_f,
             text=t("screen_recorder.auto_stop_recording_after"),
             variable=self.autostop_var,
             bg=CLR["bg"],
             fg=CLR["fg"],
             selectcolor=CLR["panel"],
-        ).pack(side="left")
+        )
+        autostop_box.pack(side="left")
 
         def _hms_entry(var: tk.StringVar, label: str) -> tk.Entry:
             tk.Label(timer_f, text=label, bg=CLR["bg"], fg=CLR["fgdim"], font=(UI_FONT, 9)).pack(
@@ -450,6 +492,13 @@ class StudioPart(RecordingPart):
             bg=CLR["bg"],
             fg=CLR["fgdim"],
         ).pack(side="left", padx=px(6))
+        # the time applies only with "Auto-stop" ticked
+        self._autostop_fields = [w for w in timer_f.winfo_children() if w is not autostop_box]
+        on_write(
+            self.autostop_var,
+            lambda: set_enabled(self.autostop_var.get(), *self._autostop_fields),
+        )
+        set_enabled(self.autostop_var.get(), *self._autostop_fields)
 
     def _build_start_button(self) -> None:
         """Start button."""

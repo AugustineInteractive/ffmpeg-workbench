@@ -32,8 +32,8 @@ from tabs import framestep
 from tabs.base_tab import CLR, MONO_FONT, UI_FONT, BaseTab
 from tabs.kit import dialogs
 from tabs.kit.contracts import ScrubTransport, Transport
-from tabs.kit.tktyped import on_write
-from tabs.widgets import FramePreview, SaveRow
+from tabs.kit.tktyped import on_write, set_enabled
+from tabs.widgets import FramePreview, SaveRow, scroll_body
 
 logger = logging.getLogger("crossfader.social.thumbnail")
 
@@ -88,13 +88,27 @@ class ThumbnailMakerTab(BaseTab):
         self._build_output()
         self._build_run()
         self._build_console()
+        on_write(self._use_text, self._sync_applies)
+        on_write(self._batch_mode, self._sync_applies)
+        self._sync_applies()
+
+    def _sync_applies(self) -> None:
+        """Grey out what doesn't apply: the text settings without "Add text",
+        the interval outside batch mode, and the output file in batch mode
+        (it asks for a folder)."""
+        set_enabled(self._use_text.get(), *self._text_rows)
+        batch = self._batch_mode.get()
+        set_enabled(batch, self._interval_box)
+        set_enabled(not batch, self._out_row)
 
     def _build_header(self) -> None:
         self.make_header(self, t("tab.thumbnail_maker"), t("thumbnail.subtitle"), icon="🖼")
+        # everything below the header scrolls: the page is taller than many screens
+        self._body = scroll_body(self)
 
     def _build_source(self) -> None:
         """Source."""
-        sf = tk.Frame(self)
+        sf = tk.Frame(self._body)
         sf.pack(fill="x", padx=px(20), pady=px(14, 4))
         tk.Label(sf, text=t("common.source_video"), font=(UI_FONT, 10, "bold")).pack(side="left")
         self._src_var = tk.StringVar()
@@ -116,7 +130,7 @@ class ThumbnailMakerTab(BaseTab):
     def _build_frame_selection(self) -> None:
         """Frame selection."""
         frame_lf = tk.LabelFrame(
-            self,
+            self._body,
             text=f"  {t('thumbnail.frame_section')}  ",
             padx=px(15),
             pady=px(10),
@@ -287,7 +301,7 @@ class ThumbnailMakerTab(BaseTab):
     def _build_size_preset(self) -> None:
         """Size preset."""
         size_lf = tk.LabelFrame(
-            self,
+            self._body,
             text=f"  {t('thumbnail.output_size_section')}  ",
             padx=px(15),
             pady=px(8),
@@ -310,7 +324,7 @@ class ThumbnailMakerTab(BaseTab):
     def _build_image_adjustments(self) -> None:
         """Image adjustments."""
         adj_lf = tk.LabelFrame(
-            self,
+            self._body,
             text=f"  {t('thumbnail.adjustments_section')}  ",
             padx=px(15),
             pady=px(8),
@@ -375,7 +389,7 @@ class ThumbnailMakerTab(BaseTab):
     def _build_text_overlay(self) -> None:
         """Text overlay."""
         txt_lf = tk.LabelFrame(
-            self,
+            self._body,
             text=f"  {t('thumbnail.text_overlay_section')}  ",
             padx=px(15),
             pady=px(8),
@@ -437,11 +451,12 @@ class ThumbnailMakerTab(BaseTab):
         tk.Checkbutton(
             tr2, text=t("thumbnail.stroke_checkbox"), variable=self._text_stroke, font=(UI_FONT, 10)
         ).pack(side="left", padx=px(12))
+        self._text_rows = (tr1, tr2)
 
     def _build_batch_mode(self) -> None:
         """Batch mode."""
         batch_lf = tk.LabelFrame(
-            self,
+            self._body,
             text=f"  {t('thumbnail.batch_section')}  ",
             padx=px(15),
             pady=px(8),
@@ -459,21 +474,35 @@ class ThumbnailMakerTab(BaseTab):
             font=(UI_FONT, 10),
         ).pack(side="left")
         self._batch_interval = tk.StringVar(value="10")
+        self._interval_box = tk.Frame(br)
+        self._interval_box.pack(side="left")
         tk.Entry(
-            br, textvariable=self._batch_interval, width=5, relief="flat", font=(UI_FONT, 10)
+            self._interval_box,
+            textvariable=self._batch_interval,
+            width=5,
+            relief="flat",
+            font=(UI_FONT, 10),
         ).pack(side="left", padx=px(4))
         tk.Label(
-            br, text=t("thumbnail.seconds_to_folder_hint"), fg=CLR["fgdim"], font=(UI_FONT, 9)
+            self._interval_box,
+            text=t("thumbnail.seconds_to_folder_hint"),
+            fg=CLR["fgdim"],
+            font=(UI_FONT, 9),
         ).pack(side="left")
 
     def _build_output(self) -> None:
         """Output."""
         self._out_var = tk.StringVar()
-        SaveRow(
-            self, t("encode_queue.output_label"), self._out_var, kind="image", ext=self._get_ext
-        ).pack(fill="x", padx=px(20), pady=px(6))
+        self._out_row = SaveRow(
+            self._body,
+            t("encode_queue.output_label"),
+            self._out_var,
+            kind="image",
+            ext=self._get_ext,
+        )
+        self._out_row.pack(fill="x", padx=px(20), pady=px(6))
 
-        fmt_f = tk.Frame(self)
+        fmt_f = tk.Frame(self._body)
         fmt_f.pack(fill="x", padx=px(20), pady=px(2))
         tk.Label(fmt_f, text=t("common.format"), font=(UI_FONT, 10)).pack(side="left")
         self._fmt_var = tk.StringVar(value="png")
@@ -484,7 +513,7 @@ class ThumbnailMakerTab(BaseTab):
 
     def _build_run(self) -> None:
         """Run."""
-        bf = tk.Frame(self)
+        bf = tk.Frame(self._body)
         bf.pack(pady=px(8))
         self.btn_render = self.make_render_btn(
             bf, "🖼  " + t("tab.thumbnail_maker"), self._render, width=26
@@ -493,7 +522,7 @@ class ThumbnailMakerTab(BaseTab):
 
     def _build_console(self) -> None:
         """Console."""
-        self.console = self.make_console_block(self, height=4, padx=px(20), pady=px(4, 10))
+        self.console = self.make_console_block(self._body, height=4, padx=px(20), pady=px(4, 10))
 
     # ── Callbacks ──────────────────────────────────────────────────────
     def _browse(self) -> None:

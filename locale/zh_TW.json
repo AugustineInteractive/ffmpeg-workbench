@@ -4570,5 +4570,6 @@
   "screen_recorder.stop_button": "■  停止",
   "timeline.field.crossfade": "交叉淡入（秒）：",
   "settings.timeout_seconds": "逾時（秒）：",
-  "trimmer.snapped_note": "ℹ 無損剪接必須從關鍵影格開始：從 {at} 開始（比你的標記早 {before:.2f} 秒）。取消勾選「串流複製」即可逐格精確剪接。"
+  "trimmer.snapped_note": "ℹ 無損剪接必須從關鍵影格開始：從 {at} 開始（比你的標記早 {before:.2f} 秒）。取消勾選「串流複製」即可逐格精確剪接。",
+  "hdr.no_vulkan": "（找不到 Vulkan 顯示卡驅動程式 - 無法使用 GPU 模式）"
 }

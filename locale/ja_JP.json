@@ -4570,5 +4570,6 @@
   "screen_recorder.stop_button": "■ 停止",
   "timeline.field.crossfade": "クロスフェードイン (秒):",
   "settings.timeout_seconds": "タイムアウト (秒):",
-  "trimmer.snapped_note": "ℹ ロスレスカットはキーフレームから始める必要があります: {at} から開始します (マークの {before:.2f} 秒前)。フレーム単位で正確にカットするには「ストリーム コピー」をオフにしてください。"
+  "trimmer.snapped_note": "ℹ ロスレスカットはキーフレームから始める必要があります: {at} から開始します (マークの {before:.2f} 秒前)。フレーム単位で正確にカットするには「ストリーム コピー」をオフにしてください。",
+  "hdr.no_vulkan": "（Vulkan グラフィックドライバーが見つかりません - GPU モードは使用できません）"
 }

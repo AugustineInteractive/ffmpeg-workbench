@@ -24,7 +24,7 @@ from core.scaling import px
 from tabs import common, framestep
 from tabs.base_tab import CLR, MONO_FONT, UI_FONT, BaseTab
 from tabs.kit import boxedit
-from tabs.kit.tktyped import draw_image
+from tabs.kit.tktyped import draw_image, on_write, set_enabled
 from tabs.widgets import FileRow, output_section, scroll_body
 
 
@@ -159,9 +159,16 @@ class ManualCropTab(BaseTab):
             side="left"
         )
         self.sw_var, self.sh_var = tk.StringVar(value="1080"), tk.StringVar(value="1920")
-        tk.Entry(sr, textvariable=self.sw_var, width=6).pack(side="left", padx=px(2))
-        tk.Label(sr, text="×").pack(side="left")
-        tk.Entry(sr, textvariable=self.sh_var, width=6).pack(side="left", padx=px(2))
+        size = (
+            tk.Entry(sr, textvariable=self.sw_var, width=6),
+            tk.Label(sr, text="×"),
+            tk.Entry(sr, textvariable=self.sh_var, width=6),
+        )
+        for w in size:
+            w.pack(side="left", padx=px(2))
+        self._scale_size = size  # for "Scale to" only
+        on_write(self.scale_var, lambda: set_enabled(self.scale_var.get() == "scale", *size))
+        set_enabled(self.scale_var.get() == "scale", *size)
 
         self.encoder, self.out_row = output_section(
             body,

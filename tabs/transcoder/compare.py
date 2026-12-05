@@ -25,7 +25,7 @@ from core.timecode import Timecode
 from tabs import common, framestep
 from tabs.base_tab import CLR, MONO_FONT, UI_FONT, BaseTab
 from tabs.kit import dialogs
-from tabs.kit.tktyped import on_write
+from tabs.kit.tktyped import on_write, set_enabled
 from tabs.widgets import FileRow, FramePreview, scroll_body
 
 if TYPE_CHECKING:
@@ -196,8 +196,13 @@ class CompareQualityTab(BaseTab):
             side="left"
         )
         self.limit_var = tk.StringVar(value="30")
-        tk.Entry(r4, textvariable=self.limit_var, width=6).pack(side="left", padx=px(4))
-        tk.Label(r4, text="seconds").pack(side="left")
+        limit_entry = tk.Entry(r4, textvariable=self.limit_var, width=6)
+        limit_entry.pack(side="left", padx=px(4))
+        limit_unit = tk.Label(r4, text="seconds")
+        limit_unit.pack(side="left")
+        self._limit_widgets = (limit_entry, limit_unit)  # with "Only the first" only
+        on_write(self.limit_on, lambda: set_enabled(self.limit_on.get(), *self._limit_widgets))
+        set_enabled(False, *self._limit_widgets)
 
         self.btn = self.make_render_btn(body, t("compare.measure_quality"), self._run, width=24)
         self.btn.pack(pady=px(8))

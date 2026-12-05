@@ -4570,5 +4570,6 @@
   "screen_recorder.stop_button": "■  HENTI",
   "timeline.field.crossfade": "Pudar silang masuk (s):",
   "settings.timeout_seconds": "Had masa (saat):",
-  "trimmer.snapped_note": "ℹ Potongan tanpa kehilangan mesti bermula pada bingkai kunci: bermula pada {at} ({before:.2f} s sebelum tanda anda). Nyahtanda 'Salinan strim' untuk potongan tepat pada bingkai."
+  "trimmer.snapped_note": "ℹ Potongan tanpa kehilangan mesti bermula pada bingkai kunci: bermula pada {at} ({before:.2f} s sebelum tanda anda). Nyahtanda 'Salinan strim' untuk potongan tepat pada bingkai.",
+  "hdr.no_vulkan": "(tiada pemacu grafik Vulkan ditemui - mod GPU tidak tersedia)"
 }

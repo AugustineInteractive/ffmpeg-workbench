@@ -4570,5 +4570,6 @@
   "screen_recorder.stop_button": "■  IHINTO",
   "timeline.field.crossfade": "Crossfade papasok (s):",
   "settings.timeout_seconds": "Timeout (segundo):",
-  "trimmer.snapped_note": "ℹ Dapat magsimula sa keyframe ang lossless na cut: magsisimula sa {at} ({before:.2f} s bago ang marka mo). Alisin ang tsek sa 'Stream-copy' para sa cut na eksakto sa frame."
+  "trimmer.snapped_note": "ℹ Dapat magsimula sa keyframe ang lossless na cut: magsisimula sa {at} ({before:.2f} s bago ang marka mo). Alisin ang tsek sa 'Stream-copy' para sa cut na eksakto sa frame.",
+  "hdr.no_vulkan": "(walang nakitang Vulkan graphics driver - hindi magagamit ang GPU mode)"
 }

@@ -22,7 +22,7 @@ from core.scaling import px
 from tabs import common
 from tabs.base_tab import MONO_FONT, UI_FONT, BaseTab
 from tabs.kit import dialogs
-from tabs.kit.tktyped import linked_scrollbar, selected_rows
+from tabs.kit.tktyped import linked_scrollbar, on_write, selected_rows, set_enabled
 from tabs.widgets import FolderRow
 
 logger = logging.getLogger("crossfader.transcoder.proxy")
@@ -109,6 +109,15 @@ class ProxyGenTab(BaseTab):
         tk.Checkbutton(r1, text=t("proxy.include_every_audio_track"), variable=self.audio_var).pack(
             side="left", padx=px(12)
         )
+        self._build_places(opt)
+        self.btn_render = self.make_render_btn(
+            self, t("proxy.render_button"), self._render, width=28
+        )
+        self.btn_render.pack(pady=px(10))
+        self.console = self.make_console_block(self, height=6, padx=px(20), pady=px(4))
+
+    def _build_places(self, opt: tk.Misc) -> None:
+        """Where the proxies go: a proxy folder, a suffix, or a folder of your own."""
         r2 = tk.Frame(opt)
         r2.pack(fill="x", pady=px(3))
         self.place_var = tk.StringVar(value="folder")
@@ -127,14 +136,15 @@ class ProxyGenTab(BaseTab):
             value="suffix",
         ).pack(side="left")
         self.suffix_var = tk.StringVar(value="_proxy")
-        tk.Entry(r3, textvariable=self.suffix_var, width=12).pack(side="left", padx=px(4))
+        self._suffix_entry = tk.Entry(r3, textvariable=self.suffix_var, width=12)
+        self._suffix_entry.pack(side="left", padx=px(4))
         r4 = tk.Frame(r2)
         r4.pack(anchor="w")
         tk.Radiobutton(
             r4, text=t("proxy.in_this_folder"), variable=self.place_var, value="dir"
         ).pack(side="left")
         self.out_dir_var = tk.StringVar()
-        FolderRow(
+        self._dir_row = FolderRow(
             r4,
             "",
             self.out_dir_var,
@@ -142,12 +152,14 @@ class ProxyGenTab(BaseTab):
             label_width=0,
             open_button=True,
             fallback=self.last_output,
-        ).pack(side="left")
-        self.btn_render = self.make_render_btn(
-            self, t("proxy.render_button"), self._render, width=28
         )
-        self.btn_render.pack(pady=px(10))
-        self.console = self.make_console_block(self, height=6, padx=px(20), pady=px(4))
+        self._dir_row.pack(side="left")
+        on_write(self.place_var, self._sync_places)
+        self._sync_places()
+
+    def _sync_places(self) -> None:
+        set_enabled(self.place_var.get() == "suffix", self._suffix_entry)
+        set_enabled(self.place_var.get() == "dir", self._dir_row)
 
     def load_file(self, path: str) -> bool:
         if os.path.isfile(path) and path not in self.file_paths:

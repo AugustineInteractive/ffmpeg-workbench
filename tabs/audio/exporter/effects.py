@@ -11,6 +11,7 @@ from core.scaling import px
 from tabs.audio.exporter.quality import QualityPart
 from tabs.audio.exporter.shared import SizeUnit
 from tabs.base_tab import CLR, UI_FONT
+from tabs.kit.tktyped import on_write
 from tabs.kit.widgets import ChoiceBox
 
 
@@ -222,6 +223,7 @@ class EffectsPart(QualityPart):
         sec = self.make_section(self._inner, title=t("exporter.section.size"))
         row = tk.Frame(sec, bg=CLR["bg"])
         row.pack(fill="x", pady=px(4))
+        self._size_row = row
 
         self.limit_enabled = tk.BooleanVar(value=False)
         tk.Checkbutton(
@@ -233,6 +235,7 @@ class EffectsPart(QualityPart):
             selectcolor=CLR["input_bg"],
             activebackground=CLR["bg"],
         ).pack(side="left")
+        on_write(self.limit_enabled, self._sync_size_limit)
         self.max_size_var = tk.StringVar(value="10")
         tk.Entry(
             row,

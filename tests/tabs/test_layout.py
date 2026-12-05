@@ -65,6 +65,24 @@ def _covered(ui, w: tk.Misc) -> str:
     return "" if hit is None or _inside(hit, w) else hit.winfo_class()
 
 
+def _squashed(w: tk.Misc) -> bool:
+    """Given far less height than it needs, or none at all: a page taller than the
+    window squeezes what it packed last (laid out, its box showing, yet unmapped)."""
+    try:
+        if w.winfo_ismapped():
+            return w.winfo_height() < w.winfo_reqheight() * 0.6
+        node: tk.Misc = w
+        # up to the box that was pushed out: laid out, unmapped, inside something shown
+        # (a notebook's other pages, a forgotten box or a scrolled canvas stop the walk)
+        while node.master is not None and node.winfo_manager() in ("pack", "grid"):
+            if node.master.winfo_ismapped():
+                return True
+            node = node.master
+        return False
+    except tk.TclError:
+        return False
+
+
 def _cut(w: tk.Misc) -> int:
     """How many pixels of *w*'s one-line text don't fit."""
     if not w.winfo_ismapped() or not str(w.cget("text")).strip():
@@ -87,6 +105,8 @@ def test_every_page_fits(ui):
                 continue
             if under:
                 problems.append(f"{name}: a {w.winfo_class()} is hidden under a {under}")
+            if _squashed(w):
+                problems.append(f"{name}: a {w.winfo_class()} is squashed to {w.winfo_height()} px")
         for w in ui.find(tab, TEXTY):
             try:
                 short = _cut(w)

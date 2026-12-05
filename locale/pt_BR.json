@@ -4570,5 +4570,6 @@
   "screen_recorder.stop_button": "■  PARAR",
   "timeline.field.crossfade": "Crossfade de entrada (s):",
   "settings.timeout_seconds": "Tempo limite (segundos):",
-  "trimmer.snapped_note": "ℹ Cortes sem perdas precisam começar num quadro-chave: começa em {at} ({before:.2f} s antes da sua marca). Desmarque 'Stream-copy' para um corte exato no quadro."
+  "trimmer.snapped_note": "ℹ Cortes sem perdas precisam começar num quadro-chave: começa em {at} ({before:.2f} s antes da sua marca). Desmarque 'Stream-copy' para um corte exato no quadro.",
+  "hdr.no_vulkan": "(nenhum driver gráfico Vulkan encontrado - modo GPU indisponível)"
 }

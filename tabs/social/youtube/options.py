@@ -13,7 +13,7 @@ from core.ops import youtube as yto
 from core.scaling import px
 from tabs.base_tab import CLR, MONO_FONT, UI_FONT
 from tabs.kit.time_fields import RangePicker
-from tabs.kit.tktyped import hide_tab, linked_scrollbar, on_write
+from tabs.kit.tktyped import hide_tab, linked_scrollbar, on_write, set_enabled
 from tabs.kit.widgets import ChoiceBox, fit_dropdown
 from tabs.kit.youtube_login import LoginPanel
 from tabs.social.youtube.batch import BatchPart
@@ -477,6 +477,13 @@ class OptionsPart(BatchPart):
         ).pack(side="left", padx=px(10))
         self._build_subs_format(self._subs_rows)
         self._build_metadata_options(parent)
+        # language, format and embedding apply only with "Download subtitles" ticked
+        self._sub_detail_rows = [r for r in self._subs_rows.winfo_children() if r is not r1]
+        on_write(
+            self._dl_subs_var,
+            lambda: set_enabled(self._dl_subs_var.get(), *self._sub_detail_rows),
+        )
+        set_enabled(self._dl_subs_var.get(), *self._sub_detail_rows)
 
     def _build_subs_format(self, parent: tk.Misc) -> None:
         """Subtitle file format, and embedding or burning them in."""

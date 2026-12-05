@@ -44,6 +44,7 @@ class ExporterState(BaseTab):
     file_path: str
     fmt_box: ChoiceBox[ae.AudioFormat]
     limit_enabled: tk.BooleanVar
+    _size_row: tk.Frame
     lufs_var: tk.StringVar
     max_size_var: tk.StringVar
     meta_vars: dict[str, tk.StringVar]

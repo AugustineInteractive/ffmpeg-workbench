@@ -4570,5 +4570,6 @@
   "trimmer.snapped_note": "ℹ Lossless cuts must start on a keyframe: starting at {at} ({before:.2f} s before your mark). Untick 'stream copy' for a frame-exact cut.",
   "app.status.loaded": "Loaded: {name}",
   "timeline.field.crossfade": "Crossfade in (s):",
-  "timeline.field.font_size": "Text size:"
+  "timeline.field.font_size": "Text size:",
+  "hdr.no_vulkan": "(no Vulkan graphics driver found - GPU mode unavailable)"
 }

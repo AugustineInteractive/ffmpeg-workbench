@@ -17,6 +17,7 @@ import tkinter as tk
 from collections.abc import Callable, Sequence
 from dataclasses import replace
 from functools import partial
+from tkinter import font as tkfont
 from tkinter import messagebox, ttk
 from typing import Any, Literal
 
@@ -115,9 +116,24 @@ def make_header(parent: tk.Misc, title: str, subtitle: str = "", icon: str = "")
     ).pack(side="top", fill="x")
 
     if subtitle:
-        tk.Label(
-            left, text=subtitle, font=(UI_FONT, 9), bg=CLR["panel"], fg=CLR["fgdim"], anchor="w"
-        ).pack(side="top", fill="x", pady=px(2, 0))
+        sub = tk.Label(
+            left,
+            text=subtitle,
+            font=(UI_FONT, 9),
+            bg=CLR["panel"],
+            fg=CLR["fgdim"],
+            anchor="w",
+            justify="left",
+        )
+        sub.pack(side="top", fill="x", pady=px(2, 0))
+        natural = tkfont.Font(font=(UI_FONT, 9)).measure(subtitle)
+
+        def wrap(e: tk.Event) -> None:  # only a subtitle too long for the header wraps
+            want = 0 if natural <= e.width else e.width
+            if e.width > 1 and int(sub.cget("wraplength")) != want:
+                sub.configure(wraplength=want)
+
+        left.bind("<Configure>", wrap, add="+")
 
     # Bottom border
     tk.Frame(parent, bg=CLR["border"], height=px(1)).pack(fill="x")

@@ -51,3 +51,10 @@ def test_only_full_screen_reuses_the_last_choice(monkeypatch):
     assert "-restore-portal-session" not in once
     assert "-portal-session-token-filepath" not in once
     assert once[once.index("-o") + 1] == "/v/out.mp4"
+
+
+def test_the_cursor_setting_reaches_the_recorder(monkeypatch):
+    monkeypatch.setattr(recorder.shutil, "which", lambda name: None)
+    on = recorder.wayland_command("/app/gpu-screen-recorder", "/v/out.mp4")
+    off = recorder.wayland_command("/app/gpu-screen-recorder", "/v/out.mp4", cursor=False)
+    assert on[on.index("-cursor") + 1] == "yes" and off[off.index("-cursor") + 1] == "no"

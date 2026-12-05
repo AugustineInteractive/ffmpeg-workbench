@@ -4570,5 +4570,6 @@
   "screen_recorder.stop_button": "■ STOP",
   "timeline.field.crossfade": "Fondu enchaîné d'entrée (s) :",
   "settings.timeout_seconds": "Délai d'expiration (secondes) :",
-  "trimmer.snapped_note": "ℹ Une coupe sans perte doit commencer sur une image clé : début à {at} ({before:.2f} s avant votre repère). Décochez « Copie de flux » pour une coupe à l'image près."
+  "trimmer.snapped_note": "ℹ Une coupe sans perte doit commencer sur une image clé : début à {at} ({before:.2f} s avant votre repère). Décochez « Copie de flux » pour une coupe à l'image près.",
+  "hdr.no_vulkan": "(aucun pilote graphique Vulkan trouvé - mode GPU indisponible)"
 }

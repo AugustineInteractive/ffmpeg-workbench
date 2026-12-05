@@ -4570,5 +4570,6 @@
   "screen_recorder.stop_button": "■  OPREȘTE",
   "timeline.field.crossfade": "Crossfade la intrare (s):",
   "settings.timeout_seconds": "Timp limită (secunde):",
-  "trimmer.snapped_note": "ℹ Tăieturile fără pierderi trebuie să înceapă pe un cadru cheie: începe la {at} (cu {before:.2f} s înainte de marcajul tău). Debifează „Copiere flux” pentru o tăietură exactă la cadru."
+  "trimmer.snapped_note": "ℹ Tăieturile fără pierderi trebuie să înceapă pe un cadru cheie: începe la {at} (cu {before:.2f} s înainte de marcajul tău). Debifează „Copiere flux” pentru o tăietură exactă la cadru.",
+  "hdr.no_vulkan": "(nu s-a găsit niciun driver grafic Vulkan - modul GPU nu este disponibil)"
 }
