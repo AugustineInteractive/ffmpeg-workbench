@@ -126,3 +126,32 @@ def test_sharpen_edges_only(ui, media, outdir, source):
     assert ff.probe(out, use_cache=False).duration == pytest.approx(
         ff.duration_of(media[source]), abs=0.15
     )
+
+
+@pytest.mark.gui
+@pytest.mark.ffmpeg
+def test_pip_with_a_cropped_inset(ui, media, outdir):
+    ui.reset()
+    tab = ui.open("Picture-in-Picture")
+    tab.bg_row.set(media["h264_1080p25"])
+    tab.fg_row.set(media["vp9"])
+    ui.pump(0.4)
+    for var, value in zip(tab.crop_vars, ("10", "0", "30", "5"), strict=True):
+        var.set(value)
+    spec = tab.spec()
+    assert spec.crop == (10, 0, 30, 5)
+    w, h = spec.inset_size()
+    assert w / h < 1.2  # a 16:9 inset with 40% of its width gone is nearly square
+    tab.crop_vars[0].set("80")
+    with pytest.raises(ValueError):
+        tab.spec()  # more than 45% from one side is refused
+    tab.crop_vars[0].set("10")
+    out = str(outdir / "pip_crop.mp4")
+    tab.out_row.set(out)
+    tab._render()
+    ui.wait_idle(240)
+    for var in tab.crop_vars:
+        var.set("0")
+    _ok(ui)
+    info = ff.probe(out, use_cache=False)
+    assert info.duration == pytest.approx(ff.duration_of(media["h264_1080p25"]), abs=0.15)

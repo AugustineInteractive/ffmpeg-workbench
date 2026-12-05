@@ -36,6 +36,9 @@ class PipSpec:
     blend: str = "normal"  # how the inset mixes with the background (FFmpeg blend modes)
     keys: Sequence[kf.Key] = field(default_factory=tuple)  # it moves by these (place ignored)
     ease: str = "smooth"
+    #: cut off the inset's own edges first: % of its width / height from the
+    #: left, top, right and bottom (a webcam's room, black bars, a watermark)
+    crop: tuple[float, float, float, float] = (0.0, 0.0, 0.0, 0.0)
 
     def centre(self) -> tuple[float, float]:
         """Where the inset's middle is placed, in % of the background (a first keyframe)."""
@@ -45,9 +48,27 @@ class PipSpec:
         b = self.border
         return round((x + w / 2 + b) / bw * 100, 1), round((y + h / 2 + b) / bh * 100, 1)
 
+    def shown_size(self) -> tuple[float, float]:
+        """The part of the inset video that is shown (after the crop), in its pixels."""
+        fw, fh = self.fg_size
+        left, top, right, bottom = self.crop
+        return fw * (1 - (left + right) / 100), fh * (1 - (top + bottom) / 100)
+
+    def crop_filter(self) -> str:
+        """FFmpeg's crop for :attr:`crop` (relative, so any pixel shape works), or ""."""
+        left, top, right, bottom = (max(0.0, c) for c in self.crop)
+        if left + top + right + bottom < 0.01:
+            return ""
+        if left + right >= 95 or top + bottom >= 95:
+            raise ValueError("The crop leaves nothing of the inset.")
+        return (
+            f"crop=w=iw*{1 - (left + right) / 100:.4f}:h=ih*{1 - (top + bottom) / 100:.4f}"
+            f":x=iw*{left / 100:.4f}:y=ih*{top / 100:.4f}"
+        )
+
     def inset_size(self) -> tuple[int, int]:
         bw, _bh = self.bg_size
-        fw, fh = self.fg_size
+        fw, fh = self.shown_size()
         w = max(16, int(bw * self.pct / 100) // 2 * 2)
         h = max(16, round(w * fh / max(1, fw) / 2) * 2)
         return w, h
@@ -110,6 +131,7 @@ def pip_graph(spec: PipSpec, bg: str = "[0:v]", fg: str = "[1:v]", out: str = "[
     x, y = spec.target_xy()
     fgc = [
         f"setpts=PTS-STARTPTS+{spec.start:.3f}/TB",
+        *filter(None, [spec.crop_filter()]),
         f"scale={w}:{h}:flags=lanczos",
         "setsar=1",
         "format=yuva420p",

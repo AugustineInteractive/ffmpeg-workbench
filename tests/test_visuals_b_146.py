@@ -186,3 +186,50 @@ def test_edges_only_leaves_the_grain_alone(method):
     assert statistics.pstdev(frame(noisy, chain)) > grain * 1.4
     assert statistics.pstdev(frame(noisy, sh.edges_only(chain, True))) < grain * 1.05
     assert frame(card, sh.edges_only(chain, True)) != frame(card, "null")
+
+
+# ── Picture-in-Picture: cropping the inset ───────────────────────────────────
+
+
+def test_pip_crop_changes_the_inset_shape():
+    from core.ops.pip import PipSpec, pip_graph
+
+    plain = PipSpec((1920, 1080), (1280, 720), pct=25)
+    assert plain.crop_filter() == "" and "crop=" not in pip_graph(plain)
+    side = PipSpec((1920, 1080), (1280, 720), pct=25, crop=(25, 0, 25, 0))
+    assert side.shown_size() == (640, 720)
+    assert side.inset_size() == (480, 540)  # half as wide, so twice as tall for its width
+    g = pip_graph(side)
+    assert "crop=w=iw*0.5000:h=ih*1.0000:x=iw*0.2500:y=ih*0.0000,scale=480:540" in g
+    with pytest.raises(ValueError):
+        PipSpec((1920, 1080), (1280, 720), crop=(50, 0, 50, 0)).crop_filter()
+
+
+@pytest.mark.ffmpeg
+def test_pip_crop_cuts_off_the_inset_edge():
+    """An inset red on the left, blue on its right 45%: cropped 45% from the right, the
+    inset is all red."""
+    from core.ops.pip import PipSpec, pip_graph
+
+    inset = "color=c=red:s=320x180:d=1,drawbox=x=176:y=0:w=144:h=180:color=blue:t=fill"
+    bg = "color=c=black:s=640x360:d=1"
+
+    def pixel(spec, x, y):
+        r = subprocess.run(
+            [ff.ffmpeg_path(), "-v", "error", "-f", "lavfi", "-i", bg, "-f", "lavfi", "-i", inset,
+             "-filter_complex", pip_graph(spec) + f";[v]crop=2:2:{x}:{y},format=rgb24[o]",
+             "-map", "[o]", "-frames:v", "1", "-f", "rawvideo", "-"],
+            capture_output=True, check=True,
+        )  # fmt: skip
+        return r.stdout[:3]
+
+    spec = PipSpec((640, 360), (320, 180), pct=50, place="c", margin_pct=0)
+    x, y = spec.target_xy()
+    w, h = spec.inset_size()
+    at = (x + w * 3 // 4, y + h // 2)  # three quarters across the inset
+    assert pixel(spec, *at)[2] > 200  # blue there
+    cropped = PipSpec((640, 360), (320, 180), pct=50, place="c", margin_pct=0, crop=(0, 0, 45, 0))
+    x, y = cropped.target_xy()
+    w, h = cropped.inset_size()
+    r, _g, b = pixel(cropped, x + w * 3 // 4, y + h // 2)
+    assert r > 200 and b < 60

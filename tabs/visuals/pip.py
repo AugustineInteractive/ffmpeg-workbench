@@ -26,6 +26,7 @@ from tabs.base_tab import BaseTab
 from tabs.kit.effect_lab import BLEND_LABELS
 from tabs.kit.keyframes import KeyframePanel
 from tabs.kit.time_fields import RangePicker
+from tabs.kit.tktyped import on_write
 from tabs.kit.widgets import ColourButton
 from tabs.widgets import CompareView, FileRow, output_section, scroll_body
 
@@ -273,6 +274,27 @@ class PIPTab(BaseTab):
         )
         blend.pack(side="left", padx=px(4))
         blend.bind("<<ComboboxSelected>>", ch)
+        self._build_crop(opt, ch)
+
+    def _build_crop(self, opt: tk.LabelFrame, ch: Callable[..., object]) -> None:
+        """How much of the inset's own edges to cut off, in % of its size."""
+        cr = tk.Frame(opt)
+        cr.grid(row=6, column=0, columnspan=3, sticky="w", pady=px(3))
+        tk.Label(cr, text=t("pip.crop")).pack(side="left")
+        self.crop_vars: list[tk.StringVar] = []
+        for key in ("pip.crop_left", "pip.crop_top", "pip.crop_right", "pip.crop_bottom"):
+            tk.Label(cr, text=t(key)).pack(side="left", padx=px(6, 2))
+            var = tk.StringVar(value="0")
+            tk.Entry(cr, textvariable=var, width=4).pack(side="left")
+            on_write(var, ch)
+            self.crop_vars.append(var)
+
+    def _crop(self) -> tuple[float, float, float, float]:
+        """The crop typed: % from the left, top, right and bottom (each 0-45)."""
+        left, top, right, bottom = (
+            common.number(v.get() or "0", t("pip.crop"), 0, 45) for v in self.crop_vars
+        )
+        return left, top, right, bottom
 
     def _start_key(self) -> kf.Key:
         """The first keyframe: where the inset sits now."""
@@ -318,6 +340,7 @@ class PIPTab(BaseTab):
             blend=BLEND_LABELS.code_of(self.blend_var.get(), "normal"),
             keys=() if still or not self.motion.active else tuple(self.motion.key_list),
             ease=self.motion.ease,
+            crop=self._crop(),
         )
 
     def _changed(self, *_a: object) -> None:

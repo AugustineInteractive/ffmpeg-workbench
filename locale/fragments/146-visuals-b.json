@@ -18,5 +18,10 @@
   "deinterlace.scan.telecine": "Checked {n} frames: film with 3:2 pulldown (telecine). Undo telecine is now set.",
   "deinterlace.scan.mixed": "Checked {n} frames: only some look interlaced. Smart mode, which fixes just those, is now set.",
   "deinterlace.scan.unknown": "Couldn't tell: too little moves in the frames looked at.",
-  "sharpen.edges_only": "Sharpen edges only (leaves grain, skin and sky alone)"
+  "sharpen.edges_only": "Sharpen edges only (leaves grain, skin and sky alone)",
+  "pip.crop": "Crop the inset (%):",
+  "pip.crop_left": "left",
+  "pip.crop_top": "top",
+  "pip.crop_right": "right",
+  "pip.crop_bottom": "bottom"
 }
