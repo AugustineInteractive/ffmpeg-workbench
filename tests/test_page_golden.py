@@ -33,7 +33,9 @@ def _step_kinds() -> list[str]:
     return [QUICK, *(t.value for t in STEP_TOOLS)]
 
 
-def _check(name: str, snap: dict[str, Any]) -> None:
+def _check(name: str, snap: dict[str, Any], *, by_name: bool = True) -> None:
+    """*by_name* False: the settings only need the same values (a page no recipe
+    saves may rename its own)."""
     if UPDATE:
         gp.save(name, snap)
         return
@@ -41,8 +43,17 @@ def _check(name: str, snap: dict[str, Any]) -> None:
     if want is None:
         pytest.skip(f"nothing recorded for {name} (GOLDEN_UPDATE=1 records it)")
         return
+    if not by_name and "settings" in want:
+        want = {**want, "settings": sorted(repr(v) for v in want["settings"].values())}
+        snap = {**snap, "settings": sorted(repr(v) for v in snap["settings"].values())}
     for key in sorted(set(want) | set(snap)):
         assert snap.get(key) == want.get(key), f"{name}: {key} changed"
+
+
+def _is_step(tool: object) -> bool:
+    from tabs.builder.catalog import STEP_TOOLS
+
+    return tool in STEP_TOOLS
 
 
 @pytest.mark.gui
@@ -59,7 +70,7 @@ def test_page_looks_and_saves_as_before(ui, tool):
         ui.wait_idle(timeout=60)
         ui.pump(0.3)
         snap = {"tree": gp.widget_tree(page), "settings": gp.recipe_settings(page)}
-        _check(f"page-{tool}", snap)
+        _check(f"page-{tool}", snap, by_name=_is_step(tool))
     finally:
         with contextlib.suppress(Exception):  # a page's own shutdown: the window goes anyway
             page.on_app_closing()

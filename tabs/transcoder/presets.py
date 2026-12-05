@@ -86,7 +86,9 @@ class PresetManagerTab(BaseTab):
         tk.Label(search_f, text="🔍").pack(side="left")
         self.search_var = tk.StringVar()
         on_write(self.search_var, lambda: self._refresh_list())
-        tk.Entry(search_f, textvariable=self.search_var, width=30).pack(side="left", padx=px(4))
+        tk.Entry(search_f, textvariable=self.search_var, width=16).pack(
+            side="left", fill="x", expand=True, padx=px(4)
+        )
         tk.Label(search_f, text=t("presets.category_label")).pack(side="left", padx=px(12, 4))
         self.cat_filter_var = tk.StringVar(value=ALL_CATEGORIES)
         self.cat_cb = ttk.Combobox(
@@ -169,8 +171,8 @@ class PresetManagerTab(BaseTab):
                     side="left", padx=px(6)
                 )
             else:
-                tk.Entry(row, textvariable=var, width=42, relief="flat").pack(
-                    side="left", padx=px(6)
+                tk.Entry(row, textvariable=var, width=24, relief="flat").pack(
+                    side="left", fill="x", expand=True, padx=px(6)
                 )
         self._build_command_editor(ef)
         self._build_preset_buttons(ef)
@@ -269,8 +271,8 @@ class PresetManagerTab(BaseTab):
         self.btn_render.pack(pady=px(4), fill="x")
 
         # Console
-        self.console = scrolledtext.ScrolledText(
-            ef, height=6, bg=CLR["console_bg"], fg="#00FF88", font=(MONO_FONT, 8)
+        self.console = scrolledtext.ScrolledText(  # narrow when it must, wide when it can
+            ef, height=6, width=40, bg=CLR["console_bg"], fg="#00FF88", font=(MONO_FONT, 8)
         )
         self.console.pack(fill="both", expand=True, pady=px(4))
 
