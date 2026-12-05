@@ -12,6 +12,8 @@ right everywhere:
   only way to get Dolby Vision profile 5 colours right) or CPU (zscale);
 * removes the HDR descriptions from the result so TVs and players don't treat
   it as HDR;
+* a last touch to the look (brightness of the mid-tones, colour), seen live
+  in the before/after preview;
 * before/after preview, sound and subtitles kept.
 """
 
@@ -156,6 +158,7 @@ class HdrToSdrTab(BaseTab):
         )
         self.form_row(opt, 4, t("webm_maker.input"), ab, pady=(6, 0))
         ab.bind("<<ComboboxSelected>>", lambda _e: self._changed())
+        self._build_look(opt)
 
         self.encoder, self.out_row = output_section(
             body,
@@ -172,6 +175,36 @@ class HdrToSdrTab(BaseTab):
             body, t("hdr.convert_to_sdr"), self._render, width=24
         )
         self.btn_render.pack(pady=px(8))
+
+    def _build_look(self, opt: tk.LabelFrame) -> None:
+        """Brightness and colour sliders: a last touch to the converted picture."""
+        row = tk.Frame(opt)
+        self.bright_var = tk.IntVar(value=0)
+        self.colour_var = tk.IntVar(value=100)
+        for var, lo, hi, label in (
+            (self.bright_var, -50, 50, t("hdr.brightness")),
+            (self.colour_var, 50, 150, t("hdr.colour")),
+        ):
+            tk.Scale(
+                row,
+                variable=var,
+                from_=lo,
+                to=hi,
+                resolution=5,
+                orient="horizontal",
+                length=px(170),
+                label=label,
+                command=lambda _v: self._changed(),
+            ).pack(side="left", padx=px(0, 12))
+        tk.Button(
+            row, text=t("hdr.reset_look"), relief="flat", cursor="hand2", command=self._reset_look
+        ).pack(side="left", anchor="s", pady=px(0, 4))
+        self.form_row(opt, 5, t("hdr.look"), row, pady=(6, 0))
+
+    def _reset_look(self) -> None:
+        self.bright_var.set(0)
+        self.colour_var.set(100)
+        self._changed()
 
     def _build_console(self, body: tk.Frame) -> None:
         self.console = self.make_console_block(body, height=5)
@@ -207,6 +240,8 @@ class HdrToSdrTab(BaseTab):
             out_fmt=out_fmt,
             adaptive=bool(self.adaptive_var.get()),
             assume=self._assume(),
+            brightness=self.bright_var.get() / 100,
+            saturation=self.colour_var.get() / 100,
         )
 
     def _source_changed(self, path: str) -> None:

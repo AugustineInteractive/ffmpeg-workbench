@@ -15,7 +15,9 @@ BT.709) video:
 * CPU (zscale + tonemap) - works everywhere.
 
 Both remove the HDR descriptions from the frames (filters.STRIP_HDR) so the
-SDR file isn't mistaken for HDR by TVs and players.
+SDR file isn't mistaken for HDR by TVs and players.  ``look_filter(...)`` is a
+last touch to the converted picture: brighter or darker mid-tones and more or
+less colour, for the scenes a tone curve leaves dim or flat.
 """
 
 from __future__ import annotations
@@ -155,6 +157,20 @@ def inspect(info: ff.MediaInfo, path: str | None = None) -> HdrInfo:
     return out
 
 
+def look_filter(brightness: float = 0.0, saturation: float = 1.0) -> str:
+    """A last touch to the converted picture: *brightness* (-0.5..0.5) lifts or lowers the
+    mid-tones - black stays black and white stays white - and *saturation* (0.5..1.5) gives
+    more or less colour.  "" when both are left alone.  Works on 8- and 10-bit YUV."""
+    opts: list[str] = []
+    if abs(brightness) >= 0.005:
+        opts.append(f"y={fl.filter_value(f'gammaval({2**-brightness:.4f})')}")
+    if abs(saturation - 1.0) >= 0.005:
+        mid = "(minval+maxval)/2"
+        chroma = fl.filter_value(f"clip((val-{mid})*{saturation:.4f}+{mid},minval,maxval)")
+        opts += [f"u={chroma}", f"v={chroma}"]
+    return "lutyuv=" + ":".join(opts) if opts else ""
+
+
 def sdr_chain(
     *,
     gpu: bool,
@@ -162,13 +178,20 @@ def sdr_chain(
     out_fmt: str = "yuv420p",
     adaptive: bool = True,
     assume: str = "",
+    brightness: float = 0.0,
+    saturation: float = 1.0,
 ) -> str:
-    """Filter chain HDR -> SDR BT.709 (GPU needs ``-init_hw_device vulkan`` before the input)."""
+    """Filter chain HDR -> SDR BT.709 (GPU needs ``-init_hw_device vulkan`` before the input),
+    with :func:`look_filter`'s *brightness* and *saturation* last."""
     _label, pl_curve, cpu_curve = CURVES.get(curve, CURVES["bt2390"])
+    look = look_filter(brightness, saturation)
     if not gpu:
-        return fl.hdr_to_sdr_chain(method=cpu_curve, out_fmt=out_fmt, assume=assume)
-    return (
-        f"{fl.HDR_INPUTS.get(assume, '')}libplacebo=tonemapping={pl_curve}:gamut_mode=perceptual:"
-        f"colorspace=bt709:color_primaries=bt709:color_trc=bt709:range=tv:format={out_fmt}:"
-        f"peak_detect={1 if adaptive else 0}:apply_dolbyvision=1,{fl.STRIP_HDR}"
-    )
+        chain = fl.hdr_to_sdr_chain(method=cpu_curve, out_fmt=out_fmt, assume=assume)
+    else:
+        chain = (
+            f"{fl.HDR_INPUTS.get(assume, '')}libplacebo=tonemapping={pl_curve}:"
+            "gamut_mode=perceptual:colorspace=bt709:color_primaries=bt709:color_trc=bt709:"
+            f"range=tv:format={out_fmt}:peak_detect={1 if adaptive else 0}:apply_dolbyvision=1,"
+            f"{fl.STRIP_HDR}"
+        )
+    return f"{chain},{look}" if look else chain

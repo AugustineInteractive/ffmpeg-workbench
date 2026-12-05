@@ -203,3 +203,70 @@ def test_cli_uses_the_same_conversion(capsys, hdr10, outdir):
     res = _json.loads(capsys.readouterr().out.strip().splitlines()[-1])
     assert res["ok"] and res["engine"] == "CPU" and res["source"].startswith("HDR10")
     assert _hdr_leftovers(res["output"]) == []
+
+
+def _stats(path):
+    """(average brightness, average saturation) of the middle frame (signalstats)."""
+    r = subprocess.run(
+        [
+            ff.ffprobe_path(),
+            "-v",
+            "error",
+            "-f",
+            "lavfi",
+            "-i",
+            f"movie={fl.filter_path(path)},trim=start=0.5,signalstats",
+            "-read_intervals",
+            "%+#1",
+            "-show_entries",
+            "frame_tags",
+            "-of",
+            "json",
+        ],
+        capture_output=True,
+        text=True,
+        check=True,
+        timeout=60,
+    )
+    tags = json.loads(r.stdout)["frames"][0]["tags"]
+    return float(tags["lavfi.signalstats.YAVG"]), float(tags["lavfi.signalstats.SATAVG"])
+
+
+def test_look_filter_is_left_out_unless_asked():
+    assert hdr.look_filter() == "" and hdr.look_filter(0.001, 1.002) == ""
+    assert hdr.sdr_chain(gpu=False).endswith(fl.STRIP_HDR)  # unchanged when untouched
+    assert hdr.sdr_chain(gpu=True, saturation=1.2).endswith("maxval)")
+    look = hdr.look_filter(0.5, 1.0)
+    assert look.startswith("lutyuv=y=gammaval(0.7071)") and "u=" not in look
+    assert hdr.look_filter(0.0, 0.5).count("*0.5000+") == 2  # both colour planes
+
+
+@pytest.mark.gui
+@pytest.mark.ffmpeg
+def test_brightness_and_colour_change_the_result(ui, hdr10, outdir):
+    ui.reset()
+    tab = ui.open("HDR to SDR")
+    tab.load_file(hdr10)
+    ui.wait_for(lambda: tab._inspecting is None, 30)
+    tab.engine_var.set("cpu")
+    tab.encoder.set_codec("hevc")
+    tab.encoder._ten_bit.set(True)  # the look works at 10 bits too
+    found = {}
+    for name, bright, colour in (("plain", 0, 100), ("bright", 40, 100), ("vivid", 0, 150)):
+        tab.bright_var.set(bright)
+        tab.colour_var.set(colour)
+        tab._changed()
+        out = str(outdir / f"{name}.mkv")
+        tab.out_row.set(out)
+        tab._render()
+        ui.wait_idle(240)
+        assert not ui.dialogs.errors(), ui.dialogs.errors()
+        assert ff.probe(out, use_cache=False).require_video().pix_fmt == "yuv420p10le"
+        found[name] = _stats(out)
+    assert found["bright"][0] > found["plain"][0] * 1.1  # brighter
+    assert found["vivid"][1] > found["plain"][1] * 1.2  # more colour
+    assert found["vivid"][0] == pytest.approx(found["plain"][0], rel=0.05)  # not brighter
+    tab._reset_look()
+    tab.encoder._ten_bit.set(False)
+    tab.encoder.set_codec("h264")
+    assert "lutyuv" not in tab.chain()
