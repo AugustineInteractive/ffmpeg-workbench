@@ -4,7 +4,8 @@ tabs/audio/voice_changer.py  -  Voice Changer
 Chipmunk, deep/anonymous, robot, radio, stadium echo and more - or any
 pitch in semitones.  Pitch changes keep the speed (and optionally the
 voice's formants) using Rubber Band when available, with the source's real
-sample rate otherwise.  Works on audio files and on videos (picture kept).
+sample rate otherwise.  Works on audio files and on videos (picture kept), on the whole sound or
+only between two times (core/ops/audio_span.py).
 """
 
 from __future__ import annotations
@@ -14,11 +15,13 @@ from tkinter import ttk
 
 from core import ffmpeg as ff
 from core.i18n import Labels, t
+from core.ops import audio_span
 from core.ops import voice as vc
 from core.ops.shared import audio_filter_cmd
 from core.scaling import px
 from tabs import common
 from tabs.base_tab import CLR, UI_FONT, BaseTab
+from tabs.kit.time_fields import RangePicker
 from tabs.widgets import FileRow, save_section, scroll_body, surprise_choice
 
 #: how vc.PRESETS is shown (in the current language)
@@ -74,6 +77,7 @@ class VoiceChangerTab(BaseTab):
             text=t("voice_changer.keep_the_voice_s_character_formants_sounds"),
             variable=self.formant_var,
         ).grid(row=2, column=0, sticky="w")
+        self._build_span(opt)
         tk.Button(
             opt,
             text=t("voice_changer.preview_12_s"),
@@ -100,19 +104,60 @@ class VoiceChangerTab(BaseTab):
         self.btn_render.pack(pady=px(10))
         self.console = self.make_console_block(body, height=5)
 
-    def chain(self, info: ff.MediaInfo | None) -> str:
+    def _build_span(self, opt: tk.Misc) -> None:
+        """Only between two times: the rest keeps the real voice."""
+        row = tk.Frame(opt)
+        row.grid(row=3, column=0, columnspan=2, sticky="w", pady=px(4, 0))
+        self.span_on = tk.BooleanVar(value=False)
+        tk.Checkbutton(row, text=t("voice_changer.only_between"), variable=self.span_on).pack(
+            side="left"
+        )
+        self.span = RangePicker(row, start="0", end="", end_hint=t("voice_changer.span_hint"))
+        self.span.pack(side="left")
+
+    def _span(self, info: ff.MediaInfo | None) -> tuple[float, float | None] | None:
+        """The part to change (None: all of it).  ValueError when the times can't be used."""
+        if not self.span_on.get():
+            return None
+        return self.span.span(info.duration if info else None)
+
+    def chain(self, info: ff.MediaInfo | None, offset: float = 0.0) -> str:
+        """The -af for the chosen voice (between the chosen times, moved *offset*
+        seconds earlier for a preview that starts there).  ValueError for bad times."""
         key = PRESET_LABELS.code_of(self.preset_var.get(), "chipmunk")
         sr = info.require_audio().sample_rate if info is not None and info.audio else 48000
-        return vc.voice_filter(
+        af = vc.voice_filter(
             key, float(self.semi_var.get()), sr, self.formant_var.get(), vc.rubberband_available()
         )
+        span = self._span(info)
+        if span is None:
+            return af
+        start, end = audio_span.shifted(*span, offset)
+        return audio_span.only_between(af, start, end, rate=sr or 48000, tag="vc")
+
+    def _chain_or_say(self, info: ff.MediaInfo | None, offset: float = 0.0) -> str | None:
+        """chain(), or None after saying why the times can't be used."""
+        try:
+            return self.chain(info, offset)
+        except ValueError as exc:
+            from tkinter import messagebox
+
+            messagebox.showwarning(t("common.warning"), str(exc), parent=self)
+            return None
 
     def _preview(self) -> None:
         src = self.src_row.path
         info = ff.try_probe(src) if src else None
-        common.preview_audio(
-            self, src, self.chain(info), start=min(5.0, (info.duration / 3) if info else 0)
-        )
+        start = min(5.0, (info.duration / 3) if info else 0)
+        if self.span_on.get():  # from just before the part that changes
+            try:
+                span = self._span(info)
+            except ValueError:
+                span = None
+            start = max(0.0, span[0] - 1.0) if span else start
+        af = self._chain_or_say(info, start)
+        if af is not None:
+            common.preview_audio(self, src, af, start=start)
 
     def _render(self) -> None:
         src = self.src_row.path
@@ -129,7 +174,9 @@ class VoiceChangerTab(BaseTab):
         out = common.output_for(self, self.out_row, src, "voice")
         if not out:
             return
-        af = self.chain(info)
+        af = self._chain_or_say(info)
+        if af is None:
+            return
         cmd = audio_filter_cmd(src, af, out, info)
         self.log(
             self.console, t("voice_changer.effect_preset_var", preset_var=self.preset_var.get())
