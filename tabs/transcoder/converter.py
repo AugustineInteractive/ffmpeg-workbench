@@ -23,7 +23,7 @@ import tkinter as tk
 from tkinter import messagebox, ttk
 
 from core.i18n import Labels, t
-from core.ops.converter import FORMATS, ConvertBatch, quality_matters
+from core.ops.converter import AUDIO_QUALITY, FORMATS, ConvertBatch, quality_matters
 from core.outputs import free_name
 from core.scaling import px
 from tabs import common
@@ -38,15 +38,11 @@ logger = logging.getLogger("crossfader.transcoder.converter")
 #: how FORMATS is shown (in the current language)
 FORMAT_LABELS = Labels("converter.formats", {k: v[0] for k, v in FORMATS.items()})
 
+
 #: how good converted sound is (core.ops.converter.AUDIO_QUALITY)
-AUDIO_QUALITY_LABELS = Labels(
-    "converter.audio_quality",
-    {
-        "small": "Smaller files",
-        "standard": "Standard",
-        "best": "Best (320 kb/s)",
-    },
-)
+def quality_labels() -> dict[str, str]:
+    """code -> how it shows, in the current language."""
+    return {code: t(f"converter.audio_quality.{code}") for code in AUDIO_QUALITY}
 
 
 class FormatConverterTab(BaseTab):
@@ -128,11 +124,11 @@ class FormatConverterTab(BaseTab):
     def _build_quality(self, row: tk.Frame) -> None:
         """How good the sound is when it has to be converted."""
         tk.Label(row, text=t("converter.audio_quality_label")).pack(side="left", padx=px(12, 0))
-        self.audio_quality_var = tk.StringVar(value=AUDIO_QUALITY_LABELS["standard"])
+        self.audio_quality_var = tk.StringVar(value=quality_labels()["standard"])
         self._quality_box = ttk.Combobox(
             row,
             textvariable=self.audio_quality_var,
-            values=list(AUDIO_QUALITY_LABELS.values()),
+            values=list(quality_labels().values()),
             state="readonly",
             width=16,
         )
@@ -208,7 +204,8 @@ class FormatConverterTab(BaseTab):
             taken.add(os.path.normcase(out))
             jobs.append((src, out))
 
-        quality = AUDIO_QUALITY_LABELS.code_of(self.audio_quality_var.get(), "standard")
+        by_label = {label: code for code, label in quality_labels().items()}
+        quality = by_label.get(self.audio_quality_var.get(), "standard")
         batch = ConvertBatch(jobs=jobs, fmt=fmt, smart=smart, audio_quality=quality)
         out_label = jobs[0][1] if len(jobs) == 1 else os.path.dirname(jobs[0][1])
         common.queue_job(

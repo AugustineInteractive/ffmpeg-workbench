@@ -173,3 +173,22 @@ def test_a_step_closed_at_once_leaves_the_mouse_free(ui, media):
     host.hide()
     ui.pump(0.3)
     assert ui.app.grab_current() is None
+
+
+def test_a_downsizer_step_that_splits_hands_on_its_first_part(ui, media, outdir):
+    from tabs.transcoder.downsizer import TARGETS
+
+    def split(page: Any) -> None:
+        page.target_var.set(list(TARGETS)[-1])  # custom
+        page._target_mb.set("0.3")
+        page._split.set(True)
+
+    tab = _builder(ui, media)
+    add_step(ui, tab, "downsizer", split)
+    out = str(outdir / "first_part.mp4")
+    tab.out_row.set(out)
+    tab._render()
+    ui.wait_for(lambda: not tab.flow.busy, 120)
+    ui.wait_idle(300)
+    assert not ui.dialogs.errors(), ui.dialogs.errors()
+    assert ff.probe(out, use_cache=False).duration == pytest.approx(3.0, abs=0.3)

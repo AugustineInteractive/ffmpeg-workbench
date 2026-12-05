@@ -163,7 +163,7 @@ def test_format_converter_audio_quality(media):
 @pytest.mark.gui
 @pytest.mark.ffmpeg
 def test_format_converter_folder_and_quality(ui, media, tmp_path):
-    from tabs.transcoder.converter import AUDIO_QUALITY_LABELS, FORMAT_LABELS
+    from tabs.transcoder.converter import FORMAT_LABELS, quality_labels
 
     folder = tmp_path / "in"
     folder.mkdir()
@@ -180,7 +180,7 @@ def test_format_converter_folder_and_quality(ui, media, tmp_path):
     assert "disabled" in tab._quality_box.state()  # WAV is lossless
     tab.fmt_var.set(FORMAT_LABELS["mp3"])
     assert "disabled" not in tab._quality_box.state()
-    tab.audio_quality_var.set(AUDIO_QUALITY_LABELS["best"])
+    tab.audio_quality_var.set(quality_labels()["best"])
     out = tmp_path / "out"
     tab.out_dir_var.set(str(out))
     tab._render()
@@ -189,7 +189,7 @@ def test_format_converter_folder_and_quality(ui, media, tmp_path):
     for name in ("a.mp3", "b.mp3"):
         a = ff.probe(str(out / name), use_cache=False).require_audio()
         assert a.codec == "mp3" and a.bit_rate == 320_000
-    tab.audio_quality_var.set(AUDIO_QUALITY_LABELS["standard"])
+    tab.audio_quality_var.set(quality_labels()["standard"])
     tab.fmt_var.set(FORMAT_LABELS["mp4"])
     tab.out_dir_var.set("")
 
