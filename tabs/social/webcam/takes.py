@@ -14,6 +14,7 @@ from core import paths, tasks, ui
 from core.i18n import t_or
 from core.queue_manager import TaskContext
 from core.scaling import px
+from core.webcam import timer as wt
 from tabs import common
 from tabs.base_tab import BaseTab
 from tabs.kit.reaction_window import ReactionWindow
@@ -24,6 +25,7 @@ if TYPE_CHECKING:
     from core.webcam.compose import Scene
     from core.webcam.record import Take, TakeRecorder
     from core.webcam.studio import Studio
+    from tabs.social.webcam.timer import RecordTimer
 
 
 class TakeWidgets(NamedTuple):
@@ -33,6 +35,7 @@ class TakeWidgets(NamedTuple):
     save: tk.Button  # Save the video
     take_bar: tk.LabelFrame  # "Your recording", shown while a take waits
     take_lbl: tk.Label
+    timer: RecordTimer  # the countdown and the length to stop after
 
 
 class Output(NamedTuple):
@@ -80,19 +83,71 @@ class Takes:
         self.record_started = 0.0
         self.reaction: ReactionWindow | None = None
         self._before_take: list[tuple[int, str, list[str]]] = []
+        self._timer = widgets.timer
+        self._plan = wt.Timer()  # the countdown and limit of the recording under way
+        self._counting: str | None = None  # the countdown's next tick
 
     def toggle_record(self) -> None:
+        """Record or Stop: a countdown first when one is set (pressing again
+        during it calls the recording off)."""
         studio = self._studio()
         if studio is None:
             return
-        if self.recording is not None:
+        if self._counting is not None:
+            self._call_off()
+        elif self.recording is not None:
             self._stop_take()
         elif studio.instant is not None:
             self._stop_instant()
-        elif self._mode() == "instant":
+        else:
+            try:
+                self._plan = self._timer.value()
+            except ValueError as exc:
+                messagebox.showwarning(
+                    t_or("common.warning", "Warning"), str(exc), parent=self._page
+                )
+                return
+            self._count(self._plan.countdown)
+
+    def _count(self, left: int) -> None:
+        """The countdown on the Record button, then the recording."""
+        if left > 0:
+            self._buttons.record.config(
+                text=t_or("webcam.starting_in", "Starting in {n}… (click to call off)").format(
+                    n=left
+                )
+            )
+            self._counting = self._page.after(1000, self._count, left - 1)
+            return
+        self._counting = None
+        if self._mode() == "instant":
             self._start_instant()
         else:
             self._start_take()
+        self._watch()  # (nothing to watch when it didn't start)
+
+    def _call_off(self) -> None:
+        if self._counting is not None:
+            self._page.after_cancel(self._counting)
+        self._counting = None
+        self._buttons.record.config(text=t_or("webcam.record", "● Record"))
+
+    def _watch(self) -> None:
+        """Stop the recording when its time is up (looked at 5 times a second)."""
+        studio = self._studio()
+        going = self.recording is not None or (studio is not None and studio.instant is not None)
+        if not going or not self._page.winfo_exists():
+            return
+        left = wt.time_left(self._plan, self.record_started, time.monotonic())
+        if left is None:
+            return
+        if left <= 0:
+            self.toggle_record()
+            return
+        self._buttons.record.config(
+            text=t_or("webcam.stop_left", "■ Stop ({left} left)").format(left=wt.clock(left))
+        )
+        self._page.after(200, self._watch)
 
     def _folder(self) -> str:
         return paths.temp_dir("webcam_")

@@ -99,6 +99,8 @@
   "photos.quality": 95,
   "photos.strip": false,
   "photos.timer": "0",
+  "record_timer.countdown_var": "0",
+  "record_timer.limit_var": "",
   "sound.mic": "",
   "sound.mic_volume": 1.0,
   "sound.pitch": 0.0,
@@ -313,6 +315,158 @@
                 "text": "● Record"
                },
                {
+                "background": "#1A1A1A",
+                "children": [
+                 {
+                  "activebackground": "#E2E2E2",
+                  "activeforeground": "#1A1A1A",
+                  "background": "#1A1A1A",
+                  "borderwidth": 0,
+                  "class": "Label",
+                  "disabledforeground": "#2C2C2C",
+                  "font": "<ui> 9",
+                  "foreground": "#E2E2E2",
+                  "has_image": false,
+                  "pack": {
+                   "anchor": "center",
+                   "expand": "0",
+                   "fill": "none",
+                   "ipadx": "0",
+                   "ipady": "0",
+                   "padx": "0",
+                   "pady": "0",
+                   "side": "left"
+                  },
+                  "text": "Count down:"
+                 },
+                 {
+                  "class": "TCombobox",
+                  "font": "<ui> 10",
+                  "has_postcommand": false,
+                  "has_validatecommand": false,
+                  "has_xscrollcommand": false,
+                  "pack": {
+                   "anchor": "center",
+                   "expand": "0",
+                   "fill": "none",
+                   "ipadx": "0",
+                   "ipady": "0",
+                   "padx": "(4, 2)",
+                   "pady": "0",
+                   "side": "left"
+                  },
+                  "textvariable": [
+                   "var0",
+                   "0"
+                  ],
+                  "ttk_state": [],
+                  "values": [
+                   "0",
+                   "3",
+                   "5",
+                   "10"
+                  ],
+                  "width": 3
+                 },
+                 {
+                  "activebackground": "#E2E2E2",
+                  "activeforeground": "#1A1A1A",
+                  "background": "#1A1A1A",
+                  "borderwidth": 0,
+                  "class": "Label",
+                  "disabledforeground": "#2C2C2C",
+                  "font": "<ui> 9",
+                  "foreground": "#7A7A7A",
+                  "has_image": false,
+                  "pack": {
+                   "anchor": "center",
+                   "expand": "0",
+                   "fill": "none",
+                   "ipadx": "0",
+                   "ipady": "0",
+                   "padx": "0",
+                   "pady": "0",
+                   "side": "left"
+                  },
+                  "text": "s"
+                 },
+                 {
+                  "activebackground": "#E2E2E2",
+                  "activeforeground": "#1A1A1A",
+                  "background": "#1A1A1A",
+                  "borderwidth": 0,
+                  "class": "Label",
+                  "disabledforeground": "#2C2C2C",
+                  "font": "<ui> 9",
+                  "foreground": "#E2E2E2",
+                  "has_image": false,
+                  "pack": {
+                   "anchor": "center",
+                   "expand": "0",
+                   "fill": "none",
+                   "ipadx": "0",
+                   "ipady": "0",
+                   "padx": "(12, 0)",
+                   "pady": "0",
+                   "side": "left"
+                  },
+                  "text": "Stop after:"
+                 },
+                 {
+                  "background": "#1E1E1E",
+                  "binds": [
+                   "<Button>",
+                   "<Enter>",
+                   "<Leave>"
+                  ],
+                  "class": "Entry",
+                  "disabledforeground": "#2C2C2C",
+                  "font": "<ui> 10",
+                  "foreground": "#E2E2E2",
+                  "has_validatecommand": false,
+                  "has_xscrollcommand": false,
+                  "highlightthickness": 0,
+                  "insertbackground": "#E2E2E2",
+                  "pack": {
+                   "anchor": "center",
+                   "expand": "0",
+                   "fill": "none",
+                   "ipadx": "0",
+                   "ipady": "0",
+                   "padx": "(4, 0)",
+                   "pady": "0",
+                   "side": "left"
+                  },
+                  "relief": "flat",
+                  "selectbackground": "#3A8EE6",
+                  "selectforeground": "#FFFFFF",
+                  "textvariable": [
+                   "var1",
+                   ""
+                  ],
+                  "width": 7
+                 }
+                ],
+                "class": "Frame",
+                "pack": {
+                 "anchor": "w",
+                 "expand": "0",
+                 "fill": "none",
+                 "ipadx": "0",
+                 "ipady": "0",
+                 "padx": "0",
+                 "pady": "2",
+                 "side": "top"
+                },
+                "pack_order": [
+                 0,
+                 1,
+                 2,
+                 3,
+                 4
+                ]
+               },
+               {
                 "activebackground": "#1C1C1C",
                 "activeforeground": "#FFFFFF",
                 "background": "#212121",
@@ -402,7 +556,8 @@
                0,
                1,
                2,
-               3
+               3,
+               4
               ]
              },
              {
@@ -423,7 +578,7 @@
               },
               "state": "readonly",
               "textvariable": [
-               "var0",
+               "var2",
                "Editable - change the look after recording (smooth at any setting)"
               ],
               "ttk_state": [
@@ -629,7 +784,7 @@
               },
               "state": "readonly",
               "textvariable": [
-               "var1",
+               "var3",
                "Layer 1 (underneath)"
               ],
               "ttk_state": [
@@ -754,7 +909,7 @@
                   },
                   "state": "readonly",
                   "textvariable": [
-                   "var2",
+                   "var4",
                    "Camera"
                   ],
                   "ttk_state": [
@@ -829,7 +984,7 @@
                   },
                   "state": "readonly",
                   "textvariable": [
-                   "var3",
+                   "var5",
                    ""
                   ],
                   "ttk_state": [
@@ -898,7 +1053,7 @@
                   },
                   "state": "readonly",
                   "textvariable": [
-                   "var4",
+                   "var6",
                    "30"
                   ],
                   "ttk_state": [
@@ -933,7 +1088,7 @@
                   },
                   "state": "readonly",
                   "textvariable": [
-                   "var5",
+                   "var7",
                    "1280x720"
                   ],
                   "ttk_state": [
@@ -1065,7 +1220,7 @@
                     "selectcolor": "#212121",
                     "text": "Loop",
                     "variable": [
-                     "var6",
+                     "var8",
                      1
                     ]
                    }
@@ -1169,7 +1324,7 @@
                   },
                   "state": "readonly",
                   "textvariable": [
-                   "var7",
+                   "var9",
                    "Nothing"
                   ],
                   "ttk_state": [
@@ -1244,7 +1399,7 @@
                   },
                   "state": "readonly",
                   "textvariable": [
-                   "var8",
+                   "var10",
                    ""
                   ],
                   "ttk_state": [
@@ -1313,7 +1468,7 @@
                   },
                   "state": "readonly",
                   "textvariable": [
-                   "var9",
+                   "var11",
                    "30"
                   ],
                   "ttk_state": [
@@ -1348,7 +1503,7 @@
                   },
                   "state": "readonly",
                   "textvariable": [
-                   "var10",
+                   "var12",
                    "1280x720"
                   ],
                   "ttk_state": [
@@ -1480,7 +1635,7 @@
                     "selectcolor": "#212121",
                     "text": "Loop",
                     "variable": [
-                     "var11",
+                     "var13",
                      1
                     ]
                    }
@@ -1545,7 +1700,7 @@
                   "has_xscrollcommand": false,
                   "state": "readonly",
                   "textvariable": [
-                   "var12",
+                   "var14",
                    "1280 x 720 (HD, landscape)"
                   ],
                   "ttk_state": [
@@ -1606,7 +1761,7 @@
                   "has_xscrollcommand": false,
                   "state": "readonly",
                   "textvariable": [
-                   "var13",
+                   "var15",
                    "30"
                   ],
                   "ttk_state": [
@@ -1666,7 +1821,7 @@
                   "has_xscrollcommand": false,
                   "state": "readonly",
                   "textvariable": [
-                   "var14",
+                   "var16",
                    "Second in the bottom-right corner"
                   ],
                   "ttk_state": [
@@ -1759,7 +1914,7 @@
                 "selectcolor": "#212121",
                 "text": "Mirror (as in a mirror)",
                 "variable": [
-                 "var15",
+                 "var17",
                  0
                 ]
                },
@@ -1789,7 +1944,7 @@
                 "selectcolor": "#212121",
                 "text": "Keep my face centred (auto-framing)",
                 "variable": [
-                 "var16",
+                 "var18",
                  0
                 ]
                },
@@ -1819,7 +1974,7 @@
                 "selectcolor": "#212121",
                 "text": "Low-light boost",
                 "variable": [
-                 "var17",
+                 "var19",
                  0
                 ]
                },
@@ -1849,7 +2004,7 @@
                 "selectcolor": "#212121",
                 "text": "Upside down",
                 "variable": [
-                 "var18",
+                 "var20",
                  0
                 ]
                },
@@ -1899,7 +2054,7 @@
                 "has_xscrollcommand": false,
                 "state": "readonly",
                 "textvariable": [
-                 "var19",
+                 "var21",
                  "Upright"
                 ],
                 "ttk_state": [
@@ -1967,7 +2122,7 @@
                 "to": 4.0,
                 "troughcolor": "#6c6c6c",
                 "variable": [
-                 "var20",
+                 "var22",
                  1.0
                 ]
                },
@@ -2025,7 +2180,7 @@
                 "to": 1.0,
                 "troughcolor": "#6c6c6c",
                 "variable": [
-                 "var21",
+                 "var23",
                  0.0
                 ]
                },
@@ -2083,7 +2238,7 @@
                 "to": 1.0,
                 "troughcolor": "#6c6c6c",
                 "variable": [
-                 "var22",
+                 "var24",
                  0.0
                 ]
                },
@@ -2141,7 +2296,7 @@
                 "to": 1.0,
                 "troughcolor": "#6c6c6c",
                 "variable": [
-                 "var23",
+                 "var25",
                  0.0
                 ]
                },
@@ -2199,7 +2354,7 @@
                 "to": 1.0,
                 "troughcolor": "#6c6c6c",
                 "variable": [
-                 "var24",
+                 "var26",
                  0.0
                 ]
                },
@@ -2257,7 +2412,7 @@
                 "to": 1.0,
                 "troughcolor": "#6c6c6c",
                 "variable": [
-                 "var25",
+                 "var27",
                  0.0
                 ]
                },
@@ -2315,7 +2470,7 @@
                 "to": 1.0,
                 "troughcolor": "#6c6c6c",
                 "variable": [
-                 "var26",
+                 "var28",
                  0.0
                 ]
                },
@@ -2373,7 +2528,7 @@
                 "to": 1.0,
                 "troughcolor": "#6c6c6c",
                 "variable": [
-                 "var27",
+                 "var29",
                  0.0
                 ]
                },
@@ -2431,7 +2586,7 @@
                 "to": 1.0,
                 "troughcolor": "#6c6c6c",
                 "variable": [
-                 "var28",
+                 "var30",
                  0.0
                 ]
                },
@@ -2489,7 +2644,7 @@
                 "to": 1.0,
                 "troughcolor": "#6c6c6c",
                 "variable": [
-                 "var29",
+                 "var31",
                  0.0
                 ]
                },
@@ -2583,7 +2738,7 @@
                   "text": "None",
                   "value": "none",
                   "variable": [
-                   "var30",
+                   "var32",
                    "none"
                   ]
                  },
@@ -2614,7 +2769,7 @@
                   "text": "Black & white",
                   "value": "mono",
                   "variable": [
-                   "var30",
+                   "var32",
                    "none"
                   ]
                  },
@@ -2645,7 +2800,7 @@
                   "text": "Sepia",
                   "value": "sepia",
                   "variable": [
-                   "var30",
+                   "var32",
                    "none"
                   ]
                  },
@@ -2676,7 +2831,7 @@
                   "text": "Vintage film",
                   "value": "vintage",
                   "variable": [
-                   "var30",
+                   "var32",
                    "none"
                   ]
                  },
@@ -2707,7 +2862,7 @@
                   "text": "Cool blue",
                   "value": "cool",
                   "variable": [
-                   "var30",
+                   "var32",
                    "none"
                   ]
                  },
@@ -2738,7 +2893,7 @@
                   "text": "Golden hour",
                   "value": "warm",
                   "variable": [
-                   "var30",
+                   "var32",
                    "none"
                   ]
                  },
@@ -2769,7 +2924,7 @@
                   "text": "Film noir",
                   "value": "noir",
                   "variable": [
-                   "var30",
+                   "var32",
                    "none"
                   ]
                  },
@@ -2800,7 +2955,7 @@
                   "text": "Cartoon",
                   "value": "cartoon",
                   "variable": [
-                   "var30",
+                   "var32",
                    "none"
                   ]
                  },
@@ -2831,7 +2986,7 @@
                   "text": "Pencil sketch",
                   "value": "sketch",
                   "variable": [
-                   "var30",
+                   "var32",
                    "none"
                   ]
                  },
@@ -2862,7 +3017,7 @@
                   "text": "Comic book",
                   "value": "comic",
                   "variable": [
-                   "var30",
+                   "var32",
                    "none"
                   ]
                  },
@@ -2893,7 +3048,7 @@
                   "text": "Neon edges",
                   "value": "neon",
                   "variable": [
-                   "var30",
+                   "var32",
                    "none"
                   ]
                  },
@@ -2924,7 +3079,7 @@
                   "text": "Pixel art",
                   "value": "pixel",
                   "variable": [
-                   "var30",
+                   "var32",
                    "none"
                   ]
                  },
@@ -2955,7 +3110,7 @@
                   "text": "Pop poster",
                   "value": "posterize",
                   "variable": [
-                   "var30",
+                   "var32",
                    "none"
                   ]
                  },
@@ -2986,7 +3141,7 @@
                   "text": "Thermal camera",
                   "value": "thermal",
                   "variable": [
-                   "var30",
+                   "var32",
                    "none"
                   ]
                  },
@@ -3017,7 +3172,7 @@
                   "text": "Night vision",
                   "value": "night",
                   "variable": [
-                   "var30",
+                   "var32",
                    "none"
                   ]
                  },
@@ -3048,7 +3203,7 @@
                   "text": "VHS tape",
                   "value": "vhs",
                   "variable": [
-                   "var30",
+                   "var32",
                    "none"
                   ]
                  },
@@ -3079,7 +3234,7 @@
                   "text": "Glitch",
                   "value": "glitch",
                   "variable": [
-                   "var30",
+                   "var32",
                    "none"
                   ]
                  },
@@ -3110,7 +3265,7 @@
                   "text": "Mirror world",
                   "value": "mirror",
                   "variable": [
-                   "var30",
+                   "var32",
                    "none"
                   ]
                  },
@@ -3141,7 +3296,7 @@
                   "text": "Kaleidoscope",
                   "value": "kaleido",
                   "variable": [
-                   "var30",
+                   "var32",
                    "none"
                   ]
                  },
@@ -3172,7 +3327,7 @@
                   "text": "Ghost trails",
                   "value": "trails",
                   "variable": [
-                   "var30",
+                   "var32",
                    "none"
                   ]
                  },
@@ -3203,7 +3358,7 @@
                   "text": "Time warp scan",
                   "value": "timewarp",
                   "variable": [
-                   "var30",
+                   "var32",
                    "none"
                   ]
                  },
@@ -3234,7 +3389,7 @@
                   "text": "Negative",
                   "value": "invert",
                   "variable": [
-                   "var30",
+                   "var32",
                    "none"
                   ]
                  },
@@ -3265,7 +3420,7 @@
                   "text": "Emboss",
                   "value": "emboss",
                   "variable": [
-                   "var30",
+                   "var32",
                    "none"
                   ]
                  },
@@ -3296,7 +3451,7 @@
                   "text": "Dreamy blur",
                   "value": "blur",
                   "variable": [
-                   "var30",
+                   "var32",
                    "none"
                   ]
                  }
@@ -3376,7 +3531,7 @@
                 "selectcolor": "#212121",
                 "text": "Sunglasses",
                 "variable": [
-                 "var31",
+                 "var33",
                  0
                 ]
                },
@@ -3406,7 +3561,7 @@
                 "selectcolor": "#212121",
                 "text": "Big round glasses",
                 "variable": [
-                 "var32",
+                 "var34",
                  0
                 ]
                },
@@ -3436,7 +3591,7 @@
                 "selectcolor": "#212121",
                 "text": "Monocle",
                 "variable": [
-                 "var33",
+                 "var35",
                  0
                 ]
                },
@@ -3466,7 +3621,7 @@
                 "selectcolor": "#212121",
                 "text": "Pirate eye patch",
                 "variable": [
-                 "var34",
+                 "var36",
                  0
                 ]
                },
@@ -3496,7 +3651,7 @@
                 "selectcolor": "#212121",
                 "text": "Hero mask",
                 "variable": [
-                 "var35",
+                 "var37",
                  0
                 ]
                },
@@ -3526,7 +3681,7 @@
                 "selectcolor": "#212121",
                 "text": "Party hat",
                 "variable": [
-                 "var36",
+                 "var38",
                  0
                 ]
                },
@@ -3556,7 +3711,7 @@
                 "selectcolor": "#212121",
                 "text": "Crown",
                 "variable": [
-                 "var37",
+                 "var39",
                  0
                 ]
                },
@@ -3586,7 +3741,7 @@
                 "selectcolor": "#212121",
                 "text": "Top hat",
                 "variable": [
-                 "var38",
+                 "var40",
                  0
                 ]
                },
@@ -3616,7 +3771,7 @@
                 "selectcolor": "#212121",
                 "text": "Cowboy hat",
                 "variable": [
-                 "var39",
+                 "var41",
                  0
                 ]
                },
@@ -3646,7 +3801,7 @@
                 "selectcolor": "#212121",
                 "text": "Halo",
                 "variable": [
-                 "var40",
+                 "var42",
                  0
                 ]
                },
@@ -3676,7 +3831,7 @@
                 "selectcolor": "#212121",
                 "text": "Devil horns",
                 "variable": [
-                 "var41",
+                 "var43",
                  0
                 ]
                },
@@ -3706,7 +3861,7 @@
                 "selectcolor": "#212121",
                 "text": "Cat ears & whiskers",
                 "variable": [
-                 "var42",
+                 "var44",
                  0
                 ]
                },
@@ -3736,7 +3891,7 @@
                 "selectcolor": "#212121",
                 "text": "Bunny ears",
                 "variable": [
-                 "var43",
+                 "var45",
                  0
                 ]
                },
@@ -3766,7 +3921,7 @@
                 "selectcolor": "#212121",
                 "text": "Bear ears & nose",
                 "variable": [
-                 "var44",
+                 "var46",
                  0
                 ]
                },
@@ -3796,7 +3951,7 @@
                 "selectcolor": "#212121",
                 "text": "Flower crown",
                 "variable": [
-                 "var45",
+                 "var47",
                  0
                 ]
                },
@@ -3826,7 +3981,7 @@
                 "selectcolor": "#212121",
                 "text": "Moustache",
                 "variable": [
-                 "var46",
+                 "var48",
                  0
                 ]
                },
@@ -3856,7 +4011,7 @@
                 "selectcolor": "#212121",
                 "text": "Clown nose",
                 "variable": [
-                 "var47",
+                 "var49",
                  0
                 ]
                },
@@ -3886,7 +4041,7 @@
                 "selectcolor": "#212121",
                 "text": "Rosy cheeks",
                 "variable": [
-                 "var48",
+                 "var50",
                  0
                 ]
                },
@@ -3916,7 +4071,7 @@
                 "selectcolor": "#212121",
                 "text": "Big beard",
                 "variable": [
-                 "var49",
+                 "var51",
                  0
                 ]
                },
@@ -3946,7 +4101,7 @@
                 "selectcolor": "#212121",
                 "text": "Bow tie",
                 "variable": [
-                 "var50",
+                 "var52",
                  0
                 ]
                },
@@ -3976,7 +4131,7 @@
                 "selectcolor": "#212121",
                 "text": "Googly eyes",
                 "variable": [
-                 "var51",
+                 "var53",
                  0
                 ]
                },
@@ -4006,7 +4161,7 @@
                 "selectcolor": "#212121",
                 "text": "Heart eyes",
                 "variable": [
-                 "var52",
+                 "var54",
                  0
                 ]
                },
@@ -4036,7 +4191,7 @@
                 "selectcolor": "#212121",
                 "text": "Star eyes",
                 "variable": [
-                 "var53",
+                 "var55",
                  0
                 ]
                },
@@ -4066,7 +4221,7 @@
                 "selectcolor": "#212121",
                 "text": "Censor bar",
                 "variable": [
-                 "var54",
+                 "var56",
                  0
                 ]
                },
@@ -4119,7 +4274,7 @@
                 "selectcolor": "#212121",
                 "text": "Mouth open: rainbow",
                 "variable": [
-                 "var55",
+                 "var57",
                  0
                 ]
                },
@@ -4149,7 +4304,7 @@
                 "selectcolor": "#212121",
                 "text": "Mouth open: fire breath",
                 "variable": [
-                 "var56",
+                 "var58",
                  0
                 ]
                },
@@ -4179,7 +4334,7 @@
                 "selectcolor": "#212121",
                 "text": "Mouth open: bubbles",
                 "variable": [
-                 "var57",
+                 "var59",
                  0
                 ]
                },
@@ -4209,7 +4364,7 @@
                 "selectcolor": "#212121",
                 "text": "Eyes closed: floating hearts",
                 "variable": [
-                 "var58",
+                 "var60",
                  0
                 ]
                },
@@ -4239,7 +4394,7 @@
                 "selectcolor": "#212121",
                 "text": "Eyes closed: Zzz",
                 "variable": [
-                 "var59",
+                 "var61",
                  0
                 ]
                },
@@ -4269,7 +4424,7 @@
                 "selectcolor": "#212121",
                 "text": "Smile wide: sparkles",
                 "variable": [
-                 "var60",
+                 "var62",
                  0
                 ]
                },
@@ -4324,7 +4479,7 @@
                   "selectbackground": "#3A8EE6",
                   "selectforeground": "#FFFFFF",
                   "textvariable": [
-                   "var61",
+                   "var63",
                    ""
                   ],
                   "width": 28
@@ -4376,7 +4531,7 @@
                   },
                   "state": "readonly",
                   "textvariable": [
-                   "var62",
+                   "var64",
                    "Forehead"
                   ],
                   "ttk_state": [
@@ -4422,7 +4577,7 @@
                   "to": 6.0,
                   "troughcolor": "#6c6c6c",
                   "variable": [
-                   "var63",
+                   "var65",
                    2.0
                   ]
                  }
@@ -4472,7 +4627,7 @@
                 "selectcolor": "#212121",
                 "text": "Beauty on",
                 "variable": [
-                 "var64",
+                 "var66",
                  0
                 ]
                },
@@ -4530,7 +4685,7 @@
                 "to": 1.0,
                 "troughcolor": "#6c6c6c",
                 "variable": [
-                 "var65",
+                 "var67",
                  0.45
                 ]
                },
@@ -4588,7 +4743,7 @@
                 "to": 1.0,
                 "troughcolor": "#6c6c6c",
                 "variable": [
-                 "var66",
+                 "var68",
                  0.3
                 ]
                },
@@ -4646,7 +4801,7 @@
                 "to": 1.0,
                 "troughcolor": "#6c6c6c",
                 "variable": [
-                 "var67",
+                 "var69",
                  0.25
                 ]
                },
@@ -4704,7 +4859,7 @@
                 "to": 1.0,
                 "troughcolor": "#6c6c6c",
                 "variable": [
-                 "var68",
+                 "var70",
                  0.25
                 ]
                },
@@ -4762,7 +4917,7 @@
                 "to": 1.0,
                 "troughcolor": "#6c6c6c",
                 "variable": [
-                 "var69",
+                 "var71",
                  0.0
                 ]
                },
@@ -4792,7 +4947,7 @@
                 "selectcolor": "#212121",
                 "text": "Replace a face in this layer with the camera's face",
                 "variable": [
-                 "var70",
+                 "var72",
                  0
                 ]
                },
@@ -4879,7 +5034,7 @@
                 "has_xscrollcommand": false,
                 "state": "readonly",
                 "textvariable": [
-                 "var71",
+                 "var73",
                  "Nothing - keep the whole picture"
                 ],
                 "ttk_state": [
@@ -4998,7 +5153,7 @@
                 "to": 1.0,
                 "troughcolor": "#6c6c6c",
                 "variable": [
-                 "var72",
+                 "var74",
                  0.35
                 ]
                },
@@ -5048,7 +5203,7 @@
                 "has_xscrollcommand": false,
                 "state": "readonly",
                 "textvariable": [
-                 "var73",
+                 "var75",
                  "Show the layer underneath"
                 ],
                 "ttk_state": [
@@ -5114,7 +5269,7 @@
                 "to": 1.0,
                 "troughcolor": "#6c6c6c",
                 "variable": [
-                 "var74",
+                 "var76",
                  0.0
                 ]
                },
@@ -5180,7 +5335,7 @@
                 "selectcolor": "#212121",
                 "text": "Show this layer",
                 "variable": [
-                 "var75",
+                 "var77",
                  1
                 ]
                },
@@ -5210,7 +5365,7 @@
                 "selectcolor": "#212121",
                 "text": "Fill its area (crop to fit)",
                 "variable": [
-                 "var76",
+                 "var78",
                  1
                 ]
                },
@@ -5268,7 +5423,7 @@
                 "to": 1.0,
                 "troughcolor": "#6c6c6c",
                 "variable": [
-                 "var77",
+                 "var79",
                  0.5
                 ]
                },
@@ -5326,7 +5481,7 @@
                 "to": 1.0,
                 "troughcolor": "#6c6c6c",
                 "variable": [
-                 "var78",
+                 "var80",
                  0.5
                 ]
                },
@@ -5384,7 +5539,7 @@
                 "to": 1.0,
                 "troughcolor": "#6c6c6c",
                 "variable": [
-                 "var79",
+                 "var81",
                  1.0
                 ]
                },
@@ -5442,7 +5597,7 @@
                 "to": 1.0,
                 "troughcolor": "#6c6c6c",
                 "variable": [
-                 "var80",
+                 "var82",
                  0.0
                 ]
                },
@@ -5500,7 +5655,7 @@
                 "to": 1.0,
                 "troughcolor": "#6c6c6c",
                 "variable": [
-                 "var81",
+                 "var83",
                  1.0
                 ]
                },
@@ -5550,7 +5705,7 @@
                 "has_xscrollcommand": false,
                 "state": "readonly",
                 "textvariable": [
-                 "var82",
+                 "var84",
                  "Stays where it is"
                 ],
                 "ttk_state": [
@@ -5619,7 +5774,7 @@
                 "to": 4.0,
                 "troughcolor": "#6c6c6c",
                 "variable": [
-                 "var83",
+                 "var85",
                  1.0
                 ]
                },
@@ -5649,7 +5804,7 @@
                 "selectcolor": "#212121",
                 "text": "Change colour at every bounce",
                 "variable": [
-                 "var84",
+                 "var86",
                  0
                 ]
                },
@@ -5735,7 +5890,7 @@
                 "selectbackground": "#3A8EE6",
                 "selectforeground": "#FFFFFF",
                 "textvariable": [
-                 "var85",
+                 "var87",
                  ""
                 ],
                 "width": 40
@@ -5827,7 +5982,7 @@
                 },
                 "state": "readonly",
                 "textvariable": [
-                 "var86",
+                 "var88",
                  "Montserrat"
                 ],
                 "ttk_state": [
@@ -5917,7 +6072,7 @@
                 "to": 0.15,
                 "troughcolor": "#6c6c6c",
                 "variable": [
-                 "var87",
+                 "var89",
                  0.06
                 ]
                },
@@ -5985,7 +6140,7 @@
                 "selectcolor": "#212121",
                 "text": "Dark strip behind",
                 "variable": [
-                 "var88",
+                 "var90",
                  1
                 ]
                },
@@ -6010,7 +6165,7 @@
                 },
                 "state": "readonly",
                 "textvariable": [
-                 "var89",
+                 "var91",
                  "Lower left"
                 ],
                 "ttk_state": [
@@ -6077,7 +6232,7 @@
                   "selectbackground": "#3A8EE6",
                   "selectforeground": "#FFFFFF",
                   "textvariable": [
-                   "var90",
+                   "var92",
                    ""
                   ],
                   "width": 30
@@ -6187,7 +6342,7 @@
                 },
                 "state": "readonly",
                 "textvariable": [
-                 "var91",
+                 "var93",
                  "Top right"
                 ],
                 "ttk_state": [
@@ -6232,7 +6387,7 @@
                 "to": 0.4,
                 "troughcolor": "#6c6c6c",
                 "variable": [
-                 "var92",
+                 "var94",
                  0.14
                 ]
                },
@@ -6285,7 +6440,7 @@
                 "selectcolor": "#212121",
                 "text": "Framing grid (thirds)",
                 "variable": [
-                 "var93",
+                 "var95",
                  0
                 ]
                },
@@ -6314,7 +6469,7 @@
                 "selectcolor": "#212121",
                 "text": "Teleprompter - your script scrolls over the preview:",
                 "variable": [
-                 "var94",
+                 "var96",
                  0
                 ]
                },
@@ -6415,7 +6570,7 @@
                 "to": 4.0,
                 "troughcolor": "#6c6c6c",
                 "variable": [
-                 "var95",
+                 "var97",
                  1.0
                 ]
                }
@@ -6490,7 +6645,7 @@
                 },
                 "state": "readonly",
                 "textvariable": [
-                 "var96",
+                 "var98",
                  ""
                 ],
                 "ttk_state": [
@@ -6559,7 +6714,7 @@
                 },
                 "state": "readonly",
                 "textvariable": [
-                 "var97",
+                 "var99",
                  "My own voice"
                 ],
                 "ttk_state": [
@@ -6647,7 +6802,7 @@
                 "to": 12.0,
                 "troughcolor": "#6c6c6c",
                 "variable": [
-                 "var98",
+                 "var100",
                  0.0
                 ]
                },
@@ -6719,7 +6874,7 @@
                 "to": 3.0,
                 "troughcolor": "#6c6c6c",
                 "variable": [
-                 "var99",
+                 "var101",
                  1.0
                 ]
                },
@@ -6791,7 +6946,7 @@
                 "to": 1.5,
                 "troughcolor": "#6c6c6c",
                 "variable": [
-                 "var100",
+                 "var102",
                  "0.60"
                 ]
                },
@@ -6893,7 +7048,7 @@
                 },
                 "state": "readonly",
                 "textvariable": [
-                 "var101",
+                 "var103",
                  "JPEG"
                 ],
                 "ttk_state": [
@@ -6974,7 +7129,7 @@
                 "to": 100.0,
                 "troughcolor": "#6c6c6c",
                 "variable": [
-                 "var102",
+                 "var104",
                  95
                 ]
                },
@@ -7039,7 +7194,7 @@
                 },
                 "state": "readonly",
                 "textvariable": [
-                 "var103",
+                 "var105",
                  "0"
                 ],
                 "ttk_state": [
@@ -7121,7 +7276,7 @@
                 "to": 10.0,
                 "troughcolor": "#6c6c6c",
                 "variable": [
-                 "var104",
+                 "var106",
                  1
                 ]
                },
@@ -7150,7 +7305,7 @@
                 "selectcolor": "#212121",
                 "text": "Also make a photo-booth strip of them",
                 "variable": [
-                 "var105",
+                 "var107",
                  0
                 ]
                },
@@ -7179,7 +7334,7 @@
                 "selectcolor": "#212121",
                 "text": "Flash the preview",
                 "variable": [
-                 "var106",
+                 "var108",
                  1
                 ]
                }
@@ -7310,7 +7465,7 @@
               "has_xscrollcommand": false,
               "state": "readonly",
               "textvariable": [
-               "var107",
+               "var109",
                "H.264 / AVC (most compatible)"
               ],
               "ttk_state": [
@@ -7369,7 +7524,7 @@
               "has_xscrollcommand": false,
               "state": "readonly",
               "textvariable": [
-               "var108",
+               "var110",
                "High"
               ],
               "ttk_state": [
@@ -7429,7 +7584,7 @@
               "has_xscrollcommand": false,
               "state": "readonly",
               "textvariable": [
-               "var109",
+               "var111",
                "Balanced"
               ],
               "ttk_state": [
@@ -7489,7 +7644,7 @@
               "has_xscrollcommand": false,
               "state": "readonly",
               "textvariable": [
-               "var110",
+               "var112",
                "Auto (use GPU if available)"
               ],
               "ttk_state": [
@@ -7526,7 +7681,7 @@
               "selectcolor": "#1E1E1E",
               "text": "10-bit colour (HDR-safe, less compatible)",
               "variable": [
-               "var111",
+               "var113",
                0
               ]
              },
@@ -7644,7 +7799,7 @@
               "selectbackground": "#3A8EE6",
               "selectforeground": "#FFFFFF",
               "textvariable": [
-               "var112",
+               "var114",
                ""
               ],
               "width": 56

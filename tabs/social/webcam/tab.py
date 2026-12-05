@@ -36,6 +36,7 @@ from tabs.kit.webcam_panels import (
 )
 from tabs.social.webcam.shots import PREVIEW, LivePreview, Shots
 from tabs.social.webcam.takes import Output, Takes, TakeWidgets, kinds
+from tabs.social.webcam.timer import RecordTimer
 from tabs.widgets import output_section, scroll_body
 
 if TYPE_CHECKING:
@@ -70,7 +71,9 @@ class WebcamStudioTab(BaseTab):
             studio=lambda: self.studio,
             sound=self.sound,
             sources=self.source_rows,
-            widgets=TakeWidgets(self.btn_record, self.btn_save, self.take_bar, self.take_lbl),
+            widgets=TakeWidgets(
+                self.btn_record, self.btn_save, self.take_bar, self.take_lbl, self.record_timer
+            ),
             out=out,
             look=(self.mode, self.scene, self.changed),
             restarts=self.restarts,
@@ -144,6 +147,7 @@ class WebcamStudioTab(BaseTab):
             command=lambda: self.takes.toggle_record(),
         )
         self.btn_record.pack(anchor="w", pady=px(2))
+        self.record_timer = RecordTimer(bar)
         tk.Button(
             bar,
             text=t_or("webcam.photo", "📷 Photo"),
