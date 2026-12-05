@@ -11,6 +11,7 @@ from dataclasses import dataclass
 
 from core import ffmpeg as ff
 from core.filters import exact_length
+from core.ops.duck import Ducking
 from core.ops.shared import audio_encoder_args
 
 _STEREO = "aformat=sample_rates=48000:channel_layouts=stereo"
@@ -29,15 +30,18 @@ class Track:
     volume: float = 1.0
     pan: float = 0.0
     loop: bool = False
+    duck: bool = False  # turned down while the other tracks (the voices) sound
 
 
 @dataclass(frozen=True, slots=True)
 class Master:
-    """The video's own sound (None: left out), the final volume and loudness."""
+    """The video's own sound (None: left out), the final volume and loudness;
+    *duck*: the tracks marked to duck are turned down under the others."""
 
     video_volume: float | None = None
     volume: float = 1.0
     normalise: bool = False
+    duck: bool = False
 
 
 def track_chain(t: Track, input_no: int, total: float) -> str:
@@ -71,10 +75,37 @@ def input_args(tracks: Sequence[Track]) -> list[str]:
     return args
 
 
+def _joined(labels: Sequence[str]) -> str:
+    """*labels* mixed into one (without halving), or the one label as it is."""
+    if len(labels) == 1:
+        return labels[0]
+    return "".join(labels) + f"amix=inputs={len(labels)}:duration=longest:normalize=0"
+
+
+def ducked(voices: Sequence[str], beds: Sequence[str]) -> list[str]:
+    """The *beds* (music, ambience) turned down whenever the *voices* sound:
+    the voices are mixed and split - one copy heard, one the side-chain key -
+    giving [voices] and [ducked]."""
+    d = Ducking()
+    sep = "," if len(voices) > 1 else ""
+    parts = [f"{_joined(voices)}{sep}asplit=2[voices][key]"]
+    bed = beds[0]
+    if len(beds) > 1:
+        parts.append(f"{_joined(beds)}[bed]")
+        bed = "[bed]"
+    parts.append(
+        f"{bed}[key]sidechaincompress=threshold={d.threshold}:ratio={d.ratio}"
+        f":attack={d.attack}:release={d.release}[ducked]"
+    )
+    return parts
+
+
 def mix_graph(tracks: Sequence[Track], master: Master, total: float) -> str:
-    """filter_complex mixing the video's sound (input 0) and *tracks* -> [aout]."""
+    """filter_complex mixing the video's sound (input 0) and *tracks* -> [aout];
+    with *master.duck*, the ducking tracks sit under the others."""
     parts: list[str] = []
     mix: list[str] = []
+    beds: list[str] = []
     if master.video_volume is not None:
         parts.append(
             f"[0:a:0]{_STEREO},volume={master.video_volume:.3f},{exact_length(total)}[orig]"
@@ -82,7 +113,15 @@ def mix_graph(tracks: Sequence[Track], master: Master, total: float) -> str:
         mix.append("[orig]")
     for n, t in enumerate(tracks, start=1):
         parts.append(track_chain(t, n, total))
-        mix.append(f"[t{n}]")
+        if master.duck and t.duck:
+            beds.append(f"[t{n}]")
+        else:
+            mix.append(f"[t{n}]")
+    if beds and mix:
+        parts += ducked(mix, beds)
+        mix = ["[voices]", "[ducked]"]
+    else:
+        mix += beds
     volume = f"volume={master.volume:.3f}"
     last = (
         f"{mix[0]}{volume}"

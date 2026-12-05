@@ -1,7 +1,8 @@
 """Audio tools, part 1 - what 1.4.6 added: sped-up pauses (Silence Remover),
 every track at once (Audio Extractor), the new sound as an extra track
 (Audio Replacer), every track normalised (Loudness Normalizer), drift fixed (Audio Sync Shifter),
-moments turned down (The Muter), rumble & hiss filter (Audio Dynamics)."""
+moments turned down (The Muter), rumble & hiss filter (Audio Dynamics),
+music ducked under the voices (Audio Mixer)."""
 
 import subprocess
 
@@ -13,6 +14,7 @@ from core.ops import audio_replace as ar
 from core.ops import dynamics as dyn
 from core.ops import extractor as xo
 from core.ops import loudness as lo
+from core.ops import mixer as mx
 from core.ops import mute
 from core.ops import silence as sil
 from core.ops import sync as sy
@@ -129,6 +131,33 @@ def test_cleanup_comes_first_and_leaves_the_top_alone_at_20k():
     d = dyn.Dynamics(cleanup=(100, 18000), sample_rate=22050)  # nothing above 11 kHz
     assert dyn.dynamics_filter(d) == "highpass=f=100:poles=2"
     assert dyn.dynamics_filter(dyn.Dynamics()) == "anull"
+
+
+# ── Audio Mixer: music ducked under the voices ──────────────────────────────
+
+
+def test_mix_graph_ducks_the_beds_under_the_voices():
+    music = mx.Track("m.mp3", 10.0, duck=True)
+    voice = mx.Track("v.wav", 10.0)
+    graph = mx.mix_graph([voice, music], mx.Master(video_volume=1.0, duck=True), 10.0)
+    assert "[orig][t1]amix=inputs=2:duration=longest:normalize=0,asplit=2[voices][key]" in graph
+    assert "[t2][key]sidechaincompress=threshold=0.05:ratio=8.0" in graph
+    assert "[voices][ducked]amix=inputs=2" in graph
+    # two beds are mixed first; one voice is split as it is
+    graph = mx.mix_graph([voice, music, music], mx.Master(duck=True), 10.0)
+    assert "[t1]asplit=2[voices][key]" in graph and "[t2][t3]amix=inputs=2" in graph
+    assert "[bed][key]sidechaincompress" in graph
+
+
+def test_mix_graph_without_voices_or_ducking_is_as_before():
+    music = mx.Track("m.mp3", 10.0, duck=True)
+    plain = mx.Track("m.mp3", 10.0)
+    for master in (mx.Master(duck=True), mx.Master()):
+        graph = mx.mix_graph([music, music], master, 10.0)
+        assert "sidechaincompress" not in graph
+        assert graph == mx.mix_graph([plain, plain], mx.Master(), 10.0)
+    graph = mx.mix_graph([plain, music], mx.Master(duck=False), 10.0)
+    assert "sidechaincompress" not in graph
 
 
 # ── The pages ────────────────────────────────────────────────────────────────
@@ -384,3 +413,44 @@ def test_dynamics_cuts_rumble(ui, outdir, tmp_path):
         _ok(ui)
         levels.append(_mean_volume(out, 1.0, 2.0))
     assert levels[1] < levels[0] - 18  # 12 dB an octave
+
+
+def _band_volume(path, hz, start, seconds):
+    """Mean level (dB) of *path*'s sound around *hz* between *start* and +*seconds*."""
+    cmd = [ff.ffmpeg_path(), "-hide_banner", "-ss", str(start), "-t", str(seconds), "-i", path]
+    cmd += ["-af", f"bandpass=f={hz}:width_type=q:w=8,volumedetect", "-f", "null", "-"]
+    log = subprocess.run(cmd, check=True, capture_output=True, text=True).stderr
+    return float(log.split("mean_volume:")[1].split("dB")[0])
+
+
+@pytest.mark.gui
+@pytest.mark.ffmpeg
+def test_mixer_ducks_the_music_under_the_voice(ui, media, talk, outdir):
+    """The video's own sound speaks at 0-2 s and 4-6 s; the music (220 Hz and
+    330 Hz) dips there when ducked, and only when ducked."""
+    from tabs.audio import mixer
+
+    ui.reset()
+    tab = ui.open("Audio Mixer")
+    tab.vid_var.set(talk)
+    tab.keep_vid_audio_var.set(True)
+    tab.vid_audio_vol_var.set(2.0)  # a voice at a usual level (the tone is quiet)
+    tab.normalize_var.set(False)
+    music = tab.tracks[0]
+    music.path_var.set(media["mp3"])
+    music.type_var.set(mixer.TRACK_TYPES[1])  # background music
+    for extra in tab.tracks[1:]:
+        extra.enabled.set(False)
+    tab.out_fmt.value = mixer.MixOutput.WAV
+    dips = []
+    for duck in (False, True):
+        tab.duck_var.set(duck)
+        out = str(outdir / f"mix_{duck}.wav")
+        tab.out_var.set(out)
+        tab._render()
+        ui.wait_idle(120)
+        _ok(ui)
+        speaking, quiet = _band_volume(out, 220, 0.7, 1.0), _band_volume(out, 220, 2.6, 1.0)
+        dips.append(speaking - quiet)
+    assert dips[0] == pytest.approx(0, abs=1.0)
+    assert dips[1] < -6

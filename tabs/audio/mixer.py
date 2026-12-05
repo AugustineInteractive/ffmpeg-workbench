@@ -9,6 +9,8 @@ This is the DaVinci Resolve Fairlight use case for creators:
   • Add sound effects at specific timestamps
   • Pan audio left/right for spatial effect
   • Each track has a visual fader
+  • Duck the music: music, instrumental and ambience tracks dip by themselves
+    whenever a voice (narration, interview, the video's own sound) is heard
 
 The result is the original video re-encoded with the new mixed audio.
 """
@@ -45,6 +47,8 @@ TRACK_TYPES = [
     t("mixer.interview"),
     t("mixer.other"),
 ]
+#: the track types that dip under the voices when the music is ducked
+DUCKING_TYPES = frozenset({TRACK_TYPES[1], TRACK_TYPES[3], TRACK_TYPES[4]})
 
 
 class MixOutput(StrEnum):
@@ -340,6 +344,15 @@ class AudioMixerTab(BaseTab):
         )
         self.out_fmt = ChoiceBox(norm_row, MIX_OUTPUTS, MixOutput.AAC_256, width=24)
         self.out_fmt.pack(side="left", padx=px(4))
+        duck_row = tk.Frame(self)
+        duck_row.pack(anchor="w", padx=px(16), pady=px(2))
+        self.duck_var = tk.BooleanVar(value=False)
+        tk.Checkbutton(duck_row, text=t("mixer.duck_music"), variable=self.duck_var).pack(
+            side="left"
+        )
+        tk.Label(duck_row, text=t("mixer.duck_hint"), fg=CLR["fgdim"], font=(UI_FONT, 8)).pack(
+            side="left", padx=px(8)
+        )
 
         # Output file
         self.out_var = tk.StringVar()
@@ -438,7 +451,15 @@ class AudioMixerTab(BaseTab):
             volume, pan = float(trk.vol_var.get()), float(trk.pan_var.get())
             specs.append(
                 mx.Track(
-                    path, tinfo.duration, offset, fade_in, fade_out, volume, pan, trk.loop_var.get()
+                    path,
+                    tinfo.duration,
+                    offset,
+                    fade_in,
+                    fade_out,
+                    volume,
+                    pan,
+                    trk.loop_var.get(),
+                    duck=trk.type_var.get() in DUCKING_TYPES,
                 )
             )
         return specs
@@ -479,6 +500,7 @@ class AudioMixerTab(BaseTab):
             video_volume=float(self.vid_audio_vol_var.get()) if keep_own else None,
             volume=float(self.master_vol_var.get()),
             normalise=self.normalize_var.get(),
+            duck=self.duck_var.get(),
         )
         sources = len(tracks) + (1 if keep_own else 0)
         fmt = self.out_fmt.value
