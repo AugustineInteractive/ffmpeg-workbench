@@ -39,5 +39,8 @@
   "webcam.stop_after_tip": "The recording stops by itself after this long: seconds (90) or minutes and seconds (1:30). Empty: when you press Stop.",
   "webcam.countdown_is_whole_seconds": "The countdown is a number of seconds, from 0 to 60.",
   "webcam.starting_in": "Starting in {n}… (click to call off)",
-  "webcam.stop_left": "■ Stop ({left} left)"
+  "webcam.stop_left": "■ Stop ({left} left)",
+  "highlights.reel": "🎞 Make a reel",
+  "highlights.find_them_first": "Find the highlights first. The reel joins the ones chosen in the list (or all of them), in the order they happen.",
+  "highlights.making_reel": "A reel of {n} highlights, {total} long…"
 }

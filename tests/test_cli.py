@@ -735,5 +735,9 @@ def test_ai_operations(capsys, outdir):
     assert d["output"].endswith(".webm")
     d = ok(capsys, "beauty", clip, "--smooth", "0.7", "-o", str(outdir / "soft.mp4"))
     assert d["duration"] == pytest.approx(2.0, abs=0.2)
-    d = ok(capsys, "highlights", clip, "--length", "1", "--count", "1", "--save", "-o", str(outdir))
+    d = ok(
+        capsys, "highlights", clip, "--length", "1", "--count", "1", "--save", "--reel",
+        "-o", str(outdir),
+    )  # fmt: skip
     assert len(d["highlights"]) == 1 and len(d["clips"]) == 1
+    assert d["reel"].endswith(".mp4") and os.path.isfile(d["reel"])

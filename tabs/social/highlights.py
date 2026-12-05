@@ -129,6 +129,7 @@ class AutoHighlightsTab(BaseTab):
         for text, cmd in (
             (t_or("highlights.play", "▶ Watch"), self.play),
             (t_or("highlights.save", "💾 Save the chosen clips"), self.save_clips),
+            (t("highlights.reel"), self.make_reel),
             (t_or("highlights.short", "📱 Make a short of it"), self.to_shortifier),
             (t_or("highlights.timeline", "🎬 Put them on the Timeline"), self.to_timeline),
         ):
@@ -256,6 +257,34 @@ class AutoHighlightsTab(BaseTab):
             name="Auto Highlights",
         )  # fmt: skip
         return outs
+
+    def make_reel(self) -> None:
+        """The chosen highlights (all of them when none is chosen) as one video,
+        in the order they happen, each dipping to black at its ends."""
+        from core.ops import highlight_reel
+
+        src = self.src_var.get().strip()
+        picked = self.chosen() or self.found
+        info = ff.try_probe(src)
+        if not picked or info is None:
+            messagebox.showinfo(
+                t_or("tab.auto_highlights", "Auto Highlights"),
+                t("highlights.find_them_first"),
+                parent=self,
+            )
+            return
+        out = self.confirm_output(self.suggest_output(src, "highlights", ".mp4"), [src])
+        if not out:
+            return
+        spans = [(h.start, h.end) for h in picked]
+        cmd, total = highlight_reel.reel_cmd(src, spans, out, has_audio=info.has_audio)
+        self.log(
+            self.console, t("highlights.making_reel", n=len(picked), total=ff.format_time(total))
+        )
+        self.run_ffmpeg(
+            cmd, self.console, on_done=self._saved(out), duration=total, output=out,
+            inputs=[src], name="Auto Highlights",
+        )  # fmt: skip
 
     def _saved(self, last: str) -> Callable[[int], object]:
         return lambda rc: self.show_result(rc, last)

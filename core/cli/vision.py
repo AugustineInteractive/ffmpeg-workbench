@@ -112,6 +112,11 @@ def _highlights_options(p: argparse.ArgumentParser) -> None:
     p.add_argument("--length", type=float, default=30.0, help="seconds per clip")
     p.add_argument("--count", type=int, default=5)
     p.add_argument("--save", action="store_true", help="also save each highlight as a clip")
+    p.add_argument(
+        "--reel",
+        action="store_true",
+        help="also join them into one video, in the order they happen",
+    )
 
 
 @operation(
@@ -146,4 +151,20 @@ def op_highlights(ctx: Ctx) -> Result:
             )
             finish(part, out)
             clips.append(out)
-    return {"ok": True, "highlights": listed, "clips": clips, "output": clips[0] if clips else ""}
+    reel = _reel(ctx, src, [(h.start, h.end) for h in found], info.has_audio) if a.reel else ""
+    first = reel or (clips[0] if clips else "")
+    return {"ok": True, "highlights": listed, "clips": clips, "reel": reel, "output": first}
+
+
+def _reel(ctx: Ctx, src: str, spans: list[tuple[float, float]], has_audio: bool) -> str:
+    """The highlights joined into one video ("" when none was found)."""
+    from core.ops import highlight_reel
+
+    if not spans:
+        return ""
+    out = output_path(ctx, [src], "highlights", ".mp4")
+    part = part_of(out)
+    cmd, total = highlight_reel.reel_cmd(src, spans, part, has_audio=has_audio)
+    ctx.run(cmd, total)
+    finish(part, out)
+    return out

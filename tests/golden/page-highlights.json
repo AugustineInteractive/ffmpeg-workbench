@@ -658,6 +658,23 @@
              "pady": "0",
              "side": "left"
             },
+            "text": "🎞 Make a reel",
+            "ttk_state": []
+           },
+           {
+            "class": "TButton",
+            "has_command": true,
+            "has_image": false,
+            "pack": {
+             "anchor": "center",
+             "expand": "0",
+             "fill": "none",
+             "ipadx": "0",
+             "ipady": "0",
+             "padx": "3",
+             "pady": "0",
+             "side": "left"
+            },
             "text": "📱 Make a short of it",
             "ttk_state": []
            },
@@ -721,7 +738,8 @@
            1,
            2,
            3,
-           4
+           4,
+           5
           ]
          },
          {
