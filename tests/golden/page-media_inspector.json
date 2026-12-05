@@ -575,42 +575,34 @@
         "headings": [
          [
           "",
-          200,
           "w"
          ],
          [
           "#",
-          40,
           "w"
          ],
          [
           "Type",
-          80,
           "w"
          ],
          [
           "Codec",
-          150,
           "w"
          ],
          [
           "Details",
-          420,
           "w"
          ],
          [
           "Bitrate",
-          100,
           "w"
          ],
          [
           "Language / title",
-          180,
           "w"
          ],
          [
           "Flags",
-          120,
           "w"
          ]
         ],

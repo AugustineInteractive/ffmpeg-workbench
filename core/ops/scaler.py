@@ -162,8 +162,16 @@ def steady_rate(video: ff.Stream) -> str:
     return _nearest_standard(avg or nominal or 30.0)
 
 
+#: frames made by the graphics card's optical flow (FFmpeg 9.1's fruc_vulkan; NVIDIA RTX)
+OPTICAL = "optical"
+#: the Vulkan device fruc_vulkan works on (given before the input)
+OPTICAL_DEVICE = ("-init_hw_device", "vulkan=flow", "-filter_hw_device", "flow")
+
+
 def fps_filter(method: str, target: Fraction) -> str:
     r = f"{target.numerator}/{target.denominator}"
+    if method == OPTICAL:
+        return f"format=nv12,hwupload,fruc_vulkan=fps={r}:perf=slow,hwdownload,format=nv12,format=yuv420p"
     if method == "motion":
         return f"minterpolate=fps={r}:mi_mode=mci:mc_mode=aobmc:me_mode=bidir:vsbmc=1"
     if method == "blend":
@@ -222,6 +230,7 @@ class FrameRateJob:
     audio_mode: str  # keep | slow | none
     out_dur: float
     container: str
+    pre: tuple[str, ...] = ()  # given before the input (the optical flow's graphics device)
 
     def audio_args(self, input_index: int) -> list[str]:
         if not self.info.has_audio or self.audio_mode == "none":
@@ -233,7 +242,8 @@ class FrameRateJob:
         final = ctx.output()
         if len(self.pieces) == 1:
             v = self.venc
-            cmd = [ff.ffmpeg_path(), "-hide_banner", "-nostdin", "-y", *v.pre_input, "-i", self.src]
+            cmd = [ff.ffmpeg_path(), "-hide_banner", "-nostdin", "-y", *v.pre_input, *self.pre]
+            cmd += ["-i", self.src]
             cmd += [
                 "-map",
                 "0:v:0",
@@ -284,7 +294,7 @@ class FrameRateJob:
     def _piece(self, ctx: TaskContext, i: int, name: str, done: list[float]) -> None:
         start, length = self.pieces[i]
         v = self.venc
-        cmd = [ff.ffmpeg_path(), "-hide_banner", "-nostdin", "-y", *v.pre_input]
+        cmd = [ff.ffmpeg_path(), "-hide_banner", "-nostdin", "-y", *v.pre_input, *self.pre]
         cmd += ["-ss", f"{start:.6f}", "-t", f"{length:.6f}", "-i", self.src, "-map", "0:v:0"]
         cmd += [*v.vf_args(self.chain), *intermediate_args(v), "-an", name]
         stretched = length * float(self.factor)

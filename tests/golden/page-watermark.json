@@ -1912,37 +1912,30 @@
               "headings": [
                [
                 "",
-                200,
                 "w"
                ],
                [
                 "Time (s)",
-                80,
                 "center"
                ],
                [
                 "Across (%)",
-                80,
                 "center"
                ],
                [
                 "Down (%)",
-                80,
                 "center"
                ],
                [
                 "Size (%)",
-                80,
                 "center"
                ],
                [
                 "Turn (°)",
-                80,
                 "center"
                ],
                [
                 "Opacity (%)",
-                80,
                 "center"
                ]
               ],

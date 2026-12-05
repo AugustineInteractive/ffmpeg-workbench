@@ -4716,5 +4716,7 @@
   "settings.theme.light": "Light",
   "settings.theme.high_contrast": "High Contrast",
   "settings.theme_blurb.light": "Light and clear: dark text on white, for bright rooms and daylight.",
-  "settings.theme_blurb.high_contrast": "White and yellow on black: the strongest contrast, for low vision."
+  "settings.theme_blurb.high_contrast": "White and yellow on black: the strongest contrast, for low vision.",
+  "scaler.fps_methods.optical": "Smooth motion on the graphics card (NVIDIA optical flow - fast, best)",
+  "scaler.optical_encoder": "The graphics card's optical flow can't be used with this encoder (it needs its own graphics device): choose another encoder."
 }

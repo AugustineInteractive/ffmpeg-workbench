@@ -158,8 +158,10 @@ def _ttk_extras(w: tk.Misc, node: dict[str, Any]) -> None:
             [_plain(w.tab(i, "text")), str(w.tab(i, "state"))] for i in range(len(w.tabs()))
         ]
     if isinstance(w, ttk.Treeview):
+        # the columns' widths are left out: many are measured from their text, and
+        # a font drawn a pixel wider on another machine is not a change
         node["headings"] = [
-            [_plain(w.heading(c, "text")), int(w.column(c, "width")), str(w.column(c, "anchor"))]
+            [_plain(w.heading(c, "text")), str(w.column(c, "anchor"))]
             for c in ("#0", *w.cget("columns"))
         ]
     if isinstance(w, tk.Listbox):

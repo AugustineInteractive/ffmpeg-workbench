@@ -29,6 +29,7 @@ import threading
 import time
 from collections.abc import Callable
 from concurrent.futures import Future
+from fractions import Fraction
 from functools import partial
 from typing import Any, Final, Literal, cast
 
@@ -36,8 +37,8 @@ from core import paths, proc, tasks, ui
 
 logger = logging.getLogger("crossfader.capabilities")
 
-Name = Literal["filters", "audio_filters", "vulkan", "anlmdn"]
-NAMES: Final[tuple[Name, ...]] = ("filters", "audio_filters", "vulkan", "anlmdn")
+Name = Literal["filters", "audio_filters", "vulkan", "anlmdn", "optical_flow"]
+NAMES: Final[tuple[Name, ...]] = ("filters", "audio_filters", "vulkan", "anlmdn", "optical_flow")
 _MAX_AGE: Final = 7 * 24 * 3600  # GPU drivers change without FFmpeg changing: re-check weekly
 _MISSING: Final = object()
 
@@ -107,6 +108,36 @@ def _learn_vulkan() -> bool:
     return r.ok
 
 
+def _learn_optical_flow() -> bool:
+    """FFmpeg 9.1's fruc_vulkan (frames made by the graphics card's optical flow:
+    NVIDIA RTX cards) works here: a moment of a test picture doubled in rate."""
+    from core.ops import scaler
+
+    if "fruc_vulkan" not in get("filters"):
+        return False
+    r = proc.run(
+        [
+            _ffmpeg(),
+            "-hide_banner",
+            "-nostdin",
+            "-loglevel",
+            "error",
+            *scaler.OPTICAL_DEVICE,
+            "-f",
+            "lavfi",
+            "-i",
+            "testsrc2=s=320x240:r=30:d=0.3",
+            "-vf",
+            scaler.fps_filter(scaler.OPTICAL, Fraction(60)),
+            "-f",
+            "null",
+            "-",
+        ],
+        timeout=60,
+    )
+    return r.ok
+
+
 def _learn_anlmdn() -> bool:
     """anlmdn corrupts the heap in some FFmpeg builds: run it once on noise
     (without the system reporting the crash that's being checked for)."""
@@ -143,6 +174,7 @@ _LEARN: Final[dict[Name, tuple[Callable[[], Any], Any]]] = {
     "audio_filters": (_learn_audio_filters, []),
     "vulkan": (_learn_vulkan, False),
     "anlmdn": (_learn_anlmdn, False),
+    "optical_flow": (_learn_optical_flow, False),
 }
 
 

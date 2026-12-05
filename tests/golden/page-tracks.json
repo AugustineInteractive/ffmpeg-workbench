@@ -275,42 +275,34 @@
             "headings": [
              [
               "",
-              200,
               "w"
              ],
              [
               "Keep",
-              50,
               "w"
              ],
              [
               "Type",
-              80,
               "w"
              ],
              [
               "Codec / details",
-              240,
               "w"
              ],
              [
               "Language",
-              130,
               "w"
              ],
              [
               "Title",
-              170,
               "w"
              ],
              [
               "Flags",
-              110,
               "w"
              ],
              [
               "From",
-              140,
               "w"
              ]
             ],

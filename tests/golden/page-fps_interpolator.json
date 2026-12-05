@@ -488,7 +488,7 @@
              "Blend frames (fast, slight ghosting)",
              "Drop / repeat frames (fastest, no smoothing)"
             ],
-            "width": 52
+            "width": 62
            },
            {
             "background": "#1A1A1A",

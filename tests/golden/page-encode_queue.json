@@ -187,32 +187,26 @@
           "headings": [
            [
             "",
-            200,
             "w"
            ],
            [
             "Status",
-            72,
             "w"
            ],
            [
             "Task",
-            140,
             "w"
            ],
            [
             "Output",
-            120,
             "w"
            ],
            [
             "Elapsed",
-            70,
             "w"
            ],
            [
             "Progress",
-            150,
             "w"
            ]
           ],

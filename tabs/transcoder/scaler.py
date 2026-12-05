@@ -16,14 +16,15 @@ joined video stays in sync with its audio.
 
 from __future__ import annotations
 
+import contextlib
 import os
 import tkinter as tk
 from fractions import Fraction
 from tkinter import messagebox, ttk
 
+from core import capabilities, upscale
 from core import ffmpeg as ff
 from core import filters as fl
-from core import upscale
 from core.i18n import Choices, Labels, t, t_or
 from core.ops import scaler as scaler_ops
 from core.ops.scaler import GPU_METHODS, geometry, rate_fraction, scale_chain
@@ -314,6 +315,7 @@ FPS_METHODS = Labels(
         "motion": "Smooth motion (motion interpolation - slowest, best)",
         "blend": "Blend frames (fast, slight ghosting)",
         "dup": "Drop / repeat frames (fastest, no smoothing)",
+        "optical": "Smooth motion on the graphics card (NVIDIA optical flow - fast, best)",
     },
 )
 
@@ -401,14 +403,7 @@ class FPSInterpolatorTab(BaseTab):
             side="left", padx=px(6)
         )
         tk.Label(r0, text="fps").pack(side="left")
-        self.method_var = tk.StringVar(value=FPS_METHODS["motion"])
-        ttk.Combobox(
-            opt,
-            textvariable=self.method_var,
-            values=list(FPS_METHODS.values()),
-            state="readonly",
-            width=52,
-        ).pack(anchor="w", pady=px(4))
+        self._build_method(opt)
         r1 = tk.Frame(opt)
         r1.pack(anchor="w", pady=px(2))
         self.slowmo_var = tk.BooleanVar(value=False)
@@ -446,6 +441,27 @@ class FPSInterpolatorTab(BaseTab):
         for var in (self.slowmo_var, self.method_var):
             on_write(var, self._sync_rate_options)
         self._sync_rate_options()
+
+    def _build_method(self, opt: tk.LabelFrame) -> None:
+        """How the new frames are made (the graphics card's way once it's known to work)."""
+        self.method_var = tk.StringVar(value=FPS_METHODS["motion"])
+        self._method_box = ttk.Combobox(
+            opt,
+            textvariable=self.method_var,
+            values=list(FPS_METHODS.values()),
+            state="readonly",
+            width=62,
+        )
+        self._method_box.pack(anchor="w", pady=px(4))
+        self._offer_methods(capabilities.peek("optical_flow", False))
+        capabilities.on_ready("optical_flow", self._offer_methods)
+
+    def _offer_methods(self, optical: object) -> None:
+        """The graphics card's optical flow only where it works (FFmpeg 9.1, NVIDIA RTX)."""
+        with contextlib.suppress(tk.TclError):
+            self._method_box.configure(
+                values=[v for k, v in FPS_METHODS.items() if k != scaler_ops.OPTICAL or optical]
+            )
 
     def _sync_rate_options(self) -> None:
         set_enabled(self.slowmo_var.get(), *self._slowmo_widgets)
@@ -515,6 +531,10 @@ class FPSInterpolatorTab(BaseTab):
         work_rate = target * factor
         chain = scaler_ops.frame_rate_chain(method, target, factor)
         audio_mode = self.audio_var.get() if factor > 1 else "keep"
+        optical = method == scaler_ops.OPTICAL
+        if optical and venc.pre_input:  # the encoder brings a graphics device of its own (VAAPI)
+            messagebox.showwarning(t("common.warning"), t("scaler.optical_encoder"), parent=self)
+            return
         parts = 1
         if method == "motion" and self.parallel_var.get():
             limit = 4 if venc.hw else max(1, (os.cpu_count() or 2) - 1)
@@ -528,8 +548,9 @@ class FPSInterpolatorTab(BaseTab):
         )
 
         job = scaler_ops.FrameRateJob(
-            src, info, venc, chain, pieces, factor, audio_mode, out_dur, container
-        )
+            src, info, venc, chain, pieces, factor, audio_mode, out_dur, container,
+            pre=scaler_ops.OPTICAL_DEVICE if optical else (),
+        )  # fmt: skip
 
         common.queue_job(
             self,
