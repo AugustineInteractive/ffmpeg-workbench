@@ -88,3 +88,62 @@ def test_cleanups_change_a_blocky_banded_picture():
 
     assert frame(blocky, dn.with_cleanup("null", deblock=True)) != frame(blocky, "null")
     assert frame(steps, dn.with_cleanup("null", deband=True)) != frame(steps, "null")
+
+
+# ── Deinterlace: checking whether the video really is interlaced ─────────────
+
+_IDET_LOG = """
+[Parsed_idet_0 @ 0x1] Repeated Fields: Neither:     0 Top:     0 Bottom:     0
+[Parsed_idet_0 @ 0x1] Multi frame detection: TFF:     0 BFF:     0 Progressive:     0 Undetermined:     0
+[Parsed_idet_0 @ 0x2] Repeated Fields: Neither:    72 Top:    24 Bottom:    24
+[Parsed_idet_0 @ 0x2] Single frame detection: TFF:   105 BFF:     9 Progressive:     6 Undetermined:     0
+[Parsed_idet_0 @ 0x2] Multi frame detection: TFF:   120 BFF:     0 Progressive:     0 Undetermined:     0
+"""
+
+
+def test_parse_idet_reads_the_last_report():
+    from core.ops.deinterlace import FieldScan, parse_idet
+
+    assert parse_idet(_IDET_LOG) == FieldScan(120, 0, 0, 0, 48, 120)
+    assert parse_idet("no report here") == FieldScan()
+
+
+@pytest.mark.parametrize(
+    "counts,verdict,advice",
+    [
+        ((120, 0, 0, 0, 48, 120), "telecine", ("ivtc", "auto")),
+        ((100, 2, 5, 0, 0, 107), "interlaced", ("smart", "tff")),
+        ((3, 90, 10, 0, 0, 103), "interlaced", ("smart", "bff")),
+        ((2, 1, 97, 20, 0, 120), "progressive", None),
+        ((56, 48, 16, 0, 0, 120), "mixed", ("smart", "auto")),  # comb-like, but no one order
+        ((0, 0, 0, 120, 0, 120), "unknown", None),
+    ],
+)
+def test_field_scan_advice(counts, verdict, advice):
+    from core.ops.deinterlace import FieldScan
+
+    scan = FieldScan(*counts)
+    assert scan.verdict == verdict and scan.advice() == advice
+
+
+@pytest.mark.ffmpeg
+@pytest.mark.parametrize(
+    "made,verdict",
+    [
+        ("testsrc=s=640x360:r=30:d=4", "progressive"),
+        ("testsrc2=s=720x576:r=50:d=4,tinterlace=4,setfield=tff", "interlaced"),
+        ("testsrc2=s=720x480:r=24000/1001:d=4,telecine=pattern=23", "telecine"),
+    ],
+)
+def test_scan_fields_tells_them_apart(tmp_path, made, verdict):
+    from core.ops.deinterlace import scan_fields
+
+    path = str(tmp_path / "clip.mp4")
+    subprocess.run(
+        [ff.ffmpeg_path(), "-y", "-v", "error", "-f", "lavfi", "-i", made,
+         "-c:v", "libx264", "-pix_fmt", "yuv420p", path],
+        check=True,
+    )  # fmt: skip
+    scan = scan_fields(path, 4.0)
+    assert scan.verdict == verdict, scan
+    assert scan.looked_at >= 90

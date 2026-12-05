@@ -78,3 +78,29 @@ def test_denoise_with_the_cleanups(ui, media, outdir):
     assert ff.probe(out, use_cache=False).duration == pytest.approx(
         ff.duration_of(media["h264"]), abs=0.15
     )
+
+
+@pytest.mark.gui
+@pytest.mark.ffmpeg
+def test_deinterlace_check_sets_the_mode(ui, tmp_path):
+    from core.i18n import t
+    from tabs.visuals.deinterlace import MODES, ORDERS
+
+    src = str(tmp_path / "interlaced_bff.mp4")
+    subprocess.run(
+        [ff.ffmpeg_path(), "-y", "-v", "error", "-f", "lavfi", "-i",
+         "testsrc2=s=720x576:r=50:d=4,tinterlace=5,setfield=bff",
+         "-c:v", "libx264", "-pix_fmt", "yuv420p", src],
+        check=True,
+    )  # fmt: skip
+    ui.reset()
+    tab = ui.open("Deinterlace")
+    tab.src_row.set(src)
+    ui.wait_for(lambda: tab._info is not None, 10)
+    tab.mode_var.set(MODES["all"])
+    tab.check_fields()
+    ui.wait_for(lambda: str(tab.btn_check.cget("state")) == "normal", 60)
+    assert tab.check_lbl.cget("text") == t("deinterlace.scan.interlaced_bff", n=100)
+    assert tab.mode_var.get() == MODES["smart"] and tab.order_var.get() == ORDERS["bff"]
+    tab.order_var.set(ORDERS["auto"])
+    _ok(ui)

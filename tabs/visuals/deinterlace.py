@@ -17,11 +17,13 @@ The field order is read from the file; it can be forced when the file lies.
 from __future__ import annotations
 
 import tkinter as tk
+from functools import partial
 from tkinter import ttk
 
 from core import ffmpeg as ff
+from core import tasks
 from core.i18n import Labels, t, t_or
-from core.ops.deinterlace import deinterlace_chain
+from core.ops.deinterlace import SCAN_FRAMES, FieldScan, deinterlace_chain, scan_fields
 from core.ops.shared import RenderJob
 from core.scaling import px
 from tabs import common
@@ -74,6 +76,16 @@ class DeinterlaceTab(BaseTab):
         self.src_row.pack(fill="x", padx=px(20), pady=px(10, 2))
         self.info_lbl = tk.Label(body, text="", fg=CLR["fgdim"], anchor="w")
         self.info_lbl.pack(fill="x", padx=px(20))
+        check = tk.Frame(body)  # does it really need deinterlacing? (files often say wrongly)
+        check.pack(fill="x", padx=px(20), pady=px(2))
+        self.btn_check = tk.Button(
+            check, text=t("deinterlace.check"), relief="flat", command=self.check_fields
+        )
+        self.btn_check.pack(side="left")
+        self.check_lbl = tk.Label(
+            check, text="", fg=CLR["fgdim"], anchor="w", justify="left", wraplength=px(520)
+        )
+        self.check_lbl.pack(side="left", fill="x", padx=px(8))
         self.compare = CompareView(
             body, 400, 225, after_label=t_or("deinterlace.deinterlaced", "Deinterlaced")
         )
@@ -151,10 +163,45 @@ class DeinterlaceTab(BaseTab):
                     label=label,
                 )
             )
+        self.check_lbl.config(text="")
         self.compare.load(path)
         self._changed()
         if not self.out_row.path:
             self.out_row.set(self.suggest_output(path, "progressive"))
+
+    # ── Checking the video ────────────────────────────────────────────
+    def check_fields(self) -> None:
+        """Watch a stretch of the video for interlaced frames, then set the
+        mode and field order to suit what was seen."""
+        info, path = self._info, self.src_row.path
+        if info is None or not info.has_video:
+            self.check_lbl.config(text=t("deinterlace.check_first"))
+            return
+        self.btn_check.config(state="disabled")
+        self.check_lbl.config(text=t("deinterlace.checking", n=SCAN_FRAMES))
+        tasks.submit(
+            partial(scan_fields, path, info.duration),
+            on_done=partial(self._checked, path),
+            on_error=self._check_failed,
+            name="FieldScan",
+        )
+
+    def _checked(self, path: str, scan: FieldScan) -> None:
+        self.btn_check.config(state="normal")
+        if path != self.src_row.path:
+            return  # another video was chosen meanwhile
+        advice = scan.advice()
+        if advice is not None:
+            mode, order = advice
+            self.mode_var.set(MODES[mode])
+            self.order_var.set(ORDERS[order])
+            self._changed()
+        key = scan.verdict + (f"_{scan.order}" if scan.verdict == "interlaced" else "")
+        self.check_lbl.config(text=t(f"deinterlace.scan.{key}", n=scan.looked_at))
+
+    def _check_failed(self, exc: BaseException) -> None:
+        self.btn_check.config(state="normal")
+        self.check_lbl.config(text=t("deinterlace.check_failed", error=str(exc)))
 
     def _show_filter(self) -> None:
         self._job = None
