@@ -63,19 +63,9 @@ class AudioExporterTab(EffectsPart):
         row.pack(fill="x", pady=px(4))
         open_folder_button(row, self.out_var.get).pack(side="left", padx=px(6, 0))
 
-        # Overwrite warning
+        # (an existing file: Settings' overwrite policy decides, as for every tool)
         opts = tk.Frame(sec, bg=CLR["bg"])
         opts.pack(fill="x", pady=px(2))
-        self.overwrite_var = tk.BooleanVar(value=True)
-        tk.Checkbutton(
-            opts,
-            text=t("exporter.overwrite"),
-            variable=self.overwrite_var,
-            bg=CLR["bg"],
-            fg=CLR["fg"],
-            selectcolor=CLR["input_bg"],
-            activebackground=CLR["bg"],
-        ).pack(side="left", padx=px(8))
         self.open_folder_var = tk.BooleanVar(value=False)
         tk.Checkbutton(
             opts,

@@ -668,7 +668,6 @@ NEW_CLASS_LINES = 400
 CLASS_LINE_BUDGET: dict[str, int] = {
     "shell/app.py:App": 406,
     "tabs/all_in_one.py:AllInOneTab": 726,
-    "tabs/audio/laugh_track.py:LaughTrackRemoverTab": 622,
     "tabs/audio/midifier.py:MIDIfierTab": 421,
     "tabs/audio/mixer.py:AudioMixerTab": 408,
     "tabs/audio/tts/layout.py:LayoutPart": 459,

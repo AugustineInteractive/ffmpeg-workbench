@@ -193,21 +193,21 @@ def test_laugh_track_sample_band_and_centre_only(ui, media, outdir):
     tab = ui.open("Laugh Track Remover")
     tab._src_var.set(media["h264"])
     tab._engine_var.set("ffmpeg")
-    tab._sample_start.set("1")
-    tab._sample_end.set("0.5")  # before its start
+    tab._classic.sample_start.set("1")
+    tab._classic.sample_end.set("0.5")  # before its start
     tab._render()
     assert ui.dialogs.warnings() and not os.listdir(outdir)
     ui.reset()
-    tab._sample_end.set("3")
-    tab._use_eq.set(True)
-    tab._eq_low.set("4000")
-    tab._eq_high.set("300")  # below the low cut
+    tab._classic.sample_end.set("3")
+    tab._classic.eq.use.set(True)
+    tab._classic.eq_low.set("4000")
+    tab._classic.eq_high.set("300")  # below the low cut
     tab._render()
     assert ui.dialogs.warnings()
     ui.reset()
-    tab._eq_low.set("250")
-    tab._eq_high.set("4500")
-    tab._stereo_cancel.set(True)
+    tab._classic.eq_low.set("250")
+    tab._classic.eq_high.set("4500")
+    tab._classic.centre_only.set(True)
     out = str(outdir / "nolaughs.mp4")
     tab._out_var.set(out)
     tab._render()
@@ -215,12 +215,12 @@ def test_laugh_track_sample_band_and_centre_only(ui, media, outdir):
     _ok(ui)
     info = ff.probe(out, use_cache=False)
     assert info.has_video and info.has_audio
-    tab._sample_start.set("")
-    tab._sample_end.set("")
-    tab._eq_low.set("300")
-    tab._eq_high.set("5000")
-    tab._stereo_cancel.set(False)
-    tab._use_eq.set(False)
+    tab._classic.sample_start.set("")
+    tab._classic.sample_end.set("")
+    tab._classic.eq_low.set("300")
+    tab._classic.eq_high.set("5000")
+    tab._classic.centre_only.set(False)
+    tab._classic.eq.use.set(False)
 
 
 @pytest.mark.gui
@@ -537,3 +537,20 @@ def test_waveform_editor(ui, media, outdir):
     tab.src_row.set(media["mp3"])
     ui.pump(0.5)
     assert tab._regions == []
+
+
+@pytest.mark.gui
+def test_laugh_track_steps_show_their_settings_under_their_heading(ui):
+    tab = ui.open("Laugh Track Remover")
+    cleanup = tab._classic
+    steps = (cleanup.profile, cleanup.centre, cleanup.eq, cleanup.gate)
+    for step in steps:
+        step.use.set(True)
+    cleanup.show_steps()
+    order = cleanup.box.pack_slaves()
+    for step in steps:
+        assert order.index(step.settings) == order.index(step.header) + 1
+    for step in steps[1:]:
+        step.use.set(False)
+    cleanup.show_steps()
+    assert cleanup.centre.settings not in cleanup.box.pack_slaves()
