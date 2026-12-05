@@ -118,6 +118,19 @@ def force_style(
     return ",".join(parts)
 
 
+#: the furthest subtitles may be moved (a typo beyond this is refused)
+MAX_SHIFT = 3600.0
+
+
+def shifted(burn: str, shift: float) -> str:
+    """The *burn* filter (subtitles=...) with the subtitles shown *shift* seconds
+    later (earlier when negative): the picture's clock is moved for the burn
+    and moved back after it, so the video itself keeps its timing."""
+    if abs(shift) < 0.0005:
+        return burn
+    return f"setpts=PTS{-shift:+.3f}/TB,{burn},setpts=PTS{shift:+.3f}/TB"
+
+
 def _guess_text(raw: bytes) -> str | None:
     """*raw* decoded by charset_normalizer's best guess, if it is installed."""
     import importlib

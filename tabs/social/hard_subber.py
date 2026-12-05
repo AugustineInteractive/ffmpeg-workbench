@@ -23,10 +23,10 @@ from core import ffmpeg as ff
 from core import filters as fl
 from core.i18n import Labels, t, t_or
 from core.ops.shared import RenderJob
-from core.ops.subtitles import POSITIONS, force_style, to_utf8_copy
+from core.ops.subtitles import MAX_SHIFT, POSITIONS, force_style, shifted, to_utf8_copy
 from core.scaling import px
 from tabs import common, framestep
-from tabs.base_tab import UI_FONT, BaseTab
+from tabs.base_tab import CLR, UI_FONT, BaseTab
 from tabs.kit.tktyped import on_write
 from tabs.kit.widgets import ColourButton
 from tabs.widgets import FileRow, FramePreview, output_section, scroll_body
@@ -93,6 +93,7 @@ class HardSubberTab(BaseTab):
             on_change=lambda _p: self._subs_changed(),
         )
         self.sub_row.pack(fill="x", padx=px(20), pady=px(2))
+        self._build_shift(body)
 
         pv = tk.Frame(body)
         pv.pack(pady=px(6))
@@ -133,6 +134,25 @@ class HardSubberTab(BaseTab):
             command=lambda _v: self._schedule(),
         ).pack(side="left", padx=px(4))
         return body, r0, st
+
+    def _build_shift(self, body: tk.Frame) -> None:
+        """Move the subtitles later or earlier (when they are out of step with the speech)."""
+        row = tk.Frame(body)
+        row.pack(fill="x", padx=px(20), pady=px(2))
+        tk.Label(
+            row, text=t("hard_subber.shift"), width=16, anchor="w", font=(UI_FONT, 10, "bold")
+        ).pack(side="left")
+        self.shift_var = tk.StringVar(value="0")
+        tk.Entry(row, textvariable=self.shift_var, width=8).pack(side="left", padx=px(6))
+        tk.Label(row, text=t("hard_subber.shift_hint"), fg=CLR["fgdim"], font=(UI_FONT, 8)).pack(
+            side="left"
+        )
+        on_write(self.shift_var, lambda: self._schedule())
+
+    def _shift(self) -> float:
+        """The shift in seconds (ValueError naming the box when it isn't a number)."""
+        text = self.shift_var.get().strip() or "0"
+        return common.number(text, t("hard_subber.shift"), -MAX_SHIFT, MAX_SHIFT)
 
     def _build_output(self, body: tk.Frame, r0: tk.Frame, st: tk.LabelFrame) -> None:
         self.col_btn = ColourButton(
@@ -262,7 +282,12 @@ class HardSubberTab(BaseTab):
         )
 
     def subtitle_filter(self, folder: str) -> str:
-        """The burn filter; external files are first copied (UTF-8) into *folder*."""
+        """The burn filter, moved by the shift; external files are first copied
+        (UTF-8) into *folder*."""
+        shift = self._shift()
+        return shifted(self._burn_filter(folder), shift)
+
+    def _burn_filter(self, folder: str) -> str:
         track = next((tr for tr in self._tracks if tr[0] == self.track_var.get()), None)
         if track is not None:
             _label, index, codec = track

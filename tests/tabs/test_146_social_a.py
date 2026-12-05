@@ -421,3 +421,68 @@ def test_logo_white_background_made_see_through(ui, outdir, tmp_path):
     assert seen[""][0] > 200  # the white shows
     assert seen["white"][0] < 40  # now see-through: the dark video shows
     assert seen["white"][1] == pytest.approx(seen[""][1], abs=12)  # the red mark itself stays
+
+
+# --- Hard-Subber: shift the subtitles' timing -------------------------------------
+
+
+def test_subtitles_shifted():
+    from core.ops.subtitles import shifted
+
+    assert shifted("subtitles=a.srt", 0) == "subtitles=a.srt"
+    assert shifted("subtitles=a.srt", 2) == (
+        "setpts=PTS-2.000/TB,subtitles=a.srt,setpts=PTS+2.000/TB"
+    )
+    assert shifted("subtitles=a.srt", -1.5) == (
+        "setpts=PTS+1.500/TB,subtitles=a.srt,setpts=PTS-1.500/TB"
+    )
+
+
+def _brightest(path, at):
+    import subprocess
+
+    cmd = [ff.ffmpeg_path(), "-v", "error", "-ss", str(at), "-i", path, "-frames:v", "1"]
+    cmd += ["-vf", "format=gray", "-f", "rawvideo", "-"]
+    return max(subprocess.run(cmd, capture_output=True, check=True, timeout=60).stdout)
+
+
+@pytest.mark.gui
+@pytest.mark.ffmpeg
+def test_hard_subber_shift(ui, outdir, tmp_path):
+    dark = str(tmp_path / "dark.mp4")
+    ff.check(
+        [
+            ff.ffmpeg_path(),
+            "-y",
+            "-f",
+            "lavfi",
+            "-i",
+            "color=c=black:s=640x360:d=6",
+            "-pix_fmt",
+            "yuv420p",
+            dark,
+        ]
+    )
+    subs = tmp_path / "s.srt"
+    subs.write_text("1\n00:00:00,500 --> 00:00:03,000\nHello there\n", encoding="utf-8")
+    ui.reset()
+    tab = ui.open("Hard-Subber")
+    _src(ui, tab, dark)
+    tab.sub_row.set(str(subs))
+    tab.shift_var.set("2")  # now 2.5 - 5.0
+    ui.pump(0.6)
+    out = str(outdir / "shifted.mp4")
+    tab.out_row.set(out)
+    tab._render()
+    ui.wait_idle(240)
+    _ok(ui)
+    tab.shift_var.set("abc")
+    tab.out_row.set(str(outdir / "never.mp4"))
+    tab._render()
+    refused = bool(ui.dialogs.warnings())
+    ui.dialogs.reset()
+    tab.shift_var.set("0")
+    assert refused and not (outdir / "never.mp4").exists()
+    assert ff.probe(out, use_cache=False).duration == pytest.approx(6, abs=0.1)
+    assert _brightest(out, 1.0) < 40  # not yet
+    assert _brightest(out, 3.5) > 200  # later than in the file

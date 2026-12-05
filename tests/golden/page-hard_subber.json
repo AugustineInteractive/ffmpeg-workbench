@@ -13,6 +13,7 @@
   "override_var": false,
   "pos_var": 0.0,
   "position_var": "Bottom centre",
+  "shift_var": "0",
   "size_var": 22,
   "src_row.var": "",
   "sub_row.var": "",
@@ -440,6 +441,102 @@
           "background": "#1A1A1A",
           "children": [
            {
+            "activebackground": "#E2E2E2",
+            "activeforeground": "#1A1A1A",
+            "anchor": "w",
+            "background": "#1A1A1A",
+            "borderwidth": 0,
+            "class": "Label",
+            "disabledforeground": "#2C2C2C",
+            "font": "<ui> 10 bold",
+            "foreground": "#E2E2E2",
+            "has_image": false,
+            "pack": {
+             "anchor": "center",
+             "expand": "0",
+             "fill": "none",
+             "ipadx": "0",
+             "ipady": "0",
+             "padx": "0",
+             "pady": "0",
+             "side": "left"
+            },
+            "text": "Shift by (s):",
+            "width": 16
+           },
+           {
+            "background": "#1E1E1E",
+            "class": "Entry",
+            "disabledforeground": "#2C2C2C",
+            "font": "<ui> 10",
+            "foreground": "#E2E2E2",
+            "has_validatecommand": false,
+            "has_xscrollcommand": false,
+            "highlightthickness": 0,
+            "insertbackground": "#E2E2E2",
+            "pack": {
+             "anchor": "center",
+             "expand": "0",
+             "fill": "none",
+             "ipadx": "0",
+             "ipady": "0",
+             "padx": "6",
+             "pady": "0",
+             "side": "left"
+            },
+            "relief": "flat",
+            "selectbackground": "#3A8EE6",
+            "selectforeground": "#FFFFFF",
+            "textvariable": [
+             "var3",
+             "0"
+            ],
+            "width": 8
+           },
+           {
+            "activebackground": "#E2E2E2",
+            "activeforeground": "#1A1A1A",
+            "background": "#1A1A1A",
+            "borderwidth": 0,
+            "class": "Label",
+            "disabledforeground": "#2C2C2C",
+            "font": "<ui> 8",
+            "foreground": "#7A7A7A",
+            "has_image": false,
+            "pack": {
+             "anchor": "center",
+             "expand": "0",
+             "fill": "none",
+             "ipadx": "0",
+             "ipady": "0",
+             "padx": "0",
+             "pady": "0",
+             "side": "left"
+            },
+            "text": "2 shows them 2 s later, -1.5 shows them 1.5 s earlier (when they're out of step)"
+           }
+          ],
+          "class": "Frame",
+          "pack": {
+           "anchor": "center",
+           "expand": "0",
+           "fill": "x",
+           "ipadx": "0",
+           "ipady": "0",
+           "padx": "20",
+           "pady": "2",
+           "side": "top"
+          },
+          "pack_order": [
+           0,
+           1,
+           2
+          ]
+         },
+         {
+          "background": "#1A1A1A",
+          "children": [
+           {
             "background": "#1A1A1A",
             "binds": [
              "<Destroy>",
@@ -530,7 +627,7 @@
             "ttk_state": [],
             "value": 0.0,
             "variable": [
-             "var3",
+             "var4",
              0
             ]
            }
@@ -596,7 +693,7 @@
                "side": "left"
               },
               "textvariable": [
-               "var4",
+               "var5",
                "Open Sans"
               ],
               "ttk_state": [],
@@ -667,7 +764,7 @@
               "to": 48.0,
               "troughcolor": "#6c6c6c",
               "variable": [
-               "var5",
+               "var6",
                22
               ]
              },
@@ -799,7 +896,7 @@
               "to": 6.0,
               "troughcolor": "#6c6c6c",
               "variable": [
-               "var6",
+               "var7",
                2.0
               ]
              },
@@ -827,7 +924,7 @@
               "selectcolor": "#212121",
               "text": "Background box",
               "variable": [
-               "var7",
+               "var8",
                0
               ]
              },
@@ -874,7 +971,7 @@
               },
               "state": "readonly",
               "textvariable": [
-               "var8",
+               "var9",
                "Bottom centre"
               ],
               "ttk_state": [
@@ -939,7 +1036,7 @@
               "to": 120.0,
               "troughcolor": "#6c6c6c",
               "variable": [
-               "var9",
+               "var10",
                20
               ]
              }
@@ -989,7 +1086,7 @@
             "selectcolor": "#212121",
             "text": "Apply this style to .ass subtitles too (replaces their styling)",
             "variable": [
-             "var10",
+             "var11",
              0
             ]
            }
@@ -1067,7 +1164,7 @@
               "has_xscrollcommand": false,
               "state": "readonly",
               "textvariable": [
-               "var11",
+               "var12",
                "H.264 / AVC (most compatible)"
               ],
               "ttk_state": [
@@ -1126,7 +1223,7 @@
               "has_xscrollcommand": false,
               "state": "readonly",
               "textvariable": [
-               "var12",
+               "var13",
                "High"
               ],
               "ttk_state": [
@@ -1186,7 +1283,7 @@
               "has_xscrollcommand": false,
               "state": "readonly",
               "textvariable": [
-               "var13",
+               "var14",
                "Balanced"
               ],
               "ttk_state": [
@@ -1246,7 +1343,7 @@
               "has_xscrollcommand": false,
               "state": "readonly",
               "textvariable": [
-               "var14",
+               "var15",
                "Auto (use GPU if available)"
               ],
               "ttk_state": [
@@ -1283,7 +1380,7 @@
               "selectcolor": "#1E1E1E",
               "text": "10-bit colour (HDR-safe, less compatible)",
               "variable": [
-               "var15",
+               "var16",
                0
               ]
              },
@@ -1401,7 +1498,7 @@
               "selectbackground": "#3A8EE6",
               "selectforeground": "#FFFFFF",
               "textvariable": [
-               "var16",
+               "var17",
                ""
               ],
               "width": 56
@@ -1575,7 +1672,8 @@
          4,
          5,
          6,
-         7
+         7,
+         8
         ]
        }
       ],

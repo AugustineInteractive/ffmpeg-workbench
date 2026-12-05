@@ -14,5 +14,7 @@
   "image_watermark.see_through": "See-through background:",
   "image_watermark.clear_nothing": "None",
   "image_watermark.clear_white": "White (a logo on white)",
-  "image_watermark.clear_black": "Black (a logo on black)"
+  "image_watermark.clear_black": "Black (a logo on black)",
+  "hard_subber.shift": "Shift by (s):",
+  "hard_subber.shift_hint": "2 shows them 2 s later, -1.5 shows them 1.5 s earlier (when they're out of step)"
 }
