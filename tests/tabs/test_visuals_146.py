@@ -40,3 +40,22 @@ def test_media_generator_sync_test_with_timecode(ui, outdir):
     tab.pattern_var.set(media_gen.PATTERNS["none"])
     tab._pattern_changed()
     assert tab.timecode_chk.winfo_manager() == ""  # no picture, no timecode
+
+
+def test_speed_lines_from_the_distort_page(ui, media, outdir):
+    ui.reset()
+    tab = ui.open("Special Effects")
+    lab = tab.labs["distort"]
+    lab.master.select(lab)
+    lab.load(media["h264"])
+    lab.choose("speed_lines")
+    lab.set_value("cx", 30)
+    lab.set_value("colour", "#000000")
+    assert lab.values()["cx"] == 30 and lab.values()["colour"] == "#000000"
+    assert "lutrgb=r=0:g=0:b=0" in lab.preview_chain()
+    out = str(outdir / "speed_lines.mp4")
+    lab.out_row.set(out)
+    lab.render()
+    ui.wait_idle(240)
+    _no_errors(ui)
+    ui.assert_media(out, video=True, audio=True, min_duration=3.5)

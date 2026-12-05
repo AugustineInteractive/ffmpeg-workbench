@@ -96,6 +96,7 @@ NAMES = Labels(
         "heat_haze": "Heat haze",
         "delay_grid": "Delay grid",
         "tiny_planet": "Tiny planet",
+        "speed_lines": "Speed lines",
     },
 )
 BLURBS = Labels(
@@ -172,6 +173,8 @@ BLURBS = Labels(
         "delay_grid": "The video in a grid, every tile a little behind the one before.",
         "tiny_planet": "The picture wrapped round into a little planet - or turned inside "
         "out into a tunnel. Works best with sky at the top and ground at the bottom.",
+        "speed_lines": "Comic-book lines rushing in from the edges towards a point you choose, "
+        "for a punch, a shock or a burst of speed.",
     },
 )
 PARAMS = Labels(
@@ -273,6 +276,7 @@ PARAMS = Labels(
         "vignette": "Dark corners:",
         "bpm": "Beats per minute:",
         "area": "Shimmer:",
+        "clear": "Clear middle:",
     },
 )
 CHOICES = Labels(
@@ -473,6 +477,7 @@ SECTIONS: tuple[Section, ...] = (
             "shake",
             "zoom_pulse",
             "zoom_blur",
+            "speed_lines",
         ),
     ),
     Section(

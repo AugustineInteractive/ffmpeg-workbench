@@ -89,3 +89,54 @@ def test_sync_test_flash_and_beep_start_together(tmp_path, rate):
     flashes, beeps = _flashes_and_beeps(out)
     assert len(flashes) == 3  # one white frame a second, no more
     assert beeps == pytest.approx(flashes, abs=0.002)
+
+
+# ── Special Effects: speed lines ─────────────────────────────────────────────
+
+
+def _rgb_frame(vf: str, w: int = 320, h: int = 180, colour: str = "808080") -> bytes:
+    """One frame of a plain colour with *vf* on it, as raw RGB."""
+    r = subprocess.run(
+        [
+            ff.ffmpeg_path(),
+            "-v",
+            "error",
+            "-f",
+            "lavfi",
+            "-i",
+            f"color=c=0x{colour}:size={w}x{h}:rate=25:duration=1",
+            "-vf",
+            vf,
+            "-frames:v",
+            "1",
+            "-f",
+            "rawvideo",
+            "-pix_fmt",
+            "rgb24",
+            "-",
+        ],
+        capture_output=True,
+        timeout=120,
+        check=False,
+    )
+    assert r.returncode == 0, r.stderr[-800:]
+    assert len(r.stdout) == w * h * 3
+    return r.stdout
+
+
+@pytest.mark.ffmpeg
+def test_speed_lines_rush_in_from_the_edges_and_leave_the_middle_clear():
+    from core.ops import fxlab
+
+    effect = fxlab.BY_ID["speed_lines"]
+    vf = fxlab.chain(effect, {"colour": "#ff0000", "amount": 1.0, "clear": 0.5}, 320, 180)
+    px = _rgb_frame(vf)
+
+    def red(x: int, y: int) -> bool:
+        r, g, b = px[(y * 320 + x) * 3 : (y * 320 + x) * 3 + 3]
+        return r > 200 and g < 60 and b < 60
+
+    middle = [red(x, y) for x in range(130, 190) for y in range(70, 110)]
+    border = [red(x, y) for x in range(320) for y in (0, 1, 178, 179)]
+    assert not any(middle)  # the middle stays clear
+    assert 0.2 < sum(border) / len(border) < 0.95  # lines, with gaps between them

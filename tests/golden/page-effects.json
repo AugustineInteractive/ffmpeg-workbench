@@ -22502,7 +22502,7 @@
            "side": "left"
           },
           "relief": "flat",
-          "rows": 33,
+          "rows": 34,
           "selectbackground": "#3A8EE6",
           "selectforeground": "#FFFFFF",
           "width": 31

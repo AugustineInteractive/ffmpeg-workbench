@@ -1028,6 +1028,32 @@ def _tiny_planet(v: Values, _w: int, _h: int) -> str:
     return _geq(expr)
 
 
+def _speed_lines(v: Values, _w: int, _h: int) -> str:
+    """Comic-book speed lines: thin wedges rushing in from the edges towards a
+    point, leaving its middle clear, a fresh random set many times a second."""
+    cx, cy = _n(v["cx"]) / 100, _n(v["cy"]) / 100
+    density = 0.1 + 0.5 * _n(v["amount"])
+    clear = _n(v["clear"])
+    tick = f"floor(T*{4 + 20 * _n(v['speed']):.2f})"
+    rays = 150
+    line = (
+        f"st(0,X-W*{cx:.4f});st(1,Y-H*{cy:.4f});"
+        f"st(2,(atan2(ld(1),ld(0))+PI)/(2*PI)*{rays});st(3,floor(ld(2)));"
+        f"st(4,hypot(ld(0)/W,ld(1)/H)/0.7071);"
+        f"st(5,{clear:.3f}*(0.7+0.6*{_hash('ld(3)+3', tick)}));"
+        f"st(6,0.35*clip((ld(4)-ld(5))*2.5,0,1));"
+        f"if(lt({_hash('ld(3)', tick)},{density:.3f})*gt(ld(4),ld(5))*lt(abs(ld(2)-ld(3)-0.5),ld(6)),"
+        "255,0)"
+    )
+    r, g, b = _hex(v["colour"])
+    return (
+        "split[sla][slb];[slb]split[slc][sld];"
+        f"[slc]format=rgb24,lutrgb=r={r}:g={g}:b={b},format=rgba[sle];"
+        f"[sld]format=gray,geq=lum='{line}',gblur=sigma=0.6[slf];"
+        "[sle][slf]alphamerge[slg];[sla][slg]overlay=format=auto"
+    )
+
+
 def _num(key: str, default: float, lo: float, hi: float, step: float = 0.01) -> Param:
     return Param(key, default, lo, hi, step)
 
@@ -1498,6 +1524,20 @@ EFFECTS: tuple[Effect, ...] = (
             _pick("style", "planet", "planet", "tunnel"),
         ),
         _tiny_planet,
+    ),
+    # 1.4.6
+    Effect(
+        "speed_lines",
+        "distort",
+        (
+            _num("amount", 0.5, 0.0, 1.0),
+            _num("clear", 0.45, 0.1, 0.9),
+            _num("speed", 0.5, 0.0, 1.0),
+            _colour("colour", "#ffffff"),
+            _num("cx", 50, 0, 100, 1),
+            _num("cy", 50, 0, 100, 1),
+        ),
+        _speed_lines,
     ),
 )
 
