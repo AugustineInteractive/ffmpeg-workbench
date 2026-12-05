@@ -9,7 +9,7 @@ from core import concat
 from core import encoders as enc
 from core import ffmpeg as ff
 from core.ops import crossfader as xf
-from core.ops import splicer, trim
+from core.ops import rotate_flip, splicer, trim
 from core.ops import splitter as sp
 
 
@@ -251,3 +251,20 @@ def test_joiner_evens_out_a_quiet_clip(media, tmp_path):
     before = abs(_mean_db(media["h264_b"], 1.0, 3.0) - _mean_db(quiet, 1.0, 3.0))
     after = abs(_mean_db(out, 1.0, 3.0) - _mean_db(out, 7.0, 3.0))
     assert before > 15 and after < 3, (before, after)
+
+
+# ── Rotate & Flip: many files at once ────────────────────────────────────────
+
+
+@pytest.mark.parametrize(
+    ("src", "lossless", "want"),
+    [
+        ("/v/phone.MOV", True, ".MOV"),
+        ("/v/clip.mkv", True, ".mkv"),
+        ("/v/clip.webm", True, ".mp4"),  # no orientation flag in WebM: re-encoded
+        ("/v/clip.avi", True, ".mp4"),
+        ("/v/phone.mov", False, ".mp4"),
+    ],
+)
+def test_rotate_batch_keeps_the_container_only_when_lossless(src, lossless, want):
+    assert rotate_flip.batch_extension(src, lossless) == want

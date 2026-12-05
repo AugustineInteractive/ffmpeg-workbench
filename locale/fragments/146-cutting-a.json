@@ -21,5 +21,12 @@
   "splicer.playhead_range": "Playhead: {playhead:.2f}s  |  Range: {start:.2f}s – {end:.2f}s",
   "batch_joiner.even_volume": "Even out the volume",
   "batch_joiner.even_volume_tip": "Clips recorded at different levels are each brought to the same loudness, so nobody has to reach for the volume between them. Re-encodes.",
-  "batch_joiner.even_volume_reencodes": "Evening out the volume means re-encoding the clips."
+  "batch_joiner.even_volume_reencodes": "Evening out the volume means re-encoding the clips.",
+  "rotate_flip.no_rotation": "No rotation",
+  "rotate_flip.clockwise": "90° clockwise ↻",
+  "rotate_flip.half_turn": "180°",
+  "rotate_flip.anticlockwise": "90° anticlockwise ↺",
+  "rotate_flip.several": "↻ Several files at once…",
+  "rotate_flip.several_tip": "Choose your settings below, then pick several videos (sideways phone clips, say): they are all turned the same way in one go. Each is saved next to its original as name_rotated, losslessly where it can be.",
+  "rotate_flip.several_queued": "Turning {n} files the same way - each is saved next to its original."
 }

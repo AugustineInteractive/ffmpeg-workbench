@@ -7,8 +7,15 @@ Pure functions: values in, FFmpeg arguments out - no widgets, no Tk.
 from __future__ import annotations
 
 import math
+import os
+from collections.abc import Sequence
+from dataclasses import dataclass
 
+from core import encoders as enc
 from core import ffmpeg as ff
+from core.ops.batch_files import run_batch
+from core.ops.shared import RenderJob
+from core.queue_manager import TaskContext
 
 
 def straighten_zoom(degrees: float, width: int, height: int) -> float:
@@ -79,3 +86,48 @@ def lossless_cmd(
         "0",
         out,
     ]
+
+
+#: containers whose orientation flag can be rewritten without re-encoding
+LOSSLESS_CONTAINERS = ("mp4", "m4v", "mov", "mkv", "3gp")
+
+
+def batch_extension(src: str, lossless: bool) -> str:
+    """The extension of *src*'s turned copy in a batch: its own when the flag can
+    be rewritten losslessly in it, otherwise .mp4 (re-encoded)."""
+    ext = os.path.splitext(src)[1]
+    return ext if lossless and ext.lower().lstrip(".") in LOSSLESS_CONTAINERS else ".mp4"
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class RotateBatch:
+    """The same turn for many files: (source, output) *jobs* made in turn, each
+    losslessly when *lossless* and its container allow (and there is no *tilt*),
+    otherwise re-encoded with *venc* (an MP4 encoder); a file that fails is
+    reported and the rest carry on."""
+
+    jobs: Sequence[tuple[str, str]]
+    rot_cw: int
+    hflip: bool
+    vflip: bool
+    venc: enc.VideoEncode
+    tilt: float = 0.0
+    lossless: bool = True
+
+    def _one(self, ctx: TaskContext, src: str, part: str) -> None:
+        info = ff.probe(src)
+        video = info.require_video()
+        container = os.path.splitext(part)[1].lower().lstrip(".")
+        turn = (self.rot_cw, self.hflip, self.vflip)
+        if self.lossless and abs(self.tilt) < 0.01 and container in LOSSLESS_CONTAINERS:
+            cmd = lossless_cmd(src, part, video.rotation, *turn)
+        else:
+            w, h = video.display_size
+            tilt = (self.tilt, max(2, w // 2 * 2), max(2, h // 2 * 2))
+            chain = reencode_chain(*turn, tilt if abs(self.tilt) >= 0.01 else None)
+            job = RenderJob(src=src, info=info, out=part, name="Rotate & Flip", chain=chain)
+            cmd = job.command(self.venc)
+        ctx.run(cmd, duration=info.duration or None)
+
+    def run(self, _p: object, _c: object, ctx: TaskContext) -> int:
+        return run_batch(ctx, self.jobs, self._one, noun="files turned")

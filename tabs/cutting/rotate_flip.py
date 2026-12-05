@@ -12,24 +12,33 @@ Turn sideways phone videos the right way up, mirror selfies, and so on.
 
 from __future__ import annotations
 
+import os
 import tkinter as tk
+from collections.abc import Sequence
 
 from core import ffmpeg as ff
+from core import outputs
 from core.i18n import t, t_or
-from core.ops.rotate_flip import lossless_cmd, reencode_chain
+from core.ops.rotate_flip import (
+    LOSSLESS_CONTAINERS,
+    RotateBatch,
+    batch_extension,
+    lossless_cmd,
+    reencode_chain,
+)
 from core.ops.shared import RenderJob
 from core.scaling import px
 from tabs import common
-from tabs.base_tab import CLR, UI_FONT, BaseTab
+from tabs.base_tab import CLR, UI_FONT, BaseTab, add_tooltip
+from tabs.kit import dialogs
 from tabs.widgets import CompareView, EncoderPanel, FileRow, save_section, scroll_body
 
 ROTATIONS = [
-    (0, "No rotation"),
-    (90, "90° clockwise ↻"),
-    (180, "180°"),
-    (270, "90° anticlockwise ↺"),
+    (0, "rotate_flip.no_rotation"),
+    (90, "rotate_flip.clockwise"),
+    (180, "rotate_flip.half_turn"),
+    (270, "rotate_flip.anticlockwise"),
 ]
-LOSSLESS_CONTAINERS = ("mp4", "m4v", "mov", "mkv", "3gp")
 
 
 class RotateFlipTab(BaseTab):
@@ -42,10 +51,7 @@ class RotateFlipTab(BaseTab):
     def _build_ui(self) -> None:
         self.make_header(self, t("tab.rotate_flip"), t("rotate_flip.subtitle"), icon="🔄")
         body = scroll_body(self)
-        self.src_row = FileRow(
-            body, t("common.source_video"), self.src_var, on_change=self._source_changed
-        )
-        self.src_row.pack(fill="x", padx=px(20), pady=px(10, 4))
+        self._build_source(body)
         self.info_lbl = tk.Label(body, text="", fg=CLR["fgdim"], font=(UI_FONT, 9))
         self.info_lbl.pack(anchor="w", padx=px(24))
 
@@ -62,7 +68,7 @@ class RotateFlipTab(BaseTab):
         for deg, label in ROTATIONS:
             tk.Radiobutton(
                 r0,
-                text=label,
+                text=t(label),
                 value=deg,
                 variable=self.rot_var,
                 indicatoron=False,
@@ -115,6 +121,23 @@ class RotateFlipTab(BaseTab):
         self.btn_render = self.make_render_btn(body, t("rotate_flip.apply"), self._render, width=22)
         self.btn_render.pack(pady=px(8))
         self.console = self.make_console_block(body, height=5)
+
+    def _build_source(self, body: tk.Frame) -> None:
+        """The video to turn - or several, with the same settings."""
+        self.src_row = FileRow(
+            body, t("common.source_video"), self.src_var, on_change=self._source_changed
+        )
+        self.src_row.pack(fill="x", padx=px(20), pady=px(10, 4))
+        # part of the source row: a Builder step (which hides that row) turns only its own video
+        self.btn_many = tk.Button(
+            self.src_row,
+            text=t("rotate_flip.several"),
+            relief="flat",
+            cursor="hand2",
+            command=self._render_many,
+        )
+        self.btn_many.pack(side="right", padx=px(0, 6))
+        add_tooltip(self.btn_many, t("rotate_flip.several_tip"))
 
     def _build_straighten(self, opts: tk.LabelFrame) -> None:
         """A few degrees either way, for a tilted horizon."""
@@ -228,4 +251,36 @@ class RotateFlipTab(BaseTab):
             encoder=self.encoder,
             console=self.console,
             btn=self.btn_render,
+        )
+
+    def _render_many(self, paths: Sequence[str] = ()) -> None:
+        """The same turn for several files, each saved next to its original."""
+        paths = paths or dialogs.ask_open_many("video", title=t("rotate_flip.several"), parent=self)
+        if not paths:
+            return
+        lossless = bool(self.lossless_var.get()) and abs(float(self.tilt_var.get())) < 0.01
+        jobs: list[tuple[str, str]] = []
+        for src in paths:
+            out = self.suggest_output(src, "rotated", batch_extension(src, lossless))
+            jobs.append((src, outputs.unique_path(out)))
+        batch = RotateBatch(
+            jobs=jobs,
+            rot_cw=self.rot_var.get(),
+            hflip=self.hflip_var.get(),
+            vflip=self.vflip_var.get(),
+            venc=self.encoder.video_encode("mp4"),
+            tilt=float(self.tilt_var.get()),
+            lossless=lossless,
+        )
+        self.log(self.console, t("rotate_flip.several_queued", n=len(jobs)))
+        common.queue_job(
+            self,
+            common.Job(
+                name="Rotate & Flip",
+                out=os.path.dirname(jobs[0][1]),
+                work=batch.run,
+                inputs=list(paths),
+            ),
+            btn=self.btn_many,
+            console=self.console,
         )

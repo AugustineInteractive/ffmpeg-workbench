@@ -186,3 +186,43 @@ def test_batch_joiner_evens_out_the_volume_even_when_set_to_copy(ui, media, outd
     assert "re-encod" in ui.console_text(tab).lower()
     ui.assert_media(out, video=True, audio=True, min_duration=9.8, max_duration=10.2)
     tab.level_var.set(False)
+
+
+@pytest.mark.gui
+@pytest.mark.ffmpeg
+def test_rotate_flip_turns_several_files_at_once(ui, media, tmp_path):
+    import shutil
+
+    from core import ffmpeg as ff
+
+    phone = str(tmp_path / "phone.mp4")
+    web = str(tmp_path / "web.webm")
+    shutil.copyfile(media["h264"], phone)
+    shutil.copyfile(media["vp9"], web)
+    tab = ui.open("Rotate & Flip")
+    tab.rot_var.set(90)
+    tab.lossless_var.set(True)
+    tab._render_many([phone, web])
+    ui.wait_idle(180)
+    assert not ui.dialogs.errors(), ui.dialogs.errors()
+    flagged = ff.probe(str(tmp_path / "phone_rotated.mp4"), use_cache=False).require_video()
+    assert flagged.display_size == (720, 1280) and flagged.codec == "h264"  # copied, flag set
+    turned = ff.probe(str(tmp_path / "web_rotated.mp4"), use_cache=False).require_video()
+    src = ff.probe(web).require_video()
+    assert turned.display_size == (src.height, src.width)  # the pixels themselves turned
+    assert "2 of 2" in ui.console_text(tab)
+
+
+@pytest.mark.gui
+@pytest.mark.ffmpeg
+def test_rotate_flip_as_a_builder_step_turns_only_its_own_video(ui, media):
+    from tests.tabs.test_builder import _builder, add_step
+
+    tab = _builder(ui, media)
+
+    def turn(page):
+        assert not page.btn_many.winfo_ismapped()  # went with the hidden source row
+        page.rot_var.set(180)
+
+    step = add_step(ui, tab, "rotate_flip", turn)
+    assert step.cmds and len(step.cmds) == 1
