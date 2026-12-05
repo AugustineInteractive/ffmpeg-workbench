@@ -103,12 +103,25 @@ def made() -> dict[str, str]:
     return {f"{lb.prefix}.{code}": text for lb in ALL_LABELS for code, text in lb.english.items()}
 
 
+def fragments() -> dict[str, str]:
+    """English waiting in locale/fragments/*.json (merged into en_US.json at release)."""
+    folder = os.path.join(ROOT, "locale", "fragments")
+    out: dict[str, str] = {}
+    for name in sorted(os.listdir(folder)) if os.path.isdir(folder) else ():
+        if name.endswith(".json"):
+            with open(os.path.join(folder, name), encoding="utf-8") as fh:
+                out.update(json.load(fh))
+    return out
+
+
 def main() -> int:
     path = os.path.join(ROOT, "locale", "en_US.json")
     with open(path, encoding="utf-8") as fh:
         en = json.load(fh)
     missing = {k: v for k, v in {**made(), **found()}.items() if k not in en}
     if "--check" in sys.argv:
+        waiting = fragments()  # a fragment's strings reach en_US.json at release
+        missing = {k: v for k, v in missing.items() if k not in waiting}
         for k, v in missing.items():
             print(f"missing from en_US.json: {k} = {v!r}")
         return 1 if missing else 0
