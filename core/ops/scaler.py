@@ -121,6 +121,47 @@ def rate_fraction(text: str) -> Fraction:
     return value
 
 
+#: the frame rates offered (and the ones a variable rate is steadied to)
+STANDARD_RATES = (
+    "23.976",
+    "24",
+    "25",
+    "29.97",
+    "30",
+    "48",
+    "50",
+    "59.94",
+    "60",
+    "90",
+    "120",
+    "144",
+)
+
+
+def is_variable_rate(video: ff.Stream) -> bool:
+    """True when *video*'s frames don't come at a steady rate (phones and screen
+    recorders do this): its average rate is more than 1% off its nominal one."""
+    avg, nominal = video.fps, video.r_fps
+    return bool(avg and nominal) and abs(nominal - avg) / max(avg, 1e-6) > 0.01
+
+
+def _nearest_standard(fps: float) -> str:
+    return min(STANDARD_RATES, key=lambda r: abs(float(rate_fraction(r)) - fps))
+
+
+def steady_rate(video: ff.Stream) -> str:
+    """The constant rate a variable-rate video is best turned into (one of
+    STANDARD_RATES): the nominal rate when it is a standard one and the
+    frames only ever come slower (a phone that drops frames in the dark), else
+    the standard rate nearest the average (timestamps that merely jitter)."""
+    avg, nominal = video.fps, video.r_fps
+    if nominal and avg and avg <= nominal * 1.01 and nominal < avg * 2:
+        near = _nearest_standard(nominal)
+        if abs(float(rate_fraction(near)) - nominal) / nominal < 0.005:
+            return near
+    return _nearest_standard(avg or nominal or 30.0)
+
+
 def fps_filter(method: str, target: Fraction) -> str:
     r = f"{target.numerator}/{target.denominator}"
     if method == "motion":

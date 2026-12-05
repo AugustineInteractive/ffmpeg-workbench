@@ -401,6 +401,69 @@ def test_fps_interpolator(ui, media, outdir, slowmo):
         )
 
 
+@pytest.mark.parametrize(
+    "avg,nominal,variable,steady",
+    [
+        (30.0, 30.0, False, "30"),
+        (29.97, 29.97, False, "29.97"),
+        (23.8, 30.0, True, "30"),  # a phone slowing down in the dark: its nominal rate
+        (29.87, 29.97, False, "29.97"),  # within 1%: steady enough
+        (18.25, 30.0, True, "30"),
+        (30.0, 60.0, True, "30"),  # jittery timestamps: the average
+        (30.0, 150.0, True, "30"),
+        (24.6, 90000.0, True, "25"),
+        (58.0, 0.0, False, "59.94"),
+    ],
+)
+def test_variable_frame_rate_steadied(avg, nominal, variable, steady):
+    from core.ops.scaler import is_variable_rate, steady_rate
+
+    video = ff.Stream(0, "video", fps=avg, r_fps=nominal)
+    assert is_variable_rate(video) is variable
+    assert steady_rate(video) == steady
+
+
+@pytest.mark.gui
+@pytest.mark.ffmpeg
+def test_fps_interpolator_makes_a_variable_rate_steady(ui, media, tmp_path):
+    """A source whose frames come unevenly gets a note and a button; the button
+    sets up a constant rate, and the result has one."""
+    from tabs.transcoder.scaler import FPS_METHODS
+
+    src = str(tmp_path / "uneven.mp4")
+    subprocess.run(
+        [
+            *(ff.ffmpeg_path(), "-y", "-f", "lavfi", "-i", "testsrc2=size=320x240:rate=30"),
+            *("-t", "4", "-vf", "select='not(between(n,20,45))*not(between(n,70,90))'"),
+            *("-fps_mode", "vfr", "-c:v", "libx264", "-pix_fmt", "yuv420p", src),
+        ],
+        check=True,
+        capture_output=True,
+    )
+    ui.reset()
+    tab = ui.open("Framerate Interpolator")
+    tab.src_row.set(media["h264"])  # steady: no note
+    ui.pump(0.5)
+    assert not tab.steady_row.winfo_ismapped()
+    tab.src_row.set(src)
+    ui.pump(0.5)
+    assert tab.steady_row.winfo_ismapped()
+    assert "30" in tab.steady_btn.cget("text")
+    tab.slowmo_var.set(True)
+    tab.steady_btn.invoke()
+    assert tab.fps_var.get() == "30"
+    assert tab.method_var.get() == FPS_METHODS["dup"]
+    assert not tab.slowmo_var.get()
+    out = str(tmp_path / "steady.mp4")
+    tab.out_row.set(out)
+    tab._render()
+    ui.wait_idle(240)
+    _ok(ui)
+    v = ff.probe(out, use_cache=False).require_video()
+    assert v.fps == pytest.approx(30, abs=0.05)
+    assert v.r_fps == pytest.approx(30, abs=0.05)
+
+
 @pytest.mark.gui
 @pytest.mark.ffmpeg
 def test_fps_interpolator_in_pieces(ui, media, tmp_path):

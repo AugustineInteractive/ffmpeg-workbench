@@ -307,7 +307,7 @@ class ResolutionScalerTab(BaseTab):
 
 # ── Framerate Interpolator ───────────────────────────────────────────────────
 
-RATES = ["23.976", "24", "25", "29.97", "30", "48", "50", "59.94", "60", "90", "120", "144"]
+RATES: list[str] = list(scaler_ops.STANDARD_RATES)
 FPS_METHODS = Labels(
     "scaler.fps_methods",
     {
@@ -337,8 +337,57 @@ class FPSInterpolatorTab(BaseTab):
         self.src_var = self.src_row.var
         self.info_lbl = tk.Label(body, text="", fg=CLR["fgdim"], anchor="w")
         self.info_lbl.pack(fill="x", padx=px(20))
+        self._build_steady_row(body)
         self._build_rate_options(body)
         self._build_output(body)
+
+    def _build_steady_row(self, body: tk.Frame) -> None:
+        """Shown for a variable-frame-rate source: what that means, and a button
+        that sets the page up to make the rate constant."""
+        self._steady_anchor = tk.Frame(body)  # keeps the row's place when it's hidden
+        self._steady_anchor.pack(fill="x", padx=px(20))
+        self.steady_row = tk.Frame(self._steady_anchor)
+        self.steady_lbl = tk.Label(
+            self.steady_row,
+            text="",
+            fg=CLR["orange"],
+            anchor="w",
+            justify="left",
+            wraplength=px(520),
+        )
+        self.steady_lbl.pack(side="left")
+        self.steady_btn = tk.Button(
+            self.steady_row,
+            text="",
+            relief="flat",
+            cursor="hand2",
+            command=self.make_steady,
+        )
+        self.steady_btn.pack(side="left", padx=px(8, 0))
+        self._steady = ""  # the constant rate the button sets, or "" (hidden)
+
+    def _show_steady(self, info: ff.MediaInfo | None) -> None:
+        video = info.video if info is not None and not info.is_image else None
+        self._steady = (
+            scaler_ops.steady_rate(video)
+            if video is not None and scaler_ops.is_variable_rate(video)
+            else ""
+        )
+        if not self._steady:
+            self.steady_row.pack_forget()
+            return
+        self.steady_lbl.config(text=t("scaler.variable_frame_rate_note"))
+        self.steady_btn.config(text=t("scaler.make_it_constant_rate", rate=self._steady))
+        self.steady_row.pack(fill="x", pady=px(2, 0))
+
+    def make_steady(self) -> None:
+        """Set the page up to turn a variable frame rate into a constant one:
+        the steady rate, frames dropped or repeated (nothing invented), no slow motion."""
+        if not self._steady:
+            return
+        self.fps_var.set(self._steady)
+        self.method_var.set(FPS_METHODS["dup"])
+        self.slowmo_var.set(False)
 
     def _build_rate_options(self, body: tk.Frame) -> None:
         """The new rate, how frames are made, and slow motion."""
@@ -427,6 +476,7 @@ class FPSInterpolatorTab(BaseTab):
                     duration=ff.format_time(info.duration),
                 )
             )
+        self._show_steady(info)
         if not self.out_row.path:
             self.out_row.set(self.suggest_output(path, "interp"))
 
