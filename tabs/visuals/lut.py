@@ -84,6 +84,18 @@ class LUTApplicatorTab(BaseTab):
             fg=CLR["fgdim"],
             font=(UI_FONT, 8),
         ).pack(anchor="w")
+        self.first_row = FileRow(
+            pick, t("lut.first_label"), kind="lut", on_change=lambda _p: self._schedule()
+        )
+        self.first_row.pack(fill="x", pady=px(6, 2))
+        tk.Label(
+            pick,
+            text=t("lut.first_hint"),
+            fg=CLR["fgdim"],
+            font=(UI_FONT, 8),
+            justify="left",
+            wraplength=px(620),
+        ).pack(anchor="w")
 
         self.compare = CompareView(body, 400, 225, after_label=t_or("lut.with_lut", "With LUT"))
         self.compare.pack(pady=px(6))
@@ -146,7 +158,13 @@ class LUTApplicatorTab(BaseTab):
         path = self.lut_path()
         if not path or not os.path.isfile(path):
             return ""
-        return build_chain(path, intensity=self.intensity_var.get(), interp=self.interp_var.get())
+        first = self.first_row.path
+        return build_chain(
+            path,
+            intensity=self.intensity_var.get(),
+            interp=self.interp_var.get(),
+            first=first if first and os.path.isfile(first) else "",
+        )
 
     def _look_changed(self) -> None:
         builtin = LOOKS.get(self.look_var.get()) is not None
@@ -177,9 +195,17 @@ class LUTApplicatorTab(BaseTab):
         if not lut or not os.path.isfile(lut):
             messagebox.showwarning(t("lut.no_lut_title"), t("lut.no_lut_message"), parent=self)
             return
-        out = common.output_for(self, self.out_row, src, "graded", inputs=[lut])
+        first = self.first_row.path
+        if first and not os.path.isfile(first):
+            messagebox.showwarning(t("lut.no_lut_title"), t("lut.first_missing"), parent=self)
+            return
+        out = common.output_for(
+            self, self.out_row, src, "graded", inputs=[lut, first] if first else [lut]
+        )
         if not out:
             return
+        if first:
+            self.log(self.console, t("lut.first_log", lut=os.path.basename(first)))
         self.log(
             self.console,
             t(

@@ -5,5 +5,9 @@
   "media_gen.audio.beeps": "A beep every second (for sync tests)",
   "fxlab.names.speed_lines": "Speed lines",
   "fxlab.blurbs.speed_lines": "Comic-book lines rushing in from the edges towards a point you choose, for a punch, a shock or a burst of speed.",
-  "fxlab.params.clear": "Clear middle:"
+  "fxlab.params.clear": "Clear middle:",
+  "lut.first_label": "First, convert with:",
+  "lut.first_hint": "Optional: a technical LUT applied first at full strength, such as your camera maker's log-to-Rec.709 LUT. The look above then goes on top, and Intensity blends it with the converted picture.",
+  "lut.first_missing": "The LUT to convert with first can't be found. Choose it again, or clear the box.",
+  "lut.first_log": "Converting first with {lut}"
 }

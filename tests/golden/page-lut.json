@@ -6,6 +6,7 @@
   "encoder._quality_var": "High",
   "encoder._speed_var": "Balanced",
   "encoder._ten_bit": false,
+  "first_row.var": "",
   "intensity_var": 1.0,
   "interp_var": "tetrahedral",
   "look_var": "Use a LUT file…",
@@ -490,6 +491,130 @@
              "side": "top"
             },
             "text": "  ℹ  3D/1D .cube, .3dl, .dat, .m3d, .csp and Hald CLUT images (.png/.tif) are supported."
+           },
+           {
+            "background": "#1A1A1A",
+            "children": [
+             {
+              "activebackground": "#E2E2E2",
+              "activeforeground": "#1A1A1A",
+              "anchor": "w",
+              "background": "#1A1A1A",
+              "borderwidth": 0,
+              "class": "Label",
+              "disabledforeground": "#2C2C2C",
+              "font": "<ui> 10 bold",
+              "foreground": "#E2E2E2",
+              "has_image": false,
+              "pack": {
+               "anchor": "center",
+               "expand": "0",
+               "fill": "none",
+               "ipadx": "0",
+               "ipady": "0",
+               "padx": "0",
+               "pady": "0",
+               "side": "left"
+              },
+              "text": "First, convert with:",
+              "width": 16
+             },
+             {
+              "activebackground": "#1C1C1C",
+              "activeforeground": "#FFFFFF",
+              "background": "#212121",
+              "borderwidth": 0,
+              "class": "Button",
+              "cursor": "hand2",
+              "disabledforeground": "#2C2C2C",
+              "font": "<ui> 10",
+              "foreground": "#E2E2E2",
+              "has_command": true,
+              "has_image": false,
+              "highlightthickness": 0,
+              "pack": {
+               "anchor": "center",
+               "expand": "0",
+               "fill": "none",
+               "ipadx": "0",
+               "ipady": "0",
+               "padx": "0",
+               "pady": "0",
+               "side": "right"
+              },
+              "relief": "flat",
+              "text": "Browse..."
+             },
+             {
+              "background": "#1E1E1E",
+              "class": "Entry",
+              "disabledforeground": "#2C2C2C",
+              "font": "<ui> 10",
+              "foreground": "#E2E2E2",
+              "has_validatecommand": false,
+              "has_xscrollcommand": false,
+              "highlightthickness": 0,
+              "insertbackground": "#E2E2E2",
+              "pack": {
+               "anchor": "center",
+               "expand": "1",
+               "fill": "x",
+               "ipadx": "0",
+               "ipady": "0",
+               "padx": "6",
+               "pady": "0",
+               "side": "left"
+              },
+              "relief": "flat",
+              "selectbackground": "#3A8EE6",
+              "selectforeground": "#FFFFFF",
+              "textvariable": [
+               "var3",
+               ""
+              ],
+              "width": 56
+             }
+            ],
+            "class": "Frame",
+            "pack": {
+             "anchor": "center",
+             "expand": "0",
+             "fill": "x",
+             "ipadx": "0",
+             "ipady": "0",
+             "padx": "0",
+             "pady": "(6, 2)",
+             "side": "top"
+            },
+            "pack_order": [
+             0,
+             1,
+             2
+            ]
+           },
+           {
+            "activebackground": "#E2E2E2",
+            "activeforeground": "#1A1A1A",
+            "background": "#1A1A1A",
+            "borderwidth": 0,
+            "class": "Label",
+            "disabledforeground": "#2C2C2C",
+            "font": "<ui> 8",
+            "foreground": "#7A7A7A",
+            "has_image": false,
+            "justify": "left",
+            "pack": {
+             "anchor": "w",
+             "expand": "0",
+             "fill": "none",
+             "ipadx": "0",
+             "ipady": "0",
+             "padx": "0",
+             "pady": "0",
+             "side": "top"
+            },
+            "text": "Optional: a technical LUT applied first at full strength, such as your camera maker's log-to-Rec.709 LUT. The look above then goes on top, and Intensity blends it with the converted picture.",
+            "wraplength": 620
            }
           ],
           "class": "Labelframe",
@@ -509,7 +634,9 @@
            0,
            1,
            2,
-           3
+           3,
+           4,
+           5
           ],
           "padx": 12,
           "pady": 8,
@@ -765,7 +892,7 @@
               "ttk_state": [],
               "value": 0.0,
               "variable": [
-               "var3",
+               "var4",
                0.0
               ]
              },
@@ -882,7 +1009,7 @@
               "to": 1.0,
               "troughcolor": "#6c6c6c",
               "variable": [
-               "var4",
+               "var5",
                1.0
               ]
              }
@@ -949,7 +1076,7 @@
               },
               "state": "readonly",
               "textvariable": [
-               "var5",
+               "var6",
                "tetrahedral"
               ],
               "ttk_state": [
@@ -1077,7 +1204,7 @@
               "has_xscrollcommand": false,
               "state": "readonly",
               "textvariable": [
-               "var6",
+               "var7",
                "H.264 / AVC (most compatible)"
               ],
               "ttk_state": [
@@ -1138,7 +1265,7 @@
               "has_xscrollcommand": false,
               "state": "readonly",
               "textvariable": [
-               "var7",
+               "var8",
                "High"
               ],
               "ttk_state": [
@@ -1198,7 +1325,7 @@
               "has_xscrollcommand": false,
               "state": "readonly",
               "textvariable": [
-               "var8",
+               "var9",
                "Balanced"
               ],
               "ttk_state": [
@@ -1258,7 +1385,7 @@
               "has_xscrollcommand": false,
               "state": "readonly",
               "textvariable": [
-               "var9",
+               "var10",
                "Auto (use GPU if available)"
               ],
               "ttk_state": [
@@ -1295,7 +1422,7 @@
               "selectcolor": "#1E1E1E",
               "text": "10-bit colour (HDR-safe, less compatible)",
               "variable": [
-               "var10",
+               "var11",
                0
               ]
              },
@@ -1413,7 +1540,7 @@
               "selectbackground": "#3A8EE6",
               "selectforeground": "#FFFFFF",
               "textvariable": [
-               "var11",
+               "var12",
                ""
               ],
               "width": 56

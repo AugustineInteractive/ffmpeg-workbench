@@ -140,3 +140,77 @@ def test_speed_lines_rush_in_from_the_edges_and_leave_the_middle_clear():
     border = [red(x, y) for x in range(320) for y in (0, 1, 178, 179)]
     assert not any(middle)  # the middle stays clear
     assert 0.2 < sum(border) / len(border) < 0.95  # lines, with gaps between them
+
+
+# ── LUT Applicator: a conversion LUT first ───────────────────────────────────
+
+
+def _one_d(path, lo: float, hi: float) -> str:
+    path.write_text(f"LUT_1D_SIZE 2\n{lo} {lo} {lo}\n{hi} {hi} {hi}\n")
+    return str(path)
+
+
+def test_without_a_first_lut_the_chain_is_as_before(media):
+    from core.ops import lut
+
+    assert lut.build_chain(media["cube"], intensity=0.5) == lut.build_chain(
+        media["cube"], intensity=0.5, first=""
+    )
+
+
+@pytest.mark.ffmpeg
+@pytest.mark.parametrize(
+    "intensity,expected",
+    [(1.0, 0x5F), (0.5, 0x8F)],  # invert first (0x40 -> 0xBF), then halve
+)
+def test_the_first_lut_converts_and_the_look_goes_on_top(tmp_path, intensity, expected):
+    from core.ops import lut
+
+    invert = _one_d(tmp_path / "invert.cube", 1, 0)
+    halve = _one_d(tmp_path / "halve.cube", 0, 0.5)
+    vf = lut.build_chain(halve, intensity=intensity, first=invert)
+    px = _rgb_frame(vf, 64, 36, colour="404040")
+    middle = px[(18 * 64 + 32) * 3]
+    # the look blends with the converted picture (0xBF), not the original (0x40)
+    assert abs(middle - expected) <= 8, hex(middle)
+
+
+@pytest.mark.ffmpeg
+def test_a_hald_image_can_be_either_lut(media, tmp_path):
+    from core.ops import lut
+
+    hald = str(tmp_path / "hald.png")
+    _run(
+        [
+            ff.ffmpeg_path(),
+            "-v",
+            "error",
+            "-f",
+            "lavfi",
+            "-i",
+            "haldclutsrc=8",
+            "-frames:v",
+            "1",
+            "-update",
+            "1",
+            hald,
+        ]
+    )
+    for first, look in ((hald, media["cube"]), (media["cube"], hald)):
+        vf = lut.build_chain(look, intensity=0.6, first=first)
+        _run(
+            [
+                ff.ffmpeg_path(),
+                "-v",
+                "error",
+                "-t",
+                "0.3",
+                "-i",
+                media["h264"],
+                "-vf",
+                vf,
+                "-f",
+                "null",
+                "-",
+            ]
+        )

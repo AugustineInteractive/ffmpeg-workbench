@@ -39,12 +39,20 @@ def lut_kind(path: str) -> str:
     return "3d"
 
 
-def build_chain(lut_path: str, *, intensity: float = 1.0, interp: str = "tetrahedral") -> str:
-    """A single-input filter chain applying *lut_path* at *intensity* (0..1)."""
+def build_chain(
+    lut_path: str, *, intensity: float = 1.0, interp: str = "tetrahedral", first: str = ""
+) -> str:
+    """A single-input filter chain applying *lut_path* at *intensity* (0..1).
+
+    *first*, when given, is a LUT applied before it at full strength - a
+    camera's log-to-Rec.709 conversion, say - so the look goes on top of the
+    converted picture and *intensity* blends the look with that, not with the
+    flat log original."""
+    if first:
+        return _after_first(first, lut_path, intensity, interp)
     kind = lut_kind(lut_path)
     if kind == "1d":
-        one_d = {"nearest": "nearest", "trilinear": "linear"}.get(interp, "cubic")
-        look = f"lut1d=file={fl.filter_path(lut_path)}:interp={one_d}"
+        look = _one_d(lut_path, interp)
     elif kind == "hald":
         look = ""
     else:
@@ -62,6 +70,36 @@ def build_chain(lut_path: str, *, intensity: float = 1.0, interp: str = "tetrahe
         return look
     return (
         f"split[orig][grade];[grade]{look}[look];"
+        f"[look][orig]blend=all_mode=normal:all_opacity={intensity:.3f}"
+    )
+
+
+def _one_d(path: str, interp: str) -> str:
+    one_d = {"nearest": "nearest", "trilinear": "linear"}.get(interp, "cubic")
+    return f"lut1d=file={fl.filter_path(path)}:interp={one_d}"
+
+
+def _apply(path: str, interp: str, src: str, out: str, tag: str) -> str:
+    """The graph taking stream [src] through the LUT at *path* to [out] (no
+    *out*: the graph's own output)."""
+    kind = lut_kind(path)
+    label = f"[{out}]" if out else ""
+    if kind == "hald":
+        return f"movie=filename={fl.filter_path(path)}[{tag}clut];[{src}][{tag}clut]haldclut{label}"
+    if kind == "1d":
+        return f"[{src}]{_one_d(path, interp)}{label}"
+    look = fl.lut3d_filter(path, interp if interp in INTERPOLATIONS else "tetrahedral")
+    return f"[{src}]{look}{label}"
+
+
+def _after_first(first: str, lut_path: str, intensity: float, interp: str) -> str:
+    """*first* at full strength, then *lut_path* blended at *intensity*."""
+    intensity = max(0.0, min(1.0, intensity))
+    graph = _apply(first, interp, "in", "conv", "first")
+    if intensity >= 0.999:
+        return f"{graph};{_apply(lut_path, interp, 'conv', '', 'look')}"
+    return (
+        f"{graph};[conv]split[orig][grade];{_apply(lut_path, interp, 'grade', 'look', 'look')};"
         f"[look][orig]blend=all_mode=normal:all_opacity={intensity:.3f}"
     )
 

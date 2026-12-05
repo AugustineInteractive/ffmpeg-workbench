@@ -59,3 +59,26 @@ def test_speed_lines_from_the_distort_page(ui, media, outdir):
     ui.wait_idle(240)
     _no_errors(ui)
     ui.assert_media(out, video=True, audio=True, min_duration=3.5)
+
+
+def test_lut_converts_first_then_adds_the_look(ui, media, outdir, tmp_path):
+    ui.reset()
+    tab = ui.open("LUT Applicator")
+    tab.src_var.set(media["h264"])
+    ui.pump(0.6)
+    tab.look_var.set("Warm film")
+    tab._look_changed()
+    tab.first_row.set(str(tmp_path / "missing.cube"))
+    tab.out_row.set(str(outdir / "never.mp4"))
+    tab._render()
+    assert ui.dialogs.warnings()  # a first LUT that isn't there is said, not skipped
+    ui.reset()
+    tab.first_row.set(media["cube"])
+    tab.intensity_var.set(0.7)
+    assert tab.chain().startswith("[in]lut3d=")  # the conversion comes first
+    out = str(outdir / "converted_then_warm.mp4")
+    tab.out_row.set(out)
+    tab._render()
+    ui.wait_idle(240)
+    _no_errors(ui)
+    ui.assert_media(out, video=True, audio=True, min_duration=3.5)
