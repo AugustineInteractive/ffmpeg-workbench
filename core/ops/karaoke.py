@@ -2,6 +2,8 @@
 core/ops/karaoke.py - the Karaoke Maker (tabs/audio/karaoke.py): lyrics heard by
 whisper.cpp, timed word by word into an ASS file that fills in as they're sung,
 burnt over the (darkened) video or a plain background, vocals optionally removed.
+One line at a time, or two (the next line shown while this one is sung, as on a
+karaoke machine).
 """
 
 from __future__ import annotations
@@ -51,10 +53,28 @@ class Karaoke:
     sung: str = ASS_COLOURS["Green"]
     waiting: str = ASS_COLOURS["Yellow"]
     remove_vocals: bool = False
+    two_lines: bool = False  # show the next line while this one is sung
 
 
-def _ass_header(font_size: int, primary: str, secondary: str, res_x: int, res_y: int) -> str:
+#: two lines: how early the very first line shows, and the longest any line
+#: waits on screen before it is sung (after a long instrumental)
+FIRST_LEAD = 2.0
+MAX_LEAD = 8.0
+
+
+def _ass_header(
+    font_size: int, primary: str, secondary: str, res_x: int, res_y: int, two_lines: bool = False
+) -> str:
     # Bold=-1 (yes), Alignment=2 (bottom-centre), Outline=3, Shadow=1
+    style = (
+        f"{font_size},{primary},{secondary},&H00000000,&H80000000,"
+        "-1,0,0,0,100,100,0,0,1,3,1,2,10,10"
+    )
+    upper = (
+        f"Style: KaraokeTop,Montserrat,{style},{40 + round(font_size * 1.35)},1\n"
+        if two_lines
+        else ""
+    )
     return (
         "[Script Info]\nScriptType: v4.00+\nCollisions: Normal\n"
         f"PlayResX: {res_x}\nPlayResY: {res_y}\nTimer: 100.0\n\n"
@@ -63,8 +83,7 @@ def _ass_header(font_size: int, primary: str, secondary: str, res_x: int, res_y:
         "OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, "
         "ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, "
         "Alignment, MarginL, MarginR, MarginV, Encoding\n"
-        f"Style: Karaoke,Montserrat,{font_size},{primary},{secondary},&H00000000,&H80000000,"
-        "-1,0,0,0,100,100,0,0,1,3,1,2,10,10,40,1\n\n"
+        f"Style: Karaoke,Montserrat,{style},40,1\n{upper}\n"
         "[Events]\nFormat: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text\n"
     )
 
@@ -84,6 +103,31 @@ def _sweep(line: Line) -> str:
     return "".join(parts)
 
 
+def _sung(line: Line) -> tuple[float, float, str] | None:
+    """(start, end, \\kf text) of a line (None: nothing to sing)."""
+    if line.words:
+        return line.words[0].start, line.words[-1].end, _sweep(line)
+    if line.text.strip():  # no word times: the whole line as one sweep
+        a, b = line.start, line.end
+        return a, b, f"{{\\kf{max(1, round((b - a) * 100))}}}{ass.escape(line.text.strip())}"
+    return None
+
+
+def shown_from(spans: Sequence[tuple[float, float]]) -> list[float]:
+    """Two lines: when each (start, end) line appears - with the line before it,
+    once the line above or below it (two back) has been sung, never more than
+    MAX_LEAD before it's sung (the first FIRST_LEAD before)."""
+    shown: list[float] = []
+    for i, (a, _b) in enumerate(spans):
+        if i == 0:
+            at = a - FIRST_LEAD
+        else:
+            freed = spans[i - 2][1] if i >= 2 else 0.0
+            at = max(freed, shown[i - 1])
+        shown.append(min(a, max(0.0, at, a - MAX_LEAD)))
+    return shown
+
+
 def build_ass(
     lines: Sequence[Line],
     path: str,
@@ -92,22 +136,22 @@ def build_ass(
     secondary: str,
     res_x: int = 1920,
     res_y: int = 1080,
+    two_lines: bool = False,
 ) -> int:
     """Write an ASS karaoke file; how many lines.  *primary* fills in as a word is
     sung, *secondary* is the colour of words waiting: each word sweeps left to
-    right (\\kf), as on a karaoke machine."""
+    right (\\kf), as on a karaoke machine.  *two_lines*: the lines take turns on
+    an upper and a lower row, each showing up while the one before it is sung."""
+    sung = [s for s in map(_sung, lines) if s is not None]
+    starts = shown_from([(a, b) for a, b, _ in sung]) if two_lines else [a for a, _, _ in sung]
     events: list[str] = []
-    for line in lines:
-        if line.words:
-            a, b, body = line.words[0].start, line.words[-1].end, _sweep(line)
-        elif line.text.strip():  # no word times: the whole line as one sweep
-            a, b = line.start, line.end
-            body = f"{{\\kf{max(1, round((b - a) * 100))}}}{ass.escape(line.text.strip())}"
-        else:
-            continue
-        events.append(f"Dialogue: 0,{ass.ts(a)},{ass.ts(b)},Karaoke,,0,0,0,,{body}\n")
+    for n, ((a, b, body), at) in enumerate(zip(sung, starts, strict=True)):
+        style = "KaraokeTop" if two_lines and n % 2 == 0 else "Karaoke"
+        wait = round((a - at) * 100)  # on screen, not yet sung
+        body = (f"{{\\k{wait}}}" if wait > 0 else "") + body
+        events.append(f"Dialogue: 0,{ass.ts(at)},{ass.ts(b)},{style},,0,0,0,,{body}\n")
     with open(path, "w", encoding="utf-8") as fh:
-        fh.write(_ass_header(font_size, primary, secondary, res_x, res_y))
+        fh.write(_ass_header(font_size, primary, secondary, res_x, res_y, two_lines))
         fh.writelines(events)
     return len(events)
 
@@ -224,7 +268,14 @@ def make_karaoke(src: str, out: str, k: Karaoke, _p: object, _c: object, ctx: Ta
     w, h = info.require_video().display_size if info.has_video else (1920, 1080)
     subs = os.path.join(ctx.tempdir(), "karaoke.ass")
     build_ass(
-        segments, subs, round(k.font_size * min(w, h) / 1080), k.sung, k.waiting, res_x=w, res_y=h
+        segments,
+        subs,
+        round(k.font_size * min(w, h) / 1080),
+        k.sung,
+        k.waiting,
+        res_x=w,
+        res_y=h,
+        two_lines=k.two_lines,
     )
     ctx.log("Step 3/3: rendering the karaoke video…")
     ctx.span(0.7, 1.0).run(

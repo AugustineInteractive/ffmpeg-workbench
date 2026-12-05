@@ -240,6 +240,10 @@ class KaraokeTab(BaseTab):
             text=t("karaoke.remove_vocals_checkbox"),
             variable=self._rm_vocals,
         ).pack(side="left")
+        self._two_lines = tk.BooleanVar(value=False)
+        tk.Checkbutton(rd, text=t("karaoke.two_lines"), variable=self._two_lines).pack(
+            side="left", padx=px(16, 0)
+        )
 
     def _build_output(self) -> None:
         """Output."""
@@ -372,6 +376,7 @@ class KaraokeTab(BaseTab):
                 sung=ko.ASS_COLOURS.get(self._col_sung.get(), ko.ASS_COLOURS["Green"]),
                 waiting=ko.ASS_COLOURS.get(self._col_unsung.get(), ko.ASS_COLOURS["Yellow"]),
                 remove_vocals=self._rm_vocals.get(),
+                two_lines=self._two_lines.get(),
             )
         except ValueError:
             messagebox.showerror(

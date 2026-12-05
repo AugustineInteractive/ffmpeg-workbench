@@ -8,7 +8,8 @@
   "_model_var": "Small - good balance (190 MB)",
   "_out_var": "",
   "_rm_vocals": true,
-  "_src_var": ""
+  "_src_var": "",
+  "_two_lines": false
  },
  "tree": {
   "children": [
@@ -845,6 +846,34 @@
          "var7",
          1
         ]
+       },
+       {
+        "activebackground": "#1A1A1A",
+        "activeforeground": "#3A8EE6",
+        "background": "#1A1A1A",
+        "class": "Checkbutton",
+        "disabledforeground": "#2C2C2C",
+        "font": "<ui> 10",
+        "foreground": "#E2E2E2",
+        "has_command": false,
+        "has_image": false,
+        "highlightthickness": 0,
+        "pack": {
+         "anchor": "center",
+         "expand": "0",
+         "fill": "none",
+         "ipadx": "0",
+         "ipady": "0",
+         "padx": "(16, 0)",
+         "pady": "0",
+         "side": "left"
+        },
+        "selectcolor": "#212121",
+        "text": "Show the next line while singing (two lines)",
+        "variable": [
+         "var8",
+         0
+        ]
        }
       ],
       "class": "Frame",
@@ -859,7 +888,8 @@
        "side": "top"
       },
       "pack_order": [
-       0
+       0,
+       1
       ]
      }
     ],
@@ -963,7 +993,7 @@
       "selectbackground": "#3A8EE6",
       "selectforeground": "#FFFFFF",
       "textvariable": [
-       "var8",
+       "var9",
        ""
       ],
       "width": 56

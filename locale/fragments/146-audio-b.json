@@ -10,5 +10,6 @@
   "ducker.music_starts_at": "Music starts at",
   "ducker.fade_in": "Fade in (s)",
   "ducker.fade_out": "Fade out (s)",
-  "ducker.fades_hint": "(the music fades in as the video starts and out as it ends)"
+  "ducker.fades_hint": "(the music fades in as the video starts and out as it ends)",
+  "karaoke.two_lines": "Show the next line while singing (two lines)"
 }

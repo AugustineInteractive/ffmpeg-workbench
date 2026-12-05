@@ -250,3 +250,27 @@ def test_ducker_bad_fade_is_said(ui, media):
     finally:
         tab.timing.fade_in.set("0")
     assert "Fade in" in str(ui.dialogs.warnings()) and not ui.ffmpeg_commands()
+
+
+@pytest.mark.gui
+def test_karaoke_two_lines_reaches_the_job(ui, media, outdir, monkeypatch):
+    from tabs.audio import karaoke
+
+    ui.reset()
+    tab = ui.open("Karaoke Generator")
+    monkeypatch.setattr(karaoke, "_whisper_ok", lambda: True)
+    queued = []
+    monkeypatch.setattr(tab, "enqueue_render", lambda *a, **kw: queued.append(kw) or "t1")
+    tab._src_var.set(media["h264"])
+    tab._out_var.set(str(outdir / "karaoke.mp4"))
+    tab._two_lines.set(True)
+    try:
+        tab._generate()
+    finally:  # the page is shared with the other tests
+        tab._two_lines.set(False)
+        tab._progress.stop()
+        tab._btn_go.config(state="normal")
+        tab._btn_stop.config(state="disabled")
+    _ok(ui)
+    settings = queued[0]["work"].args[2]
+    assert settings.two_lines is True

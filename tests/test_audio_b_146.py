@@ -218,3 +218,97 @@ def test_ducker_music_start_and_fades():
     graph, _ = dk.duck_graph(d, 10)
     assert "apad=whole_dur=10.000,atrim=duration=10.000,afade=t=in" in graph
     assert dk.Ducking(music_start=-1, fade_in=-2).clamped().music_start == 0.0
+
+
+# ── Karaoke Generator: two lines, the next one shown while this one is sung ─
+
+
+def _lyrics():
+    from core.ops import karaoke as ko
+
+    def line(text, a, b):
+        words = text.split()
+        step = (b - a) / len(words)
+        return ko.Line(
+            a,
+            b,
+            text,
+            [ko.Word(" " + w, a + i * step, a + (i + 1) * step) for i, w in enumerate(words)],
+        )
+
+    return [
+        line("one two three", 2.0, 4.0),
+        line("four five six", 4.5, 6.0),
+        line("seven eight", 6.5, 8.0),
+        line("nine ten", 20.0, 22.0),
+    ]
+
+
+def test_karaoke_two_lines_timing(tmp_path):
+    from core.ops import karaoke as ko
+
+    assert ko.shown_from([(2, 4), (4.5, 6), (6.5, 8), (20, 22)]) == [0.0, 0.0, 4.0, 12.0]
+    assert ko.shown_from([(0.5, 1)]) == [0.0]
+    one = tmp_path / "one.ass"
+    ko.build_ass(_lyrics(), str(one), 40, "&H0000FF00", "&H0000FFFF")
+    text = one.read_text(encoding="utf-8")
+    assert "KaraokeTop" not in text and "\\k" + "0" not in text  # one line: as before
+    assert "Dialogue: 0,0:00:02.00,0:00:04.00,Karaoke,,0,0,0,,{\\kf67}one" in text
+    two = tmp_path / "two.ass"
+    assert ko.build_ass(_lyrics(), str(two), 40, "&H0000FF00", "&H0000FFFF", two_lines=True) == 4
+    events = [e for e in two.read_text(encoding="utf-8").splitlines() if e.startswith("Dialogue")]
+    assert [e.split(",")[1:4] for e in events] == [
+        ["0:00:00.00", "0:00:04.00", "KaraokeTop"],  # with the next line, 2 s early
+        ["0:00:00.00", "0:00:06.00", "Karaoke"],
+        ["0:00:04.00", "0:00:08.00", "KaraokeTop"],  # once the line above is sung
+        ["0:00:12.00", "0:00:22.00", "Karaoke"],  # no more than 8 s early
+    ]
+    # the sweep still starts when the line is sung: a wait of (start - shown)
+    assert events[0].endswith(",{\\k200}{\\kf67}one{\\kf67} two{\\kf67} three")
+    assert ",{\\k450}{\\kf50}four" in events[1]
+    assert "Style: KaraokeTop,Montserrat,40,&H0000FF00,&H0000FFFF," in two.read_text("utf-8")
+
+
+def _lit_rows(ass_file, at):
+    """Which rows of a 640x360 frame at *at* seconds have lyrics on them."""
+    from core import ass
+
+    raw = subprocess.run(
+        [
+            ff.ffmpeg_path(),
+            "-hide_banner",
+            "-loglevel",
+            "error",
+            "-f",
+            "lavfi",
+            "-i",
+            "color=black:s=640x360:d=3",
+            "-vf",
+            ass.subtitles_filter(ass_file) + ",format=gray",
+            "-ss",
+            str(at),
+            "-frames:v",
+            "1",
+            "-f",
+            "rawvideo",
+            "-",
+        ],
+        capture_output=True,
+        check=True,
+    ).stdout
+    return [y for y in range(360) if max(raw[y * 640 : (y + 1) * 640]) > 128]
+
+
+@pytest.mark.ffmpeg
+def test_karaoke_two_lines_render(tmp_path):
+    from core.ops import karaoke as ko
+
+    one, two = str(tmp_path / "one.ass"), str(tmp_path / "two.ass")
+    args = (40, "&H0000FF00", "&H0000FFFF", 640, 360)
+    ko.build_ass(_lyrics(), one, *args)
+    ko.build_ass(_lyrics(), two, *args, two_lines=True)
+    assert _lit_rows(one, 1.0) == []  # one line at a time: nothing before it is sung
+    rows = _lit_rows(two, 1.0)  # two: both lines waiting, one above the other
+    assert rows and min(rows) < 360 - 40 - 54 and max(rows) > 360 - 40 - 40
+    gap = [y for y in range(min(rows), max(rows)) if y not in rows]
+    assert gap  # two rows of text, not one
