@@ -23,5 +23,8 @@
   "pip.crop_left": "left",
   "pip.crop_top": "top",
   "pip.crop_right": "right",
-  "pip.crop_bottom": "bottom"
+  "pip.crop_bottom": "bottom",
+  "region_blur.shape": "Shape:",
+  "region_blur.shape_rect": "Rectangle",
+  "region_blur.shape_oval": "Oval (faces)"
 }

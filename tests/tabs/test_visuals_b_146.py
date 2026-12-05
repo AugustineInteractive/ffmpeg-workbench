@@ -155,3 +155,36 @@ def test_pip_with_a_cropped_inset(ui, media, outdir):
     _ok(ui)
     info = ff.probe(out, use_cache=False)
     assert info.duration == pytest.approx(ff.duration_of(media["h264_1080p25"]), abs=0.15)
+
+
+@pytest.mark.gui
+@pytest.mark.ffmpeg
+def test_privacy_blur_oval_region(ui, media, outdir):
+    from core.ops.region_blur import Region, Shape
+    from tabs.visuals.region_blur import KIND_LABELS
+
+    ui.reset()
+    tab = ui.open("Privacy Blur")
+    tab.src_row.set(media["h264"])
+    ui.pump(0.3)
+    tab.regions.clear()
+    tab.kind_var.set(KIND_LABELS["box"])
+    tab.shape_box.value = Shape.OVAL
+    tab._add(Region(0.6, 0.6, 0.3, 0.3))  # as a drag on the picture does
+    assert tab.regions[0].shape == "oval" and tab.regions[0].kind == "box"
+    tab.shape_box.value = Shape.RECT
+    tab._select()  # choosing it shows its own shape again
+    assert tab.shape_box.value is Shape.OVAL
+    assert tab.step_state()["regions"][0]["shape"] == "oval"
+    out = str(outdir / "blur_oval.mp4")
+    tab.out_row.set(out)
+    tab._render()
+    ui.wait_idle(240)
+    tab.regions.clear()
+    tab._relist()
+    tab.shape_box.value = Shape.RECT
+    tab.kind_var.set(KIND_LABELS["blur"])
+    _ok(ui)
+    corner = _frame(out, 1.0, "crop=4:4:1146:434,format=gray,scale=1:1")[0]
+    middle = _frame(out, 1.0, "crop=4:4:958:538,format=gray,scale=1:1")[0]
+    assert corner > 100 and middle < 20

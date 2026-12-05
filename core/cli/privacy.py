@@ -37,6 +37,12 @@ def _blur_region_options(p: argparse.ArgumentParser) -> None:
         help="X,Y,W,H in percent; repeat for more regions",
     )
     p.add_argument("--type", default="blur", choices=["blur", "pixelate", "box"])
+    p.add_argument(
+        "--shape",
+        default="rect",
+        choices=["rect", "oval"],
+        help="oval: only the oval inside each region, soft-edged (faces)",
+    )
     p.add_argument("--from", dest="start", default="0")
     p.add_argument("--to", dest="end")
     video_opts(p)
@@ -66,6 +72,7 @@ def op_blur_region(ctx: Ctx) -> Result:
                 0.6,
                 time_value(ctx.args.start, 0.0),
                 time_value(ctx.args.end) if ctx.args.end else None,
+                shape=ctx.args.shape,
             )
         )
     W, H = info.require_video().display_size

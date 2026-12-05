@@ -233,3 +233,61 @@ def test_pip_crop_cuts_off_the_inset_edge():
     w, h = cropped.inset_size()
     r, _g, b = pixel(cropped, x + w * 3 // 4, y + h // 2)
     assert r > 200 and b < 60
+
+
+# ── Privacy Blur: oval regions ───────────────────────────────────────────────
+
+
+def test_oval_regions_in_the_graph():
+    import dataclasses
+
+    from core.ops.region_blur import Region, blur_graph
+
+    oval = Region(0.1, 0.1, 0.2, 0.3, "blur", shape="oval")
+    g = blur_graph([oval, Region(0.5, 0.5, 0.2, 0.2, "box", shape="oval")], 1280, 720)
+    assert g.count("geq=") == 2 and "split=3[base][c0][c1]" in g
+    assert "drawbox=x=0:y=0:w=iw:h=ih" in g  # the oval box is cut out and shaped, not drawn on
+    plain = blur_graph([Region(0.1, 0.1, 0.2, 0.3, "blur")], 1280, 720)
+    assert "geq" not in plain
+    assert "⬭" in oval.label() and "⬭" not in Region(0, 0, 1, 1).label()
+    old = {k: v for k, v in dataclasses.asdict(oval).items() if k != "shape"}
+    assert Region(**old).shape == "rect"  # recipes saved before 1.4.6
+
+
+@pytest.mark.ffmpeg
+def test_oval_box_leaves_the_corners(media):
+    from core.ops.region_blur import Region, blur_graph
+
+    def luma(regions, x, y):
+        g = blur_graph(regions, 1280, 720) + f";[v]crop=4:4:{x}:{y},format=gray,scale=1:1[o]"
+        r = subprocess.run(
+            [ff.ffmpeg_path(), "-v", "error", "-ss", "1", "-i", media["h264"],
+             "-filter_complex", g, "-map", "[o]", "-frames:v", "1", "-f", "rawvideo", "-"],
+            capture_output=True, check=True,
+        )  # fmt: skip
+        return r.stdout[0]
+
+    box = (0.6, 0.6, 0.3, 0.3)  # 768,432 384x216 in pixels
+    rect, oval = Region(*box, "box"), Region(*box, "box", shape="oval")
+    untouched = luma([], 1146, 434)  # a bright corner of the box
+    assert luma([rect], 1146, 434) < 20 and luma([rect], 958, 538) < 20
+    assert luma([oval], 958, 538) < 20  # the middle is hidden
+    assert untouched > 100 and abs(luma([oval], 1146, 434) - untouched) < 6  # the corner is not
+
+
+@pytest.mark.ffmpeg
+def test_cli_blur_region_oval(media, tmp_path, capsys):
+    import json
+
+    from core import cli
+
+    out = tmp_path / "oval.mp4"
+    code = cli.main(
+        ["blur-region", media["h264"], "--region", "60,60,30,30", "--type", "box",
+         "--shape", "oval", "-o", str(out), "--json"]
+    )  # fmt: skip
+    data = json.loads(capsys.readouterr().out.strip().splitlines()[-1])
+    assert code == 0 and data["ok"], data
+    corner = _raw("[0:v]crop=4:4:1146:434,format=gray,scale=1:1", str(out))[0]
+    middle = _raw("[0:v]crop=4:4:958:538,format=gray,scale=1:1", str(out))[0]
+    assert corner > 100 and middle < 20

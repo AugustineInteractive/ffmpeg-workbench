@@ -9,10 +9,22 @@ from __future__ import annotations
 import itertools
 from collections.abc import Sequence
 from dataclasses import dataclass, field
+from enum import StrEnum
 
 from core import ffmpeg as ff
 
 KINDS = {"blur": "Blur", "pixelate": "Pixelate", "box": "Solid black box"}
+
+
+class Shape(StrEnum):
+    """The outline of a hidden region: its whole box, or the oval inside it (a face)."""
+
+    RECT = "rect"
+    OVAL = "oval"
+
+
+#: an oval's soft edge, as a share of its half-width
+OVAL_SOFT = 0.12
 #: the Text Blurrer's quick removal (FFmpeg's removelogo); not offered by
 #: Privacy Blur - it needs a letter mask (core/ops/text_remove.py)
 FILL = "fill"
@@ -33,6 +45,8 @@ class Region:
     track: list[list[float]] = field(default_factory=list[list[float]])
     #: FILL: the frame-sized mask image (non-zero = fill in)
     mask: str = ""
+    #: "rect", or "oval": only the oval inside the box is hidden (soft-edged)
+    shape: str = "rect"
 
     def pixels(self, width: int, height: int) -> tuple[int, int, int, int]:
         """The box in pixels; for a followed region its size is the biggest
@@ -86,7 +100,9 @@ class Region:
         span = f"{ff.format_time(self.start)} → {ff.format_time(self.end) if self.end is not None else 'end'}"
         return (
             f"{KINDS.get(self.kind, self.kind):<16} {span}   at {self.x * 100:.0f}%,{self.y * 100:.0f}%  "
-            f"{self.w * 100:.0f}×{self.h * 100:.0f}%" + ("  🎯" if self.track else "")
+            f"{self.w * 100:.0f}×{self.h * 100:.0f}%"
+            + ("  ⬭" if self.shape == "oval" else "")
+            + ("  🎯" if self.track else "")
         )
 
 
@@ -97,7 +113,7 @@ def blur_graph(
     fill in from the untouched picture around them)."""
     from core.filters import filter_path
 
-    soft = [r for r in regions if r.kind in ("blur", "pixelate")]
+    soft = [r for r in regions if r.kind in ("blur", "pixelate") or _oval_box(r)]
     parts: list[str] = []
     cur = src
     for k, r in enumerate(x for x in regions if x.kind == FILL and x.mask):
@@ -113,12 +129,16 @@ def blur_graph(
         if r.kind == "pixelate":
             block = max(4, int(min(w, h) * (0.04 + r.strength * 0.16)))
             fx = f"scale={max(1, w // block)}:{max(1, h // block)}:flags=area,scale={w}:{h}:flags=neighbor"
+        elif r.kind == "box":
+            fx = "drawbox=x=0:y=0:w=iw:h=ih:color=black@1:t=fill"
         else:
             fx = f"gblur=sigma={max(2.0, r.strength * min(w, h) / 5):.1f}:steps=3"
+        if r.shape == "oval":
+            fx += f",{oval_alpha()}"
         parts.append(f"[c{i}]crop={w}:{h}:x='{x}':y='{y}',{fx}[e{i}]")
         parts.append(f"{cur}[e{i}]overlay=x='{x}':y='{y}':enable='{r.enable()}'[o{i}]")
         cur = f"[o{i}]"
-    for j, r in enumerate(x for x in regions if x.kind == "box"):
+    for j, r in enumerate(x for x in regions if x.kind == "box" and not _oval_box(x)):
         x, y, w, h = r.place(width, height)
         parts.append(
             f"{cur}drawbox=x='{x}':y='{y}':w={w}:h={h}:color=black@1:t=fill:enable='{r.enable()}'[d{j}]"
@@ -126,6 +146,20 @@ def blur_graph(
         cur = f"[d{j}]"
     parts.append(f"{cur}null{out}")
     return ";".join(parts)
+
+
+def _oval_box(r: Region) -> bool:
+    """A solid box shaped as an oval: made like a blur (cut out, shaped, laid back)."""
+    return r.kind == "box" and r.shape == "oval"
+
+
+def oval_alpha(soft: float = OVAL_SOFT) -> str:
+    """Make a picture transparent outside the oval that fills it, fading over *soft*
+    of its half-size at the rim (the picture itself untouched)."""
+    return (
+        "format=yuva420p,geq=lum='p(X,Y)':cb='p(X,Y)':cr='p(X,Y)':"
+        f"a='255*clip((1-hypot(X/W*2-1,Y/H*2-1))/{max(0.01, soft):.3f},0,1)'"
+    )
 
 
 @dataclass(frozen=True)

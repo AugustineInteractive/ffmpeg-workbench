@@ -18,7 +18,7 @@ from typing import Any
 
 from core import ffmpeg as ff
 from core.i18n import Choices, Labels, t, t_or
-from core.ops.region_blur import KINDS, Region, blur_graph
+from core.ops.region_blur import KINDS, Region, Shape, blur_graph
 from core.ops.shared import RenderJob
 from core.queue_manager import TaskContext
 from core.scaling import px
@@ -28,6 +28,7 @@ from tabs.kit import boxedit
 from tabs.kit.time_fields import RangePicker
 from tabs.kit.tktyped import selected_rows
 from tabs.kit.vision_gate import with_vision
+from tabs.kit.widgets import ChoiceBox
 from tabs.widgets import FileRow, FramePreview, output_section, scroll_body
 
 PRESETS = Choices(
@@ -119,7 +120,8 @@ class RegionEditor:
         for i, region in enumerate(self.regions):
             r = _Box(*region.at(now))
             colour = CLR["accent"] if i == sel else CLR["orange"]
-            c.create_rectangle(
+            outline = c.create_oval if region.shape == "oval" else c.create_rectangle
+            outline(
                 x0 + r.x * bw,
                 y0 + r.y * bh,
                 x0 + (r.x + r.w) * bw,
@@ -393,6 +395,13 @@ class RegionBlurTab(BaseTab):
             relief="flat",
             command=self.unfollow,
         ).pack(side="left", padx=px(4, 0))
+        shape = tk.Frame(ed)
+        shape.grid(row=4, column=0, columnspan=2, sticky="w", pady=px(2))
+        tk.Label(shape, text=t("region_blur.shape")).pack(side="left")
+        self.shape_box = ChoiceBox(
+            shape, {s: t(f"region_blur.shape_{s}") for s in Shape}, Shape.RECT, width=16
+        )
+        self.shape_box.pack(side="left", padx=px(4))
 
         self.encoder, self.out_row = output_section(
             body,
@@ -495,6 +504,7 @@ class RegionBlurTab(BaseTab):
     def _add(self, region: Region) -> None:
         region.kind = KIND_LABELS.code_of(self.kind_var.get(), "blur")
         region.strength = float(self.strength_var.get())
+        region.shape = self.shape_box.value
         self.regions.append(region)
         self._relist(len(self.regions) - 1)
 
@@ -531,6 +541,7 @@ class RegionBlurTab(BaseTab):
             return
         r = self.regions[i]
         self.kind_var.set(KIND_LABELS[r.kind])
+        self.shape_box.value = next((s for s in Shape if s == r.shape), Shape.RECT)
         self.strength_var.set(r.strength)
         self.window.set(r.start, r.end)
         self.editor.draw()
@@ -557,6 +568,7 @@ class RegionBlurTab(BaseTab):
             return
         r = self.regions[i]
         r.kind = KIND_LABELS.code_of(self.kind_var.get(), "blur")
+        r.shape = self.shape_box.value
         r.strength, r.start, r.end = float(self.strength_var.get()), start, end
         self._relist(i)
 

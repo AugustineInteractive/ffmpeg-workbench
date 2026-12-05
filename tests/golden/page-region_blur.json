@@ -10,6 +10,7 @@
   "pos_var": 0.0,
   "preset_var": "Add a preset region…",
   "result_var": false,
+  "shape_box._text": "Rectangle",
   "src_row.var": "",
   "strength_var": 0.6,
   "window.end.var": "",
@@ -1084,6 +1085,79 @@
                  0,
                  1
                 ]
+               },
+               {
+                "background": "#1A1A1A",
+                "children": [
+                 {
+                  "activebackground": "#E2E2E2",
+                  "activeforeground": "#1A1A1A",
+                  "background": "#1A1A1A",
+                  "borderwidth": 0,
+                  "class": "Label",
+                  "disabledforeground": "#2C2C2C",
+                  "font": "<ui> 10",
+                  "foreground": "#E2E2E2",
+                  "has_image": false,
+                  "pack": {
+                   "anchor": "center",
+                   "expand": "0",
+                   "fill": "none",
+                   "ipadx": "0",
+                   "ipady": "0",
+                   "padx": "0",
+                   "pady": "0",
+                   "side": "left"
+                  },
+                  "text": "Shape:"
+                 },
+                 {
+                  "class": "TCombobox",
+                  "font": "<ui> 10",
+                  "has_postcommand": false,
+                  "has_validatecommand": false,
+                  "has_xscrollcommand": false,
+                  "pack": {
+                   "anchor": "center",
+                   "expand": "0",
+                   "fill": "none",
+                   "ipadx": "0",
+                   "ipady": "0",
+                   "padx": "4",
+                   "pady": "0",
+                   "side": "left"
+                  },
+                  "state": "readonly",
+                  "textvariable": [
+                   "var8",
+                   "Rectangle"
+                  ],
+                  "ttk_state": [
+                   "readonly"
+                  ],
+                  "values": [
+                   "Rectangle",
+                   "Oval (faces)"
+                  ],
+                  "width": 16
+                 }
+                ],
+                "class": "Frame",
+                "grid": {
+                 "column": "0",
+                 "columnspan": "2",
+                 "ipadx": "0",
+                 "ipady": "0",
+                 "padx": "0",
+                 "pady": "2",
+                 "row": "4",
+                 "rowspan": "1",
+                 "sticky": "w"
+                },
+                "pack_order": [
+                 0,
+                 1
+                ]
                }
               ],
               "class": "Labelframe",
@@ -1191,7 +1265,7 @@
               "has_xscrollcommand": false,
               "state": "readonly",
               "textvariable": [
-               "var8",
+               "var9",
                "H.264 / AVC (most compatible)"
               ],
               "ttk_state": [
@@ -1250,7 +1324,7 @@
               "has_xscrollcommand": false,
               "state": "readonly",
               "textvariable": [
-               "var9",
+               "var10",
                "High"
               ],
               "ttk_state": [
@@ -1310,7 +1384,7 @@
               "has_xscrollcommand": false,
               "state": "readonly",
               "textvariable": [
-               "var10",
+               "var11",
                "Balanced"
               ],
               "ttk_state": [
@@ -1370,7 +1444,7 @@
               "has_xscrollcommand": false,
               "state": "readonly",
               "textvariable": [
-               "var11",
+               "var12",
                "Auto (use GPU if available)"
               ],
               "ttk_state": [
@@ -1407,7 +1481,7 @@
               "selectcolor": "#1E1E1E",
               "text": "10-bit colour (HDR-safe, less compatible)",
               "variable": [
-               "var12",
+               "var13",
                0
               ]
              },
@@ -1525,7 +1599,7 @@
               "selectbackground": "#3A8EE6",
               "selectforeground": "#FFFFFF",
               "textvariable": [
-               "var13",
+               "var14",
                ""
               ],
               "width": 56
