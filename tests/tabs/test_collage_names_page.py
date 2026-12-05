@@ -32,6 +32,8 @@ def test_names_on_the_collage_and_a_clip_renamed(ui, media, outdir, monkeypatch)
 
     monkeypatch.setattr(collage.grid, "names_script", spy)
     tab.layout.var.set(collage.LAYOUTS["2x1"].label)
+    tab._set_out_size(1920, 1080)  # (another test may have left a size of its own)
+    tab._loop_var.set(True)
     tab._length_var.set(collage.LENGTHS["shortest"])
     tab.names.on.set(True)
     out = str(outdir / "named_collage.mp4")
