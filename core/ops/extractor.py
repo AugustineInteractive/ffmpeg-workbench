@@ -6,6 +6,7 @@ Pure functions: values in, FFmpeg arguments out - no widgets, no Tk.
 
 from __future__ import annotations
 
+import os
 from collections.abc import Sequence
 from dataclasses import dataclass
 from typing import NamedTuple
@@ -54,6 +55,20 @@ def copy_extension(codec: str) -> str:
     return COPY_EXT.get(codec, ".mka")
 
 
+def extension(key: str, normalise: bool, codec: str) -> str:
+    """The file type for format *key* of a track in *codec*: the codec's own when
+    it is copied (not normalised), else the format's."""
+    if key == "copy" and not normalise:
+        return copy_extension(codec) if codec else ".mka"
+    return FORMATS[key].ext or ".m4a"
+
+
+def track_paths(out: str, extensions: Sequence[str]) -> list[str]:
+    """One file per track, named after *out*: ``name_track1.m4a``, ``name_track2.ac3``..."""
+    base = os.path.splitext(out)[0]
+    return [f"{base}_track{i}{ext}" for i, ext in enumerate(extensions, start=1)]
+
+
 @dataclass(frozen=True, slots=True, kw_only=True)
 class ExtractJob:
     """Sound track *stream* of *src* (start..end) encoded with *encode* (None:
@@ -77,8 +92,29 @@ class ExtractJob:
         return [*cmd, *(self.encode if self.encode is not None else audio_encoder_args(out)), out]
 
     def run(self, _p: object, _c: object, ctx: TaskContext) -> int:
-        m = ln.measure(self.src, -16, -1.5, 11, stream=self.stream, ctx=ctx.span(0, 0.4))
+        self.write(ctx, ctx.output())
+        return 0
+
+    def write(self, ctx: TaskContext, out: str, start: float = 0.0, end: float = 1.0) -> None:
+        """Write *out* inside a queue job, its progress shown as *start*..*end*."""
+        if not self.normalise:
+            ctx.span(start, end).run(self.command(out), duration=self.seconds)
+            return
+        mid = start + (end - start) * 0.4
+        m = ln.measure(self.src, -16, -1.5, 11, stream=self.stream, ctx=ctx.span(start, mid))
         af = ln.normalise_filter(-16, -1.5, 11, m, self.sample_rate)
-        out = ctx.output()
-        ctx.span(0.4, 1.0).run(self.command(out, af), duration=self.seconds)
+        ctx.span(mid, end).run(self.command(out, af), duration=self.seconds)
+
+
+@dataclass(frozen=True, slots=True)
+class ExtractAll:
+    """Several tracks in one queue job, each (an :class:`ExtractJob`) to its own path."""
+
+    jobs: Sequence[tuple[ExtractJob, str]]
+
+    def run(self, _p: object, _c: object, ctx: TaskContext) -> int:
+        n = len(self.jobs)
+        for i, (job, path) in enumerate(self.jobs):
+            ctx.log(os.path.basename(path))
+            job.write(ctx, ctx.output(path), i / n, (i + 1) / n)
         return 0

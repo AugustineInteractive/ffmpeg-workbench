@@ -1,10 +1,12 @@
-"""Audio tools, part 1 - what 1.4.6 added: sped-up pauses (Silence Remover)."""
+"""Audio tools, part 1 - what 1.4.6 added: sped-up pauses (Silence Remover),
+every track at once (Audio Extractor)."""
 
 import subprocess
 
 import pytest
 
 from core import ffmpeg as ff
+from core.ops import extractor as xo
 from core.ops import silence as sil
 
 # ── Silence Remover: the pauses sped up instead of cut ──────────────────────
@@ -38,6 +40,19 @@ def test_pauses_graph_cuts_by_default():
     graph, length = sil.pauses_graph(zones, 10.0, sil.Pauses.X2, False)
     assert "atempo=2" in graph and length == pytest.approx(5.0 + 5.0 / 2)
     assert sil.Pauses.CUT.speed is None and sil.Pauses.X8.speed == 8.0
+
+
+# ── Audio Extractor: every track, one file each ─────────────────────────────
+
+
+def test_extractor_names_one_file_per_track():
+    assert xo.extension("copy", False, "ac3") == ".ac3"
+    assert xo.extension("copy", True, "ac3") == ".m4a"  # normalised: re-encoded
+    assert xo.extension("flac", False, "aac") == ".flac"
+    assert xo.track_paths("/x/film_audio.m4a", [".m4a", ".mp3"]) == [
+        "/x/film_audio_track1.m4a",
+        "/x/film_audio_track2.mp3",
+    ]
 
 
 # ── The pages ────────────────────────────────────────────────────────────────
@@ -89,3 +104,52 @@ def test_silence_remover_speeds_up_the_pauses(ui, talk, outdir):
     assert info.duration == pytest.approx(2.15 + 2.15 + 1.7 / 4, abs=0.12)
     assert info.require_video().fps == pytest.approx(30, abs=0.5)
     assert info.require_audio().duration == pytest.approx(info.require_video().duration, abs=0.1)
+
+
+@pytest.fixture(scope="module")
+def two_tracks(media, tmp_path_factory):
+    """A video with two sound tracks: AAC (440 Hz) and MP3 (the music bed)."""
+    out = str(tmp_path_factory.mktemp("tracks") / "two_tracks.mkv")
+    cmd = [ff.ffmpeg_path(), "-y", "-i", media["h264"], "-i", media["mp3"]]
+    cmd += ["-map", "0:v", "-map", "0:a", "-map", "1:a", "-c", "copy", "-t", "6", out]
+    subprocess.run(cmd, check=True, capture_output=True)
+    return out
+
+
+@pytest.mark.gui
+@pytest.mark.ffmpeg
+@pytest.mark.parametrize("fmt", ["copy", "flac"])
+def test_extractor_every_track(ui, two_tracks, outdir, fmt):
+    """ "Every track" writes one file per track, named after the output."""
+    from core import i18n
+
+    ui.reset()
+    tab = ui.open("Audio Extractor")
+    _src(ui, tab, two_tracks)
+    every = i18n.t("extractor.every_track")
+    assert every in tab.track_box.cget("values")
+    tab.fmt_var.set(xo.FORMATS[fmt].label)
+    tab.track_var.set(every)
+    tab.out_row.set(str(outdir / "both.m4a"))
+    tab._render()
+    ui.wait_idle(120)
+    _ok(ui)
+    want = {"copy": [("both_track1.m4a", "aac"), ("both_track2.mp3", "mp3")]}.get(
+        fmt, [("both_track1.flac", "flac"), ("both_track2.flac", "flac")]
+    )
+    for name, codec in want:
+        info = ff.probe(str(outdir / name), use_cache=False)
+        assert info.require_audio().codec == codec and not info.has_video
+        assert info.duration == pytest.approx(6, abs=0.2)
+    assert sorted(p.name for p in outdir.iterdir()) == [n for n, _c in want]
+
+
+@pytest.mark.gui
+@pytest.mark.ffmpeg
+def test_extractor_offers_every_track_only_with_several(ui, media):
+    from core import i18n
+
+    ui.reset()
+    tab = ui.open("Audio Extractor")
+    _src(ui, tab, media["h264"])
+    assert i18n.t("extractor.every_track") not in tab.track_box.cget("values")

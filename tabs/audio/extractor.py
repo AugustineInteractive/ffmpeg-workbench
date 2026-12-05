@@ -3,12 +3,13 @@ tabs/audio/extractor.py  -  Audio Extractor
 
 Pull the soundtrack out of a video: as-is (no re-encoding - the original
 codec in a matching file type), or converted to MP3, AAC, FLAC, WAV, Opus
-or Ogg Vorbis.  Choose the track, optionally trim and normalise loudness
-(two-pass EBU R128).
+or Ogg Vorbis.  Choose the track - or every track at once, one file each -
+optionally trim and normalise loudness (two-pass EBU R128).
 """
 
 from __future__ import annotations
 
+import os
 import tkinter as tk
 from tkinter import messagebox, ttk
 
@@ -81,16 +82,20 @@ class AudioExtractorTab(BaseTab):
     def _key(self) -> str:
         return FORMAT_LABELS.code_of(self.fmt_var.get(), "copy")
 
+    def _all_tracks(self) -> bool:
+        """True when "every track" is chosen."""
+        return self.track_var.get() == t("extractor.every_track")
+
     def _stream(self) -> int:
         values = list(self.track_box.cget("values"))
-        return values.index(self.track_var.get()) if self.track_var.get() in values else 0
+        chosen = self.track_var.get()
+        return values.index(chosen) if chosen in values and not self._all_tracks() else 0
 
-    def _ext(self) -> str:
-        key = self._key()
-        if key == "copy" and not self.norm_var.get():
-            streams = self._info.audio_streams if self._info else ()
-            return xo.copy_extension(streams[self._stream()].codec) if streams else ".mka"
-        return xo.FORMATS[key].ext or ".m4a"
+    def _ext(self, stream: int | None = None) -> str:
+        streams = self._info.audio_streams if self._info else ()
+        n = self._stream() if stream is None else stream
+        codec = streams[n].codec if n < len(streams) else ""
+        return xo.extension(self._key(), self.norm_var.get(), codec)
 
     def _suggest_name(self, force: bool = False) -> None:
         src = self.src_row.path
@@ -109,7 +114,8 @@ class AudioExtractorTab(BaseTab):
             if self._info
             else []
         )
-        self.track_box.config(values=tracks or ["(no audio)"])
+        every = [t("extractor.every_track")] if len(tracks) > 1 else []
+        self.track_box.config(values=[*tracks, *every] or ["(no audio)"])
         self.track_var.set(tracks[0] if tracks else "(no audio)")
         self._suggest_name(force=True)
 
@@ -129,28 +135,18 @@ class AudioExtractorTab(BaseTab):
         except ValueError as exc:
             messagebox.showwarning(t("common.warning"), str(exc), parent=self)
             return
+        if self._all_tracks():
+            self._render_all(src, info, start, end)
+            return
         out = self.out_row.path or self.suggest_output(src, "audio", self._ext())
-        import os
-
         if os.path.splitext(out)[1].lower() != self._ext():
             out = os.path.splitext(out)[0] + self._ext()
         out = self.confirm_output(out, [src], default_ext=self._ext())
         if not out:
             return
         self.out_row.set(out)
-        stream = self._stream()
-        key = self._key()
-        dur = (end if end is not None else info.duration) - start
-        job = xo.ExtractJob(
-            src=src,
-            stream=stream,
-            start=start,
-            end=end,
-            encode=xo.FORMATS[key].args if key != "copy" or not self.norm_var.get() else None,
-            normalise=self.norm_var.get(),
-            sample_rate=info.audio_streams[stream].sample_rate or 48000,
-            seconds=dur,
-        )
+        job = self._job(src, info, self._stream(), (start, end))
+        dur = job.seconds
         if not self.norm_var.get():
             self.run_ffmpeg(
                 job.command(out),
@@ -169,3 +165,39 @@ class AudioExtractorTab(BaseTab):
             btn=self.btn_render,
             console=self.console,
         )
+
+    def _job(
+        self, src: str, info: ff.MediaInfo, stream: int, span: tuple[float, float | None]
+    ) -> xo.ExtractJob:
+        """Extracting track *stream* of *src* (start..end) in the chosen format."""
+        key, norm = self._key(), self.norm_var.get()
+        start, end = span
+        return xo.ExtractJob(
+            src=src,
+            stream=stream,
+            start=start,
+            end=end,
+            encode=xo.FORMATS[key].args if key != "copy" or not norm else None,
+            normalise=norm,
+            sample_rate=info.audio_streams[stream].sample_rate or 48000,
+            seconds=(end if end is not None else info.duration) - start,
+        )
+
+    def _render_all(self, src: str, info: ff.MediaInfo, start: float, end: float | None) -> None:
+        """Every track at once, each to its own file named after the output."""
+        n = len(info.audio_streams)
+        out = self.out_row.path or self.suggest_output(src, "audio", self._ext(0))
+        jobs: list[tuple[xo.ExtractJob, str]] = []
+        for stream, path in enumerate(xo.track_paths(out, [self._ext(i) for i in range(n)])):
+            final = self.confirm_output(path, [src], default_ext=os.path.splitext(path)[1])
+            if not final:
+                return
+            jobs.append((self._job(src, info, stream, (start, end)), final))
+        job = common.Job(
+            name="Audio Extractor",
+            out=jobs[0][1],
+            work=xo.ExtractAll(jobs).run,
+            duration=sum(j.seconds for j, _p in jobs),
+            inputs=[src],
+        )
+        common.queue_job(self, job, btn=self.btn_render, console=self.console)
