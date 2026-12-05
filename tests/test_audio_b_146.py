@@ -91,3 +91,18 @@ def test_span_changes_only_its_part(tmp_path):
     before, inside, after = lv[0:4], lv[5:8], lv[9:16]
     assert all(abs(v - lv[0]) < 0.5 for v in before + after)
     assert all(v < lv[0] - 10 for v in inside)
+
+
+def test_laugh_track_only_between():
+    from core.ops import laugh_track as lt
+
+    everywhere = lt.filter_chain(lt.Cleanup())
+    assert everywhere is not None and "asplit" not in everywhere  # as before
+    part = lt.filter_chain(lt.Cleanup(between=(60.0, 1200.0), rate=44100))
+    assert part is not None and part.startswith("asetnsamples=n=256:p=0,asplit=2[lt_dry][lt_wet]")
+    assert f"[lt_wet]{everywhere},aresample=44100," in part
+    assert "min(t-60.000,1200.000-t)" in part
+    surround = lt.filter_chain(lt.Cleanup(channels=6, between=(5.0, None)))
+    assert surround is not None and "aformat=channel_layouts=stereo" in surround
+    nothing = lt.Cleanup(profile=False, centre=False, eq=False, between=(1, 2))
+    assert lt.filter_chain(nothing) is None

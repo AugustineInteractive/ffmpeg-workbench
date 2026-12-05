@@ -50,6 +50,7 @@ class LaughTrackRemoverTab(BaseTab):
         self.duration = 0.0
         self.preview_proc = None
         self._channels = 2
+        self._rate = 48000
         self._build_ui()
         self._ai.check()
 
@@ -181,6 +182,9 @@ class LaughTrackRemoverTab(BaseTab):
             self._src_var.set(p)
         self.duration = info.duration if info else 0.0
         self._channels = info.require_audio().channels if info is not None and info.audio else 2
+        self._rate = (
+            info.require_audio().sample_rate if info is not None and info.audio else 0
+        ) or 48000
         layout = info.require_audio().channel_layout if info is not None and info.audio else ""
         self._info_lbl.config(
             text=f"{Timecode.of(self.duration):.2}   {layout or str(self._channels) + ' ch'}"
@@ -191,7 +195,7 @@ class LaughTrackRemoverTab(BaseTab):
         """The combined audio filter for the FFmpeg engine (None: nothing ticked, or a
         setting that isn't a number - said in a message)."""
         try:
-            return lt.filter_chain(self._classic.cleanup(self._channels))
+            return lt.filter_chain(self._classic.cleanup(self._channels, self._rate, self.duration))
         except ValueError as exc:
             messagebox.showwarning(t("common.warning"), str(exc), parent=self)
             return None

@@ -1,4 +1,6 @@
 {
   "voice_changer.only_between": "Only between",
-  "voice_changer.span_hint": "(empty = to the end; the rest keeps the real voice)"
+  "voice_changer.span_hint": "(empty = to the end; the rest keeps the real voice)",
+  "laugh_track.only_between": "Only clean between",
+  "laugh_track.span_hint": "(empty = to the end; theme tunes outside it stay as they are)"
 }

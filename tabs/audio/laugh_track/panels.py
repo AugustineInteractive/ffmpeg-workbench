@@ -15,6 +15,7 @@ from core.i18n import t
 from core.ops import laugh_track as lt
 from core.scaling import px
 from tabs.base_tab import CLR, MONO_FONT, UI_FONT
+from tabs.kit.time_fields import RangePicker
 from tabs.kit.tktyped import linked_scrollbar
 
 #: an audio-separator.exe the person copied into the app's tabs/bin folder (only
@@ -213,7 +214,8 @@ def _slider(row: tk.Misc, var: tk.DoubleVar, lo: float, hi: float, step: float) 
 
 class ClassicCleanup:
     """The FFmpeg box: four steps that stack - noise profile, centre channel, EQ and
-    a gate - each on or off, with its own settings."""
+    a gate - each on or off, with its own settings - and, if asked, only between
+    two times (the theme tunes left alone)."""
 
     def __init__(self, container: tk.Misc) -> None:
         self.box = tk.LabelFrame(
@@ -228,6 +230,27 @@ class ClassicCleanup:
         self._build_centre()
         self._build_eq()
         self._build_gate()
+        self._build_span()
+
+    def _build_span(self) -> None:
+        """Clean only between two times: the opening and closing music is left alone."""
+        row = tk.Frame(self.box)
+        row.pack(fill="x", pady=px(8, 0))
+        self.span_on = tk.BooleanVar(value=False)
+        tk.Checkbutton(
+            row,
+            text=t("laugh_track.only_between"),
+            variable=self.span_on,
+            font=(UI_FONT, 10, "bold"),
+        ).pack(side="left")
+        self.span = RangePicker(row, start="0", end="")
+        self.span.pack(side="left", padx=px(6, 0))
+        tk.Label(
+            row,
+            text=t("laugh_track.span_hint"),
+            fg=CLR.get("fgdim", "#888888"),
+            font=(UI_FONT, 8),
+        ).pack(side="left", padx=px(4, 0))
 
     def _build_profile(self) -> None:
         self.profile = _Step(self.box, t("laugh_track.spectral_section"), True, self.show_steps)
@@ -303,8 +326,11 @@ class ClassicCleanup:
             else:
                 step.settings.pack_forget()
 
-    def cleanup(self, channels: int) -> lt.Cleanup:
-        """The settings (ValueError: a number that isn't one, or a range back to front)."""
+    def cleanup(
+        self, channels: int, rate: int = 48000, duration: float | None = None
+    ) -> lt.Cleanup:
+        """The settings for a source with *channels*, *rate* and *duration* (ValueError:
+        a number that isn't one, or a range back to front)."""
         from tabs import common
 
         sample: tuple[float, float] | None = None
@@ -337,4 +363,6 @@ class ClassicCleanup:
             gate=self.gate.use.get(),
             gate_threshold=self.gate_threshold.get(),
             gate_ratio=self.gate_ratio.get(),
+            between=self.span.span(duration or None) if self.span_on.get() else None,
+            rate=rate,
         )

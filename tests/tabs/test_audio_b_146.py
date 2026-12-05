@@ -63,3 +63,38 @@ def test_voice_changer_span_must_make_sense(ui, media):
         tab.span_on.set(False)
     assert ui.dialogs.warnings()
     assert not ui.ffmpeg_commands()
+
+
+@pytest.mark.gui
+@pytest.mark.ffmpeg
+def test_laugh_track_only_between(ui, media, outdir):
+    ui.reset()
+    tab = ui.open("Laugh Track Remover")
+    c = tab._classic
+    tab._src_var.set(media["h264"])  # 6 s of 440 Hz
+    tab._engine_var.set("ffmpeg")
+    tab._export_mode.set("audio")
+    c.profile.use.set(False)
+    c.eq.use.set(True)  # a deep dip right where the tone is
+    c.eq_low.set("300")
+    c.eq_high.set("600")
+    c.eq_depth.set(24)
+    c.span_on.set(True)
+    c.span.set(2.0, 4.0)
+    out = str(outdir / "laughs_span.wav")
+    tab._out_var.set(out)
+    try:
+        tab._render()
+        ui.wait_idle(120)
+    finally:  # the page is shared with the other tests
+        c.span_on.set(False)
+        c.profile.use.set(True)
+        c.eq.use.set(False)
+        c.eq_depth.set(8)
+        c.eq_high.set("5000")
+        tab._export_mode.set("video")
+    _ok(ui)
+    lv = levels(out, 0.5)
+    untouched = lv[0:4] + lv[9:12]
+    assert max(untouched) - min(untouched) < 1.0  # the theme tune left alone
+    assert all(v < lv[0] - 10 for v in lv[5:8])

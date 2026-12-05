@@ -11,6 +11,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 
 from core import ffmpeg as ff
+from core.ops import audio_span
 from core.queue_manager import TaskContext
 
 #: where canned laughter sits, low and high (Hz): the EQ step's band unless changed
@@ -38,10 +39,28 @@ class Cleanup:
     gate: bool = False  # duck what's below a threshold
     gate_threshold: float = -30
     gate_ratio: float = 4
+    #: (start, end or None for the end): clean only there - theme tunes and
+    #: credits outside it stay as they are (None: everywhere)
+    between: tuple[float, float | None] | None = None
+    rate: int = 48000  # the source's sample rate (for *between*)
 
 
 def filter_chain(c: Cleanup) -> str | None:
     """The -af chain (None: no step is on)."""
+    filters = _steps(c)
+    if not filters:
+        return None
+    chain = ",".join(filters)
+    if c.between is None:
+        return chain
+    # the surround mixes come out stereo: the untouched parts are made stereo too
+    layout = "stereo" if c.centre and c.channels >= 6 else ""
+    start, end = c.between
+    return audio_span.only_between(chain, start, end, rate=c.rate, layout=layout, tag="lt")
+
+
+def _steps(c: Cleanup) -> list[str]:
+    """The filters of the steps that are on, in order."""
     filters: list[str] = []
     if c.profile:
         denoise = f"nr={c.reduction:.0f}:nf={c.noise_floor:.0f}:tn=1"
@@ -75,7 +94,7 @@ def filter_chain(c: Cleanup) -> str | None:
         filters.append(
             f"acompressor=threshold={c.gate_threshold:.0f}dB:ratio={c.gate_ratio:.1f}:attack=5:release=200:makeup=2"
         )
-    return ",".join(filters) if filters else None
+    return filters
 
 
 def preview_cmd(src: str, af: str, title: str) -> list[str]:
