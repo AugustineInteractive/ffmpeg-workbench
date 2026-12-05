@@ -3,5 +3,12 @@
   "crossfader.fade_ends_hint": "in from black at the very start, out to black at the end (0 = off)",
   "trimmer.snap_to_keyframe": "⇤ Start on the nearest keyframe",
   "trimmer.snap_to_keyframe_tip": "A lossless cut can only start on a keyframe (the small ticks on the timeline). This moves your start there, so the clip starts exactly where you see it.",
-  "trimmer.no_keyframes_yet": "Still looking for the video's keyframes - try again in a moment."
+  "trimmer.no_keyframes_yet": "Still looking for the video's keyframes - try again in a moment.",
+  "splitter.or_a_clip_per": "Or a clip for each:",
+  "splitter.from_chapters": "chapter of the video",
+  "splitter.from_clipboard": "time in a list I copied",
+  "splitter.from_clipboard_tip": "Copy a list of times first, one per line, such as '0:00 Intro' or '12:30 - Part two'. Each clip runs from its time to the next one and is named after its title.",
+  "splitter.too_many_cues": "That would make {n} clips - at most {max} at a time.",
+  "splitter.no_chapters": "This video has no chapters.",
+  "splitter.no_times_on_clipboard": "No times found on the clipboard. Copy a list with one time per line, such as '0:00 Intro' or '12:30 - Part two', then try again."
 }

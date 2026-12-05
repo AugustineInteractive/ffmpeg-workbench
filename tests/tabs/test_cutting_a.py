@@ -51,3 +51,81 @@ def test_trimmer_snap_before_keyframes_are_known_says_so(ui):
     tab = ui.open("Quick Trimmer")
     tab._snap_start()
     assert "keyframes" in ui.console_text(tab).lower()
+
+
+def _chaptered_video(src: str, folder) -> str:
+    """*src* with three chapters: Opening (0-2 s), Middle (2-4 s), End (4-6 s)."""
+    from core import ffmpeg as ff
+
+    meta = folder / "chapters.txt"
+    meta.write_text(
+        ";FFMETADATA1\n"
+        + "".join(
+            f"[CHAPTER]\nTIMEBASE=1/1000\nSTART={a * 1000}\nEND={b * 1000}\ntitle={name}\n"
+            for a, b, name in ((0, 2, "Opening"), (2, 4, "Middle"), (4, 6, "End"))
+        )
+    )
+    out = str(folder / "chaptered.mp4")
+    ff.check(
+        [
+            ff.ffmpeg_path(),
+            "-y",
+            "-i",
+            src,
+            "-i",
+            str(meta),
+            "-map",
+            "0",
+            "-map_chapters",
+            "1",
+            "-c",
+            "copy",
+            out,
+        ]
+    )
+    return out
+
+
+@pytest.mark.gui
+@pytest.mark.ffmpeg
+def test_splitter_makes_a_clip_per_chapter(ui, media, tmp_path):
+    import os
+
+    from core import ffmpeg as ff
+
+    src = _chaptered_video(media["h264"], tmp_path)
+    tab = ui.open("Manual Multi-Splitter")
+    tab.load_file(src)
+    ui.wait_idle(60)
+    tab.fill_bar.fill_chapters()
+    assert [r.suffix.get() for r in tab.split_rows] == ["_01 Opening", "_02 Middle", "_03 End"]
+    tab.copy_mode.set(False)
+    tab._render_all()
+    ui.wait_idle(180)
+    base = os.path.splitext(src)[0]
+    for i, name in enumerate(("Opening", "Middle", "End"), start=1):
+        part = f"{base}_0{i} {name}.mp4"
+        assert ff.probe(part, use_cache=False).duration == pytest.approx(2.0, abs=0.1)
+
+
+@pytest.mark.gui
+@pytest.mark.ffmpeg
+def test_splitter_fills_from_a_copied_list_and_says_when_it_cannot(ui, media):
+    tab = ui.open("Manual Multi-Splitter")
+    tab.load_file(media["h264"])
+    ui.wait_idle(60)
+    tab.clipboard_clear()
+    tab.clipboard_append("0:00 Intro\n0:01.5 - The bit in the middle\n0:04 Outro\n")
+    tab.fill_bar.fill_clipboard()
+    rows = [(r.start.get(), r.end.get(), r.suffix.get()) for r in tab.split_rows]
+    assert rows == [
+        ("00:00:00.000", "00:00:01.500", "_01 Intro"),
+        ("00:00:01.500", "00:00:04.000", "_02 The bit in the middle"),
+        ("00:00:04.000", "00:00:06.000", "_03 Outro"),
+    ]
+    tab.clipboard_clear()
+    tab.clipboard_append("nothing useful here")
+    tab.fill_bar.fill_clipboard()
+    assert len(ui.dialogs.warnings()) == 1 and len(tab.split_rows) == 3  # said so; list stays
+    tab.fill_bar.fill_chapters()  # a video without chapters says so too
+    assert len(ui.dialogs.warnings()) == 2 and len(tab.split_rows) == 3

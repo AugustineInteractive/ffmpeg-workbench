@@ -1,8 +1,8 @@
 {
  "settings": {
   "copy_mode": true,
-  "every_var": "60",
-  "parts_var": "4",
+  "fill_bar.every_var": "60",
+  "fill_bar.parts_var": "4",
   "src_row.var": ""
  },
  "tree": {
@@ -675,6 +675,106 @@
       "background": "#1A1A1A",
       "children": [
        {
+        "activebackground": "#E2E2E2",
+        "activeforeground": "#1A1A1A",
+        "background": "#1A1A1A",
+        "borderwidth": 0,
+        "class": "Label",
+        "disabledforeground": "#2C2C2C",
+        "font": "<ui> 10",
+        "foreground": "#E2E2E2",
+        "has_image": false,
+        "pack": {
+         "anchor": "center",
+         "expand": "0",
+         "fill": "none",
+         "ipadx": "0",
+         "ipady": "0",
+         "padx": "0",
+         "pady": "0",
+         "side": "left"
+        },
+        "text": "Or a clip for each:"
+       },
+       {
+        "activebackground": "#1C1C1C",
+        "activeforeground": "#FFFFFF",
+        "background": "#212121",
+        "borderwidth": 0,
+        "class": "Button",
+        "cursor": "hand2",
+        "disabledforeground": "#2C2C2C",
+        "font": "<ui> 10",
+        "foreground": "#E2E2E2",
+        "has_command": true,
+        "has_image": false,
+        "highlightthickness": 0,
+        "pack": {
+         "anchor": "center",
+         "expand": "0",
+         "fill": "none",
+         "ipadx": "0",
+         "ipady": "0",
+         "padx": "4",
+         "pady": "0",
+         "side": "left"
+        },
+        "relief": "flat",
+        "text": "chapter of the video"
+       },
+       {
+        "activebackground": "#1C1C1C",
+        "activeforeground": "#FFFFFF",
+        "background": "#212121",
+        "binds": [
+         "<Button>",
+         "<Enter>",
+         "<Leave>"
+        ],
+        "borderwidth": 0,
+        "class": "Button",
+        "cursor": "hand2",
+        "disabledforeground": "#2C2C2C",
+        "font": "<ui> 10",
+        "foreground": "#E2E2E2",
+        "has_command": true,
+        "has_image": false,
+        "highlightthickness": 0,
+        "pack": {
+         "anchor": "center",
+         "expand": "0",
+         "fill": "none",
+         "ipadx": "0",
+         "ipady": "0",
+         "padx": "4",
+         "pady": "0",
+         "side": "left"
+        },
+        "relief": "flat",
+        "text": "time in a list I copied"
+       }
+      ],
+      "class": "Frame",
+      "pack": {
+       "anchor": "center",
+       "expand": "0",
+       "fill": "x",
+       "ipadx": "0",
+       "ipady": "0",
+       "padx": "0",
+       "pady": "(0, 10)",
+       "side": "top"
+      },
+      "pack_order": [
+       0,
+       1,
+       2
+      ]
+     },
+     {
+      "background": "#1A1A1A",
+      "children": [
+       {
         "background": "#1A1A1A",
         "binds": [
          "<Configure>"
@@ -1023,7 +1123,8 @@
     },
     "pack_order": [
      0,
-     1
+     1,
+     2
     ],
     "padx": 10,
     "pady": 10,

@@ -8,7 +8,7 @@ from __future__ import annotations
 import os
 import re
 import tkinter as tk
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from tkinter import messagebox
 
@@ -16,7 +16,17 @@ from core import ffmpeg as ff
 from core import outputs
 from core.hardware import get_video_duration
 from core.i18n import t, t_or
-from core.ops.splitter import MAX_CLIPS, clip_command, equal_parts, every
+from core.ops.splitter import (
+    MAX_CLIPS,
+    Cue,
+    chapter_clips,
+    clip_command,
+    cue_clips,
+    cue_marks,
+    equal_parts,
+    every,
+    suffix_for,
+)
 from core.queue_manager import Hooks, TaskContext
 from core.scaling import px
 from core.timecode import Timecode
@@ -120,6 +130,103 @@ class _SplitRow:
         return cls(row, start_var, end_var, suffix_var, num)
 
 
+class FillBar:
+    """Fill the list in one go: equal parts, a part every N seconds, a clip per
+    chapter of the video, or a clip per time in a list copied to the clipboard.
+    *fill(ranges, names)* replaces the list."""
+
+    def __init__(
+        self,
+        bar: tk.Frame,
+        box: tk.Misc,
+        *,
+        duration: Callable[[], float],
+        source: Callable[[], str],
+        fill: Callable[[Sequence[tuple[float, float]], Sequence[str]], object],
+    ) -> None:
+        self._bar, self._duration, self._source, self._fill = bar, duration, source, fill
+        tk.Label(
+            bar, text=t_or("splitter.fill_with", "Fill with:"), bg=CLR["bg"], fg=CLR["fg"]
+        ).pack(side="left", padx=px(16, 4))
+        self.parts_var = tk.StringVar(value="4")
+        tk.Entry(bar, textvariable=self.parts_var, width=4).pack(side="left")
+        self._button(bar, t_or("splitter.equal_parts", "equal parts"), self.fill_equal)
+        tk.Label(
+            bar, text=t_or("splitter.or_every", "or one every"), bg=CLR["bg"], fg=CLR["fg"]
+        ).pack(side="left", padx=px(8, 4))
+        self.every_var = tk.StringVar(value="60")
+        tk.Entry(bar, textvariable=self.every_var, width=5).pack(side="left")
+        self._button(bar, t_or("splitter.seconds_fill", "seconds"), self.fill_every)
+        cues = tk.Frame(box, bg=CLR["bg"])
+        cues.pack(fill="x", pady=px(0, 10))
+        tk.Label(cues, text=t("splitter.or_a_clip_per"), bg=CLR["bg"], fg=CLR["fg"]).pack(
+            side="left"
+        )
+        self._button(cues, t("splitter.from_chapters"), self.fill_chapters)
+        paste = self._button(cues, t("splitter.from_clipboard"), self.fill_clipboard)
+        add_tooltip(paste, t("splitter.from_clipboard_tip"))
+
+    @staticmethod
+    def _button(row: tk.Misc, text: str, command: Callable[[], object]) -> tk.Button:
+        btn = tk.Button(row, text=text, command=command, bg=CLR["panel"], fg=CLR["fg"])
+        btn.pack(side="left", padx=px(4))
+        return btn
+
+    def _warn(self, text: str) -> None:
+        messagebox.showwarning(t("common.warning"), text, parent=self._bar)
+
+    def fill_equal(self) -> None:
+        try:
+            parts = int(
+                common.number(self.parts_var.get(), t_or("splitter.parts", "Parts"), 1, MAX_CLIPS)
+            )
+        except ValueError as exc:
+            self._warn(str(exc))
+            return
+        self._fill(equal_parts(self._duration(), parts), ())
+
+    def fill_every(self) -> None:
+        try:
+            seconds = common.number(
+                self.every_var.get(), t_or("splitter.seconds", "Seconds"), 0.1, 1e6
+            )
+            ranges = every(self._duration(), seconds)
+        except ValueError as exc:
+            self._warn(str(exc))
+            return
+        self._fill(ranges, ())
+
+    def _fill_cues(self, cues: Sequence[Cue]) -> None:
+        if len(cues) > MAX_CLIPS:
+            self._warn(t("splitter.too_many_cues", n=len(cues), max=MAX_CLIPS))
+            return
+        self._fill([(a, b) for a, b, _title in cues], [title for _a, _b, title in cues])
+
+    def fill_chapters(self) -> None:
+        """A clip per chapter, named after it."""
+        info = ff.try_probe(self._source()) if self._source() else None
+        if info is None:
+            self._warn(t("common.no_input"))
+            return
+        cues = chapter_clips(info.chapters, self._duration())
+        if not cues:
+            self._warn(t("splitter.no_chapters"))
+            return
+        self._fill_cues(cues)
+
+    def fill_clipboard(self) -> None:
+        """A clip from each time in a list on the clipboard ("0:00 Intro") to the next."""
+        try:
+            text = self._bar.clipboard_get()
+        except tk.TclError:
+            text = ""
+        cues = cue_clips(cue_marks(text), self._duration())
+        if not cues:
+            self._warn(t("splitter.no_times_on_clipboard"))
+            return
+        self._fill_cues(cues)
+
+
 class MultiSplitterTab(BaseTab):
     def __init__(self, parent: tk.Misc) -> None:
         super().__init__(parent)
@@ -216,78 +323,39 @@ class MultiSplitterTab(BaseTab):
             bg=CLR["panel"],
             fg=CLR["fg"],
         ).pack(side="left")
-        self._build_fill(btn_f)
+        self.fill_bar = FillBar(
+            btn_f,
+            self.splits_container,
+            duration=lambda: self.duration,
+            source=lambda: self.file_path,
+            fill=self._fill,
+        )
 
         self.rows_frame = scroll_body(self.splits_container, height=230)
 
         # Add first row by default
         self._add_row()
 
-    def _build_fill(self, bar: tk.Frame) -> None:
-        """Fill the list in one go: equal parts, or a part every N seconds."""
-        tk.Label(
-            bar, text=t_or("splitter.fill_with", "Fill with:"), bg=CLR["bg"], fg=CLR["fg"]
-        ).pack(side="left", padx=px(16, 4))
-        self.parts_var = tk.StringVar(value="4")
-        tk.Entry(bar, textvariable=self.parts_var, width=4).pack(side="left")
-        tk.Button(
-            bar,
-            text=t_or("splitter.equal_parts", "equal parts"),
-            command=self._fill_equal,
-            bg=CLR["panel"],
-            fg=CLR["fg"],
-        ).pack(side="left", padx=px(4))
-        tk.Label(
-            bar, text=t_or("splitter.or_every", "or one every"), bg=CLR["bg"], fg=CLR["fg"]
-        ).pack(side="left", padx=px(8, 4))
-        self.every_var = tk.StringVar(value="60")
-        tk.Entry(bar, textvariable=self.every_var, width=5).pack(side="left")
-        tk.Button(
-            bar,
-            text=t_or("splitter.seconds_fill", "seconds"),
-            command=self._fill_every,
-            bg=CLR["panel"],
-            fg=CLR["fg"],
-        ).pack(side="left", padx=px(4))
-
     def hotkey_actions(self) -> dict[str, Callable[[], object]]:
         """This tool's own hotkeys (core/hotkeys.py; tabs/kit/contracts.py HasHotkeys)."""
         return {
             "add_clip": self._add_row,
-            "equal_parts": self._fill_equal,
+            "equal_parts": self.fill_bar.fill_equal,
         }
 
-    def _fill_equal(self) -> None:
-        try:
-            parts = int(
-                common.number(self.parts_var.get(), t_or("splitter.parts", "Parts"), 1, MAX_CLIPS)
-            )
-        except ValueError as exc:
-            messagebox.showwarning(t("common.warning"), str(exc), parent=self)
-            return
-        self._fill(equal_parts(self.duration, parts))
-
-    def _fill_every(self) -> None:
-        try:
-            seconds = common.number(
-                self.every_var.get(), t_or("splitter.seconds", "Seconds"), 0.1, 1e6
-            )
-            ranges = every(self.duration, seconds)
-        except ValueError as exc:
-            messagebox.showwarning(t("common.warning"), str(exc), parent=self)
-            return
-        self._fill(ranges)
-
-    def _fill(self, ranges: list[tuple[float, float]]) -> None:
-        """Replace the list with *ranges* (start, end)."""
+    def _fill(self, ranges: Sequence[tuple[float, float]], names: Sequence[str] = ()) -> None:
+        """Replace the list with *ranges* (start, end), each file named after
+        its entry in *names* when there is one."""
         if self.duration <= 0:
             messagebox.showwarning(t("common.warning"), t("common.no_input"), parent=self)
             return
         for r in list(self.split_rows):
             r.frame.destroy()
         self.split_rows = []
-        for a, b in ranges:
+        for i, (a, b) in enumerate(ranges):
             self._add_row(a, b)
+            if i < len(names) and self.split_rows:
+                self.split_rows[-1].suffix.set(suffix_for(i + 1, names[i]))
 
     def _build_output(self) -> None:
         """The button and the log."""

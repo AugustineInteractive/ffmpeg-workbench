@@ -8,6 +8,7 @@ import pytest
 from core import encoders as enc
 from core import ffmpeg as ff
 from core.ops import crossfader as xf
+from core.ops import splitter as sp
 from core.ops import trim
 
 
@@ -127,3 +128,51 @@ def test_trimmer_finds_every_keyframe(media):
     # the test clip has a keyframe every 30 frames (1 s)
     assert trim.keyframe_times(media["h264"]) == pytest.approx([0, 1, 2, 3, 4, 5], abs=0.01)
     assert trim.keyframe_times(media["mp3"]) == []  # no picture, no keyframes
+
+
+# ── Manual Multi-Splitter: a clip per chapter or per listed time ─────────────
+
+
+def test_splitter_reads_a_pasted_list_of_times():
+    text = "0:00 Intro\n1:30 - Verse one\n\n  2:45  \nnot a time\n1:02:03.5 | Finale\n"
+    assert sp.cue_marks(text) == [
+        (0.0, "Intro"),
+        (90.0, "Verse one"),
+        (3723.5, "Finale"),
+        (165.0, ""),
+    ]
+    srt = "1\n00:00:05,000 --> 00:00:09,000\nHello\n\n2\n00:00:10,000 --> 00:00:12,000\nBye\n"
+    assert sp.cue_marks(srt) == [(5.0, "Hello"), (10.0, "Bye")]
+
+
+def test_splitter_clips_run_from_each_time_to_the_next():
+    marks = [(90.0, "Two"), (0.0, "One"), (90.0, "Again"), (500.0, "Too late"), (150.0, "")]
+    assert sp.cue_clips(marks, 200.0) == [
+        (0.0, 90.0, "One"),
+        (90.0, 150.0, "Two"),
+        (150.0, 200.0, ""),
+    ]
+    assert sp.cue_clips([], 10.0) == []
+
+
+def test_splitter_clips_from_chapters():
+    chapters = [
+        {"start_time": "0.000000", "end_time": "2.000000", "tags": {"title": "Opening"}},
+        {"start_time": "2.000000", "end_time": "9.000000"},
+        {"start_time": "bad", "end_time": "1"},
+        {"start_time": "6.000000", "end_time": "6.010000", "tags": {"title": "Blip"}},
+    ]
+    assert sp.chapter_clips(chapters, 6.0) == [(0.0, 2.0, "Opening"), (2.0, 6.0, "")]
+
+
+@pytest.mark.parametrize(
+    ("n", "title", "want"),
+    [
+        (3, "Chorus", "_03 Chorus"),
+        (12, '  AC/DC: "Live"?  ', "_12 AC DC Live"),
+        (1, "", "_clip1"),
+        (2, " ... ", "_clip2"),
+    ],
+)
+def test_splitter_names_clips_after_their_titles(n, title, want):
+    assert sp.suffix_for(n, title) == want

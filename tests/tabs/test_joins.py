@@ -152,11 +152,11 @@ def test_splitter_parts_cover_the_whole_video():
 def test_splitter_fills_its_list(ui, media):
     tab = ui.open("Manual Multi-Splitter")
     tab.on_source_loaded(media["h264"])
-    tab.parts_var.set("12")
-    tab._fill_equal()
+    tab.fill_bar.parts_var.set("12")
+    tab.fill_bar.fill_equal()
     assert len(tab.split_rows) == 12  # past the old limit of 10
-    tab.every_var.set("2")
-    tab._fill_every()
+    tab.fill_bar.every_var.set("2")
+    tab.fill_bar.fill_every()
     assert len(tab.split_rows) == 3  # a 6 s video
     assert tab.split_rows[-1].end.get().startswith("00:00:06")
 

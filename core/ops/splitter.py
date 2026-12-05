@@ -6,8 +6,13 @@ Pure functions: values in, FFmpeg arguments out - no widgets, no Tk.
 
 from __future__ import annotations
 
+import re
+from collections.abc import Mapping, Sequence
+from typing import Any
+
 from core import encoders as enc
 from core import ffmpeg as ff
+from core.ops.chapters import parse_chapter_text
 
 
 def clip_command(
@@ -57,3 +62,57 @@ def every(total: float, seconds: float) -> list[tuple[float, float]]:
         out.append((t, min(total, t + seconds)))
         t += seconds
     return out
+
+
+Cue = tuple[float, float, str]  # start, end, title
+
+
+def cue_clips(marks: Sequence[tuple[float, str]], total: float) -> list[Cue]:
+    """Clips from a list of start times with titles ("0:00 Intro", a chapter
+    list): each runs to the next start, the last to *total*.  Times past the
+    end are dropped; the same time twice counts once (its first title)."""
+    starts: dict[float, str] = {}
+    for at, title in sorted(marks, key=lambda m: m[0]):
+        if 0 <= at < total - 0.04:
+            starts.setdefault(round(at, 3), title.strip())
+    times = sorted(starts)
+    return [
+        (a, times[i + 1] if i + 1 < len(times) else total, starts[a]) for i, a in enumerate(times)
+    ]
+
+
+def chapter_clips(chapters: Sequence[Mapping[str, Any]], total: float) -> list[Cue]:
+    """A clip per chapter of a video (ffprobe's chapter list), named after its title."""
+    out: list[Cue] = []
+    for ch in chapters:
+        try:
+            a, b = float(ch.get("start_time", 0)), float(ch.get("end_time", total))
+        except (TypeError, ValueError):
+            continue
+        b = min(b, total) if total > 0 else b
+        if b - a > 0.04:
+            tags: Mapping[str, Any] = ch.get("tags") or {}
+            out.append((a, b, str(tags.get("title", "")).strip()))
+    return out
+
+
+def suffix_for(number: int, title: str) -> str:
+    """A clip's file-name suffix from its title: "_03 Chorus" (just "_clip3"
+    without one); characters no file name may hold are left out."""
+    safe = re.sub(r'[\\/:*?"<>|\x00-\x1f]+', " ", title)
+    safe = re.sub(r"\s+", " ", safe).strip(" .")[:60]
+    return f"_{number:02d} {safe}" if safe else f"_clip{number}"
+
+
+_BARE_TIME = re.compile(r"^\s*((?:\d+:)?\d{1,2}:\d{2}(?:[.,]\d+)?)\s*$")
+
+
+def cue_marks(text: str) -> list[tuple[float, str]]:
+    """[(seconds, title)] from a pasted list: "0:00 Intro" / "12:30 - Part two"
+    lines, bare times ("1:02:03.5", untitled), or subtitle cues."""
+    marks = parse_chapter_text(text)
+    for line in text.splitlines():
+        m = _BARE_TIME.match(line)
+        if m:
+            marks.append((ff.parse_time(m.group(1).replace(",", ".")), ""))
+    return marks
