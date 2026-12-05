@@ -100,12 +100,16 @@ _TMP = re.compile(r"(/tmp|/var/folders)/[^\s'\"]*?/")
 _RANDOM = re.compile(r"\b([A-Za-z]+_)[a-z0-9_]{8}(?=/)")  # tempfile.mkdtemp's names
 
 
+_APP = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+_HOME = os.path.expanduser("~")
+
+
 def normalise_command(cmd: list[str], replacements: dict[str, str]) -> list[str]:
     """*cmd* with machine-specific paths swapped for names, so it compares anywhere."""
     out = []
     for arg in cmd:
         s = str(arg)
-        for real, name in replacements.items():
+        for real, name in {**replacements, _APP: "<app>", _HOME: "<home>"}.items():
             if real:
                 s = s.replace(real, name)
         out.append(_RANDOM.sub(r"\1XXXXXXXX", _TMP.sub("<tmp>/", s)))
