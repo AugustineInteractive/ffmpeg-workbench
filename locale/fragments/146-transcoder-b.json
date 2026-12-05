@@ -7,5 +7,7 @@
   "encode_queue.move_down_button": "▼ Move down",
   "encode_queue.nothing_to_retry_title": "Nothing to retry",
   "encode_queue.nothing_to_retry_message": "Choose a job that failed or was cancelled. With none chosen, Retry runs every job that failed again.",
-  "encode_queue.choose_a_waiting_job_to_move": "Choose a job that is still waiting: only those can move."
+  "encode_queue.choose_a_waiting_job_to_move": "Choose a job that is still waiting: only those can move.",
+  "presets.try_a_sample_button": "Try it on {seconds} seconds first",
+  "presets.sample_result": "Sample saved as {name} ({size}). The whole file would come out at about {total}."
 }

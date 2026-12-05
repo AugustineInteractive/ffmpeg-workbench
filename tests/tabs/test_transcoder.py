@@ -73,6 +73,48 @@ def test_preset_run_with_hostile_file_name(ui, media, tmp_path, outdir):
     assert info.has_audio and not info.has_video
 
 
+def test_preset_sample_commands():
+    from core.ops import presets as pr
+
+    assert pr.sample_window(60.0) == (20.0, 10.0)  # a third of the way in
+    assert pr.sample_window(25.0) == (25 / 3, 10.0)
+    assert pr.sample_window(12.0) == (0.0, 12.0)  # short: all of it
+    assert pr.sample_window(0.0) == (0.0, 10.0)
+    cmd = pr.sample_command("-i {INPUT} -c:v libx264 {OUTPUT}", "a.mp4", "s.mp4", 20, 10)
+    assert cmd[-9:] == [
+        *("-ss", "20.000", "-t", "10.000", "-i", "a.mp4"),
+        *("-c:v", "libx264", "s.mp4"),
+    ]
+    # the source read some other way (inside a filter): the result is cut instead
+    cmd = pr.sample_command(
+        "-f lavfi -i color=c=red -vf subtitles={INPUT} {OUTPUT}", "a.srt", "s.mp4", 5, 10
+    )
+    assert cmd[-3:] == ["-t", "10.000", "s.mp4"] and "-ss" not in cmd
+    assert pr.estimated_size(1_000_000, 10, 120) == 12_000_000
+    assert pr.estimated_size(1_000_000, 10, 5) == 1_000_000
+
+
+@pytest.mark.gui
+@pytest.mark.ffmpeg
+def test_preset_sample_says_how_big_the_whole_file_would_be(ui, media, outdir):
+    from core.ops import presets as pr
+
+    ui.reset()
+    tab = ui.open("Preset Manager")
+    tab._selected_idx = next(
+        i for i, p in enumerate(tab.presets) if p["cmd"] == pr.BUILT_IN[2]["cmd"]
+    )  # H.265 quick compress
+    tab.quick.src.set(media["h264"])
+    tab.quick.out.set(str(outdir / "whole.mp4"))
+    tab.quick.try_sample()
+    ui.wait_idle(120)
+    _ok(ui)
+    sample = outdir / "whole_sample.mp4"
+    assert sample.exists() and not (outdir / "whole.mp4").exists()
+    assert ff.probe(str(sample), use_cache=False).duration == pytest.approx(6, abs=0.3)
+    assert "whole_sample.mp4" in tab.quick.sample_lbl.cget("text")
+
+
 def test_presets_file_corrupt_is_kept(tmp_path, monkeypatch):
     from core.ops import presets as pr
 

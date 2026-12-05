@@ -144,6 +144,41 @@ def build_command(template: str, src: str, out: str) -> list[str]:
     return [ff.ffmpeg_path(), "-hide_banner", "-nostdin", "-y", *final]
 
 
+#: how long a trial run of a preset is
+SAMPLE_SECONDS = 10.0
+
+
+def sample_window(duration: float, seconds: float = SAMPLE_SECONDS) -> tuple[float, float]:
+    """(start, length) of a trial run: *seconds* from a third of the way in
+    (past any quiet opening, where most videos look like the rest), or the
+    whole file when it is that short."""
+    if duration <= 0:
+        return 0.0, seconds
+    if duration <= seconds * 1.5:
+        return 0.0, duration
+    return min(duration / 3, duration - seconds), seconds
+
+
+def sample_command(template: str, src: str, out: str, start: float, length: float) -> list[str]:
+    """build_command() for only *length* seconds from *start*: the source is
+    read from there (``-ss``/``-t`` before its ``-i``), or - when the template
+    reads it some other way - the result is cut to *length*."""
+    cmd = build_command(template, src, out)
+    span = ["-ss", f"{start:.3f}", "-t", f"{length:.3f}"]
+    for i in range(len(cmd) - 1):
+        if cmd[i] == "-i" and cmd[i + 1] == src:
+            return [*cmd[:i], *span, *cmd[i:]]
+    at = len(cmd) - 1 - cmd[::-1].index(out)
+    return [*cmd[:at], "-t", f"{length:.3f}", *cmd[at:]]
+
+
+def estimated_size(sample_bytes: int, sample_seconds: float, duration: float) -> int:
+    """The whole file's size, judged from a trial run of *sample_seconds*."""
+    if sample_seconds <= 0 or duration <= 0:
+        return sample_bytes
+    return round(sample_bytes * max(1.0, duration / sample_seconds))
+
+
 def load_presets() -> tuple[list[Preset], str]:
     """(presets, warning).  A file that can't be read is set aside, never overwritten."""
     presets: list[Preset] = list(BUILT_IN)

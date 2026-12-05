@@ -4,8 +4,8 @@
   "editor[ed_cat_var]": "",
   "editor[ed_desc_var]": "",
   "editor[ed_name_var]": "",
-  "run_out_var": "",
-  "run_src_var": "",
+  "quick.out": "",
+  "quick.src": "",
   "search_var": ""
  },
  "tree": {
@@ -1453,6 +1453,56 @@
             "relief": "flat",
             "text": "▶  RUN NOW",
             "width": 24
+           },
+           {
+            "activebackground": "#1C1C1C",
+            "activeforeground": "#FFFFFF",
+            "background": "#212121",
+            "borderwidth": 0,
+            "class": "Button",
+            "cursor": "hand2",
+            "disabledforeground": "#2C2C2C",
+            "font": "<ui> 10",
+            "foreground": "#E2E2E2",
+            "has_command": true,
+            "has_image": false,
+            "highlightthickness": 0,
+            "pack": {
+             "anchor": "center",
+             "expand": "0",
+             "fill": "x",
+             "ipadx": "0",
+             "ipady": "0",
+             "padx": "0",
+             "pady": "(0, 4)",
+             "side": "top"
+            },
+            "relief": "flat",
+            "text": "Try it on 10 seconds first"
+           },
+           {
+            "activebackground": "#E2E2E2",
+            "activeforeground": "#1A1A1A",
+            "anchor": "w",
+            "background": "#1A1A1A",
+            "borderwidth": 0,
+            "class": "Label",
+            "disabledforeground": "#2C2C2C",
+            "font": "<ui> 10",
+            "foreground": "#3A8EE6",
+            "has_image": false,
+            "justify": "left",
+            "pack": {
+             "anchor": "center",
+             "expand": "0",
+             "fill": "x",
+             "ipadx": "0",
+             "ipady": "0",
+             "padx": "0",
+             "pady": "0",
+             "side": "top"
+            },
+            "wraplength": 300
            }
           ],
           "class": "Labelframe",
@@ -1471,7 +1521,9 @@
           "pack_order": [
            0,
            1,
-           2
+           2,
+           3,
+           4
           ],
           "padx": 10,
           "pady": 8,

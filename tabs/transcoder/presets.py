@@ -16,11 +16,14 @@ import os
 import re
 import tkinter as tk
 from collections.abc import Callable
+from functools import partial
 from tkinter import messagebox, scrolledtext, ttk
 
 from core import ffmpeg as ff
+from core import storage
 from core.i18n import Labels, t, t_or
 from core.ops import presets as pr
+from core.outputs import free_name
 from core.scaling import px
 from tabs.base_tab import CLR, MONO_FONT, UI_FONT, BaseTab, make_header
 from tabs.kit import dialogs
@@ -488,6 +491,18 @@ class QuickRun:
 
         self.btn = page.make_render_btn(run_lf, t("presets.run_now_button"), self.run)
         self.btn.pack(pady=px(4), fill="x")
+        self.sample_btn = tk.Button(
+            run_lf,
+            text=t("presets.try_a_sample_button", seconds=f"{pr.SAMPLE_SECONDS:g}"),
+            bg=CLR["panel"],
+            fg=CLR["fg"],
+            command=self.try_sample,
+        )
+        self.sample_btn.pack(pady=px(0, 4), fill="x")
+        self.sample_lbl = tk.Label(
+            run_lf, text="", fg=CLR["accent"], justify="left", anchor="w", wraplength=px(300)
+        )
+        self.sample_lbl.pack(fill="x")
 
         # Console
         self.console = scrolledtext.ScrolledText(  # narrow when it must, wide when it can
@@ -505,21 +520,79 @@ class QuickRun:
             ext = (chosen.get("ext") if chosen else "") or ".mp4"
             self.out.set(self._page.suggest_output(p, "preset", ext))
 
-    def run(self) -> None:
+    def _chosen(self) -> tuple[dict[str, str], str] | None:
+        """The chosen preset and the file to run it on (asked for if not given)."""
         p = self._preset()
         if p is None:
             messagebox.showinfo(t("msg.no_preset_title"), t("msg.select_preset"), parent=self._page)
-            return
+            return None
         src = self.src.get().strip()
         if not src:
             src = dialogs.askopenfilename(filetypes=[("Video", "*.mp4 *.mov *.mkv *.avi *.webm")])
         if not src:
-            return
+            return None
         if not os.path.isfile(src):
             messagebox.showwarning(
                 t("common.warning"), t("presets.file_not_found_src", src=src), parent=self._page
             )
+            return None
+        return p, src
+
+    def try_sample(self) -> None:
+        """Run the preset on a few seconds of the file, next to where the whole
+        result would go, then say how big the whole file would come out."""
+        chosen = self._chosen()
+        if chosen is None:
             return
+        p, src = chosen
+        self.src.set(src)
+        ext = p.get("ext") or ".mp4"
+        out = self.out.get().strip() or self._page.suggest_output(src, "preset", ext)
+        stem, out_ext = os.path.splitext(out)
+        sample = free_name(f"{stem}_sample{out_ext or ext}", {os.path.normcase(src)})
+        duration = ff.duration_of(src) or 0.0
+        start, length = pr.sample_window(duration)
+        try:
+            cmd = pr.sample_command(p.get("cmd", ""), src, sample, start, length)
+        except ValueError as exc:
+            messagebox.showwarning(t("common.warning"), str(exc), parent=self._page)
+            return
+        self.sample_lbl.config(text="")
+        self.console.insert(
+            tk.END, f"\n▶ Sample of preset: {p['name']}\n$ {' '.join(map(_quote, cmd))}\n\n"
+        )
+        self.console.see(tk.END)
+        self._page.run_ffmpeg(
+            cmd,
+            self.console,
+            on_done=partial(self._sample_done, sample, length, duration),
+            btn=self.sample_btn,
+            duration=length,
+            output=sample,
+            inputs=[src],
+            name=f"Preset sample: {p['name']}",
+        )
+
+    def _sample_done(self, sample: str, length: float, duration: float, rc: int) -> None:
+        if rc != 0 or not os.path.isfile(sample):
+            self._page.show_result(rc, sample)
+            return
+        size = os.path.getsize(sample)
+        whole = pr.estimated_size(size, length, duration)
+        self.sample_lbl.config(
+            text=t(
+                "presets.sample_result",
+                name=os.path.basename(sample),
+                size=storage.human(size),
+                total=storage.human(whole),
+            )
+        )
+
+    def run(self) -> None:
+        chosen = self._chosen()
+        if chosen is None:
+            return
+        p, src = chosen
         ext = p.get("ext") or ".mp4"
         out = self.out.get().strip() or self._page.suggest_output(src, "preset", ext)
         out = self._page.confirm_output(out, [src], default_ext=ext)
