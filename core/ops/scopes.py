@@ -1,11 +1,15 @@
 """
 core/ops/scopes.py - Video Scopes (tabs/visuals/scopes.py): waveform, RGB parade,
 histogram, vectorscope and false colour, beside or below the picture (or all four
-in a grid), as a video or one snapshot.
+in a grid), as a video or one snapshot; and a check of the whole video for
+blown highlights, very dark stretches and levels outside broadcast range.
 """
 
 from __future__ import annotations
 
+import re
+from dataclasses import dataclass
+from enum import StrEnum
 from typing import NamedTuple
 
 from core import ffmpeg as ff
@@ -92,6 +96,92 @@ def export_graph(key: str, layout: str, width: int, height: int) -> str:
         f"[0:v]setsar=1,format=yuv420p,split[src][s];[s]{chain(key, bw, bh)}[sc];"
         f"[src][sc]{stack}=inputs=2[v]"
     )
+
+
+# ── Checking the whole video ─────────────────────────────────────────────────
+
+#: pictures a second the whole-video check measures
+CHECK_RATE = 2
+_CHECK_KEYS = ("YAVG", "YHIGH", "BRNG")
+#: 8-bit limited-range levels: a tenth of the picture at white or above is
+#: blown out; an average under about 9 % is very dark; more than 5 % of the
+#: pixels outside 16-235 (or the colour limits) is outside broadcast range
+BLOWN_AT, DARK_BELOW, ILLEGAL_OVER = 234.0, 35.0, 0.05
+
+
+class Issue(StrEnum):
+    """What the whole-video check can find."""
+
+    BLOWN = "blown"  # highlights clipped to white
+    DARK = "dark"  # very dark (under-exposed) picture
+    ILLEGAL = "illegal"  # levels outside broadcast range
+
+
+@dataclass(frozen=True, slots=True)
+class Finding:
+    """One stretch of the video, *start*..*end* seconds, with *issue*."""
+
+    start: float
+    end: float
+    issue: Issue
+
+
+def check_cmd(src: str) -> list[str]:
+    """Measure *src*'s levels a few times a second (printed to the log)."""
+    prints = ",".join(f"metadata=mode=print:key=lavfi.signalstats.{k}" for k in _CHECK_KEYS)
+    # bilinear: no sharpening ringing that would push levels out of range by itself
+    small = "scale=w='min(480,iw)':h=-2:flags=bilinear"
+    graph = f"fps={CHECK_RATE},{small},format=yuv420p,signalstats=stat=brng,{prints}"
+    return [
+        *[ff.ffmpeg_path(), "-hide_banner", "-nostdin", "-i", src],
+        *["-map", "0:v:0", "-an", "-sn", "-vf", graph, "-f", "null", "-"],
+    ]
+
+
+_TIME = re.compile(r"pts_time:\s*(-?[\d.]+)")
+_VALUE = re.compile(r"lavfi\.signalstats\.(\w+)=(-?[\d.]+)")
+
+
+class LevelsCheck:
+    """Reads :func:`check_cmd`'s log line by line and says where the problems are."""
+
+    def __init__(self) -> None:
+        self._now = 0.0
+        self.samples: dict[float, dict[str, float]] = {}
+
+    def feed(self, line: str) -> None:
+        if m := _TIME.search(line):
+            self._now = float(m.group(1))
+        elif m := _VALUE.search(line):
+            self.samples.setdefault(self._now, {})[m.group(1)] = float(m.group(2))
+
+    def issues_at(self, at: float) -> list[Issue]:
+        s = self.samples.get(at, {})
+        found: list[Issue] = []
+        if s.get("YHIGH", 0.0) >= BLOWN_AT:
+            found.append(Issue.BLOWN)
+        if s.get("YAVG", 255.0) < DARK_BELOW:
+            found.append(Issue.DARK)
+        if s.get("BRNG", 0.0) > ILLEGAL_OVER:
+            found.append(Issue.ILLEGAL)
+        return found
+
+    def findings(self) -> list[Finding]:
+        """Each issue's stretches, in time order (a gap of one sample joins them)."""
+        step = 1.0 / CHECK_RATE
+        open_at: dict[Issue, tuple[float, float]] = {}  # issue -> (start, last seen)
+        found: list[Finding] = []
+        for at in sorted(self.samples):
+            now = set(self.issues_at(at))
+            for issue, (start, last) in list(open_at.items()):
+                if issue not in now and at - last > 1.5 * step:
+                    found.append(Finding(start, last + step, issue))
+                    del open_at[issue]
+            for issue in now:
+                start, _last = open_at.get(issue, (at, at))
+                open_at[issue] = (start, at)
+        found += [Finding(s, last + step, i) for i, (s, last) in open_at.items()]
+        return sorted(found, key=lambda f: (f.start, f.issue))
 
 
 def snapshot_cmd(src: str, at: float, graph: str, out: str) -> list[str]:

@@ -154,3 +154,36 @@ def test_colour_match_by_whole_histogram(ui, page, media, outdir):
     ui.wait_idle(240)
     _no_errors(ui)
     ui.assert_media(out, video=True, min_duration=3.5)
+
+
+def test_scopes_check_the_whole_video_and_jump_to_a_problem(ui, page, tmp_path):
+    import subprocess
+
+    from core import ffmpeg as ff
+    from core.ops import scopes as sc
+
+    src = str(tmp_path / "dark_middle.mp4")
+    size = "size=320x180:rate=25:duration=2"
+    graph = (
+        f"testsrc2={size}[a];color=c=0x101010:{size}[b];testsrc2={size}[c];"
+        "[a][b][c]concat=n=3:v=1:a=0[v]"
+    )
+    subprocess.run(
+        [ff.ffmpeg_path(), "-v", "error", "-filter_complex", graph, "-map", "[v]", src],
+        check=True,
+        timeout=120,
+    )
+    ui.reset()
+    tab = page("Video Scopes")
+    tab.src_var.set(src)
+    ui.pump(0.6)
+    tab.check.toggle()
+    assert tab.check.running
+    ui.wait_for(lambda: not tab.check.running, 120)
+    _no_errors(ui)
+    assert [(f.issue, round(f.start)) for f in tab.check.findings] == [(sc.Issue.DARK, 2)]
+    assert tab.check.listbox.size() == 1
+    tab.check.listbox.selection_set(0)
+    tab.check.listbox.event_generate("<<ListboxSelect>>")
+    ui.pump(0.2)
+    assert float(tab.pos_var.get()) == pytest.approx(2.0, abs=0.01)  # the scopes went there

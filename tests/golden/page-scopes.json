@@ -682,6 +682,189 @@
             "background": "#1A1A1A",
             "children": [
              {
+              "activebackground": "#1C1C1C",
+              "activeforeground": "#FFFFFF",
+              "background": "#212121",
+              "borderwidth": 0,
+              "class": "Button",
+              "cursor": "hand2",
+              "disabledforeground": "#2C2C2C",
+              "font": "<ui> 10",
+              "foreground": "#E2E2E2",
+              "has_command": true,
+              "has_image": false,
+              "highlightthickness": 0,
+              "pack": {
+               "anchor": "center",
+               "expand": "0",
+               "fill": "none",
+               "ipadx": "0",
+               "ipady": "0",
+               "padx": "0",
+               "pady": "0",
+               "side": "left"
+              },
+              "relief": "flat",
+              "text": "🔍 Check the whole video"
+             },
+             {
+              "activebackground": "#E2E2E2",
+              "activeforeground": "#1A1A1A",
+              "anchor": "w",
+              "background": "#1A1A1A",
+              "borderwidth": 0,
+              "class": "Label",
+              "disabledforeground": "#2C2C2C",
+              "font": "<ui> 10",
+              "foreground": "#7A7A7A",
+              "has_image": false,
+              "pack": {
+               "anchor": "center",
+               "expand": "1",
+               "fill": "x",
+               "ipadx": "0",
+               "ipady": "0",
+               "padx": "10",
+               "pady": "0",
+               "side": "left"
+              },
+              "text": "Finds every stretch with blown highlights, a very dark picture or levels outside broadcast range."
+             }
+            ],
+            "class": "Frame",
+            "pack": {
+             "anchor": "center",
+             "expand": "0",
+             "fill": "x",
+             "ipadx": "0",
+             "ipady": "0",
+             "padx": "0",
+             "pady": "0",
+             "side": "top"
+            },
+            "pack_order": [
+             0,
+             1
+            ]
+           },
+           {
+            "background": "#1A1A1A",
+            "children": [
+             {
+              "background": "#0A0A0A",
+              "binds": [
+               "<<ListboxSelect>>"
+              ],
+              "borderwidth": 0,
+              "class": "Listbox",
+              "disabledforeground": "#2C2C2C",
+              "font": "<mono> 9",
+              "foreground": "#00E676",
+              "has_xscrollcommand": false,
+              "has_yscrollcommand": true,
+              "height": 5,
+              "highlightthickness": 0,
+              "pack": {
+               "anchor": "center",
+               "expand": "1",
+               "fill": "x",
+               "ipadx": "0",
+               "ipady": "0",
+               "padx": "0",
+               "pady": "0",
+               "side": "left"
+              },
+              "relief": "flat",
+              "rows": 0,
+              "selectbackground": "#3A8EE6",
+              "selectforeground": "#FFFFFF"
+             },
+             {
+              "class": "TScrollbar",
+              "has_command": true,
+              "pack": {
+               "anchor": "center",
+               "expand": "0",
+               "fill": "y",
+               "ipadx": "0",
+               "ipady": "0",
+               "padx": "0",
+               "pady": "0",
+               "side": "right"
+              },
+              "ttk_state": []
+             }
+            ],
+            "class": "Frame",
+            "pack": {
+             "anchor": "center",
+             "expand": "0",
+             "fill": "x",
+             "ipadx": "0",
+             "ipady": "0",
+             "padx": "0",
+             "pady": "(6, 0)",
+             "side": "top"
+            },
+            "pack_order": [
+             0,
+             1
+            ]
+           },
+           {
+            "activebackground": "#E2E2E2",
+            "activeforeground": "#1A1A1A",
+            "background": "#1A1A1A",
+            "borderwidth": 0,
+            "class": "Label",
+            "disabledforeground": "#2C2C2C",
+            "font": "<ui> 8",
+            "foreground": "#7A7A7A",
+            "has_image": false,
+            "justify": "left",
+            "pack": {
+             "anchor": "w",
+             "expand": "0",
+             "fill": "none",
+             "ipadx": "0",
+             "ipady": "0",
+             "padx": "0",
+             "pady": "(4, 0)",
+             "side": "top"
+            },
+            "text": "Blown highlights: a tenth of the picture or more at full white. Very dark: the average brightness under about 9%. Outside broadcast range: more than 5% of the pixels outside the levels TV allows (16-235). The picture is measured twice a second.",
+            "wraplength": 780
+           }
+          ],
+          "class": "Labelframe",
+          "font": "<ui> 10",
+          "foreground": "#E2E2E2",
+          "pack": {
+           "anchor": "center",
+           "expand": "0",
+           "fill": "x",
+           "ipadx": "0",
+           "ipady": "0",
+           "padx": "20",
+           "pady": "(8, 0)",
+           "side": "top"
+          },
+          "pack_order": [
+           0,
+           1,
+           2
+          ],
+          "padx": 12,
+          "pady": 8,
+          "text": "  Check the whole video  "
+         },
+         {
+          "background": "#1A1A1A",
+          "children": [
+           {
+            "background": "#1A1A1A",
+            "children": [
+             {
               "activebackground": "#E2E2E2",
               "activeforeground": "#1A1A1A",
               "background": "#1A1A1A",
@@ -1278,7 +1461,8 @@
          3,
          4,
          5,
-         6
+         6,
+         7
         ]
        }
       ],

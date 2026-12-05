@@ -18,5 +18,18 @@
   "color_correct.auto_levels.colour": "Auto levels and colour",
   "color_match.method_label": "Method:",
   "color_match.methods.spread": "Average and spread (gentle)",
-  "color_match.methods.histogram": "Whole histogram (closer: shadows to highlights)"
+  "color_match.methods.histogram": "Whole histogram (closer: shadows to highlights)",
+  "scopes.check_section": "Check the whole video",
+  "scopes.check_button": "🔍 Check the whole video",
+  "scopes.check_stop": "■ Stop",
+  "scopes.check_hint": "Finds every stretch with blown highlights, a very dark picture or levels outside broadcast range.",
+  "scopes.check_running": "Checking… {pct}%",
+  "scopes.check_stopped": "Stopped.",
+  "scopes.check_failed": "The check failed: {error}",
+  "scopes.check_found": "Found {count} stretches to look at. Pick one to see it in the scopes.",
+  "scopes.check_clean": "Nothing found: the levels look fine all the way through.",
+  "scopes.check_explained": "Blown highlights: a tenth of the picture or more at full white. Very dark: the average brightness under about 9%. Outside broadcast range: more than 5% of the pixels outside the levels TV allows (16-235). The picture is measured twice a second.",
+  "scopes.issues.blown": "Blown highlights",
+  "scopes.issues.dark": "Very dark",
+  "scopes.issues.illegal": "Outside broadcast range"
 }

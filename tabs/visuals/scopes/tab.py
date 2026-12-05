@@ -1,10 +1,12 @@
 """
-tabs/visuals/scopes.py  -  Video Scopes
+tabs/visuals/scopes/tab.py  -  Video Scopes
 
 Live waveform, RGB parade, histogram, vectorscope and false-colour views of
 any frame (scrub with the slider), PNG snapshots, and export of a "scope
 video" with the scope beside or below the picture, or a 2x2 grid of all
-four scopes for colourist-style review.
+four scopes for colourist-style review.  "Check the whole video" (check.py)
+finds the stretches with blown highlights, a very dark picture or levels
+outside broadcast range, and takes the scopes to them.
 """
 
 from __future__ import annotations
@@ -22,6 +24,7 @@ from core.proc import ProcResult
 from core.scaling import px
 from tabs import common, framestep
 from tabs.base_tab import CLR, UI_FONT, BaseTab
+from tabs.visuals.scopes.check import LevelsCheckPanel
 from tabs.widgets import EncoderPanel, FileRow, FramePreview, SaveRow, scroll_body
 
 LAYOUTS = Labels(
@@ -77,6 +80,8 @@ class VideoScopesTab(BaseTab):
         self.src_row.pack(fill="x", padx=px(20), pady=px(10, 4))
         self._build_scope_picker(body)
         self._build_views(body)
+        self.check = LevelsCheckPanel(body, self._check_source, self.jump_to)
+        self.check.box.pack(fill="x", padx=px(20), pady=px(8, 0))
         self._build_scope_video(body)
         self.console = self.make_console_block(body, height=5)
         self._scope_changed()
@@ -196,6 +201,16 @@ class VideoScopesTab(BaseTab):
         self.time_lbl.config(text=ff.format_time(pos))
         self.picture.show(pos)
         self.scope_view.show(pos)
+
+    def jump_to(self, seconds: float) -> None:
+        """Show the picture and its scope at *seconds*."""
+        self.pos_var.set(seconds)
+        self._moved()
+
+    def _check_source(self) -> tuple[str, float] | None:
+        src = self.src_row.path
+        info = common.check_source(self, src)
+        return None if info is None else (src, info.duration)
 
     def _layout_key(self) -> str:
         label = self.layout_var.get()

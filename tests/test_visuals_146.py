@@ -6,6 +6,7 @@ from __future__ import annotations
 import itertools
 import re
 import subprocess
+from collections.abc import Mapping, Sequence
 
 import pytest
 
@@ -364,3 +365,66 @@ def test_histogram_matching_lands_closer_than_average_and_spread(tmp_path):
         results[name] = max(_cdf_distance(got[ch], a_ref.hist[ch]) for ch in "RGB")
     assert results["histogram"] < 3  # levels
     assert results["histogram"] < results["spread"]
+
+
+# ── Video Scopes: checking the whole video ───────────────────────────────────
+
+
+def _feed(check, samples: Sequence[tuple[float, Mapping[str, float]]]) -> None:
+    for at, values in samples:
+        check.feed(f"[Parsed_metadata_5 @ 0x1] frame:0    pts:0       pts_time:{at}")
+        for key, value in values.items():
+            check.feed(f"[Parsed_metadata_5 @ 0x1] lavfi.signalstats.{key}={value}")
+
+
+def test_levels_check_joins_samples_into_stretches():
+    from core.ops import scopes as sc
+
+    check = sc.LevelsCheck()
+    fine = {"YAVG": 120, "YHIGH": 200, "BRNG": 0}
+    blown = {"YAVG": 160, "YHIGH": 235, "BRNG": 0}
+    _feed(check, [(0, fine), (0.5, blown), (1.0, blown), (1.5, fine), (2.0, blown), (2.5, fine)])
+    _feed(check, [(3.0, fine), (3.5, {"YAVG": 20, "YHIGH": 40, "BRNG": 0.2}), (4.0, fine)])
+    assert check.findings() == [
+        sc.Finding(0.5, 2.5, sc.Issue.BLOWN),  # one fine sample between doesn't split it
+        sc.Finding(3.5, 4.0, sc.Issue.DARK),
+        sc.Finding(3.5, 4.0, sc.Issue.ILLEGAL),
+    ]
+    assert sc.LevelsCheck().findings() == []
+
+
+@pytest.mark.ffmpeg
+def test_levels_check_finds_what_is_wrong_in_a_real_video(tmp_path):
+    from core.ops import scopes as sc
+
+    src = str(tmp_path / "levels.mkv")
+    size = "size=320x180:rate=25:duration=2"
+    graph = (
+        f"testsrc2={size}[a];color=c=0x101010:{size}[b];color=c=white:{size}[c];"
+        f"testsrc2={size},format=yuv420p,lutyuv=y=val*1.4[d];"
+        "[a][b][c][d]concat=n=4:v=1:a=0,format=yuv420p[v]"
+    )
+    _run(
+        [
+            ff.ffmpeg_path(),
+            "-v",
+            "error",
+            "-filter_complex",
+            graph,
+            "-map",
+            "[v]",
+            "-c:v",
+            "ffv1",
+            src,
+        ]
+    )
+    check = sc.LevelsCheck()
+    r = subprocess.run(sc.check_cmd(src), capture_output=True, text=True, timeout=120)
+    assert r.returncode == 0, r.stderr[-800:]
+    for line in r.stderr.splitlines():
+        check.feed(line)
+    found = {(f.issue, round(f.start), round(f.end)) for f in check.findings()}
+    assert (sc.Issue.DARK, 2, 4) in found
+    assert any(issue is sc.Issue.BLOWN and start == 4 for issue, start, _end in found)
+    assert any(issue is sc.Issue.ILLEGAL and start == 6 for issue, start, _end in found)
+    assert not any(start < 2 for _issue, start, _end in found)  # the test pattern is fine
