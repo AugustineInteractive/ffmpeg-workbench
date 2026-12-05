@@ -10,5 +10,9 @@
   "gif_maker.smooth_loop": "Smooth loop:",
   "gif_maker.smooth_loop_blend": "Blend the end into the start (no jump when it repeats)",
   "webm_maker.av1_smallest_files": "AV1  (smallest files at the same quality; newer browsers and players)",
-  "watermark.places.tile": "Tiled across the picture"
+  "watermark.places.tile": "Tiled across the picture",
+  "image_watermark.see_through": "See-through background:",
+  "image_watermark.clear_nothing": "None",
+  "image_watermark.clear_white": "White (a logo on white)",
+  "image_watermark.clear_black": "Black (a logo on black)"
 }

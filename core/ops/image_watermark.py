@@ -51,6 +51,20 @@ class Logo:
     keys: Sequence[kf.Key] = ()  # when given, the logo moves by these (place is ignored)
     ease: str = "smooth"
     aspect: float = 1.0  # the logo's height / width
+    clear: str = ""  # a key of CLEAR_COLOURS: that plain background is made see-through
+
+
+#: plain logo backgrounds that can be made see-through (a JPG logo on white...)
+CLEAR_COLOURS = {"white": "0xFFFFFF", "black": "0x000000"}
+
+
+def clear_filter(clear: str) -> str:
+    """Filters (after a ",") that make a logo's plain *clear* background
+    see-through, softly at the edges ("" for a key not in CLEAR_COLOURS)."""
+    colour = CLEAR_COLOURS.get(clear)
+    if colour is None:
+        return ""
+    return f",format=rgba,colorkey={colour}:0.15:0.1"
 
 
 def centre(video_w: int, video_h: int, logo: Logo) -> tuple[float, float]:
@@ -81,11 +95,12 @@ def logo_graph(video_w: int, video_h: int, logo_spec: Logo, logo_input: str = "[
         x = f"(W-w)*{custom[0] / 100:.4f}"
         y = f"(H-h)*{custom[1] / 100:.4f}"
     x, y = x.replace("M", str(m)), y.replace("M", str(m))
-    logo = f"{logo_input}scale={lw}:-1:flags=lanczos,format=rgba"
+    clear = clear_filter(logo_spec.clear)
+    logo = f"{logo_input}scale={lw}:-1:flags=lanczos{clear or ',format=rgba'}"
     if logo_spec.keys:
         lh = max(2, int(lw * logo_spec.aspect) // 2 * 2)
         layer = kf.layer(logo_spec.keys, (lw, lh), logo_spec.ease)
-        logo = f"{logo_input}scale={lw}:{lh}:flags=lanczos,{layer.filters}"
+        logo = f"{logo_input}scale={lw}:{lh}:flags=lanczos{clear},{layer.filters}"
         x, y = layer.x, layer.y
     elif opacity < 0.999:
         logo += f",colorchannelmixer=aa={opacity:.3f}"

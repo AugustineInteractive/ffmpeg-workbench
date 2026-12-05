@@ -137,6 +137,22 @@ class ImageWatermarkTab(BaseTab):
         tk.Label(tr, text=t("image_watermark.fade_s")).pack(side="left")
         self.fade_var = tk.StringVar(value="0.5")
         tk.Entry(tr, textvariable=self.fade_var, width=5).pack(side="left")
+        self._build_clear(opt)
+
+    def _build_clear(self, opt: tk.LabelFrame) -> None:
+        """Make a plain white or black logo background see-through (a JPG logo...)."""
+        row = tk.Frame(opt)
+        row.grid(row=3, column=0, columnspan=3, sticky="w")
+        tk.Label(row, text=t("image_watermark.see_through")).pack(side="left")
+        self.clear_var = tk.StringVar(value="")
+        for value, key in (
+            ("", "image_watermark.clear_nothing"),
+            ("white", "image_watermark.clear_white"),
+            ("black", "image_watermark.clear_black"),
+        ):
+            tk.Radiobutton(
+                row, text=t(key), value=value, variable=self.clear_var, command=self._changed
+            ).pack(side="left", padx=px(4, 0))
 
     def _build_output(self, body: tk.Frame) -> None:
         """Encoder, where the result goes, the button and the log."""
@@ -182,6 +198,7 @@ class ImageWatermarkTab(BaseTab):
             keys=tuple(self.motion.key_list) if self.motion.active else (),
             ease=self.motion.ease,
             aspect=self._logo_aspect(),
+            clear=self.clear_var.get(),
         )
 
     def graph(self, info: ff.MediaInfo, logo_input: str = "[1:v]") -> str:

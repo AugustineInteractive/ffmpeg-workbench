@@ -337,3 +337,87 @@ def test_watermark_tiled(ui, media, outdir):
     tab.angle_var.set("0")
     _ok(ui)
     assert min(_quadrant_change(media["h264"], out)) >= 3  # every quarter is marked
+
+
+# --- Image Watermark: see-through logo background ---------------------------------
+
+
+def test_logo_clear_filter():
+    from core.ops import image_watermark as iw
+
+    assert iw.clear_filter("") == "" and iw.clear_filter("pink") == ""
+    assert iw.clear_filter("white") == ",format=rgba,colorkey=0xFFFFFF:0.15:0.1"
+    plain = iw.logo_graph(1280, 720, iw.Logo(pct=15))
+    assert "colorkey" not in plain and "lanczos,format=rgba" in plain
+    cleared = iw.logo_graph(1280, 720, iw.Logo(pct=15, clear="black", opacity=0.5))
+    assert "colorkey=0x000000" in cleared
+    assert cleared.index("colorkey") < cleared.index("colorchannelmixer")  # then made fainter
+
+
+def _grey_at(path, x, y):
+    import subprocess
+
+    cmd = [ff.ffmpeg_path(), "-v", "error", "-ss", "0.5", "-i", path, "-frames:v", "1"]
+    cmd += ["-vf", f"crop=4:4:{x}:{y},format=gray", "-f", "rawvideo", "-"]
+    data = subprocess.run(cmd, capture_output=True, check=True, timeout=60).stdout
+    return sum(data) / len(data)
+
+
+@pytest.mark.gui
+@pytest.mark.ffmpeg
+def test_logo_white_background_made_see_through(ui, outdir, tmp_path):
+    from core.ops import image_watermark as iw
+
+    dark = str(tmp_path / "dark.mp4")
+    ff.check(
+        [
+            ff.ffmpeg_path(),
+            "-y",
+            "-f",
+            "lavfi",
+            "-i",
+            "color=c=0x101010:s=640x360:d=2",
+            "-pix_fmt",
+            "yuv420p",
+            dark,
+        ]
+    )
+    logo = str(tmp_path / "logo.jpg")  # a red square on a white JPG
+    ff.check(
+        [
+            ff.ffmpeg_path(),
+            "-y",
+            "-f",
+            "lavfi",
+            "-i",
+            "color=c=white:s=200x200",
+            "-vf",
+            "drawbox=x=60:y=60:w=80:h=80:c=red:t=fill",
+            "-frames:v",
+            "1",
+            logo,
+        ]
+    )
+    ui.reset()
+    tab = ui.open("Image Watermark")
+    _src(ui, tab, dark)
+    tab.logo_row.set(logo)
+    tab.place_var.set(iw.POSITIONS["c"].label)
+    tab.size_var.set(50)  # 320 px wide: x 160-480, y 20-340
+    tab.opacity_var.set(1.0)
+    seen = {}
+    for clear in ("", "white"):
+        tab.clear_var.set(clear)
+        out = str(outdir / f"logo_{clear or 'kept'}.mp4")
+        tab.out_row.set(out)
+        tab._render()
+        ui.wait_idle(240)
+        _ok(ui)
+        seen[clear] = (_grey_at(out, 180, 40), _grey_at(out, 318, 178))  # background, red middle
+    tab.clear_var.set("")
+    tab.size_var.set(15)
+    tab.opacity_var.set(0.85)
+    tab.place_var.set(iw.POSITIONS["br"].label)
+    assert seen[""][0] > 200  # the white shows
+    assert seen["white"][0] < 40  # now see-through: the dark video shows
+    assert seen["white"][1] == pytest.approx(seen[""][1], abs=12)  # the red mark itself stays
