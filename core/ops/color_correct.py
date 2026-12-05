@@ -6,6 +6,7 @@ light, tone, colour and detail sliders (and ready-made looks) as one filter chai
 from __future__ import annotations
 
 from collections.abc import Mapping
+from enum import StrEnum
 from typing import NamedTuple
 
 
@@ -103,3 +104,36 @@ def build_chain(values: Mapping[str, float]) -> str:
     if _changed(v, "sharpen"):
         parts.append(f"unsharp=5:5:{v['sharpen']:.2f}:5:5:0")
     return ",".join(parts)
+
+
+class AutoLevels(StrEnum):
+    """Stretching each frame's darkest and brightest parts to black and white."""
+
+    OFF = "off"
+    CONTRAST = "contrast"  # all three channels together: contrast only, colours kept
+    COLOUR = "colour"  # each channel on its own: also takes out a colour cast
+
+
+#: frames the measured range is averaged over, so the picture doesn't pump
+AUTO_SMOOTHING = 24
+
+
+def auto_chain(levels: AutoLevels, white_balance: bool) -> str:
+    """The automatic fixes, run before the sliders ('' when both are off):
+    grey-world white balance (the average colour made neutral) and auto levels."""
+    parts: list[str] = []
+    if white_balance:
+        parts.append("grayworld")
+    if levels is not AutoLevels.OFF:
+        independence = 1 if levels is AutoLevels.COLOUR else 0
+        parts.append(f"normalize=smoothing={AUTO_SMOOTHING}:independence={independence}")
+    return ",".join(parts)
+
+
+def full_chain(
+    values: Mapping[str, float],
+    levels: AutoLevels = AutoLevels.OFF,
+    white_balance: bool = False,
+) -> str:
+    """The automatic fixes, then the sliders, as one chain."""
+    return ",".join(c for c in (auto_chain(levels, white_balance), build_chain(values)) if c)

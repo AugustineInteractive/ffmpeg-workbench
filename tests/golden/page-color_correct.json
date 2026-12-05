@@ -1,5 +1,7 @@
 {
  "settings": {
+  "auto_levels._text": "Off",
+  "auto_wb_var": false,
   "compare._pos": 0.0,
   "encoder._codec_var": "H.264 / AVC (most compatible)",
   "encoder._hw_var": "Auto (use GPU if available)",
@@ -689,6 +691,135 @@
           "background": "#1A1A1A",
           "children": [
            {
+            "activebackground": "#E2E2E2",
+            "activeforeground": "#1A1A1A",
+            "background": "#1A1A1A",
+            "borderwidth": 0,
+            "class": "Label",
+            "disabledforeground": "#2C2C2C",
+            "font": "<ui> 10 bold",
+            "foreground": "#E2E2E2",
+            "has_image": false,
+            "pack": {
+             "anchor": "center",
+             "expand": "0",
+             "fill": "none",
+             "ipadx": "0",
+             "ipady": "0",
+             "padx": "0",
+             "pady": "0",
+             "side": "left"
+            },
+            "text": "Auto fix:"
+           },
+           {
+            "binds": [
+             "<<ComboboxSelected>>"
+            ],
+            "class": "TCombobox",
+            "font": "<ui> 10",
+            "has_postcommand": false,
+            "has_validatecommand": false,
+            "has_xscrollcommand": false,
+            "pack": {
+             "anchor": "center",
+             "expand": "0",
+             "fill": "none",
+             "ipadx": "0",
+             "ipady": "0",
+             "padx": "8",
+             "pady": "0",
+             "side": "left"
+            },
+            "state": "readonly",
+            "textvariable": [
+             "var3",
+             "Off"
+            ],
+            "ttk_state": [
+             "readonly"
+            ],
+            "values": [
+             "Off",
+             "Auto levels (contrast only)",
+             "Auto levels and colour"
+            ],
+            "width": 30
+           },
+           {
+            "activebackground": "#1A1A1A",
+            "activeforeground": "#3A8EE6",
+            "background": "#1A1A1A",
+            "class": "Checkbutton",
+            "disabledforeground": "#2C2C2C",
+            "font": "<ui> 10",
+            "foreground": "#E2E2E2",
+            "has_command": true,
+            "has_image": false,
+            "highlightthickness": 0,
+            "pack": {
+             "anchor": "center",
+             "expand": "0",
+             "fill": "none",
+             "ipadx": "0",
+             "ipady": "0",
+             "padx": "6",
+             "pady": "0",
+             "side": "left"
+            },
+            "selectcolor": "#212121",
+            "text": "Auto white balance",
+            "variable": [
+             "var4",
+             0
+            ]
+           }
+          ],
+          "class": "Frame",
+          "pack": {
+           "anchor": "center",
+           "expand": "0",
+           "fill": "x",
+           "ipadx": "0",
+           "ipady": "0",
+           "padx": "20",
+           "pady": "(2, 4)",
+           "side": "top"
+          },
+          "pack_order": [
+           0,
+           1,
+           2
+          ]
+         },
+         {
+          "activebackground": "#E2E2E2",
+          "activeforeground": "#1A1A1A",
+          "background": "#1A1A1A",
+          "borderwidth": 0,
+          "class": "Label",
+          "disabledforeground": "#2C2C2C",
+          "font": "<ui> 8",
+          "foreground": "#7A7A7A",
+          "has_image": false,
+          "justify": "left",
+          "pack": {
+           "anchor": "w",
+           "expand": "0",
+           "fill": "none",
+           "ipadx": "0",
+           "ipady": "0",
+           "padx": "20",
+           "pady": "0",
+           "side": "top"
+          },
+          "text": "Measured from the video as it plays and done before the sliders, which then fine-tune the result. Auto levels stretches the darkest and brightest parts to black and white, smoothed over about a second so the picture doesn't pump; \"and colour\" also takes out a colour cast. Auto white balance makes the average colour neutral.",
+          "wraplength": 640
+         },
+         {
+          "background": "#1A1A1A",
+          "children": [
+           {
             "background": "#1A1A1A",
             "children": [
              {
@@ -787,7 +918,7 @@
               "to": 2.0,
               "troughcolor": "#6c6c6c",
               "variable": [
-               "var3",
+               "var5",
                0.0
               ]
              },
@@ -887,7 +1018,7 @@
               "to": 2.0,
               "troughcolor": "#6c6c6c",
               "variable": [
-               "var4",
+               "var6",
                1.0
               ]
              },
@@ -987,7 +1118,7 @@
               "to": 0.3,
               "troughcolor": "#6c6c6c",
               "variable": [
-               "var5",
+               "var7",
                0.0
               ]
              },
@@ -1087,7 +1218,7 @@
               "to": 2.5,
               "troughcolor": "#6c6c6c",
               "variable": [
-               "var6",
+               "var8",
                1.0
               ]
              }
@@ -1210,7 +1341,7 @@
               "to": 100.0,
               "troughcolor": "#6c6c6c",
               "variable": [
-               "var7",
+               "var9",
                0.0
               ]
              },
@@ -1310,7 +1441,7 @@
               "to": 100.0,
               "troughcolor": "#6c6c6c",
               "variable": [
-               "var8",
+               "var10",
                0.0
               ]
              },
@@ -1410,7 +1541,7 @@
               "to": 2.5,
               "troughcolor": "#6c6c6c",
               "variable": [
-               "var9",
+               "var11",
                1.0
               ]
              },
@@ -1510,7 +1641,7 @@
               "to": 1.0,
               "troughcolor": "#6c6c6c",
               "variable": [
-               "var10",
+               "var12",
                0.0
               ]
              },
@@ -1610,7 +1741,7 @@
               "to": 180.0,
               "troughcolor": "#6c6c6c",
               "variable": [
-               "var11",
+               "var13",
                0.0
               ]
              }
@@ -1733,7 +1864,7 @@
               "to": 0.2,
               "troughcolor": "#6c6c6c",
               "variable": [
-               "var12",
+               "var14",
                0.0
               ]
              },
@@ -1833,7 +1964,7 @@
               "to": 1.0,
               "troughcolor": "#6c6c6c",
               "variable": [
-               "var13",
+               "var15",
                0.0
               ]
              },
@@ -1933,7 +2064,7 @@
               "to": 1.0,
               "troughcolor": "#6c6c6c",
               "variable": [
-               "var14",
+               "var16",
                0.0
               ]
              },
@@ -2033,7 +2164,7 @@
               "to": 0.2,
               "troughcolor": "#6c6c6c",
               "variable": [
-               "var15",
+               "var17",
                0.0
               ]
              }
@@ -2156,7 +2287,7 @@
               "to": 2.0,
               "troughcolor": "#6c6c6c",
               "variable": [
-               "var16",
+               "var18",
                0.0
               ]
              }
@@ -2257,7 +2388,7 @@
               "has_xscrollcommand": false,
               "state": "readonly",
               "textvariable": [
-               "var17",
+               "var19",
                "H.264 / AVC (most compatible)"
               ],
               "ttk_state": [
@@ -2318,7 +2449,7 @@
               "has_xscrollcommand": false,
               "state": "readonly",
               "textvariable": [
-               "var18",
+               "var20",
                "High"
               ],
               "ttk_state": [
@@ -2378,7 +2509,7 @@
               "has_xscrollcommand": false,
               "state": "readonly",
               "textvariable": [
-               "var19",
+               "var21",
                "Balanced"
               ],
               "ttk_state": [
@@ -2438,7 +2569,7 @@
               "has_xscrollcommand": false,
               "state": "readonly",
               "textvariable": [
-               "var20",
+               "var22",
                "Auto (use GPU if available)"
               ],
               "ttk_state": [
@@ -2475,7 +2606,7 @@
               "selectcolor": "#1E1E1E",
               "text": "10-bit colour (HDR-safe, less compatible)",
               "variable": [
-               "var21",
+               "var23",
                0
               ]
              },
@@ -2593,7 +2724,7 @@
               "selectbackground": "#3A8EE6",
               "selectforeground": "#FFFFFF",
               "textvariable": [
-               "var22",
+               "var24",
                ""
               ],
               "width": 56
@@ -2766,7 +2897,9 @@
          3,
          4,
          5,
-         6
+         6,
+         7,
+         8
         ]
        }
       ],

@@ -18,6 +18,7 @@ from core.ops.shared import RenderJob
 from core.scaling import px
 from tabs import common
 from tabs.base_tab import CLR, UI_FONT, BaseTab
+from tabs.kit.widgets import ChoiceBox
 from tabs.widgets import CompareView, FileRow, output_section, scroll_body
 
 #: the sliders' names, translated (core/ops/color_correct.py keeps the English)
@@ -54,6 +55,15 @@ GROUPS = [
 
 #: the looks, shown in the current language
 LOOKS = Choices("color_correct.looks", cc.LOOKS)
+
+AUTO_LEVELS = Labels(
+    "color_correct.auto_levels",
+    {
+        cc.AutoLevels.OFF: "Off",
+        cc.AutoLevels.CONTRAST: "Auto levels (contrast only)",
+        cc.AutoLevels.COLOUR: "Auto levels and colour",
+    },
+)
 
 
 class ColourCorrectorTab(BaseTab):
@@ -103,8 +113,9 @@ class ColourCorrectorTab(BaseTab):
             text=t("color_correct.btn_reset_all"),
             relief="flat",
             cursor="hand2",
-            command=lambda: self._apply_look(LOOKS.label("Neutral (reset)")),
+            command=self._reset_all,
         ).pack(side="left", padx=px(6))
+        self._build_auto(body)
 
         grid = tk.Frame(body, bg=CLR["bg"])
         grid.pack(fill="x", padx=px(20), pady=px(4))
@@ -131,6 +142,51 @@ class ColourCorrectorTab(BaseTab):
         )
         self.btn_render.pack(pady=px(8))
         self.console = self.make_console_block(body, height=5, bg=CLR["bg"])
+
+    def _build_auto(self, body: tk.Frame) -> None:
+        """Automatic levels and white balance, measured from the video as it plays."""
+        row = tk.Frame(body, bg=CLR["bg"])
+        row.pack(fill="x", padx=px(20), pady=px(2, 4))
+        tk.Label(
+            row,
+            text=t("color_correct.auto_fix"),
+            bg=CLR["bg"],
+            fg=CLR["fg"],
+            font=(UI_FONT, 10, "bold"),
+        ).pack(side="left")
+        self.auto_levels = ChoiceBox(
+            row,
+            AUTO_LEVELS,
+            cc.AutoLevels.OFF,
+            width=30,
+            on_change=lambda _v: self._schedule_preview(),
+        )
+        self.auto_levels.pack(side="left", padx=px(8))
+        self.auto_wb_var = tk.BooleanVar(value=False)
+        tk.Checkbutton(
+            row,
+            text=t("color_correct.auto_white_balance"),
+            variable=self.auto_wb_var,
+            command=self._schedule_preview,
+        ).pack(side="left", padx=px(6))
+        tk.Label(
+            body,
+            text=t("color_correct.auto_hint"),
+            bg=CLR["bg"],
+            fg=CLR["fgdim"],
+            font=(UI_FONT, 8),
+            justify="left",
+            wraplength=px(640),
+        ).pack(anchor="w", padx=px(20))
+
+    def _reset_all(self) -> None:
+        self.auto_levels.value = cc.AutoLevels.OFF
+        self.auto_wb_var.set(False)
+        self._apply_look(LOOKS.label("Neutral (reset)"))
+
+    def chain(self) -> str:
+        """The chain the preview shows and the render uses."""
+        return cc.full_chain(self.values(), self.auto_levels.value, self.auto_wb_var.get())
 
     def _reset_slider(self, var: tk.DoubleVar, default: float) -> None:
         var.set(default)
@@ -184,7 +240,7 @@ class ColourCorrectorTab(BaseTab):
 
     def _source_changed(self, path: str) -> None:
         self.compare.load(path)
-        self.compare.set_filter(cc.build_chain(self.values()))
+        self.compare.set_filter(self.chain())
         if not self.out_row.path:
             self.out_row.set(self.suggest_output(path, "graded"))
 
@@ -195,14 +251,14 @@ class ColourCorrectorTab(BaseTab):
 
     def _update_preview(self) -> None:
         self._preview_job = None
-        self.compare.set_filter(cc.build_chain(self.values()))
+        self.compare.set_filter(self.chain())
 
     def _render(self) -> None:
         src = self.src_row.path
         info = common.check_source(self, src)
         if info is None:
             return
-        chain = cc.build_chain(self.values())
+        chain = self.chain()
         if not chain:
             self.log(self.console, t("color_correct.no_adjustments_set_the_video_will_just"))
         out = common.output_for(self, self.out_row, src, "graded")

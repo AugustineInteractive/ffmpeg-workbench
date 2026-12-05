@@ -9,5 +9,11 @@
   "lut.first_label": "First, convert with:",
   "lut.first_hint": "Optional: a technical LUT applied first at full strength, such as your camera maker's log-to-Rec.709 LUT. The look above then goes on top, and Intensity blends it with the converted picture.",
   "lut.first_missing": "The LUT to convert with first can't be found. Choose it again, or clear the box.",
-  "lut.first_log": "Converting first with {lut}"
+  "lut.first_log": "Converting first with {lut}",
+  "color_correct.auto_fix": "Auto fix:",
+  "color_correct.auto_white_balance": "Auto white balance",
+  "color_correct.auto_hint": "Measured from the video as it plays and done before the sliders, which then fine-tune the result. Auto levels stretches the darkest and brightest parts to black and white, smoothed over about a second so the picture doesn't pump; \"and colour\" also takes out a colour cast. Auto white balance makes the average colour neutral.",
+  "color_correct.auto_levels.off": "Off",
+  "color_correct.auto_levels.contrast": "Auto levels (contrast only)",
+  "color_correct.auto_levels.colour": "Auto levels and colour"
 }

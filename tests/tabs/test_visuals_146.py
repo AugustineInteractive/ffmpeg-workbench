@@ -82,3 +82,26 @@ def test_lut_converts_first_then_adds_the_look(ui, media, outdir, tmp_path):
     ui.wait_idle(240)
     _no_errors(ui)
     ui.assert_media(out, video=True, audio=True, min_duration=3.5)
+
+
+def test_colour_corrector_auto_fix_then_reset(ui, media, outdir):
+    from core.ops import color_correct as cc
+
+    ui.reset()
+    tab = ui.open("Basic Color Corrector")
+    tab.src_var.set(media["h264"])
+    ui.pump(0.6)
+    tab.auto_levels.set(tab.auto_levels.cget("values")[2])
+    tab.auto_levels.event_generate("<<ComboboxSelected>>")
+    tab.auto_wb_var.set(True)
+    tab.vars["saturation"].set(1.3)
+    assert tab.auto_levels.value is cc.AutoLevels.COLOUR
+    assert tab.chain().startswith("grayworld,normalize=") and "saturation=1.300" in tab.chain()
+    out = str(outdir / "auto_fixed.mp4")
+    tab.out_row.set(out)
+    tab._render()
+    ui.wait_idle(240)
+    _no_errors(ui)
+    ui.assert_media(out, video=True, audio=True, min_duration=3.5)
+    tab._reset_all()
+    assert tab.chain() == "" and not tab.auto_wb_var.get()

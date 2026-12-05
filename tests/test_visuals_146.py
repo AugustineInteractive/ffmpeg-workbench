@@ -214,3 +214,72 @@ def test_a_hald_image_can_be_either_lut(media, tmp_path):
                 "-",
             ]
         )
+
+
+# ── Basic Colour Corrector: auto levels and white balance ────────────────────
+
+
+def test_auto_fixes_come_before_the_sliders_and_are_off_by_default():
+    from core.ops import color_correct as cc
+
+    assert cc.full_chain(cc.DEFAULTS) == ""
+    assert cc.full_chain({"saturation": 1.2}) == cc.build_chain({"saturation": 1.2})
+    chain = cc.full_chain({"saturation": 1.2}, cc.AutoLevels.CONTRAST, white_balance=True)
+    assert chain.startswith("grayworld,normalize=") and chain.endswith("eq=saturation=1.200")
+    assert "independence=0" in chain
+    assert "independence=1" in cc.auto_chain(cc.AutoLevels.COLOUR, False)
+
+
+def _dull_frame(vf: str) -> tuple[list[int], list[int], list[int]]:
+    """A flat, orange-tinted test picture with *vf* on it: its R, G and B values."""
+    src = "testsrc2=size=160x90:rate=25:duration=2,lutrgb=r=60+val*0.5:g=60+val*0.5:b=50+val*0.35"
+    r = subprocess.run(
+        [
+            ff.ffmpeg_path(),
+            "-v",
+            "error",
+            "-f",
+            "lavfi",
+            "-i",
+            src,
+            "-vf",
+            vf or "null",
+            "-ss",
+            "1",
+            "-frames:v",
+            "1",
+            "-f",
+            "rawvideo",
+            "-pix_fmt",
+            "rgb24",
+            "-",
+        ],
+        capture_output=True,
+        timeout=120,
+        check=False,
+    )
+    assert r.returncode == 0, r.stderr[-800:]
+    px = r.stdout
+    return list(px[0::3]), list(px[1::3]), list(px[2::3])
+
+
+def _spread(values: list[int]) -> int:
+    s = sorted(values)
+    return s[len(s) * 99 // 100] - s[len(s) // 100]
+
+
+@pytest.mark.ffmpeg
+def test_auto_levels_stretch_the_contrast_and_colour_takes_out_the_cast():
+    from core.ops import color_correct as cc
+
+    r0, g0, b0 = _dull_frame("")
+    _r1, g1, _b1 = _dull_frame(cc.full_chain({}, cc.AutoLevels.CONTRAST))
+    assert _spread(g1) > _spread(g0) * 1.4  # more contrast
+    r2, _g2, b2 = _dull_frame(cc.full_chain({}, cc.AutoLevels.COLOUR))
+
+    def cast(r: list[int], b: list[int]) -> float:
+        return (sum(r) - sum(b)) / len(r)
+
+    assert abs(cast(r2, b2)) < abs(cast(r0, b0)) * 0.5  # blue brought back up to red
+    _r3, _g3, b3 = _dull_frame(cc.full_chain({}, white_balance=True))
+    assert sum(b3) > sum(b0) * 1.1  # the orange cast is cooled
