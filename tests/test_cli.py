@@ -345,6 +345,18 @@ def test_scale_and_framerate(capsys, media, outdir):
     assert "1080x1080" in d["video"]
     d = ok(
         capsys,
+        "scale",
+        media["h264_b"],
+        "--size",
+        "720x720",
+        "--fit",
+        "blur",
+        "-o",
+        str(outdir / "b.mp4"),
+    )
+    assert "720x720" in d["video"]
+    d = ok(
+        capsys,
         "framerate",
         media["vp9"],
         "--rate",

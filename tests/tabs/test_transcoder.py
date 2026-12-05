@@ -298,6 +298,57 @@ def test_scaler_helpers():
     assert geometry((1440, 1080), (1920, 1080), "pad") == ((1440, 1080), (1920, 1080))
 
 
+def test_scaler_blurred_fill_chain():
+    from core.ops.scaler import geometry, scale_chain
+
+    assert geometry((1280, 720), (720, 720), "blur") == ((720, 404), (720, 720))
+    chain = scale_chain((1280, 720), (720, 720), "blur", "lanczos")
+    assert chain.startswith("scale=720:404:")
+    assert "gblur" in chain and "scale=720:720" in chain
+    assert chain.endswith("overlay=(W-w)/2:(H-h)/2:format=auto")
+    # the same shape as the box: nothing to fill, so no blurred copy
+    assert "overlay" not in scale_chain((1280, 720), (1920, 1080), "blur", "lanczos")
+
+
+def _band_brightness(path: str, crop: str) -> float:
+    """Mean brightness (0-255) of the *crop* (w:h:x:y) of the first frame of *path*."""
+    raw = subprocess.run(
+        [
+            *(ff.ffmpeg_path(), "-v", "error", "-i", path, "-frames:v", "1"),
+            *("-vf", f"crop={crop},format=gray", "-f", "rawvideo", "-"),
+        ],
+        check=True,
+        capture_output=True,
+    ).stdout
+    return sum(raw) / max(1, len(raw))
+
+
+@pytest.mark.gui
+@pytest.mark.ffmpeg
+@pytest.mark.parametrize("shape,dark", [("blur", False), ("pad", True)])
+def test_resolution_scaler_fills_the_sides(ui, media, outdir, shape, dark):
+    """A wide video in a square: black bars, or a blurred copy of the picture."""
+    from tabs.transcoder.scaler import SHAPES, SIZES
+
+    ui.reset()
+    tab = ui.open("Resolution Scaler")
+    tab.src_row.set(media["h264"])
+    ui.pump(0.3)
+    tab.size_var.set(list(SIZES)[-1])  # Custom size
+    tab.w_var.set("720")
+    tab.h_var.set("720")
+    tab.shape_var.set(SHAPES[shape])
+    out = str(outdir / f"square_{shape}.mp4")
+    tab.out_row.set(out)
+    tab._render()
+    ui.wait_idle(240)
+    _ok(ui)
+    v = ff.probe(out, use_cache=False).require_video()
+    assert (v.width, v.height) == (720, 720)
+    top = _band_brightness(out, "720:120:0:0")
+    assert (top < 24) if dark else (top > 40), top
+
+
 @pytest.mark.gui
 @pytest.mark.ffmpeg
 @pytest.mark.parametrize(

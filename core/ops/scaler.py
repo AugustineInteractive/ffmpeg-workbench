@@ -81,7 +81,23 @@ def scale_chain(
         chain.append(f"pad={ow}:{oh}:(ow-iw)/2:(oh-ih)/2:color=black")
     elif shape == "crop":
         chain.append(f"crop={ow}:{oh}")
+    elif shape == "blur" and (w, h) != (ow, oh):
+        chain.append(blurred_fill((ow, oh)))
     return ",".join(chain)
+
+
+def blurred_fill(size: tuple[int, int]) -> str:
+    """The rest of a graph that puts the scaled picture on a blurred, slightly
+    darkened copy of itself filling *size* (instead of black bars).  The copy
+    is blurred small - an eighth of the size - so it costs next to nothing."""
+    ow, oh = size
+    sw, sh = even(max(16, ow / 8)), even(max(16, oh / 8))
+    return (
+        "split[sc_fg][sc_bg];"
+        f"[sc_bg]scale={sw}:{sh}:force_original_aspect_ratio=increase,crop={sw}:{sh},"
+        f"gblur=sigma=3,eq=brightness=-0.08,scale={ow}:{oh}:flags=bicubic,setsar=1[sc_back];"
+        "[sc_back][sc_fg]overlay=(W-w)/2:(H-h)/2:format=auto"
+    )
 
 
 _NTSC = {

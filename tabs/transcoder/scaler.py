@@ -56,6 +56,7 @@ SHAPES = Labels(
     {
         "fit": "Keep the shape (fit inside the size)",
         "pad": "Keep the shape, add bars to fill the size",
+        "blur": "Keep the shape, fill the sides with a blurred copy",
         "crop": "Fill the size, crop the edges",
         "stretch": "Stretch to the size exactly",
     },

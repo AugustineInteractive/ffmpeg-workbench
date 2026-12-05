@@ -155,7 +155,7 @@ def _scale_options(p: argparse.ArgumentParser) -> None:
     p.add_argument("--size")
     p.add_argument("--factor", type=float)
     p.add_argument("--height", type=int)
-    p.add_argument("--fit", default="fit", choices=["fit", "pad", "crop", "stretch"])
+    p.add_argument("--fit", default="fit", choices=["fit", "pad", "blur", "crop", "stretch"])
     p.add_argument(
         "--method",
         default="auto",
@@ -179,7 +179,7 @@ def _scale_options(p: argparse.ArgumentParser) -> None:
 
 @operation(
     "scale",
-    "Resize (--size 1280x720 | --factor 2 | --height 720), --fit fit|pad|crop|stretch",
+    "Resize (--size 1280x720 | --factor 2 | --height 720), --fit fit|pad|blur|crop|stretch",
     "Convert",
     options=_scale_options,
 )

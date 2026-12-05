@@ -470,6 +470,7 @@
             "values": [
              "Keep the shape (fit inside the size)",
              "Keep the shape, add bars to fill the size",
+             "Keep the shape, fill the sides with a blurred copy",
              "Fill the size, crop the edges",
              "Stretch to the size exactly"
             ],
