@@ -1,0 +1,19 @@
+{
+ "cmds": [
+  [
+   "ffmpeg",
+   "-y",
+   "-display_rotation:v:0",
+   "270",
+   "-i",
+   "<input>",
+   "-map",
+   "0",
+   "-c",
+   "copy",
+   "-map_metadata",
+   "0",
+   "<work>/g-out.mp4"
+  ]
+ ]
+}

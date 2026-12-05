@@ -1,0 +1,31 @@
+{
+ "cmds": [
+  [
+   "ffmpeg",
+   "-y",
+   "-i",
+   "<input>",
+   "-map",
+   "0:v:0",
+   "-vf",
+   "scale=1920:1080:flags=lanczos+accurate_rnd+full_chroma_int,setsar=1,cas=strength=0.30",
+   "-map",
+   "0:a?",
+   "-c:a",
+   "copy",
+   "-c:v",
+   "libx264",
+   "-preset",
+   "medium",
+   "-crf",
+   "19",
+   "-pix_fmt",
+   "yuv420p",
+   "-movflags",
+   "+faststart",
+   "-map_metadata",
+   "0",
+   "<work>/g-out.mp4"
+  ]
+ ]
+}

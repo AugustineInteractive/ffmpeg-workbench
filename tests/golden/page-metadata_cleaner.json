@@ -1,0 +1,1365 @@
+{
+ "settings": {
+  "_folder_row.var": "",
+  "deep": false,
+  "keep_chapters": false,
+  "keep_cover": false,
+  "keep_lang": true,
+  "keep_subs": true,
+  "tag_vars[album]": "",
+  "tag_vars[artist]": "",
+  "tag_vars[comment]": "",
+  "tag_vars[copyright]": "",
+  "tag_vars[date]": "",
+  "tag_vars[description]": "",
+  "tag_vars[genre]": "",
+  "tag_vars[title]": "",
+  "tags_on": false,
+  "where_var": "next"
+ },
+ "tree": {
+  "children": [
+   {
+    "background": "#212121",
+    "children": [
+     {
+      "background": "#212121",
+      "children": [
+       {
+        "background": "#212121",
+        "binds": [
+         "<Configure>"
+        ],
+        "children": [
+         {
+          "activebackground": "#E2E2E2",
+          "activeforeground": "#1A1A1A",
+          "anchor": "w",
+          "background": "#212121",
+          "borderwidth": 0,
+          "class": "Label",
+          "disabledforeground": "#2C2C2C",
+          "font": "<ui> 14 bold",
+          "foreground": "#3A8EE6",
+          "has_image": false,
+          "pack": {
+           "anchor": "center",
+           "expand": "0",
+           "fill": "x",
+           "ipadx": "0",
+           "ipady": "0",
+           "padx": "0",
+           "pady": "0",
+           "side": "top"
+          },
+          "text": "🧹  Metadata Cleaner"
+         },
+         {
+          "activebackground": "#E2E2E2",
+          "activeforeground": "#1A1A1A",
+          "anchor": "w",
+          "background": "#212121",
+          "borderwidth": 0,
+          "class": "Label",
+          "disabledforeground": "#2C2C2C",
+          "font": "<ui> 9",
+          "foreground": "#7A7A7A",
+          "has_image": false,
+          "justify": "left",
+          "pack": {
+           "anchor": "center",
+           "expand": "0",
+           "fill": "x",
+           "ipadx": "0",
+           "ipady": "0",
+           "padx": "0",
+           "pady": "(2, 0)",
+           "side": "top"
+          },
+          "text": "Remove location, device, dates and names from files - without re-encoding."
+         }
+        ],
+        "class": "Frame",
+        "pack": {
+         "anchor": "center",
+         "expand": "1",
+         "fill": "both",
+         "ipadx": "0",
+         "ipady": "0",
+         "padx": "0",
+         "pady": "0",
+         "side": "left"
+        },
+        "pack_order": [
+         0,
+         1
+        ]
+       }
+      ],
+      "class": "Frame",
+      "pack": {
+       "anchor": "center",
+       "expand": "0",
+       "fill": "x",
+       "ipadx": "0",
+       "ipady": "0",
+       "padx": "22",
+       "pady": "(14, 12)",
+       "side": "top"
+      },
+      "pack_order": [
+       0
+      ]
+     }
+    ],
+    "class": "Frame",
+    "pack": {
+     "anchor": "center",
+     "expand": "0",
+     "fill": "x",
+     "ipadx": "0",
+     "ipady": "0",
+     "padx": "0",
+     "pady": "0",
+     "side": "top"
+    },
+    "pack_order": [
+     0
+    ]
+   },
+   {
+    "background": "#2C2C2C",
+    "class": "Frame",
+    "height": 1,
+    "pack": {
+     "anchor": "center",
+     "expand": "0",
+     "fill": "x",
+     "ipadx": "0",
+     "ipady": "0",
+     "padx": "0",
+     "pady": "0",
+     "side": "top"
+    },
+    "pack_order": []
+   },
+   {
+    "background": "#1A1A1A",
+    "children": [
+     {
+      "activebackground": "#1C1C1C",
+      "activeforeground": "#FFFFFF",
+      "background": "#212121",
+      "borderwidth": 0,
+      "class": "Button",
+      "cursor": "hand2",
+      "disabledforeground": "#2C2C2C",
+      "font": "<ui> 10",
+      "foreground": "#E2E2E2",
+      "has_command": true,
+      "has_image": false,
+      "highlightthickness": 0,
+      "pack": {
+       "anchor": "center",
+       "expand": "0",
+       "fill": "none",
+       "ipadx": "0",
+       "ipady": "0",
+       "padx": "(0, 6)",
+       "pady": "0",
+       "side": "left"
+      },
+      "relief": "flat",
+      "text": "Add files…"
+     },
+     {
+      "activebackground": "#1C1C1C",
+      "activeforeground": "#FFFFFF",
+      "background": "#212121",
+      "borderwidth": 0,
+      "class": "Button",
+      "cursor": "hand2",
+      "disabledforeground": "#2C2C2C",
+      "font": "<ui> 10",
+      "foreground": "#E2E2E2",
+      "has_command": true,
+      "has_image": false,
+      "highlightthickness": 0,
+      "pack": {
+       "anchor": "center",
+       "expand": "0",
+       "fill": "none",
+       "ipadx": "0",
+       "ipady": "0",
+       "padx": "(0, 6)",
+       "pady": "0",
+       "side": "left"
+      },
+      "relief": "flat",
+      "text": "Remove"
+     },
+     {
+      "activebackground": "#1C1C1C",
+      "activeforeground": "#FFFFFF",
+      "background": "#212121",
+      "borderwidth": 0,
+      "class": "Button",
+      "cursor": "hand2",
+      "disabledforeground": "#2C2C2C",
+      "font": "<ui> 10",
+      "foreground": "#E2E2E2",
+      "has_command": true,
+      "has_image": false,
+      "highlightthickness": 0,
+      "pack": {
+       "anchor": "center",
+       "expand": "0",
+       "fill": "none",
+       "ipadx": "0",
+       "ipady": "0",
+       "padx": "(0, 6)",
+       "pady": "0",
+       "side": "left"
+      },
+      "relief": "flat",
+      "text": "Clear"
+     },
+     {
+      "activebackground": "#E2E2E2",
+      "activeforeground": "#1A1A1A",
+      "background": "#1A1A1A",
+      "borderwidth": 0,
+      "class": "Label",
+      "disabledforeground": "#2C2C2C",
+      "font": "<ui> 10",
+      "foreground": "#7A7A7A",
+      "has_image": false,
+      "pack": {
+       "anchor": "center",
+       "expand": "0",
+       "fill": "none",
+       "ipadx": "0",
+       "ipady": "0",
+       "padx": "6",
+       "pady": "0",
+       "side": "left"
+      },
+      "text": "(or drop files here)"
+     }
+    ],
+    "class": "Frame",
+    "pack": {
+     "anchor": "center",
+     "expand": "0",
+     "fill": "x",
+     "ipadx": "0",
+     "ipady": "0",
+     "padx": "20",
+     "pady": "(10, 4)",
+     "side": "top"
+    },
+    "pack_order": [
+     0,
+     1,
+     2,
+     3
+    ]
+   },
+   {
+    "background": "#1A1A1A",
+    "children": [
+     {
+      "binds": [
+       "<Button-1>",
+       "<Key-space>"
+      ],
+      "class": "Treeview",
+      "columns": [
+       "what"
+      ],
+      "has_xscrollcommand": false,
+      "has_yscrollcommand": true,
+      "headings": [
+       [
+        "File / what it contains",
+        420,
+        "w"
+       ],
+       [
+        "Value",
+        420,
+        "w"
+       ]
+      ],
+      "height": 12,
+      "pack": {
+       "anchor": "center",
+       "expand": "1",
+       "fill": "both",
+       "ipadx": "0",
+       "ipady": "0",
+       "padx": "0",
+       "pady": "0",
+       "side": "left"
+      },
+      "show": [
+       "tree",
+       "headings"
+      ],
+      "ttk_state": []
+     },
+     {
+      "class": "TScrollbar",
+      "has_command": true,
+      "pack": {
+       "anchor": "center",
+       "expand": "0",
+       "fill": "y",
+       "ipadx": "0",
+       "ipady": "0",
+       "padx": "0",
+       "pady": "0",
+       "side": "right"
+      },
+      "ttk_state": []
+     }
+    ],
+    "class": "Frame",
+    "pack": {
+     "anchor": "center",
+     "expand": "1",
+     "fill": "both",
+     "ipadx": "0",
+     "ipady": "0",
+     "padx": "20",
+     "pady": "4",
+     "side": "top"
+    },
+    "pack_order": [
+     0,
+     1
+    ]
+   },
+   {
+    "activebackground": "#E2E2E2",
+    "activeforeground": "#1A1A1A",
+    "background": "#1A1A1A",
+    "borderwidth": 0,
+    "class": "Label",
+    "disabledforeground": "#2C2C2C",
+    "font": "<ui> 10",
+    "foreground": "#7A7A7A",
+    "has_image": false,
+    "pack": {
+     "anchor": "w",
+     "expand": "0",
+     "fill": "none",
+     "ipadx": "0",
+     "ipady": "0",
+     "padx": "20",
+     "pady": "0",
+     "side": "top"
+    },
+    "text": "Everything ticked ☑ is removed. Click a line (or press Space) to keep that one."
+   },
+   {
+    "background": "#1A1A1A",
+    "children": [
+     {
+      "activebackground": "#1A1A1A",
+      "activeforeground": "#3A8EE6",
+      "background": "#1A1A1A",
+      "class": "Checkbutton",
+      "disabledforeground": "#2C2C2C",
+      "font": "<ui> 10",
+      "foreground": "#E2E2E2",
+      "has_command": false,
+      "has_image": false,
+      "highlightthickness": 0,
+      "pack": {
+       "anchor": "center",
+       "expand": "0",
+       "fill": "none",
+       "ipadx": "0",
+       "ipady": "0",
+       "padx": "(0, 12)",
+       "pady": "0",
+       "side": "left"
+      },
+      "selectcolor": "#212121",
+      "text": "Track languages (which audio is English…)",
+      "variable": [
+       "var0",
+       1
+      ]
+     },
+     {
+      "activebackground": "#1A1A1A",
+      "activeforeground": "#3A8EE6",
+      "background": "#1A1A1A",
+      "class": "Checkbutton",
+      "disabledforeground": "#2C2C2C",
+      "font": "<ui> 10",
+      "foreground": "#E2E2E2",
+      "has_command": false,
+      "has_image": false,
+      "highlightthickness": 0,
+      "pack": {
+       "anchor": "center",
+       "expand": "0",
+       "fill": "none",
+       "ipadx": "0",
+       "ipady": "0",
+       "padx": "(0, 12)",
+       "pady": "0",
+       "side": "left"
+      },
+      "selectcolor": "#212121",
+      "text": "Subtitles",
+      "variable": [
+       "var1",
+       1
+      ]
+     },
+     {
+      "activebackground": "#1A1A1A",
+      "activeforeground": "#3A8EE6",
+      "background": "#1A1A1A",
+      "class": "Checkbutton",
+      "disabledforeground": "#2C2C2C",
+      "font": "<ui> 10",
+      "foreground": "#E2E2E2",
+      "has_command": false,
+      "has_image": false,
+      "highlightthickness": 0,
+      "pack": {
+       "anchor": "center",
+       "expand": "0",
+       "fill": "none",
+       "ipadx": "0",
+       "ipady": "0",
+       "padx": "(0, 12)",
+       "pady": "0",
+       "side": "left"
+      },
+      "selectcolor": "#212121",
+      "text": "Chapters and their titles",
+      "variable": [
+       "var2",
+       0
+      ]
+     },
+     {
+      "activebackground": "#1A1A1A",
+      "activeforeground": "#3A8EE6",
+      "background": "#1A1A1A",
+      "class": "Checkbutton",
+      "disabledforeground": "#2C2C2C",
+      "font": "<ui> 10",
+      "foreground": "#E2E2E2",
+      "has_command": false,
+      "has_image": false,
+      "highlightthickness": 0,
+      "pack": {
+       "anchor": "center",
+       "expand": "0",
+       "fill": "none",
+       "ipadx": "0",
+       "ipady": "0",
+       "padx": "(0, 12)",
+       "pady": "0",
+       "side": "left"
+      },
+      "selectcolor": "#212121",
+      "text": "Cover picture",
+      "variable": [
+       "var3",
+       0
+      ]
+     }
+    ],
+    "class": "Labelframe",
+    "font": "<ui> 10",
+    "foreground": "#E2E2E2",
+    "pack": {
+     "anchor": "center",
+     "expand": "0",
+     "fill": "x",
+     "ipadx": "0",
+     "ipady": "0",
+     "padx": "20",
+     "pady": "4",
+     "side": "top"
+    },
+    "pack_order": [
+     0,
+     1,
+     2,
+     3
+    ],
+    "padx": 12,
+    "pady": 6,
+    "text": "  Keep  "
+   },
+   {
+    "activebackground": "#1A1A1A",
+    "activeforeground": "#3A8EE6",
+    "background": "#1A1A1A",
+    "class": "Checkbutton",
+    "disabledforeground": "#2C2C2C",
+    "font": "<ui> 10",
+    "foreground": "#E2E2E2",
+    "has_command": false,
+    "has_image": false,
+    "highlightthickness": 0,
+    "pack": {
+     "anchor": "w",
+     "expand": "0",
+     "fill": "none",
+     "ipadx": "0",
+     "ipady": "0",
+     "padx": "20",
+     "pady": "0",
+     "side": "top"
+    },
+    "selectcolor": "#212121",
+    "text": "Deep clean: also remove encoder notes inside the video stream (not for HDR video, which needs them)",
+    "variable": [
+     "var4",
+     0
+    ]
+   },
+   {
+    "activebackground": "#1A1A1A",
+    "activeforeground": "#3A8EE6",
+    "background": "#1A1A1A",
+    "class": "Checkbutton",
+    "disabledforeground": "#2C2C2C",
+    "font": "<ui> 10",
+    "foreground": "#E2E2E2",
+    "has_command": true,
+    "has_image": false,
+    "highlightthickness": 0,
+    "pack": {
+     "anchor": "w",
+     "expand": "0",
+     "fill": "none",
+     "ipadx": "0",
+     "ipady": "0",
+     "padx": "20",
+     "pady": "0",
+     "side": "top"
+    },
+    "selectcolor": "#212121",
+    "text": "Also add or change tags (optional)",
+    "variable": [
+     "var5",
+     0
+    ]
+   },
+   {
+    "background": "#1A1A1A",
+    "children": [
+     {
+      "background": "#1A1A1A",
+      "children": [
+       {
+        "activebackground": "#E2E2E2",
+        "activeforeground": "#1A1A1A",
+        "anchor": "e",
+        "background": "#1A1A1A",
+        "borderwidth": 0,
+        "class": "Label",
+        "disabledforeground": "#2C2C2C",
+        "font": "<ui> 10",
+        "foreground": "#E2E2E2",
+        "grid": {
+         "column": "0",
+         "columnspan": "1",
+         "ipadx": "0",
+         "ipady": "0",
+         "padx": "4",
+         "pady": "1",
+         "row": "0",
+         "rowspan": "1",
+         "sticky": "e"
+        },
+        "has_image": false,
+        "text": "Title:"
+       },
+       {
+        "background": "#1E1E1E",
+        "class": "Entry",
+        "disabledforeground": "#2C2C2C",
+        "font": "<ui> 10",
+        "foreground": "#E2E2E2",
+        "grid": {
+         "column": "1",
+         "columnspan": "1",
+         "ipadx": "0",
+         "ipady": "0",
+         "padx": "0",
+         "pady": "1",
+         "row": "0",
+         "rowspan": "1",
+         "sticky": "w"
+        },
+        "has_validatecommand": false,
+        "has_xscrollcommand": false,
+        "highlightthickness": 0,
+        "insertbackground": "#E2E2E2",
+        "relief": "flat",
+        "selectbackground": "#3A8EE6",
+        "selectforeground": "#FFFFFF",
+        "textvariable": [
+         "var6",
+         ""
+        ],
+        "width": 34
+       },
+       {
+        "activebackground": "#E2E2E2",
+        "activeforeground": "#1A1A1A",
+        "anchor": "e",
+        "background": "#1A1A1A",
+        "borderwidth": 0,
+        "class": "Label",
+        "disabledforeground": "#2C2C2C",
+        "font": "<ui> 10",
+        "foreground": "#E2E2E2",
+        "grid": {
+         "column": "2",
+         "columnspan": "1",
+         "ipadx": "0",
+         "ipady": "0",
+         "padx": "4",
+         "pady": "1",
+         "row": "0",
+         "rowspan": "1",
+         "sticky": "e"
+        },
+        "has_image": false,
+        "text": "Artist:"
+       },
+       {
+        "background": "#1E1E1E",
+        "class": "Entry",
+        "disabledforeground": "#2C2C2C",
+        "font": "<ui> 10",
+        "foreground": "#E2E2E2",
+        "grid": {
+         "column": "3",
+         "columnspan": "1",
+         "ipadx": "0",
+         "ipady": "0",
+         "padx": "0",
+         "pady": "1",
+         "row": "0",
+         "rowspan": "1",
+         "sticky": "w"
+        },
+        "has_validatecommand": false,
+        "has_xscrollcommand": false,
+        "highlightthickness": 0,
+        "insertbackground": "#E2E2E2",
+        "relief": "flat",
+        "selectbackground": "#3A8EE6",
+        "selectforeground": "#FFFFFF",
+        "textvariable": [
+         "var7",
+         ""
+        ],
+        "width": 34
+       },
+       {
+        "activebackground": "#E2E2E2",
+        "activeforeground": "#1A1A1A",
+        "anchor": "e",
+        "background": "#1A1A1A",
+        "borderwidth": 0,
+        "class": "Label",
+        "disabledforeground": "#2C2C2C",
+        "font": "<ui> 10",
+        "foreground": "#E2E2E2",
+        "grid": {
+         "column": "0",
+         "columnspan": "1",
+         "ipadx": "0",
+         "ipady": "0",
+         "padx": "4",
+         "pady": "1",
+         "row": "1",
+         "rowspan": "1",
+         "sticky": "e"
+        },
+        "has_image": false,
+        "text": "Album:"
+       },
+       {
+        "background": "#1E1E1E",
+        "class": "Entry",
+        "disabledforeground": "#2C2C2C",
+        "font": "<ui> 10",
+        "foreground": "#E2E2E2",
+        "grid": {
+         "column": "1",
+         "columnspan": "1",
+         "ipadx": "0",
+         "ipady": "0",
+         "padx": "0",
+         "pady": "1",
+         "row": "1",
+         "rowspan": "1",
+         "sticky": "w"
+        },
+        "has_validatecommand": false,
+        "has_xscrollcommand": false,
+        "highlightthickness": 0,
+        "insertbackground": "#E2E2E2",
+        "relief": "flat",
+        "selectbackground": "#3A8EE6",
+        "selectforeground": "#FFFFFF",
+        "textvariable": [
+         "var8",
+         ""
+        ],
+        "width": 34
+       },
+       {
+        "activebackground": "#E2E2E2",
+        "activeforeground": "#1A1A1A",
+        "anchor": "e",
+        "background": "#1A1A1A",
+        "borderwidth": 0,
+        "class": "Label",
+        "disabledforeground": "#2C2C2C",
+        "font": "<ui> 10",
+        "foreground": "#E2E2E2",
+        "grid": {
+         "column": "2",
+         "columnspan": "1",
+         "ipadx": "0",
+         "ipady": "0",
+         "padx": "4",
+         "pady": "1",
+         "row": "1",
+         "rowspan": "1",
+         "sticky": "e"
+        },
+        "has_image": false,
+        "text": "Date / year:"
+       },
+       {
+        "background": "#1E1E1E",
+        "class": "Entry",
+        "disabledforeground": "#2C2C2C",
+        "font": "<ui> 10",
+        "foreground": "#E2E2E2",
+        "grid": {
+         "column": "3",
+         "columnspan": "1",
+         "ipadx": "0",
+         "ipady": "0",
+         "padx": "0",
+         "pady": "1",
+         "row": "1",
+         "rowspan": "1",
+         "sticky": "w"
+        },
+        "has_validatecommand": false,
+        "has_xscrollcommand": false,
+        "highlightthickness": 0,
+        "insertbackground": "#E2E2E2",
+        "relief": "flat",
+        "selectbackground": "#3A8EE6",
+        "selectforeground": "#FFFFFF",
+        "textvariable": [
+         "var9",
+         ""
+        ],
+        "width": 34
+       },
+       {
+        "activebackground": "#E2E2E2",
+        "activeforeground": "#1A1A1A",
+        "anchor": "e",
+        "background": "#1A1A1A",
+        "borderwidth": 0,
+        "class": "Label",
+        "disabledforeground": "#2C2C2C",
+        "font": "<ui> 10",
+        "foreground": "#E2E2E2",
+        "grid": {
+         "column": "0",
+         "columnspan": "1",
+         "ipadx": "0",
+         "ipady": "0",
+         "padx": "4",
+         "pady": "1",
+         "row": "2",
+         "rowspan": "1",
+         "sticky": "e"
+        },
+        "has_image": false,
+        "text": "Genre:"
+       },
+       {
+        "background": "#1E1E1E",
+        "class": "Entry",
+        "disabledforeground": "#2C2C2C",
+        "font": "<ui> 10",
+        "foreground": "#E2E2E2",
+        "grid": {
+         "column": "1",
+         "columnspan": "1",
+         "ipadx": "0",
+         "ipady": "0",
+         "padx": "0",
+         "pady": "1",
+         "row": "2",
+         "rowspan": "1",
+         "sticky": "w"
+        },
+        "has_validatecommand": false,
+        "has_xscrollcommand": false,
+        "highlightthickness": 0,
+        "insertbackground": "#E2E2E2",
+        "relief": "flat",
+        "selectbackground": "#3A8EE6",
+        "selectforeground": "#FFFFFF",
+        "textvariable": [
+         "var10",
+         ""
+        ],
+        "width": 34
+       },
+       {
+        "activebackground": "#E2E2E2",
+        "activeforeground": "#1A1A1A",
+        "anchor": "e",
+        "background": "#1A1A1A",
+        "borderwidth": 0,
+        "class": "Label",
+        "disabledforeground": "#2C2C2C",
+        "font": "<ui> 10",
+        "foreground": "#E2E2E2",
+        "grid": {
+         "column": "2",
+         "columnspan": "1",
+         "ipadx": "0",
+         "ipady": "0",
+         "padx": "4",
+         "pady": "1",
+         "row": "2",
+         "rowspan": "1",
+         "sticky": "e"
+        },
+        "has_image": false,
+        "text": "Comment:"
+       },
+       {
+        "background": "#1E1E1E",
+        "class": "Entry",
+        "disabledforeground": "#2C2C2C",
+        "font": "<ui> 10",
+        "foreground": "#E2E2E2",
+        "grid": {
+         "column": "3",
+         "columnspan": "1",
+         "ipadx": "0",
+         "ipady": "0",
+         "padx": "0",
+         "pady": "1",
+         "row": "2",
+         "rowspan": "1",
+         "sticky": "w"
+        },
+        "has_validatecommand": false,
+        "has_xscrollcommand": false,
+        "highlightthickness": 0,
+        "insertbackground": "#E2E2E2",
+        "relief": "flat",
+        "selectbackground": "#3A8EE6",
+        "selectforeground": "#FFFFFF",
+        "textvariable": [
+         "var11",
+         ""
+        ],
+        "width": 34
+       },
+       {
+        "activebackground": "#E2E2E2",
+        "activeforeground": "#1A1A1A",
+        "anchor": "e",
+        "background": "#1A1A1A",
+        "borderwidth": 0,
+        "class": "Label",
+        "disabledforeground": "#2C2C2C",
+        "font": "<ui> 10",
+        "foreground": "#E2E2E2",
+        "grid": {
+         "column": "0",
+         "columnspan": "1",
+         "ipadx": "0",
+         "ipady": "0",
+         "padx": "4",
+         "pady": "1",
+         "row": "3",
+         "rowspan": "1",
+         "sticky": "e"
+        },
+        "has_image": false,
+        "text": "Description:"
+       },
+       {
+        "background": "#1E1E1E",
+        "class": "Entry",
+        "disabledforeground": "#2C2C2C",
+        "font": "<ui> 10",
+        "foreground": "#E2E2E2",
+        "grid": {
+         "column": "1",
+         "columnspan": "1",
+         "ipadx": "0",
+         "ipady": "0",
+         "padx": "0",
+         "pady": "1",
+         "row": "3",
+         "rowspan": "1",
+         "sticky": "w"
+        },
+        "has_validatecommand": false,
+        "has_xscrollcommand": false,
+        "highlightthickness": 0,
+        "insertbackground": "#E2E2E2",
+        "relief": "flat",
+        "selectbackground": "#3A8EE6",
+        "selectforeground": "#FFFFFF",
+        "textvariable": [
+         "var12",
+         ""
+        ],
+        "width": 34
+       },
+       {
+        "activebackground": "#E2E2E2",
+        "activeforeground": "#1A1A1A",
+        "anchor": "e",
+        "background": "#1A1A1A",
+        "borderwidth": 0,
+        "class": "Label",
+        "disabledforeground": "#2C2C2C",
+        "font": "<ui> 10",
+        "foreground": "#E2E2E2",
+        "grid": {
+         "column": "2",
+         "columnspan": "1",
+         "ipadx": "0",
+         "ipady": "0",
+         "padx": "4",
+         "pady": "1",
+         "row": "3",
+         "rowspan": "1",
+         "sticky": "e"
+        },
+        "has_image": false,
+        "text": "Copyright:"
+       },
+       {
+        "background": "#1E1E1E",
+        "class": "Entry",
+        "disabledforeground": "#2C2C2C",
+        "font": "<ui> 10",
+        "foreground": "#E2E2E2",
+        "grid": {
+         "column": "3",
+         "columnspan": "1",
+         "ipadx": "0",
+         "ipady": "0",
+         "padx": "0",
+         "pady": "1",
+         "row": "3",
+         "rowspan": "1",
+         "sticky": "w"
+        },
+        "has_validatecommand": false,
+        "has_xscrollcommand": false,
+        "highlightthickness": 0,
+        "insertbackground": "#E2E2E2",
+        "relief": "flat",
+        "selectbackground": "#3A8EE6",
+        "selectforeground": "#FFFFFF",
+        "textvariable": [
+         "var13",
+         ""
+        ],
+        "width": 34
+       },
+       {
+        "activebackground": "#E2E2E2",
+        "activeforeground": "#1A1A1A",
+        "background": "#1A1A1A",
+        "borderwidth": 0,
+        "class": "Label",
+        "disabledforeground": "#2C2C2C",
+        "font": "<ui> 10",
+        "foreground": "#7A7A7A",
+        "grid": {
+         "column": "0",
+         "columnspan": "4",
+         "ipadx": "0",
+         "ipady": "0",
+         "padx": "0",
+         "pady": "0",
+         "row": "5",
+         "rowspan": "1",
+         "sticky": "w"
+        },
+        "has_image": false,
+        "text": "Empty boxes add nothing. The tags go into every file in the list."
+       }
+      ],
+      "class": "Frame",
+      "pack_order": []
+     }
+    ],
+    "class": "Frame",
+    "pack": {
+     "anchor": "center",
+     "expand": "0",
+     "fill": "x",
+     "ipadx": "0",
+     "ipady": "0",
+     "padx": "0",
+     "pady": "0",
+     "side": "top"
+    },
+    "pack_order": []
+   },
+   {
+    "background": "#1A1A1A",
+    "children": [
+     {
+      "activebackground": "#1A1A1A",
+      "activeforeground": "#3A8EE6",
+      "background": "#1A1A1A",
+      "class": "Radiobutton",
+      "disabledforeground": "#2C2C2C",
+      "font": "<ui> 10",
+      "foreground": "#E2E2E2",
+      "has_command": false,
+      "has_image": false,
+      "highlightthickness": 0,
+      "pack": {
+       "anchor": "center",
+       "expand": "0",
+       "fill": "none",
+       "ipadx": "0",
+       "ipady": "0",
+       "padx": "0",
+       "pady": "0",
+       "side": "left"
+      },
+      "selectcolor": "#3A8EE6",
+      "text": "Save next to each original as “name (clean)”",
+      "value": "next",
+      "variable": [
+       "var14",
+       "next"
+      ]
+     },
+     {
+      "activebackground": "#1A1A1A",
+      "activeforeground": "#3A8EE6",
+      "background": "#1A1A1A",
+      "class": "Radiobutton",
+      "disabledforeground": "#2C2C2C",
+      "font": "<ui> 10",
+      "foreground": "#E2E2E2",
+      "has_command": false,
+      "has_image": false,
+      "highlightthickness": 0,
+      "pack": {
+       "anchor": "center",
+       "expand": "0",
+       "fill": "none",
+       "ipadx": "0",
+       "ipady": "0",
+       "padx": "(12, 0)",
+       "pady": "0",
+       "side": "left"
+      },
+      "selectcolor": "#3A8EE6",
+      "text": "Into folder:",
+      "value": "folder",
+      "variable": [
+       "var14",
+       "next"
+      ]
+     },
+     {
+      "background": "#1A1A1A",
+      "children": [
+       {
+        "activebackground": "#E2E2E2",
+        "activeforeground": "#1A1A1A",
+        "anchor": "w",
+        "background": "#1A1A1A",
+        "borderwidth": 0,
+        "class": "Label",
+        "disabledforeground": "#2C2C2C",
+        "font": "<ui> 10 bold",
+        "foreground": "#E2E2E2",
+        "has_image": false,
+        "pack": {
+         "anchor": "center",
+         "expand": "0",
+         "fill": "none",
+         "ipadx": "0",
+         "ipady": "0",
+         "padx": "0",
+         "pady": "0",
+         "side": "left"
+        },
+        "state": "disabled"
+       },
+       {
+        "activebackground": "#1C1C1C",
+        "activeforeground": "#FFFFFF",
+        "background": "#212121",
+        "borderwidth": 0,
+        "class": "Button",
+        "cursor": "hand2",
+        "disabledforeground": "#2C2C2C",
+        "font": "<ui> 10",
+        "foreground": "#E2E2E2",
+        "has_command": true,
+        "has_image": false,
+        "highlightthickness": 0,
+        "pack": {
+         "anchor": "center",
+         "expand": "0",
+         "fill": "none",
+         "ipadx": "0",
+         "ipady": "0",
+         "padx": "0",
+         "pady": "0",
+         "side": "right"
+        },
+        "relief": "flat",
+        "state": "disabled",
+        "text": "Choose…"
+       },
+       {
+        "background": "#1E1E1E",
+        "class": "Entry",
+        "disabledforeground": "#2C2C2C",
+        "font": "<ui> 10",
+        "foreground": "#E2E2E2",
+        "has_validatecommand": false,
+        "has_xscrollcommand": false,
+        "highlightthickness": 0,
+        "insertbackground": "#E2E2E2",
+        "pack": {
+         "anchor": "center",
+         "expand": "1",
+         "fill": "x",
+         "ipadx": "0",
+         "ipady": "0",
+         "padx": "6",
+         "pady": "0",
+         "side": "left"
+        },
+        "relief": "flat",
+        "selectbackground": "#3A8EE6",
+        "selectforeground": "#FFFFFF",
+        "state": "disabled",
+        "textvariable": [
+         "var15",
+         ""
+        ],
+        "width": 34
+       },
+       {
+        "activebackground": "#1C1C1C",
+        "activeforeground": "#FFFFFF",
+        "background": "#212121",
+        "borderwidth": 0,
+        "class": "Button",
+        "cursor": "hand2",
+        "disabledforeground": "#2C2C2C",
+        "font": "<ui> 10",
+        "foreground": "#E2E2E2",
+        "has_command": true,
+        "has_image": false,
+        "highlightthickness": 0,
+        "pack": {
+         "anchor": "center",
+         "expand": "0",
+         "fill": "none",
+         "ipadx": "0",
+         "ipady": "0",
+         "padx": "(6, 0)",
+         "pady": "0",
+         "side": "right"
+        },
+        "relief": "flat",
+        "state": "disabled",
+        "text": "📁 Open folder"
+       }
+      ],
+      "class": "Frame",
+      "pack": {
+       "anchor": "center",
+       "expand": "0",
+       "fill": "none",
+       "ipadx": "0",
+       "ipady": "0",
+       "padx": "0",
+       "pady": "0",
+       "side": "left"
+      },
+      "pack_order": [
+       0,
+       3,
+       1,
+       2
+      ]
+     }
+    ],
+    "class": "Frame",
+    "pack": {
+     "anchor": "center",
+     "expand": "0",
+     "fill": "x",
+     "ipadx": "0",
+     "ipady": "0",
+     "padx": "20",
+     "pady": "4",
+     "side": "top"
+    },
+    "pack_order": [
+     0,
+     1,
+     2
+    ]
+   },
+   {
+    "activebackground": "#2ECC71",
+    "activeforeground": "white",
+    "background": "#2ECC71",
+    "borderwidth": 0,
+    "class": "Button",
+    "cursor": "hand2",
+    "disabledforeground": "#2C2C2C",
+    "font": "<ui> 12 bold",
+    "foreground": "white",
+    "has_command": true,
+    "has_image": false,
+    "highlightthickness": 0,
+    "pack": {
+     "anchor": "center",
+     "expand": "0",
+     "fill": "none",
+     "ipadx": "0",
+     "ipady": "0",
+     "padx": "0",
+     "pady": "8",
+     "side": "top"
+    },
+    "relief": "flat",
+    "text": "🧹  CLEAN FILES",
+    "width": 24
+   },
+   {
+    "background": "#1A1A1A",
+    "children": [
+     {
+      "background": "#0A0A0A",
+      "borderwidth": 0,
+      "class": "Text",
+      "font": "<mono> 9",
+      "foreground": "#00E676",
+      "has_xscrollcommand": false,
+      "has_yscrollcommand": true,
+      "height": 5,
+      "highlightthickness": 0,
+      "insertbackground": "#00E676",
+      "pack": {
+       "anchor": "center",
+       "expand": "1",
+       "fill": "both",
+       "ipadx": "0",
+       "ipady": "0",
+       "padx": "0",
+       "pady": "0",
+       "side": "left"
+      },
+      "padx": 12,
+      "pady": 8,
+      "relief": "flat",
+      "selectbackground": "#3A8EE6",
+      "selectforeground": "#FFFFFF",
+      "wrap": "none"
+     },
+     {
+      "class": "TScrollbar",
+      "has_command": true,
+      "pack": {
+       "anchor": "center",
+       "expand": "0",
+       "fill": "y",
+       "ipadx": "0",
+       "ipady": "0",
+       "padx": "0",
+       "pady": "0",
+       "side": "right"
+      },
+      "ttk_state": []
+     }
+    ],
+    "class": "Frame",
+    "pack": {
+     "anchor": "center",
+     "expand": "0",
+     "fill": "both",
+     "ipadx": "0",
+     "ipady": "0",
+     "padx": "20",
+     "pady": "(0, 10)",
+     "side": "top"
+    },
+    "pack_order": [
+     0,
+     1
+    ]
+   }
+  ],
+  "class": "TFrame",
+  "pack": {
+   "anchor": "center",
+   "expand": "1",
+   "fill": "both",
+   "ipadx": "0",
+   "ipady": "0",
+   "padx": "0",
+   "pady": "0",
+   "side": "top"
+  },
+  "pack_order": [
+   0,
+   1,
+   2,
+   3,
+   4,
+   5,
+   6,
+   7,
+   8,
+   9,
+   10,
+   11
+  ],
+  "ttk_state": []
+ }
+}

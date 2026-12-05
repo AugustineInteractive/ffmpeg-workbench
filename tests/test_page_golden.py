@@ -16,12 +16,35 @@ import tests.golden_pages as gp
 
 UPDATE = os.environ.get("GOLDEN_UPDATE") == "1"
 
-# what a page shows depends a little on the machine (the encoders its graphics card
-# offers, whether Vulkan is there) and on what ran before it (a timeline autosave,
-# queued jobs): the snapshots are for a refactor, run on their own with GOLDEN=1
+# what a page shows depends on what ran before it (a timeline autosave, queued
+# jobs): the snapshots run on their own, with GOLDEN=1 (CI does, on Linux)
 pytestmark = pytest.mark.skipif(
     not (UPDATE or os.environ.get("GOLDEN") == "1"), reason="run on its own with GOLDEN=1"
 )
+
+
+@pytest.fixture(autouse=True)
+def same_machine_everywhere(monkeypatch):
+    """What a page shows about this machine - its graphics card's encoders, Vulkan,
+    the upscalers, the AI pack and separator - as on a machine with none of them,
+    so the snapshots are the same here and on CI."""
+    from core import capabilities, encoders, hardware, packs, upscale
+    from tabs.audio.laugh_track import panels as laugh_panels
+    from tabs.audio.laugh_track import tab as laugh_tab
+
+    real_get = capabilities.get
+    monkeypatch.setattr(encoders, "hw_available", lambda *_a, **_k: {})
+    monkeypatch.setattr(encoders, "hw_known", lambda *_a, **_k: True)
+    monkeypatch.setattr(encoders, "working_hw_kinds", lambda *_a, **_k: [])
+    monkeypatch.setattr(
+        capabilities, "get", lambda name: False if name == "vulkan" else real_get(name)
+    )
+    monkeypatch.setattr(hardware, "detect_gpu", lambda: "")
+    monkeypatch.setattr(upscale, "available", lambda: [])
+    monkeypatch.setattr(packs, "available", lambda *_a, **_k: False)
+    monkeypatch.setattr(laugh_panels, "detect_gpu", lambda: "")
+    for module in (laugh_panels, laugh_tab):
+        monkeypatch.setattr(module, "find_separator", lambda: None)
 
 
 def _tools() -> list[Any]:
@@ -50,7 +73,19 @@ def _check(name: str, snap: dict[str, Any], *, by_name: bool = True) -> None:
         want = {**want, "settings": sorted(repr(v) for v in want["settings"].values())}
         snap = {**snap, "settings": sorted(repr(v) for v in snap["settings"].values())}
     for key in sorted(set(want) | set(snap)):
-        assert snap.get(key) == want.get(key), f"{name}: {key} changed"
+        assert snap.get(key) == want.get(key), f"{name}: {key} changed\n" + _diff(
+            want.get(key), snap.get(key)
+        )
+
+
+def _diff(want: Any, got: Any, lines: int = 60) -> str:
+    """The first *lines* of how *got* differs from *want*, as indented JSON."""
+    import difflib
+    import json
+
+    a = json.dumps(want, indent=1, ensure_ascii=False, sort_keys=True).splitlines()
+    b = json.dumps(got, indent=1, ensure_ascii=False, sort_keys=True).splitlines()
+    return "\n".join(list(difflib.unified_diff(a, b, "recorded", "now", n=2, lineterm=""))[:lines])
 
 
 def _is_step(tool: object) -> bool:

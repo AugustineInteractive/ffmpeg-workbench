@@ -1,0 +1,18 @@
+{
+ "cmds": [
+  [
+   "ffmpeg",
+   "-y",
+   "-i",
+   "<input>",
+   "-map",
+   "0:a:0",
+   "-vn",
+   "-sn",
+   "-dn",
+   "-c:a",
+   "copy",
+   "<work>/g-out.m4a"
+  ]
+ ]
+}

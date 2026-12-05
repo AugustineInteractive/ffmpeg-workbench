@@ -44,3 +44,9 @@ jobs:
         run: python -m pytest -q -p no:cacheprovider
         env:
           CROSSFADER_NATIVE_DIALOGS: "0"
+      - name: Page snapshots (tests/golden - every page as it should look)
+        if: runner.os == 'Linux'
+        run: python -m pytest -q -p no:cacheprovider tests/test_page_golden.py
+        env:
+          CROSSFADER_NATIVE_DIALOGS: "0"
+          GOLDEN: "1"

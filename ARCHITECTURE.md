@@ -98,10 +98,12 @@ adding to the one before it - with `state.py` declaring what the parts share
 (so every part is type-checked) and `tab.py` the page itself. No class may
 exceed 800 lines, a new one stays under 400, and the bigger ones already there
 may only shrink **(enforced: `tests/test_architecture.py`, `CLASS_LINE_BUDGET`)**.
-Before reworking a page, record it - `GOLDEN_UPDATE=1 pytest tests/test_page_golden.py`
-snapshots every page's widgets and layout, the settings a Builder recipe saves and the
-command each Builder step makes - and run it again afterwards with `GOLDEN=1`: nothing
-a person sees or gets may change.
+Every page is snapshotted in `tests/golden/` - its widgets and layout, their
+colours and fonts, which setting each one shows, their key bindings, the settings
+a Builder recipe saves and the command each Builder step makes - and CI checks
+them on Linux (`GOLDEN=1 pytest tests/test_page_golden.py`): nothing a person sees
+or gets may change unless it is meant to, and then `GOLDEN_UPDATE=1` records it
+again (in the same commit, so the change shows in review).
 `tabs/registry.py` maps each `ToolId` to a `LazyTab`: a page's module is
 imported the first time it is opened, so start-up stays fast and a broken
 tool shows an error page instead of stopping the app.
