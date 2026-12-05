@@ -8,6 +8,7 @@
   "_out_row.var": "",
   "_saturation": 1.0,
   "_scrub_var": 0.0,
+  "_size.fit._text": "Whole frame, black bars",
   "_size_var": "yt_hd",
   "_src_var": "",
   "_text_colour": "white",
@@ -921,6 +922,85 @@
              4,
              5
             ]
+           },
+           {
+            "background": "#1A1A1A",
+            "children": [
+             {
+              "activebackground": "#E2E2E2",
+              "activeforeground": "#1A1A1A",
+              "background": "#1A1A1A",
+              "borderwidth": 0,
+              "class": "Label",
+              "disabledforeground": "#2C2C2C",
+              "font": "<ui> 10",
+              "foreground": "#E2E2E2",
+              "has_image": false,
+              "pack": {
+               "anchor": "center",
+               "expand": "0",
+               "fill": "none",
+               "ipadx": "0",
+               "ipady": "0",
+               "padx": "0",
+               "pady": "0",
+               "side": "left"
+              },
+              "text": "Other shapes:"
+             },
+             {
+              "binds": [
+               "<<ComboboxSelected>>",
+               "<Button>",
+               "<Enter>",
+               "<Leave>"
+              ],
+              "class": "TCombobox",
+              "font": "<ui> 10",
+              "has_postcommand": false,
+              "has_validatecommand": false,
+              "has_xscrollcommand": false,
+              "pack": {
+               "anchor": "center",
+               "expand": "0",
+               "fill": "none",
+               "ipadx": "0",
+               "ipady": "0",
+               "padx": "6",
+               "pady": "0",
+               "side": "left"
+              },
+              "state": "readonly",
+              "textvariable": [
+               "var3",
+               "Whole frame, black bars"
+              ],
+              "ttk_state": [
+               "readonly"
+              ],
+              "values": [
+               "Whole frame, black bars",
+               "Fill, edges cropped",
+               "Whole frame, blurred background"
+              ],
+              "width": 30
+             }
+            ],
+            "class": "Frame",
+            "pack": {
+             "anchor": "center",
+             "expand": "0",
+             "fill": "x",
+             "ipadx": "0",
+             "ipady": "0",
+             "padx": "0",
+             "pady": "(4, 0)",
+             "side": "top"
+            },
+            "pack_order": [
+             0,
+             1
+            ]
            }
           ],
           "class": "Labelframe",
@@ -937,7 +1017,8 @@
            "side": "top"
           },
           "pack_order": [
-           0
+           0,
+           1
           ],
           "padx": 15,
           "pady": 8,
@@ -1001,7 +1082,7 @@
               "to": 0.5,
               "troughcolor": "#6c6c6c",
               "variable": [
-               "var3",
+               "var4",
                0.0
               ]
              },
@@ -1055,7 +1136,7 @@
               "to": 2.0,
               "troughcolor": "#6c6c6c",
               "variable": [
-               "var4",
+               "var5",
                1.0
               ]
              },
@@ -1109,7 +1190,7 @@
               "to": 3.0,
               "troughcolor": "#6c6c6c",
               "variable": [
-               "var5",
+               "var6",
                1.0
               ]
              }
@@ -1182,7 +1263,7 @@
             "selectcolor": "#212121",
             "text": "Add text overlay",
             "variable": [
-             "var6",
+             "var7",
              0
             ]
            },
@@ -1239,7 +1320,7 @@
               "selectforeground": "#FFFFFF",
               "state": "disabled",
               "textvariable": [
-               "var7",
+               "var8",
                ""
               ],
               "width": 40
@@ -1314,7 +1395,7 @@
               "selectforeground": "#FFFFFF",
               "state": "disabled",
               "textvariable": [
-               "var8",
+               "var9",
                "64"
               ],
               "width": 5
@@ -1360,7 +1441,7 @@
               },
               "state": "readonly",
               "textvariable": [
-               "var9",
+               "var10",
                "white"
               ],
               "ttk_state": [
@@ -1418,7 +1499,7 @@
               },
               "state": "readonly",
               "textvariable": [
-               "var10",
+               "var11",
                "center"
               ],
               "ttk_state": [
@@ -1459,7 +1540,7 @@
               "state": "disabled",
               "text": "Black stroke/outline",
               "variable": [
-               "var11",
+               "var12",
                1
               ]
              }
@@ -1538,7 +1619,7 @@
               "selectcolor": "#212121",
               "text": "Extract a frame every",
               "variable": [
-               "var12",
+               "var13",
                0
               ]
              },
@@ -1570,7 +1651,7 @@
                 "selectforeground": "#FFFFFF",
                 "state": "disabled",
                 "textvariable": [
-                 "var13",
+                 "var14",
                  "10"
                 ],
                 "width": 5
@@ -1730,7 +1811,7 @@
             "selectbackground": "#3A8EE6",
             "selectforeground": "#FFFFFF",
             "textvariable": [
-             "var14",
+             "var15",
              ""
             ],
             "width": 56
@@ -1830,7 +1911,7 @@
             "text": "PNG",
             "value": "png",
             "variable": [
-             "var15",
+             "var16",
              "png"
             ]
            },
@@ -1859,7 +1940,7 @@
             "text": "JPEG (q95)",
             "value": "jpg95",
             "variable": [
-             "var15",
+             "var16",
              "png"
             ]
            },
@@ -1888,7 +1969,7 @@
             "text": "JPEG (q85)",
             "value": "jpg85",
             "variable": [
-             "var15",
+             "var16",
              "png"
             ]
            },
@@ -1917,7 +1998,7 @@
             "text": "WebP",
             "value": "webp",
             "variable": [
-             "var15",
+             "var16",
              "png"
             ]
            }

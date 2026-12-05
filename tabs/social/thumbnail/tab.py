@@ -79,7 +79,7 @@ class ThumbnailMakerTab(BaseTab):
         self._frame = FramePicker(
             body, source=lambda: (self.file_path, self.duration), open_preview=self._play_from
         )
-        self._size = SizeChoice(body)
+        self._size = SizeChoice(body, self._look_changed)
         self._adjust = Adjustments(body)
         self._caption = CaptionBox(body)
         self._batch = BatchChoice(body)
@@ -276,6 +276,7 @@ class ThumbnailMakerTab(BaseTab):
             self._tmp = temp_dir("thumb_")
         look = th.Look(
             size=self._size.size(),
+            fit=self._size.fit.value,
             brightness=self._adjust.brightness.get(),
             contrast=self._adjust.contrast.get(),
             saturation=self._adjust.saturation.get(),

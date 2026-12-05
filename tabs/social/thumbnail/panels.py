@@ -16,8 +16,9 @@ from core.ops import thumbnail as th
 from core.scaling import px
 from core.timecode import Timecode
 from tabs import framestep
-from tabs.base_tab import CLR, MONO_FONT, UI_FONT
+from tabs.base_tab import CLR, MONO_FONT, UI_FONT, add_tooltip
 from tabs.kit.tktyped import on_write, set_enabled
+from tabs.kit.widgets import ChoiceBox
 from tabs.widgets import FramePreview
 
 logger = logging.getLogger("crossfader.social.thumbnail")
@@ -221,10 +222,22 @@ class FramePicker:
             ).pack(side="left", padx=px(1))
 
 
-class SizeChoice:
-    """The "Output size" box: one of the platform sizes, or the video's own."""
+#: how a frame of another shape fills the size
+FITS = Labels(
+    "thumbnail.fits",
+    {
+        th.Fit.BARS: "Whole frame, black bars",
+        th.Fit.FILL: "Fill, edges cropped",
+        th.Fit.BLUR: "Whole frame, blurred background",
+    },
+)
 
-    def __init__(self, parent: tk.Misc) -> None:
+
+class SizeChoice:
+    """The "Output size" box: one of the platform sizes, or the video's own,
+    and how a frame of another shape fills it (*changed* after a new fit)."""
+
+    def __init__(self, parent: tk.Misc, changed: Callable[[], object]) -> None:
         box = _section(parent, t("thumbnail.output_size_section"))
         self.var = tk.StringVar(value="yt_hd")
         row = tk.Frame(box)
@@ -237,6 +250,12 @@ class SizeChoice:
                 value=key,
                 font=(UI_FONT, 9),
             ).pack(anchor="w")
+        fit_row = tk.Frame(box)
+        fit_row.pack(fill="x", pady=px(4, 0))
+        tk.Label(fit_row, text=t("thumbnail.fit_label"), font=(UI_FONT, 10)).pack(side="left")
+        self.fit = ChoiceBox(fit_row, FITS, th.Fit.BARS, width=30, on_change=lambda _f: changed())
+        self.fit.pack(side="left", padx=px(6))
+        add_tooltip(self.fit, t("thumbnail.fit_tip"))
 
     def size(self) -> tuple[int, int]:
         """(width, height); (0, 0) keeps the video's own."""

@@ -8,6 +8,7 @@ from __future__ import annotations
 import os
 from collections.abc import Sequence
 from dataclasses import dataclass
+from enum import StrEnum
 from typing import NamedTuple
 
 from core import ffmpeg as ff
@@ -47,9 +48,34 @@ class Caption:
     outline: bool = True
 
 
+class Fit(StrEnum):
+    """How a frame of another shape fills a platform's size."""
+
+    BARS = "bars"  # all of it, with black bars
+    FILL = "fill"  # filling the picture, the edges cropped
+    BLUR = "blur"  # all of it, over a blurred, enlarged copy of itself
+
+
+def fit_filter(fit: Fit, w: int, h: int) -> str:
+    """The frame fitted to *w* x *h* (one input, one output: fine in -vf)."""
+    if fit is Fit.FILL:
+        return f"scale={w}:{h}:force_original_aspect_ratio=increase,crop={w}:{h},setsar=1"
+    if fit is Fit.BLUR:
+        return (
+            f"split[thumb_a][thumb_b];[thumb_a]scale={w // 8}:{h // 8}:force_original_aspect_ratio=increase,"
+            f"crop={w // 8}:{h // 8},gblur=sigma=4,eq=brightness=-0.06,scale={w}:{h}[thumb_bg];"
+            f"[thumb_b]scale={w}:{h}:force_original_aspect_ratio=decrease[thumb_fg];"
+            f"[thumb_bg][thumb_fg]overlay=(W-w)/2:(H-h)/2,setsar=1"
+        )
+    return (
+        f"scale={w}:{h}:force_original_aspect_ratio=decrease,pad={w}:{h}:(ow-iw)/2:(oh-ih)/2:black"
+    )
+
+
 @dataclass(frozen=True, slots=True, kw_only=True)
 class Look:
     size: tuple[int, int] = (0, 0)  # (0, 0) keeps the frame's own
+    fit: Fit = Fit.BARS  # how a frame of another shape fills *size*
     brightness: float = 0.0
     contrast: float = 1.0
     saturation: float = 1.0
@@ -62,9 +88,7 @@ def look_filters(look: Look, folder: str) -> list[str]:
     parts: list[str] = []
     w, h = look.size
     if w > 0 and h > 0:
-        parts.append(
-            f"scale={w}:{h}:force_original_aspect_ratio=decrease,pad={w}:{h}:(ow-iw)/2:(oh-ih)/2:black"
-        )
+        parts.append(fit_filter(look.fit, w, h))
     if look.brightness != 0.0 or look.contrast != 1.0 or look.saturation != 1.0:
         parts.append(
             f"eq=brightness={look.brightness}:contrast={look.contrast}:saturation={look.saturation}"
