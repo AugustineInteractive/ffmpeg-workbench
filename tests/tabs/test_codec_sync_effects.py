@@ -132,21 +132,22 @@ def _mean_db(path, start, dur):
 
 
 def _effects():
-    """Every _render_<effect> of the page (a package: one file per group of effects)."""
-    folder = os.path.join(ROOT, "tabs", "visuals", "effects")
-    out = []
-    for name in sorted(os.listdir(folder)):
-        if not name.endswith(".py"):
-            continue
-        code = open(os.path.join(folder, name), encoding="utf-8").read()
-        for m in re.finditer(
-            r"    def (_render_\w+)\(self\)(?: -> None)?:(.*?)(?=\n    def |\Z)", code, re.S
-        ):
-            src = re.search(r"self\.(_\w+?)_src\b", m.group(2))
-            dst = re.search(r"self\.(_\w+?)_out\b", m.group(2))
-            assert src is not None and dst is not None, m.group(1)
-            out.append((m.group(1), src.group(1), dst.group(1)))
-    return out
+    """Every effect of the page, by where it lives on it ("intros.fade_in"): the
+    ones whose source a Builder recipe saves (RECIPE_KEYS, one name per effect)."""
+    from tabs.visuals.effects.tab import SpecialEffectsTab
+
+    return sorted(
+        path.removesuffix(".src")
+        for path, old in SpecialEffectsTab.RECIPE_KEYS.items()
+        if path.endswith(".src") and old.endswith("_src")
+    )
+
+
+def _part(tab, path):
+    obj = tab
+    for name in path.split("."):
+        obj = getattr(obj, name)
+    return obj
 
 
 EFFECTS = _effects()
@@ -158,15 +159,16 @@ def test_found_every_effect():
 
 @pytest.mark.gui
 @pytest.mark.ffmpeg
-@pytest.mark.parametrize("render,src_attr,out_attr", EFFECTS, ids=[e[0] for e in EFFECTS])
+@pytest.mark.parametrize("path", EFFECTS)
 @pytest.mark.parametrize("source", ["h264", "vertical_noaudio"])
-def test_every_effect_renders(ui, media, outdir, render, src_attr, out_attr, source):
+def test_every_effect_renders(ui, media, outdir, path, source):
     ui.reset()
     tab = ui.open("Special Effects")
-    out = str(outdir / f"{render}.mp4")
-    getattr(tab, src_attr + "_src").set(media[source])
-    getattr(tab, out_attr + "_out").set(out)
-    getattr(tab, render)()
+    effect = _part(tab, path)
+    out = str(outdir / f"{path}.mp4")
+    effect.src.set(media[source])
+    effect.out.set(out)
+    effect.render()
     ui.wait_idle(240)
     _ok(ui)
     info = ff.probe(out, use_cache=False)
