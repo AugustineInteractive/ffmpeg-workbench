@@ -4571,5 +4571,8 @@
   "timeline.field.crossfade": "交叉淡入（秒）：",
   "settings.timeout_seconds": "逾時（秒）：",
   "trimmer.snapped_note": "ℹ 無損剪接必須從關鍵影格開始：從 {at} 開始（比你的標記早 {before:.2f} 秒）。取消勾選「串流複製」即可逐格精確剪接。",
-  "hdr.no_vulkan": "（找不到 Vulkan 顯示卡驅動程式 - 無法使用 GPU 模式）"
+  "hdr.no_vulkan": "（找不到 Vulkan 顯示卡驅動程式 - 無法使用 GPU 模式）",
+  "laugh_track.sample_hint": "（選用：一段只有笑聲的片段，用來學習它的聲音）",
+  "laugh_track.sample_order": "笑聲樣本的結束時間必須晚於開始時間。",
+  "laugh_track.eq_order": "高切頻率必須高於低切頻率。"
 }

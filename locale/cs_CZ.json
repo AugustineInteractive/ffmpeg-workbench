@@ -4571,5 +4571,8 @@
   "timeline.field.crossfade": "Prolnutí na začátku (s):",
   "settings.timeout_seconds": "Časový limit (sekundy):",
   "trimmer.snapped_note": "ℹ Bezztrátový střih musí začínat na klíčovém snímku: začíná v {at} ({before:.2f} s před vaší značkou). Pro střih přesný na snímek zrušte „Kopie streamu“.",
-  "hdr.no_vulkan": "(nenalezen grafický ovladač Vulkan – režim GPU není k dispozici)"
+  "hdr.no_vulkan": "(nenalezen grafický ovladač Vulkan – režim GPU není k dispozici)",
+  "laugh_track.sample_hint": "(volitelné: úsek jen se smíchem, aby se naučil jeho zvuk)",
+  "laugh_track.sample_order": "Vzorek smíchu musí skončit až po svém začátku.",
+  "laugh_track.eq_order": "Horní řez musí být nad dolním řezem."
 }

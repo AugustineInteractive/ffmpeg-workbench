@@ -4571,5 +4571,8 @@
   "timeline.field.crossfade": "Overvloeien bij begin (s):",
   "settings.timeout_seconds": "Time-out (seconden):",
   "trimmer.snapped_note": "ℹ Verliesvrije knippen moeten op een keyframe beginnen: begint op {at} ({before:.2f} s vóór je markering). Zet 'Streamkopie' uit voor een framenauwkeurige knip.",
-  "hdr.no_vulkan": "(geen Vulkan-grafische driver gevonden - GPU-modus niet beschikbaar)"
+  "hdr.no_vulkan": "(geen Vulkan-grafische driver gevonden - GPU-modus niet beschikbaar)",
+  "laugh_track.sample_hint": "(optioneel: een stuk met alleen gelach, om het geluid te leren)",
+  "laugh_track.sample_order": "Het lachfragment moet na het begin eindigen.",
+  "laugh_track.eq_order": "De hoge afsnijding moet boven de lage afsnijding liggen."
 }

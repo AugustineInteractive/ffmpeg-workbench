@@ -4571,5 +4571,8 @@
   "timeline.field.crossfade": "Áttűnés az elején (mp):",
   "settings.timeout_seconds": "Időkorlát (másodperc):",
   "trimmer.snapped_note": "ℹ A veszteségmentes vágásnak kulcskockán kell kezdődnie: kezdés: {at} ({before:.2f} mp-cel a jelölő előtt). Képkockapontos vágáshoz kapcsolja ki a „Stream másolása” lehetőséget.",
-  "hdr.no_vulkan": "(nem található Vulkan grafikus illesztőprogram – a GPU mód nem érhető el)"
+  "hdr.no_vulkan": "(nem található Vulkan grafikus illesztőprogram – a GPU mód nem érhető el)",
+  "laugh_track.sample_hint": "(nem kötelező: egy csak nevetést tartalmazó szakasz, hogy megtanulja a hangját)",
+  "laugh_track.sample_order": "A nevetésmintának a kezdete után kell véget érnie.",
+  "laugh_track.eq_order": "A felső vágásnak az alsó vágás fölött kell lennie."
 }

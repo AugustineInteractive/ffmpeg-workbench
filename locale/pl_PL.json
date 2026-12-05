@@ -4571,5 +4571,8 @@
   "timeline.field.crossfade": "Przenikanie na początku (s):",
   "settings.timeout_seconds": "Limit czasu (sekundy):",
   "trimmer.snapped_note": "ℹ Bezstratne cięcie musi zaczynać się na klatce kluczowej: początek w {at} ({before:.2f} s przed Twoim znacznikiem). Odznacz „Kopia strumieniowa”, aby ciąć z dokładnością do klatki.",
-  "hdr.no_vulkan": "(nie znaleziono sterownika graficznego Vulkan – tryb GPU niedostępny)"
+  "hdr.no_vulkan": "(nie znaleziono sterownika graficznego Vulkan – tryb GPU niedostępny)",
+  "laugh_track.sample_hint": "(opcjonalnie: fragment z samym śmiechem, aby nauczyć się jego brzmienia)",
+  "laugh_track.sample_order": "Próbka śmiechu musi kończyć się po jej początku.",
+  "laugh_track.eq_order": "Górne odcięcie musi być powyżej dolnego."
 }

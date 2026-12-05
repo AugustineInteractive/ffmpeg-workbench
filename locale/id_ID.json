@@ -4571,5 +4571,8 @@
   "timeline.field.crossfade": "Crossfade masuk (d):",
   "settings.timeout_seconds": "Batas waktu (detik):",
   "trimmer.snapped_note": "ℹ Potongan lossless harus dimulai di keyframe: mulai di {at} ({before:.2f} dtk sebelum penanda Anda). Hapus centang 'Salin stream' untuk potongan yang tepat per frame.",
-  "hdr.no_vulkan": "(driver grafis Vulkan tidak ditemukan - mode GPU tidak tersedia)"
+  "hdr.no_vulkan": "(driver grafis Vulkan tidak ditemukan - mode GPU tidak tersedia)",
+  "laugh_track.sample_hint": "(opsional: bagian yang hanya berisi tawa, untuk mempelajari suaranya)",
+  "laugh_track.sample_order": "Sampel tawa harus berakhir setelah dimulai.",
+  "laugh_track.eq_order": "Potongan tinggi harus di atas potongan rendah."
 }

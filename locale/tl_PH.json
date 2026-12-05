@@ -4571,5 +4571,8 @@
   "timeline.field.crossfade": "Crossfade papasok (s):",
   "settings.timeout_seconds": "Timeout (segundo):",
   "trimmer.snapped_note": "ℹ Dapat magsimula sa keyframe ang lossless na cut: magsisimula sa {at} ({before:.2f} s bago ang marka mo). Alisin ang tsek sa 'Stream-copy' para sa cut na eksakto sa frame.",
-  "hdr.no_vulkan": "(walang nakitang Vulkan graphics driver - hindi magagamit ang GPU mode)"
+  "hdr.no_vulkan": "(walang nakitang Vulkan graphics driver - hindi magagamit ang GPU mode)",
+  "laugh_track.sample_hint": "(opsyonal: bahaging tawa lang ang laman, para matutunan ang tunog nito)",
+  "laugh_track.sample_order": "Dapat matapos ang sample ng tawa pagkatapos itong magsimula.",
+  "laugh_track.eq_order": "Dapat mas mataas ang high cut kaysa sa low cut."
 }

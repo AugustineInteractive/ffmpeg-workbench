@@ -257,11 +257,17 @@ class LaughTrackRemoverTab(BaseTab):
         tk.Label(pr1, text=t("laugh_track.laugh_sample_start_label"), width=18, anchor="e").pack(
             side="left"
         )
-        self._sample_start = tk.StringVar(value="0.0")
+        self._sample_start = tk.StringVar(value="")
         tk.Entry(pr1, textvariable=self._sample_start, width=10).pack(side="left", padx=px(6))
         tk.Label(pr1, text=t("laugh_track.laugh_sample_end_label")).pack(side="left", padx=px(8, 0))
-        self._sample_end = tk.StringVar(value="3.0")
+        self._sample_end = tk.StringVar(value="")
         tk.Entry(pr1, textvariable=self._sample_end, width=10).pack(side="left", padx=px(6))
+        tk.Label(
+            pr1,
+            text=t("laugh_track.sample_hint"),
+            fg=CLR.get("fgdim", "#888888"),
+            font=(UI_FONT, 8),
+        ).pack(side="left", padx=px(4, 0))
 
         pr2 = tk.Frame(self._profile_f)
         pr2.pack(fill="x", pady=px(4))
@@ -552,14 +558,35 @@ class LaughTrackRemoverTab(BaseTab):
 
     # ── Render Logic ──────────────────────────────────────────────────
     def _cleanup(self) -> lt.Cleanup:
+        """The FFmpeg engine's settings (ValueError: a number that isn't one)."""
+        from tabs import common
+
+        sample: tuple[float, float] | None = None
+        start, end = self._sample_start.get().strip(), self._sample_end.get().strip()
+        if self._use_profile.get() and (start or end):
+            first = common.number(start, t("laugh_track.laugh_sample_start_label"), 0)
+            last = common.number(end, t("laugh_track.laugh_sample_end_label"), 0)
+            if last <= first:
+                raise ValueError(t("laugh_track.sample_order"))
+            sample = (first, last)
+        band = lt.LAUGH_BAND
+        if self._use_eq.get():
+            low = common.number(self._eq_low.get(), t("laugh_track.low_cut_label"), 20, 20000)
+            high = common.number(self._eq_high.get(), t("laugh_track.high_cut_label"), 20, 20000)
+            if high <= low:
+                raise ValueError(t("laugh_track.eq_order"))
+            band = (low, high)
         return lt.Cleanup(
             profile=self._use_profile.get(),
             reduction=self._nr_strength.get(),
             noise_floor=self._noise_floor.get(),
+            sample=sample,
             centre=self._use_center.get(),
             centre_mix=float(self._center_mix.get()),
+            centre_only=self._stereo_cancel.get(),
             channels=getattr(self, "_channels", 2),
             eq=self._use_eq.get(),
+            eq_band=band,
             eq_depth=self._eq_depth.get(),
             gate=self._use_gate.get(),
             gate_threshold=self._gate_thresh.get(),
@@ -567,8 +594,13 @@ class LaughTrackRemoverTab(BaseTab):
         )
 
     def _build_af(self) -> str | None:
-        """The combined audio filter for the FFmpeg engine (None: nothing ticked)."""
-        return lt.filter_chain(self._cleanup())
+        """The combined audio filter for the FFmpeg engine (None: nothing ticked, or a
+        setting that isn't a number - said in a message)."""
+        try:
+            return lt.filter_chain(self._cleanup())
+        except ValueError as exc:
+            messagebox.showwarning(t("common.warning"), str(exc), parent=self)
+            return None
 
     def _preview_result(self) -> None:
         if not self.file_path or self._engine_var.get() == "ai":

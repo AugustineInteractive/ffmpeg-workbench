@@ -4571,5 +4571,8 @@
   "timeline.field.crossfade": "交叉淡入（秒）：",
   "settings.timeout_seconds": "超时（秒）：",
   "trimmer.snapped_note": "ℹ 无损剪切必须从关键帧开始：从 {at} 开始（比你的标记早 {before:.2f} 秒）。取消勾选“流复制”可按帧精确剪切。",
-  "hdr.no_vulkan": "（未找到 Vulkan 显卡驱动 - GPU 模式不可用）"
+  "hdr.no_vulkan": "（未找到 Vulkan 显卡驱动 - GPU 模式不可用）",
+  "laugh_track.sample_hint": "（可选：一段只有笑声的片段，用于学习它的声音）",
+  "laugh_track.sample_order": "笑声样本的结束时间必须晚于开始时间。",
+  "laugh_track.eq_order": "高切频率必须高于低切频率。"
 }

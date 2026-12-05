@@ -4571,5 +4571,8 @@
   "timeline.field.crossfade": "Crossfade la intrare (s):",
   "settings.timeout_seconds": "Timp limită (secunde):",
   "trimmer.snapped_note": "ℹ Tăieturile fără pierderi trebuie să înceapă pe un cadru cheie: începe la {at} (cu {before:.2f} s înainte de marcajul tău). Debifează „Copiere flux” pentru o tăietură exactă la cadru.",
-  "hdr.no_vulkan": "(nu s-a găsit niciun driver grafic Vulkan - modul GPU nu este disponibil)"
+  "hdr.no_vulkan": "(nu s-a găsit niciun driver grafic Vulkan - modul GPU nu este disponibil)",
+  "laugh_track.sample_hint": "(opțional: o porțiune doar cu râsete, pentru a le învăța sunetul)",
+  "laugh_track.sample_order": "Mostra de râsete trebuie să se termine după ce începe.",
+  "laugh_track.eq_order": "Tăierea înaltă trebuie să fie peste tăierea joasă."
 }

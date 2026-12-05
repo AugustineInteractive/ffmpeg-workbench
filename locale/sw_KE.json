@@ -4571,5 +4571,8 @@
   "timeline.field.crossfade": "Crossfade ya kuingia (s):",
   "settings.timeout_seconds": "Muda wa kusubiri (sekunde):",
   "trimmer.snapped_note": "ℹ Mikato bila upotevu lazima ianze kwenye fremu kuu: inaanza {at} ({before:.2f} s kabla ya alama yako). Ondoa tiki 'Nakili mtiririko' kwa mkato sahihi hadi fremu.",
-  "hdr.no_vulkan": "(hakuna kiendeshi cha michoro cha Vulkan kilichopatikana - hali ya GPU haipatikani)"
+  "hdr.no_vulkan": "(hakuna kiendeshi cha michoro cha Vulkan kilichopatikana - hali ya GPU haipatikani)",
+  "laugh_track.sample_hint": "(si lazima: kipande chenye vicheko tu, ili kujifunza sauti yake)",
+  "laugh_track.sample_order": "Sampuli ya vicheko lazima iishe baada ya kuanza.",
+  "laugh_track.eq_order": "Ukataji wa juu lazima uwe juu ya ukataji wa chini."
 }

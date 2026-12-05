@@ -4571,5 +4571,8 @@
   "timeline.field.crossfade": "Crossfade de entrada (s):",
   "settings.timeout_seconds": "Tempo limite (segundos):",
   "trimmer.snapped_note": "ℹ Cortes sem perdas precisam começar num quadro-chave: começa em {at} ({before:.2f} s antes da sua marca). Desmarque 'Stream-copy' para um corte exato no quadro.",
-  "hdr.no_vulkan": "(nenhum driver gráfico Vulkan encontrado - modo GPU indisponível)"
+  "hdr.no_vulkan": "(nenhum driver gráfico Vulkan encontrado - modo GPU indisponível)",
+  "laugh_track.sample_hint": "(opcional: um trecho só com risadas, para aprender o som delas)",
+  "laugh_track.sample_order": "A amostra de risadas precisa terminar depois de começar.",
+  "laugh_track.eq_order": "O corte alto precisa ficar acima do corte baixo."
 }

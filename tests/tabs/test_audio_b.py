@@ -170,6 +170,59 @@ def test_laugh_track_ffmpeg_engine(ui, media, outdir):
     assert info.has_video and info.has_audio
 
 
+def test_laugh_track_settings_all_reach_the_filters():
+    from core.ops import laugh_track as lt
+
+    plain = lt.filter_chain(lt.Cleanup())
+    assert plain is not None and "equalizer=f=2650:t=h:w=4700" in plain  # as before
+    assert "asendcmd" not in plain and "afftdn=" in plain
+    learnt = lt.filter_chain(lt.Cleanup(sample=(2.0, 5.5)))
+    assert learnt is not None and "2.000 afftdn@laugh sn start;5.500 afftdn@laugh sn stop" in learnt
+    band = lt.filter_chain(lt.Cleanup(eq_band=(200, 4000)))
+    assert band is not None and "equalizer=f=2100:t=h:w=3800" in band
+    stereo = lt.filter_chain(lt.Cleanup(centre_only=True))
+    assert stereo is not None and "c0=0.5*c0+0.5*c1" in stereo
+    surround = lt.filter_chain(lt.Cleanup(centre_only=True, channels=6))
+    assert surround is not None and "pan=stereo|c0=FC|c1=FC" in surround
+
+
+@pytest.mark.gui
+@pytest.mark.ffmpeg
+def test_laugh_track_sample_band_and_centre_only(ui, media, outdir):
+    ui.reset()
+    tab = ui.open("Laugh Track Remover")
+    tab._src_var.set(media["h264"])
+    tab._engine_var.set("ffmpeg")
+    tab._sample_start.set("1")
+    tab._sample_end.set("0.5")  # before its start
+    tab._render()
+    assert ui.dialogs.warnings() and not os.listdir(outdir)
+    ui.reset()
+    tab._sample_end.set("3")
+    tab._use_eq.set(True)
+    tab._eq_low.set("4000")
+    tab._eq_high.set("300")  # below the low cut
+    tab._render()
+    assert ui.dialogs.warnings()
+    ui.reset()
+    tab._eq_low.set("250")
+    tab._eq_high.set("4500")
+    tab._stereo_cancel.set(True)
+    out = str(outdir / "nolaughs.mp4")
+    tab._out_var.set(out)
+    tab._render()
+    ui.wait_idle(120)
+    _ok(ui)
+    info = ff.probe(out, use_cache=False)
+    assert info.has_video and info.has_audio
+    tab._sample_start.set("")
+    tab._sample_end.set("")
+    tab._eq_low.set("300")
+    tab._eq_high.set("5000")
+    tab._stereo_cancel.set(False)
+    tab._use_eq.set(False)
+
+
 @pytest.mark.gui
 @pytest.mark.ffmpeg
 def test_tts_build_cmd_video_keeps_length(media, outdir, tmp_path):

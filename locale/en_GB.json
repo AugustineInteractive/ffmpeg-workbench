@@ -4571,5 +4571,8 @@
   "timeline.field.crossfade": "Crossfade in (s):",
   "timeline.field.font_size": "Text size:",
   "trimmer.snapped_note": "ℹ Lossless cuts must start on a keyframe: starting at {at} ({before:.2f} s before your mark). Untick 'stream copy' for a frame-exact cut.",
-  "hdr.no_vulkan": "(no Vulkan graphics driver found - GPU mode unavailable)"
+  "hdr.no_vulkan": "(no Vulkan graphics driver found - GPU mode unavailable)",
+  "laugh_track.sample_hint": "(optional: a stretch with only laughter, to learn its sound)",
+  "laugh_track.sample_order": "The laugh sample has to end after it starts.",
+  "laugh_track.eq_order": "The high cut has to be above the low cut."
 }

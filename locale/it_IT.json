@@ -4571,5 +4571,8 @@
   "timeline.field.crossfade": "Dissolvenza incrociata in entrata (s):",
   "settings.timeout_seconds": "Timeout (secondi):",
   "trimmer.snapped_note": "ℹ I tagli senza perdita devono iniziare su un fotogramma chiave: inizio a {at} ({before:.2f} s prima del tuo segno). Deseleziona «Copia diretta dello stream» per un taglio preciso al fotogramma.",
-  "hdr.no_vulkan": "(nessun driver grafico Vulkan trovato - modalità GPU non disponibile)"
+  "hdr.no_vulkan": "(nessun driver grafico Vulkan trovato - modalità GPU non disponibile)",
+  "laugh_track.sample_hint": "(facoltativo: un tratto con solo risate, per impararne il suono)",
+  "laugh_track.sample_order": "Il campione di risate deve finire dopo l'inizio.",
+  "laugh_track.eq_order": "Il taglio alto deve essere sopra il taglio basso."
 }

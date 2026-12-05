@@ -4571,5 +4571,8 @@
   "timeline.field.crossfade": "Pudar silang masuk (s):",
   "settings.timeout_seconds": "Had masa (saat):",
   "trimmer.snapped_note": "ℹ Potongan tanpa kehilangan mesti bermula pada bingkai kunci: bermula pada {at} ({before:.2f} s sebelum tanda anda). Nyahtanda 'Salinan strim' untuk potongan tepat pada bingkai.",
-  "hdr.no_vulkan": "(tiada pemacu grafik Vulkan ditemui - mod GPU tidak tersedia)"
+  "hdr.no_vulkan": "(tiada pemacu grafik Vulkan ditemui - mod GPU tidak tersedia)",
+  "laugh_track.sample_hint": "(pilihan: bahagian yang hanya ada ketawa, untuk mempelajari bunyinya)",
+  "laugh_track.sample_order": "Sampel ketawa mesti tamat selepas ia bermula.",
+  "laugh_track.eq_order": "Potongan tinggi mesti di atas potongan rendah."
 }

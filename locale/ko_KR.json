@@ -4571,5 +4571,8 @@
   "timeline.field.crossfade": "크로스페이드 인(초):",
   "settings.timeout_seconds": "시간 제한(초):",
   "trimmer.snapped_note": "ℹ 무손실 컷은 키프레임에서 시작해야 합니다: {at}에서 시작합니다(표시보다 {before:.2f}초 앞). 프레임 단위로 정확히 자르려면 '스트림 복사'를 해제하세요.",
-  "hdr.no_vulkan": "(Vulkan 그래픽 드라이버를 찾을 수 없음 - GPU 모드를 사용할 수 없음)"
+  "hdr.no_vulkan": "(Vulkan 그래픽 드라이버를 찾을 수 없음 - GPU 모드를 사용할 수 없음)",
+  "laugh_track.sample_hint": "(선택 사항: 웃음소리만 있는 구간으로 그 소리를 학습합니다)",
+  "laugh_track.sample_order": "웃음 샘플은 시작 후에 끝나야 합니다.",
+  "laugh_track.eq_order": "고역 차단은 저역 차단보다 높아야 합니다."
 }

@@ -4571,5 +4571,8 @@
   "timeline.field.crossfade": "クロスフェードイン (秒):",
   "settings.timeout_seconds": "タイムアウト (秒):",
   "trimmer.snapped_note": "ℹ ロスレスカットはキーフレームから始める必要があります: {at} から開始します (マークの {before:.2f} 秒前)。フレーム単位で正確にカットするには「ストリーム コピー」をオフにしてください。",
-  "hdr.no_vulkan": "（Vulkan グラフィックドライバーが見つかりません - GPU モードは使用できません）"
+  "hdr.no_vulkan": "（Vulkan グラフィックドライバーが見つかりません - GPU モードは使用できません）",
+  "laugh_track.sample_hint": "（任意: 笑い声だけの区間。その音を学習します）",
+  "laugh_track.sample_order": "笑い声サンプルの終わりは始まりより後にしてください。",
+  "laugh_track.eq_order": "ハイカットはローカットより高くしてください。"
 }

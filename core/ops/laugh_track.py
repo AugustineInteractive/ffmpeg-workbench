@@ -13,6 +13,9 @@ from dataclasses import dataclass
 from core import ffmpeg as ff
 from core.queue_manager import TaskContext
 
+#: where canned laughter sits, low and high (Hz): the EQ step's band unless changed
+LAUGH_BAND: tuple[float, float] = (300.0, 5000.0)
+
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class Cleanup:
@@ -21,10 +24,16 @@ class Cleanup:
     profile: bool = True  # noise reduction (afftdn)
     reduction: float = 12
     noise_floor: float = -40
+    #: (start, end) seconds of laughter alone: the noise reduction learns it there
+    #: (None: it only tracks the noise as it goes)
+    sample: tuple[float, float] | None = None
     centre: bool = True  # keep the dialogue: the centre channel / dialoguenhance
     centre_mix: float = 0.5
+    #: "aggressive": keep only the centre, dropping the wide stereo sides laughter sits in
+    centre_only: bool = False
     channels: int = 2
     eq: bool = True  # dip the band laughter lives in
+    eq_band: tuple[float, float] = LAUGH_BAND
     eq_depth: float = 6
     gate: bool = False  # duck what's below a threshold
     gate_threshold: float = -30
@@ -35,18 +44,33 @@ def filter_chain(c: Cleanup) -> str | None:
     """The -af chain (None: no step is on)."""
     filters: list[str] = []
     if c.profile:
-        filters.append(f"afftdn=nr={c.reduction:.0f}:nf={c.noise_floor:.0f}:tn=1")
+        denoise = f"nr={c.reduction:.0f}:nf={c.noise_floor:.0f}:tn=1"
+        if c.sample is None:
+            filters.append(f"afftdn={denoise}")
+        else:  # learn the laughter's spectrum from the sample, then take it out everywhere
+            start, end = c.sample
+            filters.append(
+                f"asendcmd=c='{start:.3f} afftdn@laugh sn start;{end:.3f} afftdn@laugh sn stop'"
+            )
+            filters.append(f"afftdn@laugh={denoise}")
     if c.centre:
         # 5.1/7.1 mixes carry the dialogue in the centre channel; on stereo,
         # dialoguenhance pulls the centre-panned voice forward
         if c.channels >= 6:
-            filters.append("pan=stereo|c0=FC+0.2*FL+0.1*SL|c1=FC+0.2*FR+0.1*SR")
+            filters.append(
+                "pan=stereo|c0=FC|c1=FC"
+                if c.centre_only
+                else "pan=stereo|c0=FC+0.2*FL+0.1*SL|c1=FC+0.2*FR+0.1*SR"
+            )
         elif c.channels == 2:
             filters.append(
                 f"dialoguenhance=original={max(0.0, 1.0 - c.centre_mix):.2f}:enhance=2:voice=4"
             )
+            if c.centre_only:  # the middle of the mix only: the sides cancel out
+                filters.append("pan=stereo|c0=0.5*c0+0.5*c1|c1=0.5*c0+0.5*c1")
     if c.eq:
-        filters.append(f"equalizer=f=2650:t=h:w=4700:g=-{c.eq_depth:.0f}")
+        low, high = c.eq_band
+        filters.append(f"equalizer=f={(low + high) / 2:g}:t=h:w={high - low:g}:g=-{c.eq_depth:.0f}")
     if c.gate:
         filters.append(
             f"acompressor=threshold={c.gate_threshold:.0f}dB:ratio={c.gate_ratio:.1f}:attack=5:release=200:makeup=2"

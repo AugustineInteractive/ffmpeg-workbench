@@ -4571,5 +4571,8 @@
   "timeline.field.crossfade": "Überblendung am Anfang (s):",
   "settings.timeout_seconds": "Zeitlimit (Sekunden):",
   "trimmer.snapped_note": "ℹ Verlustfreie Schnitte müssen auf einem Keyframe beginnen: Start bei {at} ({before:.2f} s vor Ihrer Marke). Für einen bildgenauen Schnitt „Stream-Kopie“ abwählen.",
-  "hdr.no_vulkan": "(kein Vulkan-Grafiktreiber gefunden – GPU-Modus nicht verfügbar)"
+  "hdr.no_vulkan": "(kein Vulkan-Grafiktreiber gefunden – GPU-Modus nicht verfügbar)",
+  "laugh_track.sample_hint": "(optional: eine Stelle nur mit Lachen, um seinen Klang zu lernen)",
+  "laugh_track.sample_order": "Die Lach-Probe muss nach ihrem Anfang enden.",
+  "laugh_track.eq_order": "Der Hochschnitt muss über dem Tiefschnitt liegen."
 }
