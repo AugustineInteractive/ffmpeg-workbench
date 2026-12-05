@@ -721,6 +721,8 @@
              "See-through (for editing - .webm, .mov or .mkv)",
              "A colour",
              "The background, blurred",
+             "The background, in black and white (colour pop)",
+             "Just the mask: white subject on black (a matte for editors)",
              "A picture",
              "A video (loops if shorter)"
             ],

@@ -1,7 +1,8 @@
 """
 core/ops/cutout.py - Background Remover: the person (or main subject) cut
 out of every frame, and the background made see-through or replaced with a
-colour, a blurred copy of itself, a picture or another video.
+colour, a blurred or black-and-white copy of itself, a picture or another
+video - or just the mask itself, white on black, for an editor's track matte.
 
 Uses the Vision pack (core/vision/matting.py) through core/vision/frames.py.
 """
@@ -20,7 +21,7 @@ from core.vision import cv2, frames, harmonize, matting
 
 Image = npt.NDArray[np.uint8]
 
-BACKGROUNDS: Final = ("transparent", "colour", "blur", "image", "video")
+BACKGROUNDS: Final = ("transparent", "colour", "blur", "grey", "mask", "image", "video")
 #: what a see-through result can be saved as
 ALPHA_EXTS: Final = tuple(frames.ALPHA_ENCODE)
 
@@ -80,6 +81,8 @@ def _behind(cut: Cutout, w: int, h: int) -> Callable[[Image], Image | tuple[int,
     if cut.background == "blur":
         k = max(3, cut.blur * 2 + 1)
         return lambda f: cv.GaussianBlur(f, (k, k), 0)
+    if cut.background == "grey":  # colour pop: the subject stays in colour
+        return lambda f: cv.cvtColor(cv.cvtColor(f, cv.COLOR_BGR2GRAY), cv.COLOR_GRAY2BGR)
     if cut.background == "image":
         still = _cover(cv.imread(cut.picture, cv.IMREAD_COLOR), w, h)
         return lambda _f: still
@@ -124,12 +127,20 @@ def processor(cut: Cutout, w: int, h: int) -> frames.Process:
 
     def one(image: Image, _n: int, _t: float) -> Image:
         mask = edge(matte.mask(image))
+        if cut.background == "mask":
+            return matte_picture(mask)
         back = behind(image)
         if scene is not None and isinstance(back, np.ndarray):
             return scene.blend(image, mask, back)
         return matting.composite(image, mask, back)
 
     return one
+
+
+def matte_picture(mask: matting.Mask) -> Image:
+    """The mask as a picture: white where the subject is, black elsewhere."""
+    grey = np.rint(mask * 255).astype(np.uint8)  # masks are 0..1
+    return cv2().cvtColor(grey, cv2().COLOR_GRAY2BGR)
 
 
 def run(

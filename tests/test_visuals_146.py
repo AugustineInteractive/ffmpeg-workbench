@@ -4,6 +4,7 @@ new setting means, and real renders that show it does what it says."""
 from __future__ import annotations
 
 import itertools
+import os
 import re
 import subprocess
 from collections.abc import Mapping, Sequence
@@ -11,6 +12,7 @@ from collections.abc import Mapping, Sequence
 import pytest
 
 from core import ffmpeg as ff
+from core import packs
 from core.ops import media_gen as mg
 
 
@@ -499,3 +501,37 @@ def test_only_the_newest_analyses_are_kept(tmp_path):
         os.utime(folder / f"{i}.trf", (1000 + i, 1000 + i))
     assert sorted(os.listdir(folder)) == ["2.trf", "3.trf", "4.trf"]
     assert (folder / "4.trf").read_text() == "motion"
+
+
+# ── Background Remover: colour pop and the mask alone (Vision pack) ──────────
+
+FACE = os.path.join(os.path.dirname(__file__), "data", "face_a.jpg")
+needs_vision = pytest.mark.skipif(not packs.available(), reason="the Vision pack is not installed")
+
+
+@needs_vision
+def test_colour_pop_greys_the_background_and_keeps_the_person():
+    from core.ops import cutout
+    from core.vision import cv2
+
+    img = cv2().imread(FACE)
+    h, w = img.shape[:2]
+    out = cutout.processor(cutout.Cutout(background="grey", steady=0), w, h)(img, 0, 0.0)
+    b, g, r = (int(v) for v in out[5, 5])
+    assert max(b, g, r) - min(b, g, r) <= 2  # the backdrop's corner: grey
+    assert (out[h // 2, w // 2] == img[h // 2, w // 2]).all()  # the face: as it was
+
+
+@needs_vision
+def test_the_mask_alone_is_white_on_black():
+    from core.ops import cutout
+    from core.vision import cv2
+
+    img = cv2().imread(FACE)
+    h, w = img.shape[:2]
+    cut = cutout.Cutout(background="mask", steady=0)
+    out = cutout.processor(cut, w, h)(img, 0, 0.0)
+    assert out.shape == img.shape
+    assert (out[:, :, 0] == out[:, :, 1]).all() and (out[:, :, 1] == out[:, :, 2]).all()
+    assert out[h // 2, w // 2, 0] > 230 and out[5, 5, 0] < 25
+    assert cutout.check(cut, "matte.mp4") == ""  # an ordinary video, not a see-through one

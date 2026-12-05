@@ -2,7 +2,7 @@
 tabs/visuals/bg_remove.py - Background Remover: a person (or the main
 subject) cut out of a video by AI, no green screen needed, and the
 background made see-through or replaced (core/ops/cutout.py), optionally
-lit and coloured to match what is put behind.
+lit and coloured to match what is put behind - or the mask on its own.
 """
 
 from __future__ import annotations
@@ -36,6 +36,8 @@ BACKGROUNDS = Labels(
         "transparent": "See-through (for editing - .webm, .mov or .mkv)",
         "colour": "A colour",
         "blur": "The background, blurred",
+        "grey": "The background, in black and white (colour pop)",
+        "mask": "Just the mask: white subject on black (a matte for editors)",
         "image": "A picture",
         "video": "A video (loops if shorter)",
     },

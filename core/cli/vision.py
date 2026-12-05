@@ -30,7 +30,7 @@ def _cutout_options(p: argparse.ArgumentParser) -> None:
     p.add_argument(
         "--background",
         default="transparent",
-        choices=["transparent", "colour", "blur", "image", "video"],
+        choices=["transparent", "colour", "blur", "grey", "mask", "image", "video"],
     )
     p.add_argument("--colour", default="#00B140", help="for --background colour")
     p.add_argument(

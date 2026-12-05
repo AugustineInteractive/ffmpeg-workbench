@@ -2,8 +2,13 @@
 
 from __future__ import annotations
 
+import os
+import subprocess
+
 import pytest
 
+from core import ffmpeg as ff
+from core import packs
 from tabs.visuals import media_gen
 
 pytestmark = [pytest.mark.gui, pytest.mark.ffmpeg]
@@ -253,3 +258,57 @@ def test_deshaker_second_try_skips_the_analysis(ui, page, media, outdir, tmp_pat
     log = ui.console_text(tab)
     assert "Re-using" in log and "vidstabdetect" not in log
     ui.assert_media(second, video=True, audio=True, min_duration=3.5)
+
+
+# ── the Vision pack's tools ──────────────────────────────────────────────────
+
+FACE = os.path.join(os.path.dirname(os.path.dirname(__file__)), "data", "face_a.jpg")
+needs_vision = pytest.mark.skipif(not packs.available(), reason="the Vision pack is not installed")
+
+
+@pytest.fixture(scope="module")
+def still_face(tmp_path_factory) -> str:
+    """One second of a still portrait (the face fills the middle)."""
+    out = str(tmp_path_factory.mktemp("vision146") / "face.mp4")
+    subprocess.run(
+        [ff.ffmpeg_path(), "-v", "error", "-y", "-loop", "1", "-i", FACE, "-t", "1", "-r", "10",
+         "-vf", "scale=360:-2,format=yuv420p", "-c:v", "libx264", "-preset", "ultrafast", out],
+        check=True, timeout=120,
+    )  # fmt: skip
+    return out
+
+
+def _middle_and_corner(path: str) -> tuple[bytes, bytes]:
+    """The RGB of the middle pixel and of one near the top-left corner, half-way through."""
+    raw = subprocess.run(
+        [ff.ffmpeg_path(), "-v", "error", "-ss", "0.5", "-i", path, "-frames:v", "1",
+         "-f", "rawvideo", "-pix_fmt", "rgb24", "-"],
+        capture_output=True, check=True, timeout=60,
+    ).stdout  # fmt: skip
+    info = ff.probe(path, use_cache=False).require_video()
+    w, h = info.width, info.height
+
+    def at(x: int, y: int) -> bytes:
+        return raw[(y * w + x) * 3 : (y * w + x) * 3 + 3]
+
+    return at(w // 2, h // 2), at(4, 4)
+
+
+@needs_vision
+def test_background_remover_saves_the_mask_alone(ui, page, still_face, outdir):
+    from tabs.visuals.bg_remove import BACKGROUNDS
+
+    ui.reset()
+    tab = page("Background Remover")
+    tab.load_file(still_face)
+    tab.back_var.set(BACKGROUNDS["mask"])
+    tab._background_changed()
+    assert tab.settings().background == "mask"
+    assert tab.suggest().endswith(".mp4")  # a plain video, not a see-through one
+    out = str(outdir / "matte.mp4")
+    tab.out_row.set(out)
+    tab._render()
+    ui.wait_idle(300)
+    _no_errors(ui)
+    middle, corner = _middle_and_corner(out)
+    assert min(middle) > 200 and max(corner) < 40  # white subject, black background
