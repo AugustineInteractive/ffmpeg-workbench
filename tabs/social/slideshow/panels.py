@@ -238,6 +238,15 @@ class ShowSettings:
             label_width=16,
             pady=2,
         )
+        self.fade_ends = tk.BooleanVar(value=False)
+        form_row(
+            opt,
+            5,
+            t("slideshow.start_and_end"),
+            tk.Checkbutton(opt, text=t("slideshow.fade_in_and_out"), variable=self.fade_ends),
+            label_width=16,
+            pady=2,
+        )
 
     def _build_framing(self, opt: tk.Misc) -> None:
         self.fit, self.zoom = tk.StringVar(value=FITS["blur"]), tk.DoubleVar(value=1.2)
@@ -290,6 +299,10 @@ class ShowSettings:
             name = rng.choice(tr.EVERYDAY) if name == RANDOM else name
             joins.append(ss.Join(name, 0.0 if name == ss.CUT else secs))
         return joins
+
+    def ends(self) -> float:
+        """How long the show fades in from black and out at the end (0: it doesn't)."""
+        return ss.END_FADE if self.fade_ends.get() else 0.0
 
     def caption_style(self) -> tuple[str, str]:
         return self.caption_font.get(), CAPTION_POS.code_of(self.caption_place.get(), "bottom")

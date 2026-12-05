@@ -14,5 +14,7 @@
   "intro_maker.logo_places.text": "With the text",
   "intro_maker.logo_places.top_left": "Top-left corner",
   "intro_maker.logo_places.top_right": "Top-right corner",
-  "intro_maker.logo_places.bottom_right": "Bottom-right corner"
+  "intro_maker.logo_places.bottom_right": "Bottom-right corner",
+  "slideshow.start_and_end": "Start and end:",
+  "slideshow.fade_in_and_out": "Fade in from black, and out to black at the end (picture and sound)"
 }

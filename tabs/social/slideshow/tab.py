@@ -345,6 +345,7 @@ class SlideshowMakerTab(BaseTab):
             on_beat=bool(music) and self._music.on_beat.get(),
             caption_style=self._show.caption_style(),
             encode=encode,
+            ends=self._show.ends(),
         )
         total = ss.timeline([s.seconds for s in slides], joins)[1]
         look = job.look

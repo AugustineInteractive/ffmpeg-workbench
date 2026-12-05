@@ -441,6 +441,15 @@ def audio_graph(
 
 # ── The joining pass ─────────────────────────────────────────────────────────
 
+#: how long "fade in and out at the ends" fades (seconds)
+END_FADE = 1.0
+
+
+def end_fade(wanted: float, total: float) -> float:
+    """How long the fade at each end of a *total*-second show is: *wanted*, but
+    at most a quarter of the show (0: no fade)."""
+    return round(min(max(wanted, 0.0), total / 4), 3) if total > 0 else 0.0
+
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class Encode:
@@ -475,9 +484,12 @@ def join_cmd(
     enc: Encode,
     music: Music | None = None,
     captions_ass: str = "",
+    ends: float = 0.0,
 ) -> list[str]:
     """The pass that joins the slides' *clips* into *out*: transitions,
-    captions (*captions_ass*), the slides' sound and the *music*."""
+    captions (*captions_ass*), the slides' sound and the *music*; with *ends*,
+    the whole show fades in from black and out to black (picture and sound)
+    over that many seconds (see ``end_fade``)."""
     starts, total = timeline([s.seconds for s in slides], joins)
     cmd = [ff.ffmpeg_path(), "-y", *enc.pre_input]
     for clip in clips:
@@ -489,10 +501,22 @@ def join_cmd(
     if captions_ass:
         parts.append(f"[xf]{ass.subtitles_filter(captions_ass)}[cv]")
         video = "[cv]"
+    fade = end_fade(ends, total)
+    if fade:
+        parts.append(
+            f"{video}fade=t=in:st=0:d={fade:.3f},fade=t=out:st={total - fade:.3f}:d={fade:.3f}[fv]"
+        )
+        video = "[fv]"
     if enc.filter_suffix:
         parts.append(f"{video}{enc.filter_suffix}[venc]")
         video = "[venc]"
     sound, label = audio_graph(slides, joins, music, len(clips))
+    if fade and label:
+        out_at = f"{total - fade:.3f}"
+        sound.append(
+            f"{label}afade=t=in:st=0:d={fade:.3f},afade=t=out:st={out_at}:d={fade:.3f}[fa]"
+        )
+        label = "[fa]"
     audio = ["-map", label, *enc.audio] if label else ["-an"]
     graph = ";".join([*parts, *sound])
     return [

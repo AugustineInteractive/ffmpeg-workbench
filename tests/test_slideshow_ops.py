@@ -134,3 +134,54 @@ def test_a_real_slideshow_of_every_kind(tmp_path, media):
     assert info.duration == pytest.approx(total, abs=0.15)
     assert (info.width, info.height) == (640, 360) and info.has_audio
     assert os.path.getsize(out) > 20_000
+
+
+# ── Fading in and out at the ends ────────────────────────────────────────────
+
+
+@pytest.mark.parametrize(
+    ("wanted", "total", "fade"),
+    [(1.0, 20.0, 1.0), (1.0, 2.0, 0.5), (0.0, 20.0, 0.0), (1.0, 0.0, 0.0)],
+)
+def test_the_end_fades_are_at_most_a_quarter_of_the_show(wanted, total, fade):
+    assert ss.end_fade(wanted, total) == fade
+
+
+def test_the_whole_show_fades_in_and_out_picture_and_sound():
+    slides = _slides(True)
+    music = ss.Music(tracks=("m.mp3",), lengths=(60.0,))
+    cmd = ss.join_cmd(
+        ["a.mp4", "b.mkv"], slides, [FADE], "o.mp4", enc=ss.Encode(), music=music, ends=1.0
+    )
+    graph = cmd[cmd.index("-filter_complex") + 1]
+    total = ss.timeline([s.seconds for s in slides], [FADE])[1]
+    assert f"[xf]fade=t=in:st=0:d=1.000,fade=t=out:st={total - 1:.3f}:d=1.000[fv]" in graph
+    assert f"[a]afade=t=in:st=0:d=1.000,afade=t=out:st={total - 1:.3f}:d=1.000[fa]" in graph
+    assert cmd[cmd.index("[fv]") - 1] == "-map"  # the faded picture is what is saved
+    assert cmd[cmd.index("[fa]") - 1] == "-map"
+    plain = ss.join_cmd(["a.mp4", "b.mkv"], slides, [FADE], "o.mp4", enc=ss.Encode())
+    assert "[fv]" not in plain and "[fa]" not in plain
+
+
+def _brightness(path: str, at: float) -> float:
+    cmd = [ff.ffmpeg_path(), "-hide_banner", "-ss", f"{at:.3f}", "-i", path, "-frames:v", "1"]
+    vf = "signalstats,metadata=print:key=lavfi.signalstats.YAVG"
+    res = proc.run([*cmd, "-vf", vf, "-f", "null", "-"], timeout=60, merge_stderr=True)
+    line = next(x for x in res.stdout.splitlines() if "YAVG=" in x)
+    return float(line.rsplit("=", 1)[1])
+
+
+@pytest.mark.ffmpeg
+def test_a_real_show_starts_and_ends_in_black(tmp_path, media):
+    look = ss.Look(320, 180, "25", fit="fill")
+    slides = [ss.Slide(kind=ss.Kind.PHOTO, path=media["png"], seconds=3) for _ in range(2)]
+    clips = []
+    for i, slide in enumerate(slides):
+        clips.append(ss.clip_name(str(tmp_path), i, slide))
+        _run(ss.slide_cmd(slide, look, clips[-1]))
+    out = str(tmp_path / "show.mp4")
+    _run(ss.join_cmd(clips, slides, [FADE], out, enc=ss.Encode(), ends=1.0))
+    total = ss.timeline([s.seconds for s in slides], [FADE])[1]
+    assert _brightness(out, 0.0) < 20  # black (limited range)
+    assert _brightness(out, total / 2) > 40
+    assert _brightness(out, total - 0.05) < 25

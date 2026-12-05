@@ -19,6 +19,7 @@
   "_show.caption_font": "Montserrat",
   "_show.caption_place": "Bottom",
   "_show.captions": true,
+  "_show.fade_ends": false,
   "_show.fit": "Fit with blurred background",
   "_show.fps": "30",
   "_show.motion": "Random (varies per slide)",
@@ -2148,6 +2149,60 @@
              "var19",
              1
             ]
+           },
+           {
+            "activebackground": "#1A1A1A",
+            "activeforeground": "#3A8EE6",
+            "background": "#1A1A1A",
+            "class": "Checkbutton",
+            "disabledforeground": "#2C2C2C",
+            "font": "<ui> 10",
+            "foreground": "#E2E2E2",
+            "grid": {
+             "column": "1",
+             "columnspan": "1",
+             "ipadx": "0",
+             "ipady": "0",
+             "padx": "0",
+             "pady": "2",
+             "row": "5",
+             "rowspan": "1",
+             "sticky": "w"
+            },
+            "has_command": false,
+            "has_image": false,
+            "highlightthickness": 0,
+            "selectcolor": "#212121",
+            "text": "Fade in from black, and out to black at the end (picture and sound)",
+            "variable": [
+             "var20",
+             0
+            ]
+           },
+           {
+            "activebackground": "#E2E2E2",
+            "activeforeground": "#1A1A1A",
+            "anchor": "w",
+            "background": "#1A1A1A",
+            "borderwidth": 0,
+            "class": "Label",
+            "disabledforeground": "#2C2C2C",
+            "font": "<ui> 10",
+            "foreground": "#E2E2E2",
+            "grid": {
+             "column": "0",
+             "columnspan": "1",
+             "ipadx": "0",
+             "ipady": "0",
+             "padx": "0",
+             "pady": "2",
+             "row": "5",
+             "rowspan": "1",
+             "sticky": "w"
+            },
+            "has_image": false,
+            "text": "Start and end:",
+            "width": 16
            }
           ],
           "class": "Labelframe",
@@ -2395,7 +2450,7 @@
                 "selectbackground": "#3A8EE6",
                 "selectforeground": "#FFFFFF",
                 "textvariable": [
-                 "var20",
+                 "var21",
                  "0"
                 ],
                 "width": 8
@@ -2466,7 +2521,7 @@
               "to": 1.5000000000000002,
               "troughcolor": "#6c6c6c",
               "variable": [
-               "var21",
+               "var22",
                0.9
               ]
              },
@@ -2516,7 +2571,7 @@
               "selectbackground": "#3A8EE6",
               "selectforeground": "#FFFFFF",
               "textvariable": [
-               "var22",
+               "var23",
                "0.5"
               ],
               "width": 4
@@ -2567,7 +2622,7 @@
               "selectbackground": "#3A8EE6",
               "selectforeground": "#FFFFFF",
               "textvariable": [
-               "var23",
+               "var24",
                "3"
               ],
               "width": 4
@@ -2627,7 +2682,7 @@
               "selectcolor": "#212121",
               "text": "Quieter while a video clip speaks",
               "variable": [
-               "var24",
+               "var25",
                1
               ]
              },
@@ -2660,7 +2715,7 @@
               "selectcolor": "#212121",
               "text": "Fit the slideshow to the music",
               "variable": [
-               "var25",
+               "var26",
                0
               ]
              },
@@ -2693,7 +2748,7 @@
               "selectcolor": "#212121",
               "text": "Change slides on the beat",
               "variable": [
-               "var26",
+               "var27",
                0
               ]
              }
@@ -2789,7 +2844,7 @@
               "has_xscrollcommand": false,
               "state": "readonly",
               "textvariable": [
-               "var27",
+               "var28",
                "H.264 / AVC (most compatible)"
               ],
               "ttk_state": [
@@ -2848,7 +2903,7 @@
               "has_xscrollcommand": false,
               "state": "readonly",
               "textvariable": [
-               "var28",
+               "var29",
                "High"
               ],
               "ttk_state": [
@@ -2908,7 +2963,7 @@
               "has_xscrollcommand": false,
               "state": "readonly",
               "textvariable": [
-               "var29",
+               "var30",
                "Balanced"
               ],
               "ttk_state": [
@@ -2968,7 +3023,7 @@
               "has_xscrollcommand": false,
               "state": "readonly",
               "textvariable": [
-               "var30",
+               "var31",
                "Auto (use GPU if available)"
               ],
               "ttk_state": [
@@ -3005,7 +3060,7 @@
               "selectcolor": "#1E1E1E",
               "text": "10-bit colour (HDR-safe, less compatible)",
               "variable": [
-               "var31",
+               "var32",
                0
               ]
              },
@@ -3123,7 +3178,7 @@
               "selectbackground": "#3A8EE6",
               "selectforeground": "#FFFFFF",
               "textvariable": [
-               "var32",
+               "var33",
                ""
               ],
               "width": 56

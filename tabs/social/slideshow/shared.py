@@ -178,6 +178,7 @@ class SlideshowJob:
     on_beat: bool
     caption_style: tuple[str, str]
     encode: ss.Encode
+    ends: float = 0.0  # fade in from black and out at the end over this many seconds
 
     def _beat_slides(self, ctx: TaskContext) -> list[ss.Slide]:
         if not (self.on_beat and self.music):
@@ -227,6 +228,7 @@ class SlideshowJob:
             enc=self.encode,
             music=self.music,
             captions_ass=captions,
+            ends=self.ends,
         )
         ctx.span(0.7, 1.0).run(cmd, duration=total)
         return 0
