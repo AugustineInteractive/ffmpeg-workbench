@@ -68,7 +68,7 @@ def to_utf8_copy(path: str, folder: str) -> str:
     if text is None:
         try:
             text = _guess_text(raw)
-        except Exception:
+        except (ImportError, UnicodeError, ValueError, LookupError):  # ImportError: not installed
             logger.debug("to_utf8_copy: best-effort step failed", exc_info=True)
             text = None
     if text is None:

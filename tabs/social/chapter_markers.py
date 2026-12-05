@@ -196,7 +196,7 @@ class ChapterMarkersTab(BaseTab):
         list_btns = tk.Frame(list_row)
         list_btns.pack(side="left", padx=px(8), anchor="n", pady=px(4))
         for txt, cmd, bg in [
-            ("✏  Edit Title", self._edit_selected, "#3A3A3A"),
+            (t_or("chapter_markers.edit_title", "✏  Edit Title"), self._edit_selected, "#3A3A3A"),
             (f"🗑  {t('chapter_markers.remove_button')}", self._remove_selected, "#3A3A3A"),
             (f"⬆  {t('chapter_markers.move_up_button')}", self._move_up, "#3A3A3A"),
             (f"⬇  {t('chapter_markers.move_down_button')}", self._move_down, "#3A3A3A"),
@@ -230,7 +230,7 @@ class ChapterMarkersTab(BaseTab):
             (f"📄  {t('chapter_markers.save_srt_button')}", self._save_srt),
             ("📄  Save .vtt", self._save_vtt),
             ("📄  Save .json", self._save_json),
-            ("🎞  Embed into video…", self._embed),
+            (t_or("chapter_markers.embed_into_video", "🎞  Embed into video…"), self._embed),
         ]:
             tk.Button(
                 exp_row,

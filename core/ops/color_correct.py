@@ -6,25 +6,37 @@ light, tone, colour and detail sliders (and ready-made looks) as one filter chai
 from __future__ import annotations
 
 from collections.abc import Mapping
+from typing import NamedTuple
+
+
+class Control(NamedTuple):
+    """One row of CONTROLS: slider name, lowest, highest, neutral value, step."""
+
+    label: str
+    lo: float
+    hi: float
+    default: float
+    step: float
+
 
 # key: (label, low, high, default, resolution)
 CONTROLS = {
-    "exposure": ("Exposure (stops)", -2.0, 2.0, 0.0, 0.05),
-    "contrast": ("Contrast", 0.5, 2.0, 1.0, 0.01),
-    "brightness": ("Brightness", -0.3, 0.3, 0.0, 0.01),
-    "gamma": ("Gamma (midtones)", 0.4, 2.5, 1.0, 0.01),
-    "blacks": ("Blacks", -0.2, 0.2, 0.0, 0.01),
-    "shadows": ("Shadows", -1.0, 1.0, 0.0, 0.05),
-    "highlights": ("Highlights", -1.0, 1.0, 0.0, 0.05),
-    "whites": ("Whites", -0.2, 0.2, 0.0, 0.01),
-    "temperature": ("Temperature (cool / warm)", -100.0, 100.0, 0.0, 1.0),
-    "tint": ("Tint (green / magenta)", -100.0, 100.0, 0.0, 1.0),
-    "saturation": ("Saturation", 0.0, 2.5, 1.0, 0.01),
-    "vibrance": ("Vibrance", -1.0, 1.0, 0.0, 0.05),
-    "hue": ("Hue rotate (degrees)", -180.0, 180.0, 0.0, 1.0),
-    "sharpen": ("Sharpen", 0.0, 2.0, 0.0, 0.05),
+    "exposure": Control("Exposure (stops)", -2.0, 2.0, 0.0, 0.05),
+    "contrast": Control("Contrast", 0.5, 2.0, 1.0, 0.01),
+    "brightness": Control("Brightness", -0.3, 0.3, 0.0, 0.01),
+    "gamma": Control("Gamma (midtones)", 0.4, 2.5, 1.0, 0.01),
+    "blacks": Control("Blacks", -0.2, 0.2, 0.0, 0.01),
+    "shadows": Control("Shadows", -1.0, 1.0, 0.0, 0.05),
+    "highlights": Control("Highlights", -1.0, 1.0, 0.0, 0.05),
+    "whites": Control("Whites", -0.2, 0.2, 0.0, 0.01),
+    "temperature": Control("Temperature (cool / warm)", -100.0, 100.0, 0.0, 1.0),
+    "tint": Control("Tint (green / magenta)", -100.0, 100.0, 0.0, 1.0),
+    "saturation": Control("Saturation", 0.0, 2.5, 1.0, 0.01),
+    "vibrance": Control("Vibrance", -1.0, 1.0, 0.0, 0.05),
+    "hue": Control("Hue rotate (degrees)", -180.0, 180.0, 0.0, 1.0),
+    "sharpen": Control("Sharpen", 0.0, 2.0, 0.0, 0.05),
 }
-DEFAULTS = {k: v[3] for k, v in CONTROLS.items()}
+DEFAULTS = {k: v.default for k, v in CONTROLS.items()}
 LOOKS: dict[str, dict[str, float]] = {
     "Neutral (reset)": {},
     "Warm & sunny": {"temperature": 35, "saturation": 1.12, "vibrance": 0.2, "highlights": 0.15},

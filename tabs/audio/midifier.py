@@ -18,7 +18,7 @@ from tkinter import messagebox, ttk
 
 from core import ffmpeg as ff
 from core import midi, tasks
-from core.i18n import t
+from core.i18n import t, t_or
 from core.ops import midify as md
 from core.ops.shared import AUDIO_ONLY_EXTS
 from core.scaling import px
@@ -314,19 +314,30 @@ class MIDIfierTab(BaseTab):
 
     def _check_deps(self) -> None:
         """Find FluidSynth and a SoundFont (worker thread)."""
-        status = ["  ✓  Audio → MIDI: built in (FFmpeg filter bank)"]
+        status = [
+            "  ✓  " + t_or("midifier.dep_builtin", "Audio → MIDI: built in (FFmpeg filter bank)")
+        ]
         self._fs_path = midi.find_fluidsynth()
         if self._fs_path:
             status.append(f"  ✓  FluidSynth: {self._fs_path}")
         else:
-            status.append("  ✗  FluidSynth not found - on Linux install the 'fluidsynth' package")
+            status.append(
+                "  ✗  "
+                + t_or(
+                    "midifier.dep_no_fluidsynth",
+                    "FluidSynth not found - on Linux install the 'fluidsynth' package",
+                )
+            )
         if not (self._sf2_path and os.path.isfile(self._sf2_path)):
             fonts = midi.find_soundfonts()
             self._sf2_path = fonts[0] if fonts else None
         if self._sf2_path:
             status.append(f"  ✓  SoundFont: {os.path.basename(self._sf2_path)}")
         else:
-            status.append("  ✗  No SoundFont found - choose a .sf2 file")
+            status.append(
+                "  ✗  "
+                + t_or("midifier.dep_no_soundfont", "No SoundFont found - choose a .sf2 file")
+            )
         ok = bool(self._fs_path and self._sf2_path)
         self._deps_ok = ok
         info = "\n".join(status)

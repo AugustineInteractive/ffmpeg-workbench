@@ -41,6 +41,7 @@ from tabs.base_tab import CLR, UI_FONT, BaseTab, add_tooltip
 from tabs.builder import catalog
 from tabs.builder.step_mode import Captured, StepHost
 from tabs.kit import dialogs
+from tabs.kit.tktyped import make_transient
 from tabs.widgets import FileRow, output_section, scroll_body
 
 logger = logging.getLogger("crossfader.builder")
@@ -100,7 +101,12 @@ class AllInOneTab(BaseTab):
         self.rows = tk.Frame(box)
         self.rows.pack(fill="x")
         self.empty = tk.Label(
-            box, text=t("builder.empty"), fg=CLR["fgdim"], justify="left", anchor="w"
+            box,
+            text=t("builder.empty"),
+            fg=CLR["fgdim"],
+            justify="left",
+            anchor="w",
+            wraplength=px(640),
         )
         controls = tk.Frame(box)
         controls.pack(fill="x", pady=px(8, 0))
@@ -621,7 +627,7 @@ class AllInOneTab(BaseTab):
         encode = self._final_encode(out) if encoders.hw_known() else chain.LOSSLESS_ENCODE
         try:
             return self._plan(self.steps, self.src, out, encode, has_audio, set())
-        except Exception:
+        except Exception:  # a planning bug shows as "can't plan this", not a crash; logged
             logger.exception("planning failed")
             return None
 
@@ -853,7 +859,7 @@ class _Progress:
         self._stop = threading.Event()
         self.win = tk.Toplevel(owner)
         self.win.title(t("tab.all_in_one"))
-        self.win.transient(owner.winfo_toplevel())  # pyright: ignore[reportArgumentType]
+        make_transient(self.win, owner)
         self.win.resizable(False, False)
         tk.Label(self.win, text=text, padx=px(16), pady=px(10), font=(UI_FONT, 10)).pack()
         self.bar = tk.Canvas(

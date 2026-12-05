@@ -1,5 +1,5 @@
 """
-core/ops/voice_isolation.py - command builders for tabs/audio/voice_isolation.py (also used by core/cli.py).
+core/ops/voice_isolation.py - command builders for tabs/audio/voice_isolation.py (also used by core/cli/).
 
 Pure functions: values in, FFmpeg arguments out - no widgets, no Tk.
 """

@@ -22,28 +22,41 @@ from __future__ import annotations
 
 import os
 from collections.abc import Mapping
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, NamedTuple
 
 from core import filters as fl
 
 if TYPE_CHECKING:
     from core import ffmpeg as ff
 
+
+class Shader(NamedTuple):
+    """One row of SHADERS: how it's offered, its file in bin/<platform>/shaders, its full name."""
+
+    label: str
+    file: str
+    full_name: str
+
+
 #: key: (label, shader file, what it's for)
 SHADERS = {
-    "fsr": ("FSR 1.0 (AMD) - sharp, any video", "FSR.glsl", "AMD FidelityFX Super Resolution 1.0"),
-    "nis": ("NIS (NVIDIA) - sharp, any video", "NVScaler.glsl", "NVIDIA Image Scaling 1.0.3"),
-    "artcnn": (
+    "fsr": Shader(
+        "FSR 1.0 (AMD) - sharp, any video", "FSR.glsl", "AMD FidelityFX Super Resolution 1.0"
+    ),
+    "nis": Shader("NIS (NVIDIA) - sharp, any video", "NVScaler.glsl", "NVIDIA Image Scaling 1.0.3"),
+    "artcnn": Shader(
         "ArtCNN - AI, animation & artwork",
         "ArtCNN_C4F16.glsl",
         "ArtCNN C4F16 luma doubler",
     ),
-    "artcnn_best": (
+    "artcnn_best": Shader(
         "ArtCNN best - AI, animation (slower)",
         "ArtCNN_C4F32.glsl",
         "ArtCNN C4F32 luma doubler",
     ),
-    "anime4k": ("Anime4K - AI, anime", "Anime4K_Upscale_CNN_x2_M.glsl", "Anime4K Upscale CNN x2 M"),
+    "anime4k": Shader(
+        "Anime4K - AI, anime", "Anime4K_Upscale_CNN_x2_M.glsl", "Anime4K Upscale CNN x2 M"
+    ),
 }
 
 
@@ -91,7 +104,7 @@ def plane_graph(
     fmt, gray = ("yuv420p10le", "gray10le") if deep else ("yuv420p", "gray")
     path = shader_path(shader) if shader else None
     if shader and not path:
-        raise ValueError(f"The {SHADERS[shader][2]} shader isn't installed.")
+        raise ValueError(f"The {SHADERS[shader].full_name} shader isn't installed.")
     sh = f":custom_shader_path={fl.filter_path(path)}" if path else ""
     tags = tags or {}
     restore = (

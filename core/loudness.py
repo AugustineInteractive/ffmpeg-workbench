@@ -12,19 +12,31 @@ from __future__ import annotations
 import json
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, NamedTuple
 
 from core import ffmpeg as ff
 
 if TYPE_CHECKING:
     from core.queue_manager import TaskContext
 
+
+class Target(NamedTuple):
+    """One row of TARGETS: what it's called, integrated loudness (LUFS), true peak (dBTP), loudness range (LU)."""
+
+    label: str
+    integrated: float
+    true_peak: float
+    lra: float
+
+
 TARGETS = {  # id: (label, integrated LUFS, true peak dBTP, LRA)
-    "streaming": ("Streaming - Spotify, Apple Music, YouTube Music (-14 LUFS)", -14.0, -1.0, 11.0),
-    "youtube": ("YouTube / podcasts (-16 LUFS)", -16.0, -1.5, 11.0),
-    "ebu": ("Broadcast TV - EBU R128 (-23 LUFS)", -23.0, -1.0, 7.0),
-    "atsc": ("Broadcast TV - ATSC A/85, US (-24 LUFS)", -24.0, -2.0, 7.0),
-    "film": ("Film / cinema mix (-27 LUFS)", -27.0, -2.0, 15.0),
+    "streaming": Target(
+        "Streaming - Spotify, Apple Music, YouTube Music (-14 LUFS)", -14.0, -1.0, 11.0
+    ),
+    "youtube": Target("YouTube / podcasts (-16 LUFS)", -16.0, -1.5, 11.0),
+    "ebu": Target("Broadcast TV - EBU R128 (-23 LUFS)", -23.0, -1.0, 7.0),
+    "atsc": Target("Broadcast TV - ATSC A/85, US (-24 LUFS)", -24.0, -2.0, 7.0),
+    "film": Target("Film / cinema mix (-27 LUFS)", -27.0, -2.0, 15.0),
 }
 
 

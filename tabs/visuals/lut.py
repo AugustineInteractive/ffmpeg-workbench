@@ -19,7 +19,7 @@ from core.ops.shared import RenderJob
 from core.scaling import px
 from tabs import common
 from tabs.base_tab import CLR, UI_FONT, BaseTab
-from tabs.widgets import CompareView, FileRow, output_section, scroll_body
+from tabs.widgets import CompareView, FileRow, output_section, scroll_body, surprise_choice
 
 
 def _custom() -> str:
@@ -42,7 +42,9 @@ class LUTApplicatorTab(BaseTab):
         self._build_ui()
 
     def _build_ui(self) -> None:
-        self.make_header(self, t("tab.lut_applicator"), t("lut.subtitle"), icon="🎨")
+        self.header_col = self.make_header(
+            self, t("tab.lut_applicator"), t("lut.subtitle"), icon="🎨"
+        )
         body = scroll_body(self)
         self._build_look_picker(body)
         self._build_lut_options(body)
@@ -71,6 +73,7 @@ class LUTApplicatorTab(BaseTab):
         )
         box.pack(side="left", padx=px(6))
         box.bind("<<ComboboxSelected>>", lambda _e: self._look_changed())
+        surprise_choice(self.header_col, box, skip=[_custom()])
         self.lut_row = FileRow(
             pick, t("lut.lut_label"), kind="lut", on_change=lambda _p: self._schedule()
         )
@@ -82,7 +85,7 @@ class LUTApplicatorTab(BaseTab):
             font=(UI_FONT, 8),
         ).pack(anchor="w")
 
-        self.compare = CompareView(body, 400, 225, after_label="With LUT")
+        self.compare = CompareView(body, 400, 225, after_label=t_or("lut.with_lut", "With LUT"))
         self.compare.pack(pady=px(6))
 
     def _build_lut_options(self, body: tk.Frame) -> None:

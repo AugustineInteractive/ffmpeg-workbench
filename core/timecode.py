@@ -36,7 +36,7 @@ class Timecode:
     ms: int
 
     def __post_init__(self) -> None:
-        if not isinstance(self.ms, int) or isinstance(self.ms, bool):  # pyright: ignore[reportUnnecessaryIsInstance] - checked at run time too
+        if type(self.ms) is not int:  # checked at run time too (not a float, bool or str)
             raise TypeError(f"Timecode needs whole milliseconds, not {self.ms!r}")
         if self.ms < 0:
             raise ValueError(f"a timecode can't be negative: {self.ms} ms")

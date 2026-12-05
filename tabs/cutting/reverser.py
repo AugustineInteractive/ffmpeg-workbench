@@ -14,7 +14,7 @@ import tkinter as tk
 from tkinter import messagebox
 
 from core import ffmpeg as ff
-from core.i18n import t, t_or
+from core.i18n import Labels, t
 from core.ops import reverse as rv
 from core.scaling import px
 from tabs import common
@@ -22,16 +22,29 @@ from tabs.base_tab import CLR, UI_FONT, BaseTab
 from tabs.kit.time_fields import RangePicker
 from tabs.widgets import FileRow, output_section, scroll_body
 
-MODES = [
-    ("full", "Reverse the whole clip", "The entire video plays backwards."),
-    (
-        "range",
-        "Reverse one section",
-        "Only the chosen part plays backwards; the rest is untouched.",
-    ),
-    ("boomerang", "Boomerang", "Forwards, then backwards (Instagram style)."),
-    ("pingpong", "Ping-pong loop", "Forwards and backwards, repeated."),
-]
+MODE_NAMES = Labels(
+    "reverser.modes",
+    {
+        "full": "Reverse the whole clip",
+        "range": "Reverse one section",
+        "boomerang": "Boomerang",
+        "pingpong": "Ping-pong loop",
+    },
+)
+MODE_BLURBS = Labels(
+    "reverser.mode_blurbs",
+    {
+        "full": "The entire video plays backwards.",
+        "range": "Only the chosen part plays backwards; the rest is untouched.",
+        "boomerang": "Forwards, then backwards (Instagram style).",
+        "pingpong": "Forwards and backwards, repeated.",
+    },
+)
+
+
+def modes() -> list[tuple[str, str, str]]:
+    """(code, name, what it does) for each mode, in the language in force."""
+    return [(k, MODE_NAMES[k], MODE_BLURBS[k]) for k in MODE_NAMES]
 
 
 class ReverserTab(BaseTab):
@@ -59,7 +72,7 @@ class ReverserTab(BaseTab):
         mode_lf = tk.LabelFrame(body, text=t("voice_changer.effect"), padx=px(12), pady=px(6))
         mode_lf.pack(fill="x", padx=px(20), pady=px(6))
         self.mode_var = tk.StringVar(value="full")
-        for key, label, desc in MODES:
+        for key, label, desc in modes():
             row = tk.Frame(mode_lf)
             row.pack(fill="x", pady=px(1))
             tk.Radiobutton(
@@ -76,7 +89,7 @@ class ReverserTab(BaseTab):
         tk.Label(self.range_f, text=t("reverser.section_from")).pack(side="left")
         self.section = RangePicker(
             self.range_f,
-            end_hint=t_or("hint.empty_end", "(empty = end)"),
+            end_hint="(empty = end)",
             source=lambda: self.src_row.path,
         )
         self.section.pack(side="left", padx=px(4))
@@ -164,7 +177,7 @@ class ReverserTab(BaseTab):
             self.console,
             t(
                 "reverser.value_total_reversed_in_n_chunks_chunk",
-                value=dict((k, lbl) for k, lbl, _d in MODES)[mode],
+                value=dict((k, lbl) for k, lbl, _d in modes())[mode],
                 total=ff.format_time(total),
                 n_chunks=n_chunks,
                 chunk=chunk,

@@ -31,7 +31,7 @@ def _cruncher(
     tab.encoder.set_codec(codec)
     tab.encoder._ten_bit.set(ten_bit)
     tab.container_var.set(container)
-    tab.audio_var.set(co.AUDIO[audio][0])
+    tab.audio_var.set(co.AUDIO[audio].label)
     tab.out_row.set(out)
     tab._render()
     ui.wait_idle(300)
@@ -132,15 +132,20 @@ def _mean_db(path, start, dur):
 
 
 def _effects():
-    code = open(os.path.join(ROOT, "tabs", "visuals", "effects.py"), encoding="utf-8").read()
+    """Every _render_<effect> of the page (a package: one file per group of effects)."""
+    folder = os.path.join(ROOT, "tabs", "visuals", "effects")
     out = []
-    for m in re.finditer(
-        r"    def (_render_\w+)\(self\)(?: -> None)?:(.*?)(?=\n    def |\Z)", code, re.S
-    ):
-        src = re.search(r"self\.(_\w+?)_src\b", m.group(2))
-        dst = re.search(r"self\.(_\w+?)_out\b", m.group(2))
-        assert src is not None and dst is not None, m.group(1)
-        out.append((m.group(1), src.group(1), dst.group(1)))
+    for name in sorted(os.listdir(folder)):
+        if not name.endswith(".py"):
+            continue
+        code = open(os.path.join(folder, name), encoding="utf-8").read()
+        for m in re.finditer(
+            r"    def (_render_\w+)\(self\)(?: -> None)?:(.*?)(?=\n    def |\Z)", code, re.S
+        ):
+            src = re.search(r"self\.(_\w+?)_src\b", m.group(2))
+            dst = re.search(r"self\.(_\w+?)_out\b", m.group(2))
+            assert src is not None and dst is not None, m.group(1)
+            out.append((m.group(1), src.group(1), dst.group(1)))
     return out
 
 

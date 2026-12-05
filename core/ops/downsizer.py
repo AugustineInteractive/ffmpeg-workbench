@@ -1,5 +1,5 @@
 """
-core/ops/downsizer.py - command builders for tabs/transcoder/downsizer.py (also used by core/cli.py).
+core/ops/downsizer.py - command builders for tabs/transcoder/downsizer.py (also used by core/cli/).
 
 Pure functions: values in, FFmpeg arguments out - no widgets, no Tk.
 """

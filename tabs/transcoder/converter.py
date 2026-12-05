@@ -98,9 +98,13 @@ class FormatConverterTab(BaseTab):
             fallback=self.last_output,
         )
         out_row.pack(fill="x", pady=px(4))
-        tk.Label(out_row, text=t("converter.lbl_blank_hint"), fg=CLR["fgdim"]).pack(
-            side="left", padx=px(6)
-        )
+        tk.Label(
+            opts,
+            text=t("converter.lbl_blank_hint"),
+            fg=CLR["fgdim"],
+            justify="left",
+            wraplength=px(640),
+        ).pack(anchor="w", padx=px(6))
         self.btn_render = self.make_render_btn(
             self, t("converter.btn_convert_all"), self._render, width=28
         )

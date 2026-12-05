@@ -1,5 +1,5 @@
 """
-core/ops/silence.py - command builders for tabs/audio/silence.py (also used by core/cli.py).
+core/ops/silence.py - command builders for tabs/audio/silence.py (also used by core/cli/).
 
 Pure functions: values in, FFmpeg arguments out - no widgets, no Tk.
 """

@@ -24,6 +24,7 @@ command line.
 from __future__ import annotations
 
 import contextlib
+import http.client
 import logging
 import os
 import re
@@ -33,9 +34,10 @@ import time
 import urllib.error
 import urllib.request
 from collections.abc import Iterable, Mapping, Sequence
+from dataclasses import dataclass
 from http.client import HTTPResponse
 from types import ModuleType
-from typing import Any
+from typing import Any, NamedTuple
 from urllib.parse import quote, urlsplit
 
 from core import errors, proc, sysproxy
@@ -64,67 +66,82 @@ def _manual(scheme: str, port: str, strict: bool = False, host: str = "127.0.0.1
     }
 
 
+class Situation(NamedTuple):
+    """One row of SITUATIONS: id, title, what it means, the settings it sets."""
+
+    id: str
+    title: str
+    explanation: str
+    settings: dict[str, object]
+
+
 #: Common situations, most common first: (id, title, explanation, settings)
 SITUATIONS = [
-    (
+    Situation(
         "auto",
         "Automatic - follow this computer's settings",
         "Uses whatever Windows, macOS or your Linux desktop is set to: no proxy, a fixed proxy, or an "
         "automatic configuration script (common in companies and universities).",
         {"network.mode": "auto", "network.proxy_enabled": False, "network.strict": False},
     ),
-    (
+    Situation(
         "direct",
         "No proxy - connect directly",
         "Ignore any proxy settings on this computer.",
         {"network.mode": "direct", "network.proxy_enabled": False, "network.strict": False},
     ),
-    (
+    Situation(
         "clash",
         "Clash / Clash for Windows / Mihomo (127.0.0.1:7890)",
         "Local proxy app common in China and elsewhere.",
         _manual("http", "7890"),
     ),
-    (
+    Situation(
         "clash_verge",
         "Clash Verge Rev (127.0.0.1:7897)",
         "Clash Verge's mixed port.",
         _manual("http", "7897"),
     ),
-    (
+    Situation(
         "v2rayn",
         "v2rayN / Xray (127.0.0.1:10809)",
         "v2rayN's local HTTP port.",
         _manual("http", "10809"),
     ),
-    ("v2raya", "v2rayA (127.0.0.1:20171)", "v2rayA's local HTTP port.", _manual("http", "20171")),
-    (
+    Situation(
+        "v2raya", "v2rayA (127.0.0.1:20171)", "v2rayA's local HTTP port.", _manual("http", "20171")
+    ),
+    Situation(
         "shadowsocks",
         "Shadowsocks (SOCKS 127.0.0.1:1080)",
         "Shadowsocks clients' local SOCKS port.",
         _manual("socks5h", "1080"),
     ),
-    (
+    Situation(
         "nekoray",
         "NekoRay / NekoBox / sing-box (127.0.0.1:2080)",
         "Mixed port of sing-box based apps.",
         _manual("socks5h", "2080"),
     ),
-    ("hiddify", "Hiddify (127.0.0.1:12334)", "Hiddify's mixed port.", _manual("socks5h", "12334")),
-    ("privoxy", "Privoxy (127.0.0.1:8118)", "Local filtering proxy.", _manual("http", "8118")),
-    (
+    Situation(
+        "hiddify", "Hiddify (127.0.0.1:12334)", "Hiddify's mixed port.", _manual("socks5h", "12334")
+    ),
+    Situation(
+        "privoxy", "Privoxy (127.0.0.1:8118)", "Local filtering proxy.", _manual("http", "8118")
+    ),
+    Situation(
         "tor_browser",
         "Tor Browser running (127.0.0.1:9150)",
         "Send everything through the Tor Browser's Tor; nothing goes out without it. Some sites block Tor.",
         _manual("socks5h", "9150", strict=True),
     ),
-    (
+    Situation(
         "tor",
         "Tor service (127.0.0.1:9050)",
         "Send everything through a Tor service on this computer; nothing goes out without it.",
         _manual("socks5h", "9050", strict=True),
     ),
-    (
+    Situation(
         "offline",
         "Offline - never use the network",
         "For air-gapped or metered machines: no downloads, no update checks.",
@@ -218,17 +235,23 @@ def check_online(cfg: NetConfig | None = None) -> None:
 
 
 # ── Tails: Tor unless the user opened the direct route for this session ──────
-_tails_direct = False
+@dataclass
+class _State:
+    """This module's state: set as the program runs (one object, no globals)."""
+
+    tails_direct: bool = False
+
+
+_state = _State()
 
 
 def set_tails_direct(enabled: bool) -> None:
     """Session-only switch set by core/tails.py after the user agreed."""
-    global _tails_direct
-    _tails_direct = bool(enabled)
+    _state.tails_direct = bool(enabled)
 
 
 def tails_direct() -> bool:
-    return _tails_direct
+    return _state.tails_direct
 
 
 def _effective(cfg: NetConfig) -> NetConfig:
@@ -288,30 +311,34 @@ def proxies_for(url: str, cfg: NetConfig | None = None) -> list[str]:
 
 def describe(cfg: NetConfig | None = None, url: str = "https://www.youtube.com/") -> str:
     """One line for the UI: what happens to a connection right now."""
+    from core.i18n import t_or
+
     cfg = cfg if cfg is not None else get()
     special = sysproxy.special_system()
     if special == "tails":
-        return "Tails: everything goes through Tor" + (
-            " - direct downloads allowed for this session" if _tails_direct else ""
+        return t_or("network.now_tails", "Tails: everything goes through Tor") + (
+            t_or("network.now_tails_direct", " - direct downloads allowed for this session")
+            if _state.tails_direct
+            else ""
         )
     if special == "whonix":
-        return "Whonix: the gateway sends everything through Tor"
+        return t_or("network.now_whonix", "Whonix: the gateway sends everything through Tor")
     m = mode(cfg)
     if m == "offline":
-        return "Offline - the app won't use the network"
+        return t_or("network.now_offline", "Offline - the app won't use the network")
     if m == "direct":
-        return "Direct connection (no proxy)"
+        return t_or("network.now_direct", "Direct connection (no proxy)")
     try:
         found = proxies_for(url, cfg)
     except OSError as exc:
         return str(exc)
-    shown = (
-        ", ".join("direct" if p == DIRECT else sysproxy.hide_auth(p) for p in found)
-        or "nothing (blocked)"
-    )
+    shown = ", ".join(
+        t_or("network.direct", "direct") if p == DIRECT else sysproxy.hide_auth(p) for p in found
+    ) or t_or("network.blocked", "nothing (blocked)")
     if m == "manual":
-        return f"Through {shown}" + (" only (strict)" if strict(cfg) else "")
-    return f"Following this computer: {shown}"
+        strict_note = t_or("network.only_strict", " only (strict)") if strict(cfg) else ""
+        return t_or("network.now_through", "Through {shown}").format(shown=shown) + strict_note
+    return t_or("network.now_following", "Following this computer: {shown}").format(shown=shown)
 
 
 # ── Certificates ──────────────────────────────────────────────────────────────
@@ -347,7 +374,7 @@ def _truststore() -> ModuleType | None:
         from core.deps import require
 
         return require("truststore")
-    except Exception:
+    except (ImportError, OSError):
         logger.debug("_truststore: best-effort step failed", exc_info=True)
         return None
 
@@ -373,7 +400,7 @@ def _system_context() -> ssl.SSLContext:
     if ts is not None:
         try:
             return ts.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
-        except Exception:
+        except (OSError, ValueError, AttributeError):
             logger.debug("ssl_context: best-effort step failed", exc_info=True)
     ctx = ssl.create_default_context()  # Windows: loads the system store
     ca = system_ca_file()
@@ -449,7 +476,7 @@ def _socks_handler(pu: str) -> urllib.request.BaseHandler | None:
                 return None
             import socks
             from sockshandler import SocksiPyHandler
-        except Exception:
+        except (ImportError, OSError):
             logger.debug("_socks_handler: best-effort step failed", exc_info=True)
             return None
     u = urlsplit(pu)
@@ -730,7 +757,7 @@ def test(cfg: NetConfig | None = None) -> tuple[bool, str]:
         with urlopen("https://api.github.com/zen", timeout=10, cfg=cfg) as r:
             r.read(200)
         return True, f"Connected ({(time.monotonic() - t0) * 1000:.0f} ms). {route}."
-    except Exception as exc:
+    except Exception as exc:  # every kind of failure is explained to the person (explain_error)
         logger.debug("test: best-effort step failed", exc_info=True)
         message = explain_error(exc)
     if not strict(cfg) and mode(cfg) != "manual":
@@ -742,7 +769,7 @@ def test(cfg: NetConfig | None = None) -> tuple[bool, str]:
                     "This network wants you to sign in first (hotel, airport or campus Wi-Fi?). "
                     "Open any website in your browser to reach the sign-in page."
                 )
-        except Exception:
+        except (OSError, ValueError, http.client.HTTPException):
             logger.debug("test: best-effort step failed", exc_info=True)
     return False, f"{message}  ({route})"
 

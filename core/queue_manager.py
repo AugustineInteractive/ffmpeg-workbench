@@ -440,7 +440,7 @@ class RenderQueueManager:
             rc = exc.result.returncode or 1
             task.error = exc.result.error_summary
             task.log_tail = exc.result.log_tail[-60:]
-        except Exception as exc:
+        except Exception as exc:  # any failure of the task is reported as the task failing
             logger.exception("task %s failed", task.name)
             progress_cb(f"⚠ {type(exc).__name__}: {exc}")
             task.error = f"{type(exc).__name__}: {exc}"
@@ -574,12 +574,12 @@ class RenderQueueManager:
             from core.notify import job_finished
 
             job_finished(task)
-        except Exception:
+        except Exception:  # a notification is a nicety: never let it affect the queue
             logger.debug("_complete: best-effort step failed", exc_info=True)
 
 
 def _safe_call(fn: Callable[..., object], *args: object) -> None:
     try:
         fn(*args)
-    except Exception:
+    except Exception:  # the page's callback: its bug must not stop the queue
         logger.exception("queue callback %r failed", getattr(fn, "__name__", fn))

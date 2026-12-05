@@ -23,7 +23,7 @@ from tkinter import messagebox, ttk
 
 from core import capabilities, hdr, tasks
 from core import ffmpeg as ff
-from core.i18n import Labels, t
+from core.i18n import Labels, t, t_or
 from core.ops.hdr_args import subtitle_args
 from core.ops.shared import RenderJob
 from core.scaling import px
@@ -52,7 +52,7 @@ def _inspect(path: str) -> tuple[ff.MediaInfo | None, hdr.HdrInfo]:
 
 
 #: how hdr.CURVES is shown (in the current language)
-CURVE_LABELS = Labels("hdr.curves", {k: v[0] for k, v in hdr.CURVES.items()})
+CURVE_LABELS = Labels("hdr.curves", {k: v.label for k, v in hdr.CURVES.items()})
 
 
 class HdrToSdrTab(BaseTab):
@@ -90,7 +90,11 @@ class HdrToSdrTab(BaseTab):
         )
         self.kind_lbl.pack(fill="x", padx=px(24), pady=px(0, 4))
         self.compare = CompareView(
-            body, 400, 225, before_label="As most players show it", after_label="Converted"
+            body,
+            400,
+            225,
+            before_label=t_or("hdr.as_most_players_show_it", "As most players show it"),
+            after_label=t_or("hdr.converted", "Converted"),
         )
         self.compare.pack(pady=px(4))
 
@@ -309,7 +313,7 @@ class HdrToSdrTab(BaseTab):
                 info=info,
                 out=out,
                 chain=chain,
-                name="HDR to SDR",
+                name=t_or("hdr.hdr_to_sdr", "HDR to SDR"),
                 extra_args=subtitle_args(info, common.container_of(out)),
                 pre_input=ff.VULKAN_DEVICE if self._gpu() else (),
             ),

@@ -190,4 +190,4 @@ def draw(
 def set_cursor(widget: tk.Misc, kind: str | None, default: str = "crosshair") -> None:
     """Show what a drag from here would do."""
     with contextlib.suppress(tk.TclError):  # a cursor this system doesn't have
-        widget.configure(cursor=CURSORS.get(kind or "", default))  # pyright: ignore[reportCallIssue]
+        widget["cursor"] = CURSORS.get(kind or "", default)

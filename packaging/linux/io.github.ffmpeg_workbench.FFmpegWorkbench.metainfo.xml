@@ -4,7 +4,7 @@
   <name>FFmpeg Workbench</name>
   <summary>Video and audio toolkit powered by FFmpeg</summary>
   <metadata_license>CC0-1.0</metadata_license>
-  <project_license>MIT</project_license>
+  <project_license>PolyForm-Noncommercial-1.0.0</project_license>
   <developer id="io.github.ffmpeg_workbench">
     <name>FFmpeg Workbench</name>
   </developer>
@@ -21,6 +21,14 @@
   <url type="bugtracker">@REPO_URL@/issues</url>
   <content_rating type="oars-1.1"/>
   <releases>
+    <release version="1.4.5" date="2026-12-05">
+      <description>
+        <p>A bigger Timeline Editor (copy and paste, ripple delete, close gaps, detach sound,
+          more tracks, thumbnails and waveforms, autosave), ten new special effects, a Surprise
+          me button, screen recording on Wayland out of the box, and fixes on every page. Now
+          under the PolyForm Noncommercial License 1.0.0.</p>
+      </description>
+    </release>
     <release version="1.4.4" date="2026-12-04">
       <description>
         <p>Fixes an export with sound that could now and then keep running at the end instead of

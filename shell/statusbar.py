@@ -100,9 +100,9 @@ class StatusBar(tk.Frame):
         self._refresh_pending = False
 
     # ── Messages ──────────────────────────────────────────────────────────────
-    def set_status(self, message: str, color: str | None = None) -> None:
+    def set_status(self, message: str, colour: str | None = None) -> None:
         skin = self.skin
-        self._message.config(text=f"  {message}", fg=color or skin["fgdim"])
+        self._message.config(text=f"  {message}", fg=colour or skin["fgdim"])
         low = message.lower()
         if any(w in message for w in _BUSY_WORDS):
             light = skin["orange"]

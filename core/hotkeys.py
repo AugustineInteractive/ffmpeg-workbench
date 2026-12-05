@@ -98,6 +98,13 @@ _PER_TOOL: Final = (
     _a("timeline.to_music", "3"),
     _a("timeline.frame_back", ","),
     _a("timeline.frame_forward", "."),
+    _a("timeline.copy", "Ctrl+C"),
+    _a("timeline.paste", "Ctrl+V"),
+    _a("timeline.duplicate", "Ctrl+D"),
+    _a("timeline.ripple_delete", "Shift+Backspace"),
+    _a("timeline.close_gaps", "G"),
+    _a("timeline.detach_audio", "Ctrl+Shift+D"),
+    _a("timeline.zoom_fit", "Shift+Z"),
     _a("trimmer.preview_selection", "P"),
     _a("trimmer.cut_mode", "M"),
     _a("splitter.add_clip", "A"),
@@ -153,18 +160,25 @@ HOTKEYS: Final = settings.Setting[list[str]]("hotkeys", [])
 
 # ── the person's keys ─────────────────────────────────────────────────────────
 
-_cache: dict[str, tuple[str, ...]] | None = None
+
+@dataclass
+class _State:
+    """This module's state: set as the program runs (one object, no globals)."""
+
+    cache: dict[str, tuple[str, ...]] | None = None
+
+
+_state = _State()
 
 
 def _chosen() -> dict[str, tuple[str, ...]]:
-    global _cache
-    if _cache is None:
-        _cache = {}
+    if _state.cache is None:
+        _state.cache = {}
         for line in HOTKEYS.get():
             aid, *keys = line.split("\t")
             if aid in BY_ID:
-                _cache[aid] = tuple(normalise(k) for k in keys[:SLOTS])
-    return _cache
+                _state.cache[aid] = tuple(normalise(k) for k in keys[:SLOTS])
+    return _state.cache
 
 
 def keys_of(aid: str) -> tuple[str, ...]:
@@ -185,14 +199,13 @@ def label(aid: str) -> str:
 
 
 def _save(chosen: dict[str, tuple[str, ...]]) -> None:
-    global _cache
     lines = [
         "\t".join((aid, *keys))
         for aid, keys in chosen.items()
         if tuple(k for k in keys if k) != BY_ID[aid].keys
     ]
     HOTKEYS.set(lines)
-    _cache = None
+    _state.cache = None
 
 
 def assign(aid: str, i: int, key: str) -> list[str]:
@@ -219,8 +232,7 @@ def reset(aid: str | None = None) -> None:
     """Back to the default keys: one action, or every one."""
     if aid is None:
         HOTKEYS.set([])
-        global _cache
-        _cache = None
+        _state.cache = None
         return
     chosen = dict(_chosen())
     chosen.pop(aid, None)
@@ -233,8 +245,7 @@ def reset(aid: str | None = None) -> None:
 
 def forget_cache() -> None:
     """Settings were reloaded (or imported): read the keys again."""
-    global _cache
-    _cache = None
+    _state.cache = None
 
 
 # ── clashes and lookups ───────────────────────────────────────────────────────
@@ -425,6 +436,13 @@ NAMES: Final = Labels(
         "timeline.to_music": "Put the chosen media on the music track",
         "timeline.frame_back": "One frame back",
         "timeline.frame_forward": "One frame forward",
+        "timeline.copy": "Copy the chosen clip",
+        "timeline.paste": "Paste the copied clip at the playhead",
+        "timeline.duplicate": "Duplicate the chosen clip",
+        "timeline.ripple_delete": "Delete the chosen clip and close the gap",
+        "timeline.close_gaps": "Close the gaps on the chosen clip's track",
+        "timeline.detach_audio": "Move a video clip's sound to its own clip",
+        "timeline.zoom_fit": "Zoom to fit the whole timeline",
         "trimmer.preview_selection": "Preview the selection",
         "trimmer.cut_mode": "Keep / cut out the selection",
         "splitter.add_clip": "Add a clip",

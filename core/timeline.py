@@ -168,6 +168,94 @@ class Project:
         track, clip = self.find(clip_id)
         track.clips.remove(clip)
 
+    def _shift_after(self, track: Track, at: float, by: float, skip: str = "") -> None:
+        """Move every clip on *track* starting at or after *at* by *by* seconds."""
+        for c in track.clips:
+            if c.id != skip and c.start >= at - 1e-6:
+                c.start = max(0.0, c.start + by)
+
+    def ripple_remove(self, clip_id: str) -> None:
+        """Remove a clip and pull the clips after it on its track back into its place."""
+        track, clip = self.find(clip_id)
+        track.clips.remove(clip)
+        self._shift_after(track, clip.end, -(clip.end - clip.start))
+        self.sort()
+
+    def close_gaps(self, track_id: str) -> None:
+        """Clips on *track_id* one straight after another from where the first
+        starts (a clip's crossfade still overlaps the one before it)."""
+        track = self.track(track_id)
+        self.sort()
+        prev: Clip | None = None
+        for c in track.clips:
+            if prev is not None:
+                c.start = max(0.0, prev.end - c.crossfade)
+            prev = c
+
+    def insert_copy(self, clip: Clip, track_id: str, at: float) -> Clip:
+        """A copy of *clip* on *track_id* starting at *at*.  On the main track
+        the clips from there on move later to make room (nothing is covered)."""
+        track = self.track(track_id)
+        copy = replace(
+            clip,
+            id=_new_id(),
+            start=max(0.0, at),
+            keys=[dict(k) for k in clip.keys],
+            effect_values=dict(clip.effect_values),
+        )
+        if track.kind == "main":
+            self._shift_after(track, copy.start, copy.duration)
+        track.clips.append(copy)
+        self.sort()
+        return copy
+
+    def duplicate(self, clip_id: str) -> Clip:
+        """A copy straight after the clip, on the same track."""
+        track, clip = self.find(clip_id)
+        return self.insert_copy(clip, track.id, clip.end)
+
+    def detach_audio(self, clip_id: str) -> Clip | None:
+        """A video clip's sound as a clip of its own on the first music track
+        (lined up with the picture); the video clip itself goes quiet."""
+        _track, clip = self.find(clip_id)
+        music = next((t for t in self.tracks if t.kind == "audio"), None)
+        if clip.kind != "video" or music is None or clip.volume <= 0:
+            return None
+        sound = replace(
+            clip,
+            id=_new_id(),
+            kind="audio",
+            effect="",
+            effect_values={},
+            keys=[],
+            crossfade=0.0,
+        )
+        clip.volume = 0.0
+        music.clips.append(sound)
+        self.sort()
+        return sound
+
+    def add_track(self, kind: str) -> Track:
+        """Another track of *kind*: overlays and text go on top, music at the bottom."""
+        if kind not in TRACK_KINDS or kind == "main":
+            raise ValueError(f"can't add a {kind} track")
+        n = 1 + sum(1 for t in self.tracks if t.kind == kind)
+        base = {"overlay": "Overlay", "text": "Text", "audio": "Music"}[kind]
+        track = Track(kind, f"{base} {n}")
+        if kind == "audio":
+            self.tracks.append(track)
+        else:
+            self.tracks.insert(0, track)
+        return track
+
+    def remove_track(self, track_id: str) -> bool:
+        """Take away an empty track that isn't the only one of its kind."""
+        track = self.track(track_id)
+        if track.clips or sum(1 for t in self.tracks if t.kind == track.kind) < 2:
+            return False
+        self.tracks.remove(track)
+        return True
+
     def sort(self) -> None:
         for t in self.tracks:
             t.clips.sort(key=lambda c: c.start)

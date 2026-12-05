@@ -49,7 +49,13 @@ class Layout:
         return (round(self.balance, 6), round(self.coverage, 6), first)
 
     def describe(self) -> str:
-        return f"{self.kind} - {self.coverage * 100:.0f}% of the frame used"
+        from core.i18n import t_or
+
+        word, _, sizes = self.kind.partition(" ")
+        kind = t_or(f"grid.kind_{word}", word) + (f" {sizes}" if sizes else "")
+        return t_or("grid.describe", "{kind} - {percent}% of the frame used").format(
+            kind=kind, percent=f"{self.coverage * 100:.0f}"
+        )
 
 
 def _fit_in(cell_w: float, cell_h: float, aspect: float) -> tuple[float, float]:

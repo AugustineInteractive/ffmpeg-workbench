@@ -12,7 +12,7 @@ from __future__ import annotations
 import tkinter as tk
 from collections.abc import Callable
 from tkinter import messagebox, ttk
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, NamedTuple
 
 from core import ffmpeg as ff
 from core.i18n import Labels, t, t_or
@@ -86,6 +86,16 @@ NAMES = Labels(
         "ghost": "Ghosting (motion blur)",
         "strobe": "Strobe",
         "step_print": "Step-print (choppy)",
+        "vhs": "VHS tape",
+        "retro": "Retro console",
+        "cinema": "Cinema widescreen",
+        "light_leak": "Light leaks",
+        "chromatic": "Chromatic aberration",
+        "shake": "Camera shake",
+        "zoom_pulse": "Zoom pulse",
+        "heat_haze": "Heat haze",
+        "delay_grid": "Delay grid",
+        "tiny_planet": "Tiny planet",
     },
 )
 BLURBS = Labels(
@@ -147,6 +157,21 @@ BLURBS = Labels(
         "ghost": "Frames blend into each other: dreamy motion blur.",
         "strobe": "Rhythmic white or black flashes.",
         "step_print": "Fewer frames per second: jerky, stop-motion style movement.",
+        "vhs": "A worn video tape: soft picture, colours bleeding sideways, grain and a "
+        "tracking band rolling through, with PLAY in the corner.",
+        "retro": "Chunky pixels in the four colours of an old handheld or computer screen.",
+        "cinema": "Black bars for a wide film shape, with a film colour grade.",
+        "light_leak": "Warm light spilling in from the edges and drifting, like film that "
+        "let light in.",
+        "chromatic": "Red and blue pulled apart towards the edges, like a cheap lens - "
+        "steady or pulsing.",
+        "shake": "The camera shaking: a gentle handheld sway or an earthquake's jolts.",
+        "zoom_pulse": "The picture punches in on every beat, like a music video. Set the "
+        "beats per minute to your music.",
+        "heat_haze": "Air shimmering over hot ground.",
+        "delay_grid": "The video in a grid, every tile a little behind the one before.",
+        "tiny_planet": "The picture wrapped round into a little planet - or turned inside "
+        "out into a tunnel. Works best with sky at the top and ground at the bottom.",
     },
 )
 PARAMS = Labels(
@@ -166,7 +191,7 @@ PARAMS = Labels(
         "glow": "Glow:",
         "strength": "Strength:",
         "colour": "Colour:",
-        "size": "Size:",
+        "size": t_or("effect_lab.size", "Size:"),
         "softness": "Softness:",
         "age": "Age:",
         "curve": "Screen curve:",
@@ -241,6 +266,13 @@ PARAMS = Labels(
         "rate": "Flashes per second:",
         "flash": "Flash:",
         "fps": "Frames per second:",
+        "wear": "Wear:",
+        "tracking": "Tracking trouble:",
+        "ratio": "Shape:",
+        "grade": "Colour grade:",
+        "vignette": "Dark corners:",
+        "bpm": "Beats per minute:",
+        "area": "Shimmer:",
     },
 )
 CHOICES = Labels(
@@ -300,6 +332,25 @@ CHOICES = Labels(
         "zoom": "Zoom in so none show",
         "over": "Over the picture",
         "moving": "Only what moves",
+        "gameboy": "Handheld green",
+        "cga": "CGA (cyan and magenta)",
+        "amber": "Amber screen",
+        "virtualboy": "Red screen",
+        "r239": "Widescreen 2.39:1",
+        "r200": "2:1",
+        "r185": "1.85:1",
+        "teal_orange": "Teal & orange",
+        "warm": "Warm",
+        "cold": "Cold",
+        "natural": "Natural",
+        "handheld": "Handheld sway",
+        "earthquake": "Earthquake",
+        "kick": "Punch on the beat",
+        "smooth": "Smooth breathing",
+        "from_bottom": "Strongest at the bottom",
+        "everywhere": "Everywhere",
+        "planet": "Little planet",
+        "tunnel": "Tunnel",
     },
 )
 SHAPES = Labels(
@@ -341,9 +392,19 @@ SECTION_TITLES = Labels(
         "glitch": "Glitch & weather",
     },
 )
+
+
+class Section(NamedTuple):
+    """One row of SECTIONS: the page (fxlab group), the heading, its effects."""
+
+    group: str
+    name: str
+    effects: tuple[str, ...]
+
+
 #: the lists' sections, in order: (group, section, effects)
-SECTIONS: tuple[tuple[str, str, tuple[str, ...]], ...] = (
-    (
+SECTIONS: tuple[Section, ...] = (
+    Section(
         "stylize",
         "colour",
         (
@@ -352,6 +413,7 @@ SECTIONS: tuple[tuple[str, str, tuple[str, ...]], ...] = (
             "duotone",
             "film",
             "teal_orange",
+            "cinema",
             "colour_splash",
             "infrared",
             "solarize",
@@ -360,12 +422,12 @@ SECTIONS: tuple[tuple[str, str, tuple[str, ...]], ...] = (
             "rainbow",
         ),
     ),
-    (
+    Section(
         "stylize",
         "camera",
-        ("old_film", "crt", "night_vision", "security_cam", "hologram", "underwater"),
+        ("old_film", "vhs", "crt", "night_vision", "security_cam", "hologram", "underwater"),
     ),
-    (
+    Section(
         "stylize",
         "art",
         (
@@ -379,25 +441,46 @@ SECTIONS: tuple[tuple[str, str, tuple[str, ...]], ...] = (
             "emboss",
             "led",
             "pixelate",
+            "retro",
         ),
     ),
-    ("stylize", "light", ("glow", "dreamy", "spotlight", "miniature")),
-    (
+    Section("stylize", "light", ("glow", "dreamy", "light_leak", "spotlight", "miniature")),
+    Section(
         "distort",
         "pattern",
-        ("kaleidoscope", "kaleido_tiles", "mirror", "tiles", "shuffle_tiles", "droste"),
+        (
+            "kaleidoscope",
+            "kaleido_tiles",
+            "mirror",
+            "tiles",
+            "shuffle_tiles",
+            "droste",
+            "tiny_planet",
+        ),
     ),
-    (
+    Section(
         "distort",
         "warp",
-        ("swirl", "ripple", "fisheye", "frosted", "pixel_smear", "spin", "zoom_blur"),
+        (
+            "swirl",
+            "ripple",
+            "fisheye",
+            "frosted",
+            "heat_haze",
+            "pixel_smear",
+            "chromatic",
+            "spin",
+            "shake",
+            "zoom_pulse",
+            "zoom_blur",
+        ),
     ),
-    (
+    Section(
         "distort",
         "time",
-        ("trails", "ghost", "time_echo", "motion_xray", "strobe", "step_print"),
+        ("trails", "ghost", "time_echo", "delay_grid", "motion_xray", "strobe", "step_print"),
     ),
-    ("distort", "glitch", ("glitch", "static", "rain", "snow")),
+    Section("distort", "glitch", ("glitch", "static", "rain", "snow")),
 )
 
 Setting = tk.DoubleVar | tk.StringVar | ColourButton

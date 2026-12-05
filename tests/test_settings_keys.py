@@ -95,8 +95,8 @@ def test_a_hand_edited_file_never_stops_the_app(tmp_path, monkeypatch):
         json.dumps({"max_parallel_jobs": "lots", "auto_open_output": "true", "theme": None})
     )
     monkeypatch.setattr(settings, "SETTINGS_FILE", str(path))
-    monkeypatch.setattr(settings, "_cache", None)
-    monkeypatch.setattr(settings, "_cache_sig", None)
+    monkeypatch.setattr(settings._state, "cache", None)
+    monkeypatch.setattr(settings._state, "cache_sig", None)
     assert settings.MAX_PARALLEL_JOBS.get() == 1
     assert settings.AUTO_OPEN_OUTPUT.get() is True
     data = settings.load_settings()
@@ -105,4 +105,4 @@ def test_a_hand_edited_file_never_stops_the_app(tmp_path, monkeypatch):
         and data["auto_open_output"] is True
         and data["theme"] == "Classic"
     )
-    monkeypatch.setattr(settings, "_cache", None)
+    monkeypatch.setattr(settings._state, "cache", None)

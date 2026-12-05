@@ -26,7 +26,7 @@ from core import encoders as enc
 from core import ffmpeg as ff
 from core.filters import even_below
 from core.hardware import launch_preview
-from core.i18n import t, t_or
+from core.i18n import Labels, t, t_or
 from core.ops import transitions as tr
 from core.ops.crossfader import (
     TRANS_DEFAULT,
@@ -40,7 +40,7 @@ from core.scaling import px
 from tabs.base_tab import CLR, MONO_FONT, UI_FONT, BaseTab
 from tabs.kit import dialogs
 from tabs.kit.tktyped import on_write
-from tabs.widgets import EncoderPanel, SaveRow, scroll_body
+from tabs.widgets import EncoderPanel, SaveRow, scroll_body, surprise_choice
 
 #: every transition (core/ops/transitions.py), by its name
 TRANSITIONS = list(tr.LABELS)
@@ -60,11 +60,10 @@ AUDIO_CURVES = [
 ]
 MAX_CLIPS = 20
 
-AUDIO_MODES = [
-    ("none", "crossfader.audio_none", "No Audio"),
-    ("normal", "crossfader.audio_normal", "Normal Audio"),
-    ("hq", "crossfader.audio_hq", "HQ Audio"),
-]
+AUDIO_MODES = Labels(
+    "crossfader.audio",
+    {"none": "No Audio", "normal": "Normal Audio", "hq": "HQ Audio"},
+)
 
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -107,7 +106,7 @@ class CrossfaderTab(BaseTab):
         self.trans_type_var = tk.StringVar(value=TRANS_DEFAULT)
         self.per_clip_trans = tk.BooleanVar(value=False)
         self.trans_behavior_var = tk.StringVar(value="overlap")
-        self._audio_labels = {key: t_or(k, fb) for key, k, fb in AUDIO_MODES}
+        self._audio_labels = dict(AUDIO_MODES.items())
         self.audio_var.set(self._audio_labels["normal"])
         self._build_ui()
 
@@ -118,13 +117,14 @@ class CrossfaderTab(BaseTab):
 
     # ── UI ───────────────────────────────────────────────────────────────────
     def _build_ui(self) -> None:
-        self.make_header(
+        header = self.make_header(
             self, t("tab.crossfader"), t("crossfader.join_clips_with_smooth_transitions"), icon="✦"
         )
         self._inner = scroll_body(self)
 
         self._build_clips_section(self._inner)
         self._build_transition_section(self._inner)
+        surprise_choice(header, self._global_trans_cb)
         self._build_encoding_section(self._inner)
         self._build_output_section(self._inner)
         self._build_render_section(self._inner)
@@ -241,12 +241,14 @@ class CrossfaderTab(BaseTab):
             bg=CLR["bg"],
             fg=CLR["fg"],
         ).pack(side="left")
+        choices = tk.Frame(row3, bg=CLR["bg"])  # one under the other: long in some languages
+        choices.pack(side="left")
         for value, key in (
             ("overlap", "crossfader.overlap_standard_merges_action_consumes_time"),
             ("freeze", "crossfader.freeze_frame_preserves_action_freezes_video_at_c"),
         ):
             tk.Radiobutton(
-                row3,
+                choices,
                 text=t(key),
                 variable=self.trans_behavior_var,
                 value=value,
@@ -256,7 +258,7 @@ class CrossfaderTab(BaseTab):
                 selectcolor=CLR["input_bg"],
                 activebackground=CLR["bg"],
                 font=(UI_FONT, 10),
-            ).pack(side="left", padx=px(8))
+            ).pack(anchor="w", padx=px(8))
         on_write(self.trans_dur_var, lambda: self._update_summary())
 
     def _build_encoding_section(self, parent: tk.Misc) -> None:
@@ -270,7 +272,7 @@ class CrossfaderTab(BaseTab):
         tk.Label(
             a_row, text=t("crossfader.audio"), font=(UI_FONT, 9, "bold"), bg=CLR["bg"], fg=CLR["fg"]
         ).pack(side="left")
-        for key, _k, _fb in AUDIO_MODES:
+        for key in AUDIO_MODES:
             tk.Radiobutton(
                 a_row,
                 text=self._audio_labels[key],

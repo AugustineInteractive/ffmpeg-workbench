@@ -328,7 +328,7 @@ class QuickAdjustTab(BaseTab):
         sep()
         self._build_speed(parent)
         sep()
-        self._build_color(parent)
+        self._build_colour(parent)
         sep()
         self._build_denoise(parent)
         sep()
@@ -519,10 +519,10 @@ class QuickAdjustTab(BaseTab):
         var.set(f"{float(value):.2f}")
         self._rebuild_cmd()
 
-    def _build_color(self, parent: tk.Misc) -> None:
-        self._sec_color = _Section(parent, t("all_in_one.color_image"), self._rebuild_cmd)
-        self._sec_color.pack(fill="x", pady=px(1))
-        b = self._sec_color.body
+    def _build_colour(self, parent: tk.Misc) -> None:
+        self._sec_colour = _Section(parent, t("all_in_one.color_image"), self._rebuild_cmd)
+        self._sec_colour.pack(fill="x", pady=px(1))
+        b = self._sec_colour.body
 
         def _sv(default: str) -> tk.StringVar:
             v = tk.StringVar(value=str(default))
@@ -567,10 +567,10 @@ class QuickAdjustTab(BaseTab):
             text=t("all_in_one.reset_all_to_defaults"),
             bg=CLR["panel"],
             fg=CLR["fg"],
-            command=self._reset_color,
+            command=self._reset_colour,
         ).pack(side="left")
 
-    def _reset_color(self) -> None:
+    def _reset_colour(self) -> None:
         self._bri.set("0.00")
         self._con.set("1.00")
         self._sat.set("1.00")
@@ -686,9 +686,9 @@ class QuickAdjustTab(BaseTab):
 
         self._text_val = tk.StringVar(value="@YourChannel")
         self._text_size = tk.StringVar(value="42")
-        self._text_color = tk.StringVar(value="white")
+        self._text_colour = tk.StringVar(value="white")
         self._text_pos = tk.StringVar(value=_TEXT_POSITIONS.label("Bottom Right"))
-        for v in (self._text_val, self._text_size, self._text_color, self._text_pos):
+        for v in (self._text_val, self._text_size, self._text_colour, self._text_pos):
             on_write(v, lambda: self._rebuild_cmd())
 
         r1 = _line(b)
@@ -698,7 +698,7 @@ class QuickAdjustTab(BaseTab):
         _spin(r1, self._text_size, 8, 200, 2, width=5).pack(side="left", padx=px(4))
         _lbl(r1, t("all_in_one.colour")).pack(side="left")
         _combo(
-            r1, self._text_color, ["white", "yellow", "red", "cyan", "black", "orange"], width=8
+            r1, self._text_colour, ["white", "yellow", "red", "cyan", "black", "orange"], width=8
         ).pack(side="left", padx=px(4))
 
         r2 = _line(b)
@@ -879,7 +879,7 @@ class QuickAdjustTab(BaseTab):
         )
 
     def _colour(self) -> aio.Colour | None:
-        if not self._sec_color.get():
+        if not self._sec_colour.get():
             return None
         try:
             return aio.Colour(
@@ -920,7 +920,7 @@ class QuickAdjustTab(BaseTab):
             textfile,
             _TEXT_POSITIONS.get(self._text_pos.get(), _TEXT_POSITIONS["Bottom Right"]),
             (self._text_size.get() or "42").strip(),
-            self._text_color.get() or "white",
+            self._text_colour.get() or "white",
             enable,
         )
 

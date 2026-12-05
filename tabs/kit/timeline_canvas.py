@@ -6,18 +6,24 @@ Drawn on one canvas: the time ruler on top (click or drag it to move the
 playhead), a header per track (its name; click 👁 / 🔊 to hide or mute it),
 and the clips as blocks.  Drag a clip to move it - to another track of the
 same kind too - or one of its ends to trim it; edges snap to the playhead
-and to other clips.  Ctrl + wheel zooms, the wheel scrolls.
+and to other clips.  Ctrl + wheel zooms, the wheel scrolls.  Video and
+picture clips show small pictures from along them, sound clips their
+waveform (both read once per file, in the background: core/timeline_media.py).
 """
 
 from __future__ import annotations
 
+import base64
 import tkinter as tk
 from collections.abc import Callable
 from dataclasses import dataclass
 
+from core import tasks
 from core import timeline as tl
+from core import timeline_media as tm
 from core.scaling import px
 from core.skins import UI_FONT
+from tabs.kit.tktyped import draw_image
 
 HEADER_W = 150
 RULER_H = 26
@@ -38,6 +44,61 @@ FITS = {
     "audio": ("audio",),
     "text": ("text",),
 }
+
+
+MAX_TILES = 300  # pictures drawn in one clip, at most
+MAX_POINTS = 1500  # waveform points in one clip, at most
+
+
+class _Looks:
+    """Waveforms and pictures for the clips: read once per file in the
+    background; *ready()* is called when some arrive."""
+
+    def __init__(self, master: tk.Misc, ready: Callable[[], object]) -> None:
+        self.master = master
+        self.ready = ready
+        self.peaks: dict[str, list[float]] = {}
+        self.pictures: dict[str, list[tuple[float, tk.PhotoImage]]] = {}
+        self._asked: set[tuple[str, str]] = set()
+
+    def peaks_of(self, path: str) -> list[float] | None:
+        if path not in self.peaks and ("peaks", path) not in self._asked:
+            self._asked.add(("peaks", path))
+            tasks.submit(
+                lambda: tm.peaks(path),
+                on_done=lambda v: self._got_peaks(path, v),
+                name="TimelineWaveform",
+            )
+        return self.peaks.get(path)
+
+    def pictures_of(
+        self, path: str, duration: float, height: int
+    ) -> list[tuple[float, tk.PhotoImage]]:
+        if path not in self.pictures and ("pictures", path) not in self._asked:
+            self._asked.add(("pictures", path))
+            tasks.submit(
+                lambda: tm.thumbnails(path, duration, height),
+                on_done=lambda shots: self._got_pictures(path, shots),
+                name="TimelinePictures",
+            )
+        return self.pictures.get(path, [])
+
+    def _photos(self, shots: list[tuple[float, bytes]]) -> list[tuple[float, tk.PhotoImage]]:
+        out: list[tuple[float, tk.PhotoImage]] = []
+        for t, png in shots:
+            try:
+                out.append((t, tk.PhotoImage(master=self.master, data=base64.b64encode(png))))
+            except tk.TclError:
+                continue
+        return out
+
+    def _got_peaks(self, path: str, levels: list[float]) -> None:
+        self.peaks[path] = levels
+        self.ready()
+
+    def _got_pictures(self, path: str, shots: list[tuple[float, bytes]]) -> None:
+        self.pictures[path] = self._photos(shots)
+        self.ready()
 
 
 @dataclass
@@ -77,6 +138,8 @@ class TimelineCanvas(tk.Canvas):
         self.selected: str | None = None
         self._drag: _Drag | None = None
         self._scrub = False
+        self._redraw_job: str | None = None
+        self.looks = _Looks(self, self._redraw_soon)
         self.bind("<Configure>", lambda _e: self.redraw())
         self.bind("<ButtonPress-1>", self._press)
         self.bind("<B1-Motion>", self._motion)
@@ -110,6 +173,15 @@ class TimelineCanvas(tk.Canvas):
         self.set_zoom(self.zoom * (1.25 if e.delta > 0 else 0.8))
 
     # ── drawing ──────────────────────────────────────────────────────────────
+
+    def _redraw_soon(self) -> None:
+        if self._redraw_job is None and self.winfo_exists():
+            self._redraw_job = self.after_idle(self._redraw_now)
+
+    def _redraw_now(self) -> None:
+        self._redraw_job = None
+        if self._drag is None:  # not in the middle of a drag
+            self.redraw()
 
     def redraw(self) -> None:
         self.delete("all")
@@ -191,6 +263,11 @@ class TimelineCanvas(tk.Canvas):
             width=px(2) if sel else 1,
             tags=(f"clip:{c.id}",),
         )
+        top, bottom = y + px(4) + 2, y + h - px(4) - 1
+        if c.path and c.kind in ("video", "image"):
+            self._draw_pictures(c, x0, x1, top, bottom)
+        elif c.path and c.kind == "audio":
+            self._draw_waveform(c, x0, x1, top, bottom)
         if c.crossfade > 0:
             self.create_polygon(
                 x0,
@@ -208,7 +285,7 @@ class TimelineCanvas(tk.Canvas):
             + (f"  {c.speed:g}×" if abs(c.speed - 1) > 1e-3 else "")
         )
         if x1 - x0 > px(24):
-            self.create_text(
+            label = self.create_text(
                 x0 + px(6),
                 y + px(8),
                 text=name,
@@ -217,6 +294,53 @@ class TimelineCanvas(tk.Canvas):
                 font=(UI_FONT, 8),
                 width=max(1, x1 - x0 - px(10)),
             )
+            box = self.bbox(label)
+            if box:  # a dark band behind the name, so it reads over pictures
+                band = self.create_rectangle(
+                    box[0] - 2, box[1] - 1, box[2] + 2, box[3] + 1, fill="#1A1A1A", width=0
+                )
+                self.tag_raise(label, band)
+
+    def _source_time(self, c: tl.Clip, x: float, x0: float) -> float:
+        """The source's time shown at canvas *x* of clip *c* (which starts at *x0*)."""
+        return c.src_in + (x - x0) / self.zoom * c.speed
+
+    def _draw_pictures(self, c: tl.Clip, x0: float, x1: float, top: float, bottom: float) -> None:
+        duration = 0.0 if c.kind == "image" else c.src_duration
+        shots = self.looks.pictures_of(c.path, duration, max(8, int(bottom - top)))
+        if not shots:
+            return
+        tile = max(8, shots[0][1].width())
+        x = x0 + 1
+        for _ in range(MAX_TILES):
+            if x + tile > x1 - 1:
+                break
+            at = self._source_time(c, x + tile / 2, x0)
+            photo = min(shots, key=lambda s: abs(s[0] - at))[1]
+            draw_image(self, x, top, photo, anchor="nw")
+            x += tile
+
+    def _draw_waveform(self, c: tl.Clip, x0: float, x1: float, top: float, bottom: float) -> None:
+        levels = self.looks.peaks_of(c.path)
+        if not levels or x1 - x0 < 4:
+            return
+        mid, half = (top + bottom) / 2, (bottom - top) / 2
+        rate = tm.PEAKS_PER_SECOND
+        step = max(2.0, (x1 - x0) / MAX_POINTS)
+        upper: list[float] = []
+        lower: list[float] = []
+        x = x0 + 1
+        while x < x1 - 1:
+            a = int(self._source_time(c, x, x0) * rate)
+            b = max(a + 1, int(self._source_time(c, x + step, x0) * rate))
+            peak = max(levels[a:b], default=0.0) * c.volume if a < len(levels) else 0.0
+            level = min(1.0, peak) ** 0.5  # square root: quiet sound still shows
+            upper += [x, mid - level * half]
+            lower += [x, mid + level * half]
+            x += step
+        if len(upper) >= 4:
+            points = upper + [v for i in range(len(lower) - 2, -1, -2) for v in lower[i : i + 2]]
+            self.create_polygon(*points, fill="#A8E6B8", outline="")
 
     # ── mouse ────────────────────────────────────────────────────────────────
 

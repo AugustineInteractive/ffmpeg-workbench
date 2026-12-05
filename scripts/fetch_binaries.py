@@ -449,6 +449,8 @@ def refresh_lock(cache: str, keep: Sequence[str] = ()) -> dict:
         "whisper": resolve_whisper,
         "soundfont": lambda: resolve_soundfont(cache),
         "shaders": lambda: resolve_shaders(cache),
+        # built for the app (packaging/linux/gpu-screen-recorder): stays as pinned
+        "gpu-screen-recorder": lambda: pinned["gpu-screen-recorder"],
     }
     lock = {
         "generated": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
@@ -580,6 +582,18 @@ _WHISPER_KEEP = re.compile(
     r"^(whisper-cli(\.exe)?|(lib)?whisper[\w.-]*\.(dll|so[\d.]*)|"
     r"(lib)?ggml[\w.-]*\.(dll|so[\d.]*)|LICENSE)$"
 )
+
+
+def install_gsr(archive: str, out: str) -> None:
+    """gpu-screen-recorder and its licences into bin/<platform>/gpu-screen-recorder/."""
+    dest = os.path.join(out, "gpu-screen-recorder")
+    shutil.rmtree(dest, ignore_errors=True)
+    for name, read in _members(archive):
+        parts = name.split("/", 1)
+        if len(parts) == 2 and parts[0] == "gpu-screen-recorder":
+            _write(
+                os.path.join(dest, parts[1]), read(), executable=parts[1] == "gpu-screen-recorder"
+            )
 
 
 def install_whisper(archive: str, out: str) -> list:
@@ -735,6 +749,12 @@ def _extra_tools(tools: dict, plat: str, cache: str, out: str) -> dict:
         install_whisper(path, out)
         fetch_licence_texts("whisper", wh["license_urls"], out)
         versions["whisper.cpp"] = _entry(wh, a)
+
+    gsr = tools.get("gpu-screen-recorder", {})
+    if plat in gsr.get("assets", {}):  # Wayland screen recording (Linux)
+        a = gsr["assets"][plat]
+        install_gsr(download(a["url"], os.path.join(cache, a["name"]), a["sha256"]), out)
+        versions["gpu-screen-recorder"] = _entry(gsr, a)
     return versions
 
 

@@ -22,20 +22,29 @@ from __future__ import annotations
 
 import json
 from dataclasses import dataclass
-from typing import Any
+from typing import Any, NamedTuple
 
 from core import ffmpeg as ff
 from core import filters as fl
 
+
+class Curve(NamedTuple):
+    """One row of CURVES: how it's named, libplacebo's tone-mapping curve, zscale/tonemap's (CPU) curve."""
+
+    label: str
+    placebo: str
+    cpu: str
+
+
 #: id: (label, libplacebo curve, CPU tonemap curve)
 CURVES = {
-    "bt2390": ("Standard (BT.2390) - recommended", "bt.2390", "hable"),
-    "spline": ("Softer highlights (spline)", "spline", "mobius"),
-    "bt2446a": ("Broadcast (BT.2446a)", "bt.2446a", "hable"),
-    "hable": ("Filmic, more contrast (Hable)", "hable", "hable"),
-    "mobius": ("Vivid colours (Mobius)", "mobius", "mobius"),
-    "reinhard": ("Simple (Reinhard)", "reinhard", "reinhard"),
-    "clip": ("No compression - clip the highlights", "clip", "clip"),
+    "bt2390": Curve("Standard (BT.2390) - recommended", "bt.2390", "hable"),
+    "spline": Curve("Softer highlights (spline)", "spline", "mobius"),
+    "bt2446a": Curve("Broadcast (BT.2446a)", "bt.2446a", "hable"),
+    "hable": Curve("Filmic, more contrast (Hable)", "hable", "hable"),
+    "mobius": Curve("Vivid colours (Mobius)", "mobius", "mobius"),
+    "reinhard": Curve("Simple (Reinhard)", "reinhard", "reinhard"),
+    "clip": Curve("No compression - clip the highlights", "clip", "clip"),
 }
 
 

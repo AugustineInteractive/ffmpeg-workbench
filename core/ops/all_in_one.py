@@ -14,6 +14,7 @@ from __future__ import annotations
 import os
 from collections.abc import Callable
 from dataclasses import dataclass, field
+from typing import NamedTuple
 
 from core import ffmpeg as ff
 from core import filters as fl
@@ -144,11 +145,20 @@ def codec_container(vcodec: str, out: str) -> str:
     return out
 
 
+class _Denoise(NamedTuple):
+    """One row of _DENOISE: hqdn3d strengths: luma and chroma spatial, luma and chroma temporal."""
+
+    luma_spatial: int
+    chroma_spatial: int
+    luma_temporal: int
+    chroma_temporal: int
+
+
 _DENOISE = {
-    "Light": (2, 2, 3, 3),
-    "Medium": (4, 4, 6, 6),
-    "Strong": (8, 8, 12, 12),
-    "Aggressive": (14, 14, 20, 20),
+    "Light": _Denoise(2, 2, 3, 3),
+    "Medium": _Denoise(4, 4, 6, 6),
+    "Strong": _Denoise(8, 8, 12, 12),
+    "Aggressive": _Denoise(14, 14, 20, 20),
 }
 _ROTATIONS = {"90": ["transpose=clock"], "180": ["hflip", "vflip"], "270": ["transpose=cclock"]}
 

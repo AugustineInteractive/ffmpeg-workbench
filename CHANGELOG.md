@@ -1,5 +1,75 @@
 # Changelog
 
+## 1.4.5
+
+A bigger Timeline Editor, ten new effects, a "Surprise me" button, and work on
+every page.
+
+### Timeline Editor
+
+- **Copy, paste and duplicate** clips (Ctrl+C, Ctrl+V, Ctrl+D).
+- **Ripple delete** (Shift+Backspace) removes a clip and closes the gap it
+  leaves; **Close gaps** (G) closes every gap on a track.
+- **Detach sound** (Ctrl+Shift+D) puts a clip's sound on a track of its own.
+- **More tracks:** add video and sound tracks as you need them.
+- **Zoom to fit** (Shift+Z) shows the whole project.
+- Clips show **picture thumbnails**, and sound clips their **waveform**.
+- The project's name is marked **• not saved** while there are unsaved
+  changes, and the project is **kept safe in the background**: after a crash,
+  the next start offers to bring your work back.
+
+### Special Effects
+
+- **Ten new effects:** VHS tape, Retro console, Cinema widescreen, Light leaks,
+  Chromatic aberration, Camera shake, Zoom pulse, Heat haze, Delay grid and
+  Tiny planet.
+- **🎲 Surprise me** picks a random effect.
+
+### Surprise me
+
+- Also on Animated Titles, Intro Maker, Slideshow Maker, LUT Applicator,
+  Crossfader, Voice Changer and Karaoke: it picks a random style, look or
+  transition to try.
+
+### Screen Recorder
+
+- On Linux desktops that need permission to record (Wayland), recording now
+  works out of the box: a recorder that asks the system for permission comes
+  with the app. The system remembers your choice of screen or window, so it
+  doesn't ask every time.
+- The **Stop** button is always in view at the top of the page.
+
+### Fixes
+
+- **WMV, AVI and other files with a cover picture** showed as a still frame
+  in many tools: the cover was taken for the video. The real video is used now.
+- Some WMV files reported **1000 frames per second**; the real frame rate is
+  measured now.
+- A still **picture used as a source** (a JPEG, say) gave no frame when a tool
+  asked for a moment after the start.
+- **FFmpeg stops when the app does**, even if the app is closed suddenly; it
+  could keep running in the background before.
+- **Mystical theme:** the falling stars flickered after switching themes while
+  the app was open.
+- On the command line, `thumbnail -o picture.png` saved a JPEG unless
+  `--format png` was given; the format now follows the file name.
+- After choosing another tool, **, and .** (step a frame) could go to a box on
+  the page left behind.
+
+### Every page
+
+- Every page was checked for text that's cut off or controls that are hidden,
+  in English and in German (whose words run long), and fixed where needed.
+  Tests now check this for every page.
+- About 300 bits of text that were English-only are translated now, in all 32
+  languages.
+
+### Licence
+
+- FFmpeg Workbench is now under the **PolyForm Noncommercial License 1.0.0**:
+  free to use, study, change and share for any noncommercial purpose; commercial
+  use needs permission. See LICENSE.
+
 ## 1.4.4
 
 Fixes.

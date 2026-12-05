@@ -13,7 +13,7 @@ from __future__ import annotations
 import tkinter as tk
 from collections.abc import Callable
 from tkinter import ttk
-from typing import Any
+from typing import Any, NamedTuple
 
 from core.i18n import Labels, t_or
 from core.scaling import px
@@ -33,32 +33,43 @@ ROTATIONS = Labels(
     {"0": "Upright", "90": "Turned right", "180": "Upside down", "270": "Turned left"},
 )
 
+
+class _Slider(NamedTuple):
+    """One row of _LOOK: setting, (label key, English), lowest, highest, step."""
+
+    key: str
+    label: tuple[str, str]
+    lo: float
+    hi: float
+    step: float
+
+
 #: (key, label, low, high, step) of the sliders on each page
 _LOOK = (
-    ("zoom", ("webcam.zoom", "Zoom:"), 1.0, 4.0, 0.05),
-    ("pan_x", ("webcam.pan_x", "Look left / right:"), -1.0, 1.0, 0.05),
-    ("pan_y", ("webcam.pan_y", "Look up / down:"), -1.0, 1.0, 0.05),
-    ("brightness", ("webcam.brightness", "Brightness:"), -1.0, 1.0, 0.05),
-    ("contrast", ("webcam.contrast", "Contrast:"), -1.0, 1.0, 0.05),
-    ("saturation", ("webcam.saturation", "Colour strength:"), -1.0, 1.0, 0.05),
-    ("warmth", ("webcam.warmth", "Warmth (cool - warm):"), -1.0, 1.0, 0.05),
-    ("tint", ("webcam.tint", "Tint (green - magenta):"), -1.0, 1.0, 0.05),
-    ("exposure", ("webcam.exposure", "Exposure:"), -1.0, 1.0, 0.05),
-    ("sharpness", ("webcam.sharpness", "Sharpness:"), 0.0, 1.0, 0.05),
+    _Slider("zoom", ("webcam.zoom", "Zoom:"), 1.0, 4.0, 0.05),
+    _Slider("pan_x", ("webcam.pan_x", "Look left / right:"), -1.0, 1.0, 0.05),
+    _Slider("pan_y", ("webcam.pan_y", "Look up / down:"), -1.0, 1.0, 0.05),
+    _Slider("brightness", ("webcam.brightness", "Brightness:"), -1.0, 1.0, 0.05),
+    _Slider("contrast", ("webcam.contrast", "Contrast:"), -1.0, 1.0, 0.05),
+    _Slider("saturation", ("webcam.saturation", "Colour strength:"), -1.0, 1.0, 0.05),
+    _Slider("warmth", ("webcam.warmth", "Warmth (cool - warm):"), -1.0, 1.0, 0.05),
+    _Slider("tint", ("webcam.tint", "Tint (green - magenta):"), -1.0, 1.0, 0.05),
+    _Slider("exposure", ("webcam.exposure", "Exposure:"), -1.0, 1.0, 0.05),
+    _Slider("sharpness", ("webcam.sharpness", "Sharpness:"), 0.0, 1.0, 0.05),
 )
 _BEAUTY = (
-    ("smooth", ("beauty.smooth", "Smooth skin:"), 0.0, 1.0, 0.05),
-    ("tone", ("beauty.tone", "Even the tone:"), 0.0, 1.0, 0.05),
-    ("eyes", ("beauty.eyes", "Brighten eyes:"), 0.0, 1.0, 0.05),
-    ("teeth", ("beauty.teeth", "Whiten teeth:"), 0.0, 1.0, 0.05),
-    ("glow", ("beauty.glow", "Soft glow:"), 0.0, 1.0, 0.05),
+    _Slider("smooth", ("beauty.smooth", "Smooth skin:"), 0.0, 1.0, 0.05),
+    _Slider("tone", ("beauty.tone", "Even the tone:"), 0.0, 1.0, 0.05),
+    _Slider("eyes", ("beauty.eyes", "Brighten eyes:"), 0.0, 1.0, 0.05),
+    _Slider("teeth", ("beauty.teeth", "Whiten teeth:"), 0.0, 1.0, 0.05),
+    _Slider("glow", ("beauty.glow", "Soft glow:"), 0.0, 1.0, 0.05),
 )
 _PLACE = (
-    ("x", ("webcam.x", "Across (centre):"), 0.0, 1.0, 0.01),
-    ("y", ("webcam.y", "Down (centre):"), 0.0, 1.0, 0.01),
-    ("size", ("webcam.size", "Width:"), 0.05, 1.0, 0.01),
-    ("height", ("webcam.height", "Height (0 = as the width):"), 0.0, 1.0, 0.01),
-    ("opacity", ("webcam.opacity", "Opacity:"), 0.0, 1.0, 0.05),
+    _Slider("x", ("webcam.x", "Across (centre):"), 0.0, 1.0, 0.01),
+    _Slider("y", ("webcam.y", "Down (centre):"), 0.0, 1.0, 0.01),
+    _Slider("size", ("webcam.size", t_or("webcam_layer.width", "Width:")), 0.05, 1.0, 0.01),
+    _Slider("height", ("webcam.height", "Height (0 = as the width):"), 0.0, 1.0, 0.01),
+    _Slider("opacity", ("webcam.opacity", "Opacity:"), 0.0, 1.0, 0.05),
 )
 _CHECKS = {
     "mirror": ("webcam.mirror", "Mirror (as in a mirror)"),

@@ -1,5 +1,5 @@
 """
-tabs/kit/settings_panels.py - two pages of Settings (tabs/system/settings.py):
+tabs/kit/settings_panels.py - two pages of Settings (tabs/system/settings/):
 
 * Behaviour - how the app works: the size of everything, hardware encoding,
   existing files, jobs at once, notifications, sounds, file dialogs, updates;

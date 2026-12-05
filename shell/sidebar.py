@@ -19,7 +19,7 @@ from core.skins import UI_FONT, Skin
 from core.tools import Category, ToolId, sidebar
 from shell.wheel import yview
 from tabs.kit import labels
-from tabs.kit.tktyped import linked_scrollbar
+from tabs.kit.tktyped import draw_image, linked_scrollbar
 
 WIDTH = 272  # design pixels
 _SEARCH_DELAY_MS = 80
@@ -83,7 +83,7 @@ class Sidebar(tk.Frame):
             self._badge = tk.PhotoImage(
                 master=self, file=resource_path("assets", "icons", f"app_{size}.png")
             )
-            badge.create_image(px(19), px(17), image=self._badge)  # pyright: ignore[reportUnknownMemberType] - stub gap
+            draw_image(badge, px(19), px(17), self._badge)
         except tk.TclError:
             badge.create_rectangle(0, 0, px(38), px(34), fill=skin["accent"], outline="")
         names = tk.Frame(logo, bg=bg)

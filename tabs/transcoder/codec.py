@@ -26,7 +26,7 @@ CONTAINERS = ("auto", "mp4", "mkv", "mov", "webm")
 
 
 #: how co.AUDIO is shown (in the current language)
-AUDIO_LABELS = Labels("codec.audio", {k: v[0] for k, v in co.AUDIO.items()})
+AUDIO_LABELS = Labels("codec.audio", {k: v.label for k, v in co.AUDIO.items()})
 
 
 class CodecCruncherTab(BaseTab):

@@ -1,5 +1,5 @@
 """
-core/ops/converter.py - command builders for tabs/transcoder/converter.py (also used by core/cli.py).
+core/ops/converter.py - command builders for tabs/transcoder/converter.py (also used by core/cli/).
 
 Pure functions: values in, FFmpeg arguments out - no widgets, no Tk.
 """

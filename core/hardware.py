@@ -26,6 +26,7 @@ import os
 import platform
 import shutil
 import sys
+from dataclasses import dataclass
 
 from core import proc as _proc
 
@@ -45,8 +46,16 @@ _EXE = ".exe" if _IS_WIN else ""
 # where __file__ lives under sys._MEIPASS).
 APP_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
+
 # Global cache to prevent redundant, slow hardware polling
-_cached_gpu: str | None = None
+@dataclass
+class _State:
+    """This module's state: set as the program runs (one object, no globals)."""
+
+    cached_gpu: str | None = None
+
+
+_state = _State()
 
 
 # ── Binary path resolution ────────────────────────────────────────────────────
@@ -73,7 +82,7 @@ def user_tools_dir() -> str | None:
         from core.paths import data_dir
 
         return os.path.join(data_dir(), "bin", platform_tag())
-    except Exception:
+    except (ImportError, OSError):
         logger.debug("user_tools_dir: best-effort step failed", exc_info=True)
         return None
 
@@ -101,6 +110,7 @@ def bundled_bin_dirs() -> list[str]:
         dirs.append(tag_dir)
         dirs.append(os.path.join(tag_dir, "whisper"))  # whisper.cpp speech-to-text
         dirs.append(os.path.join(tag_dir, "fluidsynth"))  # FluidSynth (Windows build)
+        dirs.append(os.path.join(tag_dir, "gpu-screen-recorder"))  # Wayland screen recording
         dirs.append(os.path.join(root, "bin"))
     return dirs
 
@@ -194,24 +204,23 @@ def detect_gpu() -> str:
     Based on a *functional* encode test (core/encoders.py) rather than on
     whether nvidia-smi exists; cached for the session.
     """
-    global _cached_gpu
-    if _cached_gpu is not None:
-        return _cached_gpu
+    if _state.cached_gpu is not None:
+        return _state.cached_gpu
     try:
         from core.encoders import preferred_hw
 
         kind = preferred_hw()
-    except Exception:
+    except Exception:  # the encoder test runs FFmpeg: whatever goes wrong, fall back to the CPU
         logger.debug("detect_gpu: best-effort step failed", exc_info=True)
         kind = None
-    _cached_gpu = {
+    _state.cached_gpu = {
         "nvenc": "nvidia",
         "amf": "amd",
         "qsv": "intel",
         "videotoolbox": "apple",
         "vaapi": "vaapi",
     }.get(kind or "", "cpu")
-    return _cached_gpu
+    return _state.cached_gpu
 
 
 # ── Metadata helpers (thin wrappers over core.ffmpeg) ─────────────────────────

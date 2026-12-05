@@ -29,6 +29,7 @@ from __future__ import annotations
 import contextlib
 import os
 import shutil
+from dataclasses import dataclass
 
 from core import proc as _proc
 from core import sysproxy
@@ -38,7 +39,15 @@ NETNS_PATH = f"/run/netns/{NETNS}"
 RESOLV = "/etc/resolv-over-clearnet.conf"
 USER = "amnesia"
 
-_remembered: bytearray | None = None
+
+@dataclass
+class _State:
+    """This module's state: set as the program runs (one object, no globals)."""
+
+    remembered: bytearray | None = None
+
+
+_state = _State()
 
 
 def is_tails() -> bool:
@@ -97,7 +106,6 @@ def problems() -> list[str]:
 
 def enable(password: str, remember: bool = False) -> tuple[bool, str]:
     """(ok, message).  Checks the password with sudo and opens the route."""
-    global _remembered
     issues = problems()
     if issues:
         return False, "\n".join(issues)
@@ -107,7 +115,7 @@ def enable(password: str, remember: bool = False) -> tuple[bool, str]:
         return False, f"sudo could not run: {exc}"
     if r.returncode != 0:
         return False, "That administration password was not accepted."
-    _remembered = bytearray(password.encode("utf-8")) if remember else None
+    _state.remembered = bytearray(password.encode("utf-8")) if remember else None
     from core import network
 
     network.set_tails_direct(True)
@@ -115,14 +123,13 @@ def enable(password: str, remember: bool = False) -> tuple[bool, str]:
 
 
 def disable() -> None:
-    global _remembered
     from core import network
 
     network.set_tails_direct(False)
-    if _remembered is not None:
-        for i in range(len(_remembered)):
-            _remembered[i] = 0
-    _remembered = None
+    if _state.remembered is not None:
+        for i in range(len(_state.remembered)):
+            _state.remembered[i] = 0
+    _state.remembered = None
     with contextlib.suppress(OSError, _proc.ProcessError):  # forget sudo's cached login
         _proc.run(["sudo", "-K"], timeout=10, text=False)
 
@@ -135,9 +142,9 @@ def direct_enabled() -> bool:
 
 def _refresh() -> None:
     """Renew sudo's cached login with the remembered password, if any."""
-    if _remembered is not None and sudo_state() != "ok":
+    if _state.remembered is not None and sudo_state() != "ok":
         with contextlib.suppress(OSError, _proc.ProcessError):
-            _sudo(["-v"], password=_remembered.decode("utf-8"))
+            _sudo(["-v"], password=_state.remembered.decode("utf-8"))
 
 
 def wrap(argv: list[str]) -> list[str]:

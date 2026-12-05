@@ -31,7 +31,14 @@ from tabs.base_tab import CLR, UI_FONT, BaseTab, add_tooltip
 from tabs.kit.time_fields import MomentPicker
 from tabs.kit.tktyped import on_write
 from tabs.kit.widgets import ColourButton
-from tabs.widgets import FileRow, FramePreview, output_section, scroll_body
+from tabs.widgets import (
+    FileRow,
+    FramePreview,
+    output_section,
+    pick_other,
+    scroll_body,
+    surprise_button,
+)
 
 STYLES = Labels(
     "titles.styles",
@@ -88,7 +95,8 @@ class TitlesGeneratorTab(BaseTab):
     # ── UI ───────────────────────────────────────────────────────────────────
 
     def _build_ui(self) -> None:
-        self.make_header(self, t("tab.animated_titles"), t("titles.subtitle"), icon="🎬")
+        header = self.make_header(self, t("tab.animated_titles"), t("titles.subtitle"), icon="🎬")
+        surprise_button(header, self.surprise)
         body = scroll_body(self)
         self.src_row = FileRow(
             body, t("common.source_video"), self.src_var, on_change=self._source_changed
@@ -341,6 +349,13 @@ class TitlesGeneratorTab(BaseTab):
             self._show_card(first)
         if not self.out_row.path:
             self.out_row.set(self.suggest_output(path, "titled"))
+        self._schedule()
+
+    def surprise(self) -> None:
+        """🎲 Surprise me: every card a random style, and a random font."""
+        for row in self.rows:
+            row.style.set(pick_other(list(STYLES.values()), row.style.get()))
+        self.font_var.set(pick_other(ass.families(), self.font_var.get()))
         self._schedule()
 
     def _schedule(self) -> None:

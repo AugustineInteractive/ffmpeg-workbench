@@ -30,18 +30,19 @@ import logging
 import os
 import threading
 import tkinter as tk
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from tkinter import ttk
-from typing import Any
+from typing import Any, TypeVar
 
 from core import encoders, tasks
 from core import ffmpeg as ff
 from core import proc as _proc
+from core.errors import AppError
 from core.i18n import Labels, t, t_or
 from core.scaling import px
 from core.skins import MONO_FONT, UI_FONT
 from tabs import framestep
-from tabs.kit.tktyped import draw_image, linked_scrollbar
+from tabs.kit.tktyped import combo_values, draw_image, linked_scrollbar
 
 logger = logging.getLogger("crossfader.widgets")
 
@@ -858,7 +859,7 @@ class EncoderPanel(tk.Frame):
         try:
             ve = self.video_encode()
             self._status.config(text=t_or("encoder.using", "Will encode with") + f": {ve.label}")
-        except Exception:
+        except (ValueError, KeyError, AppError, tk.TclError):  # AppError: the GPU probe
             logger.debug("_changed: best-effort step failed", exc_info=True)
         if notify and self._on_change:
             self._on_change()
@@ -1020,3 +1021,80 @@ def save_section(
     row = SaveRow(output_box(parent), label, kind=kind, ext=ext, suggest=suggest)
     row.pack(fill="x")
     return row
+
+
+_T = TypeVar("_T")
+
+
+def surprise_button(header: tk.Misc, command: Callable[[], None]) -> tk.Button:
+    """ "🎲 Surprise me" at the right of a page's header (*header*: what
+    make_header returns); *command* picks something at random."""
+    btn = tk.Button(
+        header.master,
+        text=t_or("common.surprise_me", "🎲  Surprise me"),
+        command=command,
+        cursor="hand2",
+        relief="flat",
+    )
+    btn.pack(side="right", anchor="center", before=header)
+    return btn
+
+
+def pick_other(options: Sequence[_T], current: _T | None = None) -> _T:
+    """A random one of *options*, not *current* when there's anything else."""
+    import random
+
+    others = [o for o in options if o != current] or list(options)
+    return random.choice(others)
+
+
+def surprise_choice(header: tk.Misc, combo: ttk.Combobox, skip: Sequence[str] = ()) -> tk.Button:
+    """ "🎲 Surprise me" (see :func:`surprise_button`) picking one of *combo*'s
+    choices at random - never one in *skip* - as if it had been chosen by hand."""
+
+    def pick() -> None:
+        values = [str(v) for v in combo_values(combo) if str(v) not in skip]
+        if values:
+            combo.set(pick_other(values, combo.get()))
+            combo.event_generate("<<ComboboxSelected>>")
+
+    return surprise_button(header, pick)
+
+
+class FlowBar(tk.Frame):
+    """A row of buttons that wraps onto more rows when it doesn't fit - in a
+    narrow window, or a language with longer words.  Make each button with
+    this bar as its parent, then :meth:`add` it."""
+
+    def __init__(self, parent: tk.Misc, gap: int = 2) -> None:
+        super().__init__(parent)
+        self._items: list[tk.Widget] = []
+        self._gap = px(gap)
+        self._laid_out_for = -1
+        self.bind("<Configure>", lambda _e: self._reflow())
+
+    def add(self, widget: tk.Widget) -> tk.Widget:
+        self._items.append(widget)
+        self._laid_out_for = -1
+        self.after_idle(self._reflow)
+        return widget
+
+    def _reflow(self) -> None:
+        if not self.winfo_exists():
+            return
+        width = self.winfo_width()
+        if width <= 1:  # not shown yet: one row, as wide as it needs
+            width = sum(w.winfo_reqwidth() + self._gap for w in self._items)
+        if width == self._laid_out_for:
+            return
+        self._laid_out_for = width
+        x = y = row_h = 0
+        for w in self._items:
+            ww, wh = w.winfo_reqwidth(), w.winfo_reqheight()
+            if x and x + ww > width:
+                x, y = 0, y + row_h + self._gap
+                row_h = 0
+            w.place(x=x, y=y)
+            x += ww + self._gap
+            row_h = max(row_h, wh)
+        self.configure(height=y + row_h)

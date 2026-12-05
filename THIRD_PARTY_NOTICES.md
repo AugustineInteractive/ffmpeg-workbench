@@ -21,6 +21,7 @@ The exact versions and download checksums for each release are recorded in
 | FluidSynth (Windows build only; Linux uses the system package) | 2.6.3 | LGPL-2.1-or-later; bundled SDL3 (zlib) and libsndfile (LGPL-2.1-or-later) | https://www.fluidsynth.org |
 | whisper.cpp (`whisper-cli` and its ggml libraries, speech-to-text) | build b5907 (1.9.6) | MIT | https://github.com/ggml-org/whisper.cpp |
 | GCC OpenMP runtime `libgomp.so.1` (Linux builds, used by whisper.cpp) | from the build system | GPL-3.0 with the GCC Runtime Library Exception | https://gcc.gnu.org |
+| gpu-screen-recorder (`gpu-screen-recorder/`, Linux only: screen recording on Wayland through the desktop's screen-sharing portal), with its own FFmpeg 9.0 and x264, Opus, LAME, mbedTLS and SRT linked in | 6.2.1 | GPL-3.0; the linked libraries' licences are in `gpu-screen-recorder/licenses` | https://git.dec05eba.com/gpu-screen-recorder |
 | GeneralUser GS SoundFont (`soundfonts/GeneralUser-GS.sf2`, instruments for the MIDIfier) | 2.0.3 | GeneralUser GS License v2.0 (free use in software projects; see `licenses/generaluser-gs`) | https://www.schristiancollins.com/generaluser.php |
 
 The editor starts these as separate processes. It does not link against
@@ -30,6 +31,17 @@ are separate shared files that can be replaced. Their sources: the upstream
 projects above, and canvas's build scripts at
 https://github.com/Automattic/node-canvas (tag `v3.2.3`). bgutil's source is at
 https://github.com/Brainicism/bgutil-ytdlp-pot-provider/tree/2.0.2.
+
+### gpu-screen-recorder source code (GPL)
+
+Built for this editor from gpu-screen-recorder 6.2.1
+(https://git.dec05eba.com/gpu-screen-recorder/commit/?id=663efa8d52ec9c4914d521be82f67769a456fdc7)
+with `packaging/linux/gpu-screen-recorder/build.sh` and the two small patches next
+to it in this repository (one tells the FFmpeg build where LAME is, one stops a
+crash on exit); the FFmpeg it links in is the release tarball
+https://ffmpeg.org/releases/ffmpeg-9.0.tar.xz built by its own script
+(`extra/ffmpeg/build.sh`). The editor's maintainer will also provide this
+source on request for at least three years from the date of each release.
 
 ### FFmpeg source code (GPL)
 

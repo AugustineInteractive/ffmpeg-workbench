@@ -291,7 +291,13 @@ class AutoSubsTab(BaseTab):
         self._words_anchor = tk.Frame(out)
         self._words_anchor.pack(fill="x")
         self._build_word_style(self._words_anchor)
-        self.out_row = SaveRow(out, "Save as:", kind="subtitle", ext=".srt", suggest=self._suggest)
+        self.out_row = SaveRow(
+            out,
+            t_or("auto_subs.save_as", "Save as:"),
+            kind="subtitle",
+            ext=".srt",
+            suggest=self._suggest,
+        )
         self.out_row.pack(fill="x", pady=px(6, 0))
 
         self.btn_render = self.make_render_btn(

@@ -91,6 +91,21 @@ def shown_tab(notebook: ttk.Notebook) -> tk.Misc | None:
     return notebook.nametowidget(name) if name else None
 
 
+def tab_names(notebook: ttk.Notebook) -> list[str]:
+    """The Tk names of *notebook*'s pages, in order."""
+    return [str(n) for n in notebook.tabs()]  # pyright: ignore[reportUnknownMemberType, reportUnknownVariableType, reportUnknownArgumentType] - stub gap
+
+
+def shown_name(notebook: ttk.Notebook) -> str:
+    """The Tk name of the page *notebook* shows ("" when none)."""
+    return str(notebook.select())  # pyright: ignore[reportUnknownMemberType, reportUnknownArgumentType] - stub gap
+
+
+def show_tab(notebook: ttk.Notebook, name: str) -> None:
+    """Show *notebook*'s page called *name* (a Tk name from :func:`tab_names`)."""
+    notebook.select(name)  # pyright: ignore[reportUnknownMemberType] - stub gap
+
+
 def overlay(window: tk.Toplevel, alpha: float) -> None:
     """Make *window* a see-through layer over the whole screen, on top of everything."""
     window.attributes("-alpha", alpha, "-fullscreen", True, "-topmost", True)  # pyright: ignore[reportUnknownMemberType] - stub gap
@@ -134,3 +149,45 @@ def _grab_again(window: tk.Toplevel, tries: int) -> Callable[[], None]:
         grab_when_shown(window, tries)
 
     return again
+
+
+def lower_widget(widget: tk.Misc) -> None:
+    """Put *widget* under its siblings (Misc.lower, not Canvas.lower, which moves items)."""
+    tk.Misc.lower(widget)  # pyright: ignore[reportUnknownMemberType] - Misc.lower's stub is untyped
+
+
+def lift_above(window: tk.Misc, other: tk.Misc) -> None:
+    """Raise *window* just above *other*."""
+    window.lift(other)  # pyright: ignore[reportUnknownMemberType] - lift's stub is untyped
+
+
+def add_option(
+    app: tk.Misc,
+    pattern: str,
+    value: object,
+    priority: Literal[
+        "widgetDefault", "startupFile", "userDefault", "interactive"
+    ] = "widgetDefault",
+) -> None:
+    """One option-database default for the widgets made from now on."""
+    app.option_add(pattern, value, priority)  # pyright: ignore[reportUnknownMemberType] - stub gap
+
+
+def fullscreen(window: tk.Toplevel) -> None:
+    """Make *window* cover the whole screen."""
+    window.attributes("-fullscreen", True)  # pyright: ignore[reportUnknownMemberType] - stub gap
+
+
+def make_transient(window: tk.Toplevel, owner: tk.Misc) -> None:
+    """Keep *window* above *owner*'s window (and minimised with it)."""
+    window.transient(owner.winfo_toplevel())  # pyright: ignore[reportArgumentType] - Tk or Toplevel: both are windows
+
+
+def split_list(widget: tk.Misc, data: str) -> list[str]:
+    """A Tcl list (a drop's file names, braces round names with spaces) as strings."""
+    return [str(p) for p in widget.tk.splitlist(data)]  # pyright: ignore[reportUnknownMemberType, reportUnknownVariableType] - stub gap
+
+
+def combo_values(combo: ttk.Combobox) -> list[str]:
+    """*combo*'s choices, as text."""
+    return [str(v) for v in combo.cget("values")]  # pyright: ignore[reportUnknownVariableType, reportUnknownArgumentType] - stub gap

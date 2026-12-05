@@ -11,6 +11,7 @@ from __future__ import annotations
 import random
 from collections.abc import Sequence
 from dataclasses import dataclass
+from typing import NamedTuple
 
 from core import ass
 from core import ffmpeg as ff
@@ -32,16 +33,26 @@ PLACES = {
     "bounce": "Bouncing (DVD style)",
     "jump": "Jumping around",
 }
+
+
+class _Anchor(NamedTuple):
+    """One row of _ANCHOR: ASS alignment, x and y (0..1)."""
+
+    alignment: int
+    x: float
+    y: float
+
+
 _ANCHOR = {
-    "tl": (7, 0, 0),
-    "tc": (8, 0.5, 0),
-    "tr": (9, 1, 0),
-    "ml": (4, 0, 0.5),
-    "center": (5, 0.5, 0.5),
-    "mr": (6, 1, 0.5),
-    "bl": (1, 0, 1),
-    "bc": (2, 0.5, 1),
-    "br": (3, 1, 1),
+    "tl": _Anchor(7, 0, 0),
+    "tc": _Anchor(8, 0.5, 0),
+    "tr": _Anchor(9, 1, 0),
+    "ml": _Anchor(4, 0, 0.5),
+    "center": _Anchor(5, 0.5, 0.5),
+    "mr": _Anchor(6, 1, 0.5),
+    "bl": _Anchor(1, 0, 1),
+    "bc": _Anchor(2, 0.5, 1),
+    "br": _Anchor(3, 1, 1),
 }
 
 

@@ -22,7 +22,7 @@ from tkinter import messagebox, ttk
 
 from core import ffmpeg as ff
 from core import tasks
-from core.i18n import Labels, t
+from core.i18n import Labels, t, t_or
 from core.ops import green_key as gk
 from core.ops.shared import RenderJob, frame_rate
 from core.scaling import px
@@ -114,8 +114,11 @@ class GreenKeyerTab(BaseTab):
             body,
             400,
             225,
-            before_label="Before - click to pick the key colour",
-            after_label="Result",
+            before_label=t_or(
+                "green_key.before_click_to_pick_the_key_colour",
+                "Before - click to pick the key colour",
+            ),
+            after_label=t_or("green_key.result", "Result"),
         )
         self.compare.pack(pady=px(6))
         self.compare.view_before.canvas.bind("<Button-1>", self._eyedropper)

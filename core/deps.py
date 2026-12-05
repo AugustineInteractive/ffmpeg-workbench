@@ -27,6 +27,7 @@ import threading
 from types import ModuleType
 
 from core import proc as _proc
+from core.errors import ProcessError
 
 logger = logging.getLogger("crossfader.deps")
 
@@ -43,7 +44,7 @@ def _user_libs_dir() -> str:
         from core.paths import base_dir  # the path only - nothing is created here
 
         base = base_dir("data")
-    except Exception:
+    except (ImportError, OSError):
         logger.debug("_user_libs_dir: best-effort step failed", exc_info=True)
         base = os.path.join(os.path.expanduser("~"), ".local", "share", "ffmpeg-workbench")
     return os.path.join(base, "python-libs", "py{}.{}".format(*sys.version_info[:2]))
@@ -96,7 +97,7 @@ def _pip_install(pip_name: str) -> bool:
         from core import network as _net
 
         env = _net.subprocess_env()
-    except Exception:
+    except (ImportError, OSError, ValueError):
         logger.debug("_pip_install: best-effort step failed", exc_info=True)
         env = None
     target = _install_dir()
@@ -124,7 +125,7 @@ def _pip_install(pip_name: str) -> bool:
         if result.returncode == 0:
             ensure_libs_on_path()
         return result.returncode == 0
-    except Exception:
+    except (ProcessError, OSError):
         logger.debug("_pip_install: best-effort step failed", exc_info=True)
         return False
 

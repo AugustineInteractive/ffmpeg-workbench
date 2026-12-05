@@ -2,14 +2,14 @@
 
 [![Found it useful? Buy me a coffee](https://img.shields.io/badge/Found_it_useful%3F-Buy_me_a_coffee-FF5E5B?logo=kofi&logoColor=white)](https://ko-fi.com/wyldveil)
 
-**89 video and audio tools in one free open source application.** Edit on a timeline, record
+**89 video and audio tools in one free application.** Edit on a timeline, record
 yourself with live effects, remove backgrounds without a green screen, find
 the best moments of a long video, cut, join, convert, compress, subtitle,
 upscale, fix the sound and get videos ready for social media.
 
 ![The Start page: what do you want to do?](screenshots/start.png)
 
-A completely free, open-source video and audio processing suite. You don't need
+A free video and audio processing suite, with all of its source code public. You don't need
 any editing knowledge: tell it what you want to do, or drop in a file and it
 suggests what you can do with it.
 
@@ -22,8 +22,8 @@ stick...) and run it. No administrator password needed.
 
 | System | Download | Run |
 |---|---|---|
-| **Windows 10 / 11** (64-bit) | `FFmpeg-Workbench_1.4.1_Windows_Portable.zip` | Unzip it, then double-click **Start FFmpeg Workbench** in the folder. |
-| **Linux** (any distribution from 2018 on, 64-bit) | `ffmpeg-workbench-1.4.1-linux-x86_64-portable.tar.gz` | Extract it, then run `./ffmpeg-workbench` in the folder. `./add-to-menu.sh` adds it to your applications menu. |
+| **Windows 10 / 11** (64-bit) | `FFmpeg-Workbench_1.4.5_Windows_Portable.zip` | Unzip it, then double-click **Start FFmpeg Workbench** in the folder. |
+| **Linux** (any distribution from 2018 on, 64-bit) | `ffmpeg-workbench-1.4.5-linux-x86_64-portable.tar.gz` | Extract it, then run `./ffmpeg-workbench` in the folder. `./add-to-menu.sh` adds it to your applications menu. |
 
 Everything is included: FFmpeg, the downloader, offline speech recognition, the
 upscalers and the app's own Python. Nothing else needs to be set up. The portable
@@ -35,28 +35,15 @@ between computers.
 
 | System | Download | Install |
 |---|---|---|
-| **Windows 10 / 11** (64-bit) | `FFmpeg-Workbench_1.4.1_Windows_Setup.exe` | Run it. An earlier version is upgraded in place. |
-| **Ubuntu** | `ffmpeg-workbench_1.4.1_ubuntu_amd64.deb` | `sudo apt install ./ffmpeg-workbench_1.4.1_ubuntu_amd64.deb` |
-| **Debian** | `ffmpeg-workbench_1.4.1_debian_amd64.deb` | `sudo apt install ./ffmpeg-workbench_1.4.1_debian_amd64.deb` |
-| **Fedora** | `ffmpeg-workbench-1.4.1-fedora.tar.gz` | Extract it, then run `./install.sh` |
-| **Arch** | `ffmpeg-workbench-1.4.1-arch.tar.gz` | Extract it, then run `makepkg -si` (or `./install.sh`) |
+| **Windows 10 / 11** (64-bit) | `FFmpeg-Workbench_1.4.5_Windows_Setup.exe` | Run it. An earlier version is upgraded in place. |
+| **Ubuntu** | `ffmpeg-workbench_1.4.5_ubuntu_amd64.deb` | `sudo apt install ./ffmpeg-workbench_1.4.5_ubuntu_amd64.deb` |
+| **Debian** | `ffmpeg-workbench_1.4.5_debian_amd64.deb` | `sudo apt install ./ffmpeg-workbench_1.4.5_debian_amd64.deb` |
+| **Fedora** | `ffmpeg-workbench-1.4.5-fedora.tar.gz` | Extract it, then run `./install.sh` |
+| **Arch** | `ffmpeg-workbench-1.4.5-arch.tar.gz` | Extract it, then run `makepkg -si` (or `./install.sh`) |
 
 </details>
 
-## New in 1.4.1
-
-- **A more streamlined Video Downloader.** The new **Sign-in & bot checks** tab
-  gathers the sign-in settings in one place, and downloads get past more "are
-  you a bot?" checks on their own.
-- **Your own login, optional:** pick a browser you're signed in to (🔍 **Find
-  my browsers** lists them) or drop a cookies.txt file on the page. If enabled,
-  the downloader will use it.
-- **Updates itself:** the downloader's engine updates in the background when a
-  new version is out (with "Check for updates" on, as it is by default).
-- [DISCLAIMER.md](DISCLAIMER.md): FFmpeg Workbench is a tool - only download
-  what you own or have permission to save.
-
-## New in 1.4.0
+## Highlights
 
 ### 🎬 Timeline Editor
 
@@ -65,6 +52,9 @@ music. Drag to move and trim (everything snaps), split at the playhead, undo
 anything. Each clip has its own speed, volume, fades, crossfade and any of the
 Special Effects; overlays and titles move, grow, turn and fade with keyframes.
 The preview shows any moment exactly as it will be rendered - or plays it live.
+Copy and paste, ripple delete, close gaps, detach the sound, add tracks;
+thumbnails and waveforms on the clips; and an autosave that brings your work
+back after a crash.
 
 ![Timeline Editor](screenshots/00_timeline_editor.png)
 
@@ -98,7 +88,7 @@ they're needed.
 
 ### Hotkeys for everything
 
-Settings › Hotkeys lists 142 actions - jump to any tool, play, step, mark,
+Settings › Hotkeys lists 153 actions - jump to any tool, play, step, mark,
 render, and each tool's own (split, undo, add a title...). Change any key by
 pressing the new one. The defaults avoid the number pad and the
 Insert/Home/End keys, so they work on compact keyboards. F1 shows the keys for
@@ -106,7 +96,6 @@ the tool you're in.
 
 ![Settings - Hotkeys](screenshots/84b_settings_hotkeys.png)
 
-## Highlights
 
 ### A Start page that knows what you want
 
@@ -710,13 +699,13 @@ only on faces, found and followed automatically. Natural, Soft and Glam presets.
 
 #### Special Effects
 
-Intros, outros, glitch, VHS, shake and zoom punch - and 54 more effects on the
+Intros, outros, glitch, VHS, shake and zoom punch - and 64 more effects on the
 *Stylize* and *Distort & time* pages: kaleidoscopes (from the middle, or made of
 tiles of the picture), pop art, halftone, cartoon, night vision, security camera,
 hologram, rain, snow, light trails, time echo, motion X-ray and many more. Every
 one has its own settings (colours, speed, centre, style...), works on the whole
 video or just between two times with fades, has a strength slider, and plays live
-in the preview before you render.
+in the preview before you render. **🎲 Surprise me** picks one at random.
 
 ![Special Effects](screenshots/65_special_effects.png)
 
@@ -938,13 +927,21 @@ is the map, [CONVENTIONS.md](CONVENTIONS.md) the house rules and
 
 ## License
 
-FFmpeg Workbench is free and open source under the [MIT licence](LICENSE): use it,
-change it, share it or build on it, for anything, including commercially. This
-covers every version released, earlier ones included.
+Copyright 2026 WyldVeil (https://github.com/WyldVeil/ffmpeg-workbench).
+
+FFmpeg Workbench is free for **non-commercial** use under the
+[PolyForm Noncommercial License 1.0.0](LICENSE): personal use, study, hobby
+projects, education, charities and other non-commercial organisations may
+use, change and share it, keeping the licence and the copyright notice above
+with every copy. **Any commercial use** - including using the app for paid
+work or for videos that make money, selling or republishing it, or building
+it into a commercial product - **needs the copyright holder's permission**:
+ask through the GitHub page. The source code is public, but this is a
+non-commercial licence, not an open-source one.
 
 The bundled third-party tools keep their own licences (FFmpeg: GPL, yt-dlp:
-Unlicense, bgutil-ytdlp-pot-provider: GPL-3.0, FluidSynth: LGPL-2.1,
-whisper.cpp and Deno: MIT, upscaling shaders: MIT; see
+Unlicense, bgutil-ytdlp-pot-provider: GPL-3.0, gpu-screen-recorder: GPL-3.0,
+FluidSynth: LGPL-2.1, whisper.cpp and Deno: MIT, upscaling shaders: MIT; see
 THIRD_PARTY_NOTICES.md).
 
 **FFmpeg Workbench is a tool; what you do with it is your responsibility.**

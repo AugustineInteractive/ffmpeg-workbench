@@ -14,7 +14,7 @@ import tkinter as tk
 from tkinter import messagebox, ttk
 
 from core import ffmpeg as ff
-from core.i18n import t
+from core.i18n import Labels, t
 from core.ops import looper
 from core.ops.shared import frame_rate
 from core.scaling import px
@@ -23,12 +23,29 @@ from tabs.base_tab import CLR, UI_FONT, BaseTab
 from tabs.kit.time_fields import RangePicker
 from tabs.widgets import FileRow, FramePreview, output_section, scroll_body
 
-MODES = [
-    ("simple", "Repeat", "Play the section several times in a row."),
-    ("stutter", "Stutter", "Rapid repeats of a tiny slice (DJ / glitch style)."),
-    ("accel", "Speed up each time", "Every repeat plays faster than the last."),
-    ("echo", "Echo", "Every repeat is darker and quieter, fading away."),
-]
+MODE_NAMES = Labels(
+    "clip_looper.modes",
+    {
+        "simple": "Repeat",
+        "stutter": "Stutter",
+        "accel": "Speed up each time",
+        "echo": "Echo",
+    },
+)
+MODE_BLURBS = Labels(
+    "clip_looper.mode_blurbs",
+    {
+        "simple": "Play the section several times in a row.",
+        "stutter": "Rapid repeats of a tiny slice (DJ / glitch style).",
+        "accel": "Every repeat plays faster than the last.",
+        "echo": "Every repeat is darker and quieter, fading away.",
+    },
+)
+
+
+def modes() -> list[tuple[str, str, str]]:
+    """(code, name, what it does) for each mode, in the language in force."""
+    return [(k, MODE_NAMES[k], MODE_BLURBS[k]) for k in MODE_NAMES]
 
 
 class ClipLooperTab(BaseTab):
@@ -84,7 +101,7 @@ class ClipLooperTab(BaseTab):
         opt = tk.LabelFrame(body, text=t("clip_looper.loop"), padx=px(12), pady=px(6))
         opt.pack(fill="x", padx=px(20), pady=px(4))
         self.mode_var = tk.StringVar(value="simple")
-        for key, label, desc in MODES:
+        for key, label, desc in modes():
             row = tk.Frame(opt)
             row.pack(fill="x")
             tk.Radiobutton(

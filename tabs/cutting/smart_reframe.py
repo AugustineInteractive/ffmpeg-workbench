@@ -18,6 +18,7 @@ from __future__ import annotations
 
 import tkinter as tk
 from tkinter import messagebox, ttk
+from typing import NamedTuple
 
 from core import ffmpeg as ff
 from core.i18n import Labels, t
@@ -28,12 +29,21 @@ from tabs import common
 from tabs.base_tab import CLR, UI_FONT, BaseTab
 from tabs.widgets import FileRow, output_section, scroll_body
 
+
+class Ratio(NamedTuple):
+    """One row of RATIOS: how it's named, width:height, output size."""
+
+    label: str
+    ratio: tuple[int, int]
+    size: tuple[int, int]
+
+
 RATIOS = {
-    "9:16": ("9:16 - Shorts, Reels, TikTok", (9, 16), (1080, 1920)),
-    "1:1": ("1:1 - square", (1, 1), (1080, 1080)),
-    "4:5": ("4:5 - Instagram portrait", (4, 5), (1080, 1350)),
-    "16:9": ("16:9 - widescreen", (16, 9), (1920, 1080)),
-    "4:3": ("4:3 - classic", (4, 3), (1440, 1080)),
+    "9:16": Ratio("9:16 - Shorts, Reels, TikTok", (9, 16), (1080, 1920)),
+    "1:1": Ratio("1:1 - square", (1, 1), (1080, 1080)),
+    "4:5": Ratio("4:5 - Instagram portrait", (4, 5), (1080, 1350)),
+    "16:9": Ratio("16:9 - widescreen", (16, 9), (1920, 1080)),
+    "4:3": Ratio("4:3 - classic", (4, 3), (1440, 1080)),
 }
 MODES = Labels(
     "smart_reframe.modes",
@@ -47,7 +57,7 @@ MODES = Labels(
 
 
 #: how RATIOS is shown (in the current language)
-RATIO_LABELS = Labels("smart_reframe.ratios", {k: v[0] for k, v in RATIOS.items()})
+RATIO_LABELS = Labels("smart_reframe.ratios", {k: v.label for k, v in RATIOS.items()})
 
 
 class SmartReframeTab(BaseTab):
@@ -122,7 +132,7 @@ class SmartReframeTab(BaseTab):
         return RATIO_LABELS.code_of(self.ratio_var.get(), "9:16")
 
     def _ratio_changed(self) -> None:
-        ow, oh = RATIOS[self._ratio_key()][2]
+        ow, oh = RATIOS[self._ratio_key()].size
         self.ow_var.set(str(ow))
         self.oh_var.set(str(oh))
 
@@ -155,7 +165,7 @@ class SmartReframeTab(BaseTab):
         if not out:
             return
         mode = next((k for k, v in MODES.items() if v == self.mode_var.get()), "follow")
-        rw, rh = RATIOS[self._ratio_key()][1]
+        rw, rh = RATIOS[self._ratio_key()].ratio
         w, h = common.even_size(info)
         cw, ch = rf.crop_box(w, h, rw, rh)
         dur = info.duration

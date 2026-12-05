@@ -19,10 +19,10 @@ from core.ops.shared import audio_filter_cmd
 from core.scaling import px
 from tabs import common
 from tabs.base_tab import CLR, UI_FONT, BaseTab
-from tabs.widgets import FileRow, save_section, scroll_body
+from tabs.widgets import FileRow, save_section, scroll_body, surprise_choice
 
 #: how vc.PRESETS is shown (in the current language)
-PRESET_LABELS = Labels("voice_changer.presets", {k: v[0] for k, v in vc.PRESETS.items()})
+PRESET_LABELS = Labels("voice_changer.presets", {k: v.label for k, v in vc.PRESETS.items()})
 
 
 class VoiceChangerTab(BaseTab):
@@ -33,7 +33,9 @@ class VoiceChangerTab(BaseTab):
         self._build_ui()
 
     def _build_ui(self) -> None:
-        self.make_header(self, t("tab.voice_changer"), t("voice_changer.subtitle"), icon="🎙️")
+        header = self.make_header(
+            self, t("tab.voice_changer"), t("voice_changer.subtitle"), icon="🎙️"
+        )
         body = scroll_body(self)
         self.src_row = FileRow(
             body,
@@ -46,13 +48,15 @@ class VoiceChangerTab(BaseTab):
         opt = tk.LabelFrame(body, text=t("voice_changer.effect"), padx=px(12), pady=px(8))
         opt.pack(fill="x", padx=px(20), pady=px(4))
         self.preset_var = tk.StringVar(value=PRESET_LABELS["chipmunk"])
-        ttk.Combobox(
+        presets = ttk.Combobox(
             opt,
             textvariable=self.preset_var,
             values=list(PRESET_LABELS.values()),
             state="readonly",
             width=32,
-        ).grid(row=0, column=0, sticky="w")
+        )
+        presets.grid(row=0, column=0, sticky="w")
+        surprise_choice(header, presets)
         self.semi_var = tk.DoubleVar(value=4)
         tk.Scale(
             opt,

@@ -1,5 +1,5 @@
 """
-core/ops/extractor.py - command builders for tabs/audio/extractor.py (also used by core/cli.py).
+core/ops/extractor.py - command builders for tabs/audio/extractor.py (also used by core/cli/).
 
 Pure functions: values in, FFmpeg arguments out - no widgets, no Tk.
 """
@@ -8,22 +8,30 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 from dataclasses import dataclass
+from typing import NamedTuple
 
 from core import ffmpeg as ff
 from core import loudness as ln
 from core.ops.shared import audio_encoder_args
 from core.queue_manager import TaskContext
 
-FORMATS: dict[
-    str, tuple[str, str | None, list[str]]
-] = {  # id: (label, extension or None = from codec, encoder args)
-    "copy": ("Original (no re-encoding)", None, ["-c:a", "copy"]),
-    "mp3": ("MP3 (VBR, very high quality)", ".mp3", ["-c:a", "libmp3lame", "-q:a", "0"]),
-    "aac": ("AAC in .m4a (256 kbps)", ".m4a", ["-c:a", "aac", "-b:a", "256k"]),
-    "flac": ("FLAC (lossless)", ".flac", ["-c:a", "flac", "-compression_level", "8"]),
-    "wav": ("WAV (uncompressed)", ".wav", ["-c:a", "pcm_s24le"]),
-    "opus": ("Opus (160 kbps)", ".opus", ["-c:a", "libopus", "-b:a", "160k"]),
-    "ogg": ("Ogg Vorbis (quality 6)", ".ogg", ["-c:a", "libvorbis", "-q:a", "6"]),
+
+class Format(NamedTuple):
+    """One row of FORMATS: how it's named, extension (None: the source's), FFmpeg arguments."""
+
+    label: str
+    ext: str | None
+    args: list[str]
+
+
+FORMATS: dict[str, Format] = {  # id: (label, extension or None = from codec, encoder args)
+    "copy": Format("Original (no re-encoding)", None, ["-c:a", "copy"]),
+    "mp3": Format("MP3 (VBR, very high quality)", ".mp3", ["-c:a", "libmp3lame", "-q:a", "0"]),
+    "aac": Format("AAC in .m4a (256 kbps)", ".m4a", ["-c:a", "aac", "-b:a", "256k"]),
+    "flac": Format("FLAC (lossless)", ".flac", ["-c:a", "flac", "-compression_level", "8"]),
+    "wav": Format("WAV (uncompressed)", ".wav", ["-c:a", "pcm_s24le"]),
+    "opus": Format("Opus (160 kbps)", ".opus", ["-c:a", "libopus", "-b:a", "160k"]),
+    "ogg": Format("Ogg Vorbis (quality 6)", ".ogg", ["-c:a", "libvorbis", "-q:a", "6"]),
 }
 COPY_EXT = {
     "aac": ".m4a",

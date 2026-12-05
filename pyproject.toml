@@ -4,10 +4,10 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "ffmpeg-workbench"
-version = "1.4.4"
+version = "1.4.5"
 description = "FFmpeg Workbench: a video and audio toolkit powered by FFmpeg"
 requires-python = ">=3.11"
-license = "MIT"
+license = "PolyForm-Noncommercial-1.0.0"
 license-files = ["LICENSE"]
 dependencies = [
     "tkinterdnd2>=0.7.0",

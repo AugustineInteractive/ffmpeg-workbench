@@ -39,7 +39,7 @@ def _root() -> Any:
 def _window_focused(root: Any) -> bool:
     try:
         return root is not None and root.focus_displayof() is not None
-    except Exception:
+    except Exception:  # a notification is a nicety: never let it affect the job
         logger.debug("_window_focused: best-effort step failed", exc_info=True)
         return True
 
@@ -98,7 +98,7 @@ def desktop_notify(title: str, body: str, *, urgency: str = "normal") -> None:
                 hwnd = int(root.wm_frame(), 16)
                 info = FLASHWINFO(ctypes.sizeof(FLASHWINFO), hwnd, 0x3 | 0xC, 3, 0)
                 ctypes.windll.user32.FlashWindowEx(ctypes.byref(info))  # type: ignore[attr-defined]
-    except Exception as exc:
+    except Exception as exc:  # a notification is a nicety: never let it affect the job
         logger.debug("notification failed: %s", exc, exc_info=True)
 
 
@@ -125,5 +125,5 @@ def job_finished(task: RenderTask) -> None:
         from core import ui
 
         ui.call_soon(_go)
-    except Exception:
+    except Exception:  # a notification is a nicety: never let it affect the job
         logger.debug("job_finished: best-effort step failed", exc_info=True)

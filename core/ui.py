@@ -23,6 +23,7 @@ import queue
 import sys
 import threading
 from collections.abc import Callable, Generator
+from dataclasses import dataclass
 from typing import Any, Protocol
 
 
@@ -38,21 +39,29 @@ _Call = tuple[Callable[..., object], tuple[Any, ...], dict[str, Any]]
 logger = logging.getLogger("crossfader.ui")
 
 _q: queue.SimpleQueue[_Call] = queue.SimpleQueue()
-_root: EventLoop | None = None
-_main_ident: int | None = None
-_poll_ms = 15
+
+
+@dataclass
+class _State:
+    """This module's state: set as the program runs (one object, no globals)."""
+
+    root: EventLoop | None = None
+    main_ident: int | None = None
+    poll_ms: int = 15
+    quiet_ms: int = 0
+
+
+_state = _State()
 _IDLE_MS = 100
-_quiet_ms = 0
 _BATCH = 400
 
 
 def install(root: EventLoop, poll_ms: int = 15) -> None:
     """Start draining the queue on *root*'s event loop (call on the Tk thread)."""
-    global _root, _main_ident, _poll_ms
-    _root = root
-    _main_ident = threading.get_ident()
-    _poll_ms = max(5, int(poll_ms))
-    root.after(_poll_ms, _drain)
+    _state.root = root
+    _state.main_ident = threading.get_ident()
+    _state.poll_ms = max(5, int(poll_ms))
+    root.after(_state.poll_ms, _drain)
 
 
 def tk_error() -> type[Exception]:
@@ -70,28 +79,31 @@ def tk_default_root() -> Any:
 
 
 def installed() -> bool:
-    return _root is not None
+    return _state.root is not None
 
 
 @contextlib.contextmanager
 def hosted_by(root: EventLoop, poll_ms: int = 15) -> Generator[None]:
     """Hand UI calls to *root* for a while (a throwaway window in a test); the
     window that had them before gets them back afterwards."""
-    global _root, _main_ident, _poll_ms
-    previous: tuple[EventLoop | None, int | None, int] = (_root, _main_ident, _poll_ms)
+    previous: tuple[EventLoop | None, int | None, int] = (
+        _state.root,
+        _state.main_ident,
+        _state.poll_ms,
+    )
     install(root, poll_ms)
     try:
         yield
     finally:
-        _root, _main_ident, _poll_ms = previous
-        if _root is not None:
-            _root.after(_poll_ms, _drain)  # its drain loop moved to *root*: restart it
+        _state.root, _state.main_ident, _state.poll_ms = previous
+        if _state.root is not None:
+            _state.root.after(_state.poll_ms, _drain)  # its drain loop moved to *root*: restart it
 
 
 def on_main_thread() -> bool:
-    if _main_ident is None:
+    if _state.main_ident is None:
         return threading.current_thread() is threading.main_thread()
-    return threading.get_ident() == _main_ident
+    return threading.get_ident() == _state.main_ident
 
 
 def _drain() -> None:
@@ -113,14 +125,13 @@ def _drain() -> None:
                 else:
                     logger.exception("UI callback %r failed", name)
     finally:
-        root = _root
+        root = _state.root
         if root is not None:
-            # Every _poll_ms while there is work; when idle, back off gradually to
+            # Every _state.poll_ms while there is work; when idle, back off gradually to
             # _IDLE_MS so an idle app doesn't wake the CPU 66 times a second.
-            global _quiet_ms
-            _quiet_ms = 0 if did_work else min(_IDLE_MS, _quiet_ms + _poll_ms)
+            _state.quiet_ms = 0 if did_work else min(_IDLE_MS, _state.quiet_ms + _state.poll_ms)
             try:
-                root.after(max(_poll_ms, _quiet_ms), _drain)
+                root.after(max(_state.poll_ms, _state.quiet_ms), _drain)
             except tk_error():
                 logger.debug("_drain: the window is gone", exc_info=True)
 
@@ -128,7 +139,7 @@ def _drain() -> None:
 def call_soon(fn: Callable[..., object], *args: Any, **kwargs: Any) -> None:
     """Run ``fn(*args, **kwargs)`` on the Tk thread as soon as possible.
     Safe to call from any thread."""
-    if _root is None:
+    if _state.root is None:
         # Not installed (e.g. a tab built in isolation): best effort.
         if on_main_thread():
             fn(*args, **kwargs)
@@ -152,7 +163,7 @@ def debounce(widget: EventLoop, delay_ms: int, fn: Callable[[], None]) -> Callab
         if pending is not None:
             try:
                 widget.after_cancel(pending)
-            except Exception:
+            except tk_error():
                 logger.debug("trigger: best-effort step failed", exc_info=True)
         state["after"] = widget.after(delay_ms, _fire)
 

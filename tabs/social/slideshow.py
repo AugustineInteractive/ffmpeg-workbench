@@ -49,7 +49,7 @@ from tabs.base_tab import CLR, BaseTab, add_tooltip
 from tabs.kit.time_fields import MomentPicker, RangePicker
 from tabs.kit.tktyped import linked_scrollbar, selected_rows
 from tabs.kit.widgets import ColourButton
-from tabs.widgets import output_section, scroll_body
+from tabs.widgets import output_section, pick_other, scroll_body, surprise_button
 
 RANDOM = "random"
 
@@ -167,12 +167,13 @@ class SlideshowMakerTab(BaseTab):
     # ── UI ───────────────────────────────────────────────────────────────────
 
     def _build_ui(self) -> None:
-        self.make_header(
+        header = self.make_header(
             self,
             t("tab.slideshow_maker"),
             t("slideshow.photos_gifs_video_clips_and_title_cards"),
             icon="🖼",
         )
+        surprise_button(header, self.surprise)
         body = scroll_body(self)
         self._build_list(body)
         self._build_editor(body)
@@ -201,16 +202,16 @@ class SlideshowMakerTab(BaseTab):
         btns = tk.Frame(top)
         btns.pack(side="left", fill="y", padx=px(8, 0))
         for text, cmd in (
-            ("➕ Add photos / videos", self._add_files),
-            ("📁 Add folder", self._add_folder),
-            ("🅰 Add title card", self._add_card),
+            (t_or("slideshow.add_photos_videos", "➕ Add photos / videos"), self._add_files),
+            (t_or("slideshow.add_folder", "📁 Add folder"), self._add_folder),
+            (t_or("slideshow.add_title_card", "🅰 Add title card"), self._add_card),
             ("⬆ Up", partial(self._move, -1)),
-            ("⬇ Down", partial(self._move, 1)),
-            ("🗑 Remove", self._remove),
-            ("🧹 Clear", self._clear),
-            ("🔤 Sort by name", self._sort_name),
-            ("🕑 Sort by date", self._sort_date),
-            ("🔀 Shuffle", self._shuffle),
+            (t_or("slideshow.down", "⬇ Down"), partial(self._move, 1)),
+            (t_or("slideshow.remove", "🗑 Remove"), self._remove),
+            (t_or("slideshow.clear", "🧹 Clear"), self._clear),
+            (t_or("slideshow.sort_by_name", "🔤 Sort by name"), self._sort_name),
+            (t_or("slideshow.sort_by_date", "🕑 Sort by date"), self._sort_date),
+            (t_or("slideshow.shuffle", "🔀 Shuffle"), self._shuffle),
         ):
             tk.Button(
                 btns, text=text, relief="flat", anchor="w", width=20, cursor="hand2", command=cmd
@@ -248,6 +249,14 @@ class SlideshowMakerTab(BaseTab):
             row, text=t("youtube.preview"), relief="flat", command=self._preview_transition
         ).pack(side="left", padx=px(6, 0))
         self._build_kind_rows()
+
+    def surprise(self) -> None:
+        """🎲 Surprise me: a random transition, slide motion, background and caption font."""
+        trans = [v for k, v in TRANSITIONS.items() if k not in (RANDOM, ss.CUT)]
+        self.trans_var.set(pick_other(trans, self.trans_var.get()))
+        self.motion_var.set(pick_other(list(MOTIONS.values()), self.motion_var.get()))
+        self.fit_var.set(pick_other(list(FITS.values()), self.fit_var.get()))
+        self.cap_font.set(pick_other(ass.families(), self.cap_font.get()))
 
     def _build_kind_rows(self) -> None:
         """The rows that only some kinds of slide have (shown for those)."""
@@ -386,7 +395,7 @@ class SlideshowMakerTab(BaseTab):
         btns = tk.Frame(top)
         btns.pack(side="left", padx=px(6, 0))
         for text, cmd in (
-            ("➕ Add music", self._add_music),
+            (t_or("slideshow.add_music", "➕ Add music"), self._add_music),
             ("⬆", partial(self._move_track, -1)),
             ("⬇", partial(self._move_track, 1)),
             ("🗑", self._remove_track),
@@ -410,8 +419,8 @@ class SlideshowMakerTab(BaseTab):
         ).pack(side="left")
         self.fade_in_var, self.fade_out_var = tk.StringVar(value="0.5"), tk.StringVar(value="3")
         for label, var in (
-            ("Fade in (s):", self.fade_in_var),
-            ("Fade out (s):", self.fade_out_var),
+            (t_or("slideshow.fade_in_s", "Fade in (s):"), self.fade_in_var),
+            (t_or("slideshow.fade_out_s", "Fade out (s):"), self.fade_out_var),
         ):
             tk.Label(row, text=label).pack(side="left", padx=px(10, 2))
             tk.Entry(row, textvariable=var, width=4).pack(side="left")
@@ -424,17 +433,20 @@ class SlideshowMakerTab(BaseTab):
         )
         for text, var, tip in (
             (
-                "Quieter while a video clip speaks",
+                t_or(
+                    "slideshow.quieter_while_a_video_clip_speaks",
+                    "Quieter while a video clip speaks",
+                ),
                 self.duck_var,
                 "The music dips under the clips' own sound",
             ),
             (
-                "Fit the slideshow to the music",
+                t_or("slideshow.fit_the_slideshow_to_the_music", "Fit the slideshow to the music"),
                 self.fit_music_var,
                 "Photos, GIFs and cards share the music's length (slides with their own time keep it)",
             ),
             (
-                "Change slides on the beat",
+                t_or("slideshow.change_slides_on_the_beat", "Change slides on the beat"),
                 self.on_beat_var,
                 "Every cut or transition starts on the nearest beat of the first track",
             ),
@@ -523,7 +535,9 @@ class SlideshowMakerTab(BaseTab):
     def _add_card(self) -> None:
         i = self._index()
         at = 0 if i is None else i + 1
-        self.slides.insert(at, Slide("", ss.Kind.CARD, card=ss.Card("Title", "")))
+        self.slides.insert(
+            at, Slide("", ss.Kind.CARD, card=ss.Card(t_or("slideshow.title", "Title"), ""))
+        )
         self._refresh_list(at)
 
     def _move(self, delta: int) -> None:

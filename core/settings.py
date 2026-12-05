@@ -44,8 +44,17 @@ SETTINGS_FILE = os.path.join(config_dir(), "settings.json")
 
 
 _lock = threading.RLock()
-_cache: Json | None = None
-_cache_sig: tuple[int, int] | None = None
+
+
+@dataclass
+class _State:
+    """This module's state: set as the program runs (one object, no globals)."""
+
+    cache: Json | None = None
+    cache_sig: tuple[int, int] | None = None
+
+
+_state = _State()
 
 
 def _sig(path: str) -> tuple[int, int] | None:
@@ -130,16 +139,15 @@ def _write(data: Json) -> bool:
 
 def _current() -> Json:
     """Merged defaults + file (cached; re-read when the file changes)."""
-    global _cache, _cache_sig
     with _lock:
-        if _cache is None:
+        if _state.cache is None:
             _migrate_legacy()
         sig = _sig(SETTINGS_FILE)
-        if _cache is None or sig != _cache_sig:
+        if _state.cache is None or sig != _state.cache_sig:
             merged = dict(_DEFAULTS)
             merged.update(_read_file())
-            _cache, _cache_sig = merged, sig
-        return _cache
+            _state.cache, _state.cache_sig = merged, sig
+        return _state.cache
 
 
 def load_settings() -> Json:
@@ -156,22 +164,20 @@ def load_settings() -> Json:
 
 def save_settings(data: Json) -> bool:
     """Replace the stored settings with *data* (prefer :func:`update`)."""
-    global _cache, _cache_sig
     with _lock:
         ok = _write(dict(data))
         if ok:
-            _cache, _cache_sig = None, None
+            _state.cache, _state.cache_sig = None, None
         return ok
 
 
 def update(changes: Json) -> bool:
     """Merge *changes* into the stored settings atomically."""
-    global _cache, _cache_sig
     with _lock:
         stored = _read_file()
         stored.update(changes)
         ok = _write(stored)
-        _cache, _cache_sig = None, None
+        _state.cache, _state.cache_sig = None, None
         return ok
 
 
@@ -193,12 +199,11 @@ def set(key: str, value: Any) -> bool:
 
 
 def delete(key: str) -> bool:
-    global _cache, _cache_sig
     with _lock:
         stored = _read_file()
         stored.pop(key, None)
         ok = _write(stored)
-        _cache, _cache_sig = None, None
+        _state.cache, _state.cache_sig = None, None
         return ok
 
 

@@ -64,7 +64,9 @@ class TextBurnerTab(BaseTab):
             body, t("common.source_video"), self.src_var, on_change=self._source_changed
         )
         self.src_row.pack(fill="x", padx=px(20), pady=px(10, 4))
-        self.compare = CompareView(body, 400, 225, after_label="With watermark")
+        self.compare = CompareView(
+            body, 400, 225, after_label=t_or("watermark.with_watermark", "With watermark")
+        )
         self.compare.pack(pady=px(4))
 
         ty = tk.LabelFrame(body, text=t("watermark.text"), padx=px(12), pady=px(6))
@@ -105,10 +107,10 @@ class TextBurnerTab(BaseTab):
         self.bold_var, self.italic_var = tk.BooleanVar(value=True), tk.BooleanVar(value=False)
         self.shadow_var, self.outline_var = tk.BooleanVar(value=True), tk.BooleanVar(value=True)
         for text, var in (
-            ("Bold", self.bold_var),
-            ("Italic", self.italic_var),
-            ("Shadow", self.shadow_var),
-            ("Outline", self.outline_var),
+            (t_or("watermark.bold", "Bold"), self.bold_var),
+            (t_or("watermark.italic", "Italic"), self.italic_var),
+            (t_or("watermark.shadow", "Shadow"), self.shadow_var),
+            (t_or("watermark.outline", "Outline"), self.outline_var),
         ):
             tk.Checkbutton(flags, text=text, variable=var, command=self._changed).pack(side="left")
         self.col_btn = ColourButton(
@@ -137,10 +139,10 @@ class TextBurnerTab(BaseTab):
         row = tk.Frame(pos)
         row.grid(row=1, column=0, sticky="w", pady=px(4))
         for label, var, w in (
-            ("Angle°", self.angle_var, 5),
+            (t_or("watermark.angle_2", "Angle°"), self.angle_var, 5),
             ("X %", self.cx_var, 5),
             ("Y %", self.cy_var, 5),
-            ("Jump every (s)", self.every_var, 5),
+            (t_or("watermark.jump_every_s", "Jump every (s)"), self.every_var, 5),
         ):
             tk.Label(row, text=label).pack(side="left", padx=px(6, 2))
             tk.Entry(row, textvariable=var, width=w).pack(side="left")

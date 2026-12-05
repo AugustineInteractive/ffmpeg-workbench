@@ -119,9 +119,13 @@ class SettingsStore(RuleBasedStateMachine):
     def __init__(self) -> None:
         super().__init__()
         self.folder = tempfile.mkdtemp(prefix="settings_prop_")
-        self.saved = (app_settings.SETTINGS_FILE, app_settings._cache, app_settings._cache_sig)
+        self.saved = (
+            app_settings.SETTINGS_FILE,
+            app_settings._state.cache,
+            app_settings._state.cache_sig,
+        )
         app_settings.SETTINGS_FILE = os.path.join(self.folder, "settings.json")
-        app_settings._cache = app_settings._cache_sig = None
+        app_settings._state.cache = app_settings._state.cache_sig = None
         self.model: dict[str, object] = {}
 
     @rule(data=st.data(), key=st.sampled_from(sorted(_KEYS)))
@@ -159,7 +163,9 @@ class SettingsStore(RuleBasedStateMachine):
             assert setting.get() == setting.coerce(expected), key
 
     def teardown(self) -> None:
-        app_settings.SETTINGS_FILE, app_settings._cache, app_settings._cache_sig = self.saved
+        app_settings.SETTINGS_FILE, app_settings._state.cache, app_settings._state.cache_sig = (
+            self.saved
+        )
 
 
 TestSettingsStore = SettingsStore.TestCase

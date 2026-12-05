@@ -24,7 +24,7 @@ from typing import TYPE_CHECKING, Any, TypeAlias, cast
 
 from core import proc as _proc
 from core import settings, tasks
-from core.i18n import t
+from core.i18n import t, t_or
 
 if TYPE_CHECKING:
     import tkinter as tk
@@ -91,7 +91,7 @@ _KINDS = {
     "media": ("Media files", VIDEO_EXTS + AUDIO_EXTS),
     "image": ("Images", IMAGE_EXTS),
     "visual": ("Videos and images", VIDEO_EXTS + IMAGE_EXTS),
-    "subtitle": ("Subtitles", SUB_EXTS),
+    "subtitle": (t_or("dialogs.subtitles", "Subtitles"), SUB_EXTS),
     "subtitle_source": ("Subtitles and videos", SUB_EXTS + VIDEO_EXTS),
     "lut": ("LUT files", LUT_EXTS),
     "midi": ("MIDI files", MIDI_EXTS),

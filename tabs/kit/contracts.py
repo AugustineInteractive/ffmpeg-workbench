@@ -19,6 +19,7 @@ from collections.abc import Callable, Mapping
 from typing import Protocol, runtime_checkable
 
 from core.tools import ToolId
+from tabs.kit.tktyped import set_scale
 
 
 @runtime_checkable
@@ -127,7 +128,7 @@ class Navigating(Protocol):
 class Shell(Protocol):
     """What a page may ask of the window it lives in (shell/app.py)."""
 
-    def set_status(self, message: str, color: str | None = None) -> None: ...
+    def set_status(self, message: str, colour: str | None = None) -> None: ...
     def show_page(self, tool: ToolId | str) -> tk.Misc | None: ...
     def current(self) -> tk.Misc | None: ...
     def log_debug(self, message: str) -> None: ...
@@ -158,4 +159,8 @@ class ScrubTransport:
         return max(0.0, float(self._duration() or 0.0))
 
     def seek(self, seconds: float) -> None:
-        self._scale.set(max(0.0, min(seconds, self.duration or seconds)))  # pyright: ignore[reportUnknownMemberType] - stub gap
+        value = max(0.0, min(seconds, self.duration or seconds))
+        if isinstance(self._scale, tk.DoubleVar):
+            self._scale.set(value)
+        else:
+            set_scale(self._scale, value)

@@ -90,7 +90,7 @@ class TracksRemuxTab(BaseTab):
             ("kind", "Type", 80),
             ("what", "Codec / details", 240),
             ("lang", "Language", 130),
-            ("title", "Title", 170),
+            ("title", t_or("tracks.title", "Title"), 170),
             ("flags", "Flags", 110),
             ("from", "From", 140),
         ):
@@ -102,11 +102,11 @@ class TracksRemuxTab(BaseTab):
         bar = tk.Frame(lf)
         bar.pack(fill="x", pady=px(6, 0))
         for text, cmd in (
-            ("✓ / ✗  Keep", self._toggle_keep),
+            (t_or("tracks.keep", "✓ / ✗  Keep"), self._toggle_keep),
             ("▲", lambda: self._move(-1)),
             ("▼", lambda: self._move(1)),
-            ("➕  Add audio or subtitles…", self._add_file),
-            ("💾  Save track as a file…", self._extract),
+            (t_or("tracks.add_audio_or_subtitles", "➕  Add audio or subtitles…"), self._add_file),
+            (t_or("tracks.save_track_as_a_file", "💾  Save track as a file…"), self._extract),
         ):
             tk.Button(bar, text=text, relief="flat", cursor="hand2", command=cmd).pack(
                 side="left", padx=px(0, 6)

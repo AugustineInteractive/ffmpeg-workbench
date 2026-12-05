@@ -15,7 +15,7 @@ from tkinter import messagebox, ttk
 from core import ffmpeg as ff
 from core import filters as fl
 from core import keyframes as kf
-from core.i18n import Labels, t
+from core.i18n import Labels, t, t_or
 from core.ops.image_watermark import POSITIONS, Logo, centre, logo_graph
 from core.ops.shared import RenderJob, image_input_args
 from core.scaling import px
@@ -27,7 +27,7 @@ from tabs.kit.tktyped import on_write
 from tabs.widgets import CompareView, FileRow, output_section, scroll_body
 
 #: how POSITIONS is shown (in the current language)
-POSITION_LABELS = Labels("image_watermark.positions", {k: v[0] for k, v in POSITIONS.items()})
+POSITION_LABELS = Labels("image_watermark.positions", {k: v.label for k, v in POSITIONS.items()})
 
 
 class ImageWatermarkTab(BaseTab):
@@ -57,7 +57,9 @@ class ImageWatermarkTab(BaseTab):
             on_change=lambda _p: self._changed(),
         )
         self.logo_row.pack(fill="x", padx=px(20), pady=px(2))
-        self.compare = CompareView(body, 400, 225, after_label="With logo")
+        self.compare = CompareView(
+            body, 400, 225, after_label=t_or("image_watermark.with_logo", "With logo")
+        )
         self.compare.pack(pady=px(4))
         self._build_placement(body)
         self.motion = KeyframePanel(

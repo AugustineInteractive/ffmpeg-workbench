@@ -45,7 +45,7 @@ def _edge() -> ModuleType | None:
         from core.deps import require
 
         return require("edge-tts", import_name="edge_tts", auto_install=False)
-    except Exception:
+    except (ImportError, OSError):
         logger.debug("_edge: best-effort step failed", exc_info=True)
         return None
 
@@ -165,7 +165,7 @@ def _edge_synth(
         from core import network
 
         _comm._SSL_CTX = network.ssl_context()  # noqa: SLF001 - edge-tts offers no option for it
-    except Exception:
+    except (ImportError, AttributeError):
         logger.debug("_edge_synth: best-effort step failed", exc_info=True)
 
     async def run() -> str | None:

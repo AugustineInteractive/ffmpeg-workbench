@@ -25,6 +25,7 @@ from dataclasses import dataclass
 from core import settings
 from core.scaling import px
 from core.skins import UI_FONT, Skin
+from tabs.kit.tktyped import lift_above, lower_widget
 from tabs.kit.x11shape import Rect, Shaper
 
 logger = logging.getLogger("crossfader.stars")
@@ -92,6 +93,7 @@ class StarField:
         self._after: str | None = None
         self._overlay: tk.Toplevel | None = None
         self._shaper: Shaper | None = None
+        self._placed = ""  # the overlay's geometry now (moved only when the app's changes)
         if sys.platform == "win32":
             self.canvas = self._windows_overlay()
         else:
@@ -118,7 +120,7 @@ class StarField:
             return None
         self._overlay = top
         self._cover_window()
-        self.app.bind("<Configure>", lambda _e: self._cover_window(), add=True)
+        self.app.bind("<Configure>", self._app_moved, add=True)
         self.app.after(50, self._follow_window)
         return canvas
 
@@ -128,7 +130,7 @@ class StarField:
         # Canvas.lower() reorders the canvas's *items*; the window-stacking
         # lower is Misc.lower - without it the canvas covered the whole UI.
         with contextlib.suppress(tk.TclError):
-            tk.Misc.lower(canvas)  # pyright: ignore[reportUnknownMemberType] - Misc.lower's stub is untyped
+            lower_widget(canvas)
         return canvas
 
     def _windows_overlay(self) -> tk.Canvas:
@@ -145,7 +147,7 @@ class StarField:
         self.app.after(80, self._click_through)
         canvas = tk.Canvas(top, bg=_CHROMA, highlightthickness=0, bd=0)
         canvas.pack(fill="both", expand=True)
-        self.app.bind("<Configure>", lambda _e: self._cover_window(), add=True)
+        self.app.bind("<Configure>", self._app_moved, add=True)
         self.app.after(50, self._follow_window)
         return canvas
 
@@ -164,18 +166,26 @@ class StarField:
             ctypes.windll.user32.SetWindowLongW(
                 hwnd, gwl_exstyle, ex | ws_ex_layered | ws_ex_transparent
             )
-        except Exception:
+        except (OSError, AttributeError, ValueError, tk.TclError):
             logger.debug("_click_through: best-effort step failed", exc_info=True)
+
+    def _app_moved(self, event: tk.Event[tk.Misc]) -> None:
+        """The app window moved or changed size.  (A binding on the app also
+        fires for every widget inside it: those are left alone - moving the
+        overlay a thousand times as a page is built made the stars flicker.)"""
+        if event.widget is self.app:
+            self._cover_window()
 
     def _cover_window(self) -> None:
         top = self._overlay
         try:
             if top is not None and top.winfo_exists():
                 app = self.app
-                top.geometry(
-                    f"{app.winfo_width()}x{app.winfo_height()}+{app.winfo_rootx()}+{app.winfo_rooty()}"
-                )
-        except Exception:
+                place = f"{app.winfo_width()}x{app.winfo_height()}+{app.winfo_rootx()}+{app.winfo_rooty()}"
+                if place != self._placed:  # the same place again would redraw it for nothing
+                    top.geometry(place)
+                    self._placed = place
+        except tk.TclError:
             logger.debug("_cover_window: best-effort step failed", exc_info=True)
 
     def _app_hidden(self) -> bool:
@@ -197,12 +207,14 @@ class StarField:
             return
         try:
             if self._app_hidden():
-                top.withdraw()
+                if top.winfo_ismapped():
+                    top.withdraw()
             else:
-                top.deiconify()
-                top.lift(self.app)  # pyright: ignore[reportUnknownMemberType] - lift's stub is untyped
+                if not top.winfo_ismapped():
+                    top.deiconify()
+                lift_above(top, self.app)
                 self._cover_window()
-        except Exception:
+        except (tk.TclError, KeyError):
             logger.debug("_follow_window: best-effort step failed", exc_info=True)
         top.after(500, self._follow_window)
 
@@ -277,50 +289,53 @@ class StarField:
         self.stars.clear()
 
 
-_field: StarField | None = None
-_speed = 1.0  # 1.0 = default, <1 slower, >1 faster
-_count = 55  # how many stars
+@dataclass
+class _State:
+    """This module's state: set as the program runs (one object, no globals)."""
+
+    field: StarField | None = None
+    speed: float = 1.0  # 1.0 = default, <1 slower, >1 faster
+    count: int = 55  # how many stars
+
+
+_state = _State()
 
 
 def get_star_speed() -> float:
-    return _speed
+    return _state.speed
 
 
 def set_star_speed(mult: float) -> None:
     """Change the stars' speed, live."""
-    global _speed
-    _speed = float(mult)
-    if _field is not None:
-        _field.speed = _speed
+    _state.speed = float(mult)
+    if _state.field is not None:
+        _state.field.speed = _state.speed
 
 
 def get_star_count() -> int:
-    return _count
+    return _state.count
 
 
 def set_star_count(count: int) -> None:
     """How many stars there are (from the next time the skin is applied)."""
-    global _count
-    _count = max(10, int(count))
+    _state.count = max(10, int(count))
 
 
 def running() -> StarField | None:
     """The stars on screen now, if any."""
-    return _field
+    return _state.field
 
 
 def start_stars(app: tk.Tk, skin: Skin) -> None:
     """Start the falling stars over *app* (any running ones stop first)."""
-    global _field
     stop_stars()
     set_star_speed(settings.STAR_SPEED.get())
     set_star_count(settings.STAR_COUNT.get())
-    _field = StarField(app, skin["sb_bg"], _count, _speed)
+    _state.field = StarField(app, skin["sb_bg"], _state.count, _state.speed)
 
 
 def stop_stars() -> None:
     """Stop the falling stars and remove their overlay."""
-    global _field
-    if _field is not None:
-        _field.stop()
-        _field = None
+    if _state.field is not None:
+        _state.field.stop()
+        _state.field = None

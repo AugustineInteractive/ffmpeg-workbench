@@ -79,10 +79,21 @@ class VoiceIsolationTab(BaseTab):
         opt.pack(fill="x", padx=px(20), pady=px(4))
         self.method_var = tk.StringVar(value="neural")
         methods = [
-            ("neural", "Neural network (RNNoise) - recommended"),
-            ("fft", "Spectral noise reduction (FFT)"),
+            (
+                "neural",
+                t_or(
+                    "voice_isolation.neural_network_rnnoise_recommended",
+                    "Neural network (RNNoise) - recommended",
+                ),
+            ),
+            (
+                "fft",
+                t_or(
+                    "voice_isolation.spectral_noise_reduction_fft", "Spectral noise reduction (FFT)"
+                ),
+            ),
         ]
-        methods.append(("nlm", "Non-local means"))
+        methods.append(("nlm", t_or("voice_isolation.non_local_means", "Non-local means")))
         radios = {
             key: tk.Radiobutton(opt, text=label, value=key, variable=self.method_var)
             for key, label in methods

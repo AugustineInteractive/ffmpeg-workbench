@@ -12,10 +12,11 @@ from __future__ import annotations
 import base64
 import tkinter as tk
 from tkinter import messagebox, ttk
+from typing import NamedTuple
 
 from core import ffmpeg as ff
 from core import tasks
-from core.i18n import t
+from core.i18n import t, t_or
 from core.ops.auto_cropper import detect_bars
 from core.ops.crop import crop_chain, fit_aspect
 from core.ops.shared import RenderJob
@@ -26,14 +27,23 @@ from tabs.kit import boxedit
 from tabs.kit.tktyped import draw_image
 from tabs.widgets import FileRow, output_section, scroll_body
 
+
+class Aspect(NamedTuple):
+    """One row of ASPECTS: id, how it's named, width:height (None: any)."""
+
+    key: str
+    label: str
+    ratio: tuple[int, int] | None
+
+
 ASPECTS = [
-    ("free", "Free", None),
-    ("16:9", "16:9 (YouTube)", (16, 9)),
-    ("9:16", "9:16 (Shorts / Reels)", (9, 16)),
-    ("1:1", "1:1 (square)", (1, 1)),
-    ("4:5", "4:5 (Instagram)", (4, 5)),
-    ("4:3", "4:3 (classic)", (4, 3)),
-    ("21:9", "21:9 (cinema)", (21, 9)),
+    Aspect("free", t_or("crop.free", "Free"), None),
+    Aspect("16:9", "16:9 (YouTube)", (16, 9)),
+    Aspect("9:16", "9:16 (Shorts / Reels)", (9, 16)),
+    Aspect("1:1", "1:1 (square)", (1, 1)),
+    Aspect("4:5", t_or("crop.4_5_instagram", "4:5 (Instagram)"), (4, 5)),
+    Aspect("4:3", "4:3 (classic)", (4, 3)),
+    Aspect("21:9", "21:9 (cinema)", (21, 9)),
 ]
 
 
@@ -113,8 +123,8 @@ class ManualCropTab(BaseTab):
         for label, var in (
             ("X:", self._cx),
             ("Y:", self._cy),
-            ("Width:", self._cw),
-            ("Height:", self._ch),
+            (t_or("crop.width", "Width:"), self._cw),
+            (t_or("crop.height", "Height:"), self._ch),
         ):
             row = tk.Frame(num)
             row.pack(fill="x", pady=px(1))

@@ -94,9 +94,7 @@ class MultiSplitterTab(BaseTab):
         # Timeline
         tl_frame = tk.LabelFrame(
             self,
-            text=t("splitter.timeline_section")
-            if t("splitter.timeline_section") != "splitter.timeline_section"
-            else "Timeline",
+            text=t_or("splitter.timeline_section", "Timeline"),
             bg=CLR["bg"],
             fg=CLR["fgdim"],
             padx=px(10),

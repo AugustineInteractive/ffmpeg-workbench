@@ -27,7 +27,7 @@ from core.queue_manager import Hooks
 from core.scaling import px
 from tabs.base_tab import CLR, MONO_FONT, UI_FONT, BaseTab, make_header
 from tabs.kit import dialogs
-from tabs.widgets import SaveRow
+from tabs.widgets import SaveRow, pick_other, surprise_button
 
 # ── Constants ─────────────────────────────────────────────────────────────────
 
@@ -84,6 +84,13 @@ class KaraokeTab(BaseTab):
         self._build_ui()
 
     # ─── UI ───────────────────────────────────────────────────────────────────
+
+    def surprise(self) -> None:
+        """🎲 Surprise me: a random pair of colours for the words still to sing and sung."""
+        colours = list(ko.ASS_COLOURS)
+        self._col_unsung.set(pick_other(colours, self._col_unsung.get()))
+        self._col_sung.set(pick_other([c for c in colours if c != self._col_unsung.get()]))
+
     def _build_ui(self) -> None:
         self._build_header()
         self._build_whisper_status_banner()
@@ -94,7 +101,8 @@ class KaraokeTab(BaseTab):
 
     def _build_header(self) -> None:
         # Header
-        make_header(self, t("tab.karaoke_generator"), t("karaoke.subtitle"), icon="🎤")
+        header = make_header(self, t("tab.karaoke_generator"), t("karaoke.subtitle"), icon="🎤")
+        surprise_button(header, self.surprise)
 
     def _build_whisper_status_banner(self) -> None:
         """Whisper status banner."""

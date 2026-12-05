@@ -27,7 +27,7 @@ from tkinter import messagebox, ttk
 
 from core import ffmpeg as ff
 from core import grid
-from core.i18n import Choices, Labels, t
+from core.i18n import Choices, Labels, t, t_or
 from core.ops.shared import frame_rate
 from core.scaling import px
 from core.timecode import Timecode
@@ -256,9 +256,9 @@ class VideoCollageTab(BaseTab):
         tk.Entry(or2, textvariable=self._pad_var, width=4).pack(side="left", padx=px(4))
         on_write(self._pad_var, lambda: self._changed())
         tk.Label(or2, text=t("collage.px_background")).pack(side="left")
-        self._bg_color = tk.StringVar(value=BACKGROUNDS.label("Black"))
+        self._bg_colour = tk.StringVar(value=BACKGROUNDS.label("Black"))
         ttk.Combobox(
-            or2, textvariable=self._bg_color, width=9, values=list(BACKGROUNDS), state="readonly"
+            or2, textvariable=self._bg_colour, width=9, values=list(BACKGROUNDS), state="readonly"
         ).pack(side="left", padx=px(4))
         return or2, out_lf
 
@@ -383,7 +383,7 @@ class VideoCollageTab(BaseTab):
             lay = self._layout(aspects)
         except ValueError:
             return
-        colors = [
+        colours = [
             CLR["accent"],
             CLR["green"],
             CLR["orange"],
@@ -401,7 +401,7 @@ class VideoCollageTab(BaseTab):
                 y1,
                 x1 + w * scale,
                 y1 + h * scale,
-                fill=colors[i % len(colors)],
+                fill=colours[i % len(colours)],
                 outline="#222222",
                 width=px(1),
             )
@@ -415,7 +415,9 @@ class VideoCollageTab(BaseTab):
             )
         extra = ""
         if spec.auto and len(self._slots) > 16:
-            extra = "\nMany clips play at once - rendering will be slow."
+            extra = "\n" + t_or(
+                "collage.many_clips", "Many clips play at once - rendering will be slow."
+            )
         self._layout_lbl.config(text=lay.describe() + extra)
 
     # ── Clips ─────────────────────────────────────────────────────────
@@ -507,7 +509,7 @@ class VideoCollageTab(BaseTab):
         loop = self._loop_var.get()
         end = self._key(ENDS, self._end_var, "hold")
         audio = self._key(AUDIO_MODES, self._audio_mode, "first")
-        bg = BACKGROUNDS.get(self._bg_color.get(), "black")
+        bg = BACKGROUNDS.get(self._bg_colour.get(), "black")
         if spec.pip:
             canvas = grid.Canvas(W, H, fps=fps, gap=self._gap(), background=bg)
             has_audio = [s.has_audio for s in clips]

@@ -9,6 +9,7 @@ import logging
 
 from core import encoders as enc
 from core import ffmpeg as ff
+from core.errors import ProcessError
 
 logger = logging.getLogger("crossfader.ops.trim")
 
@@ -37,7 +38,7 @@ def keyframe_at_or_before(path: str, at: float, lookback: float = 30.0) -> float
             ],
             timeout=30,
         )
-    except Exception:
+    except (ProcessError, OSError, ValueError):
         logger.debug("keyframe_at_or_before: best-effort step failed", exc_info=True)
         return None
     best: float | None = None

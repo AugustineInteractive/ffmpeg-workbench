@@ -8,16 +8,26 @@ from __future__ import annotations
 import os
 from collections.abc import Sequence
 from dataclasses import dataclass
+from typing import NamedTuple
 
 from core import ffmpeg as ff
 from core import filters as fl
 
+
+class PictureFormat(NamedTuple):
+    """One row of PICTURE_FORMATS: what the button shows, extension, FFmpeg arguments."""
+
+    label: str
+    ext: str
+    args: tuple[str, ...]
+
+
 #: picture format (the radio buttons' value) -> (what they show, extension, FFmpeg arguments)
-PICTURE_FORMATS: dict[str, tuple[str, str, tuple[str, ...]]] = {
-    "png": ("PNG", ".png", ("-c:v", "png")),
-    "jpg95": ("JPEG (q95)", ".jpg", ("-c:v", "mjpeg", "-q:v", "2")),
-    "jpg85": ("JPEG (q85)", ".jpg", ("-c:v", "mjpeg", "-q:v", "5")),
-    "webp": ("WebP", ".webp", ("-c:v", "libwebp", "-quality", "90")),
+PICTURE_FORMATS: dict[str, PictureFormat] = {
+    "png": PictureFormat("PNG", ".png", ("-c:v", "png")),
+    "jpg95": PictureFormat("JPEG (q95)", ".jpg", ("-c:v", "mjpeg", "-q:v", "2")),
+    "jpg85": PictureFormat("JPEG (q85)", ".jpg", ("-c:v", "mjpeg", "-q:v", "5")),
+    "webp": PictureFormat("WebP", ".webp", ("-c:v", "libwebp", "-quality", "90")),
 }
 TEXT_PLACES = {  # caption position -> (x, y)
     "center": ("(w-text_w)/2", "(h-text_h)/2"),

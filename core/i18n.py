@@ -19,6 +19,7 @@ import logging
 import os
 import re
 from collections.abc import Iterator, Mapping
+from dataclasses import dataclass, field
 from typing import Any, Generic, TypeVar
 
 logger = logging.getLogger("crossfader.i18n")
@@ -169,10 +170,18 @@ _OS_MAP: dict[str, str] = {
     "el_CY": "el_GR",
 }
 
+
 # ── Runtime state ─────────────────────────────────────────────────────────────
-_strings: dict[str, str] = {}
-_fallback: dict[str, str] = {}  # always en_US
-_current: str = "en_US"
+@dataclass
+class _State:
+    """This module's state: set as the program runs (one object, no globals)."""
+
+    strings: dict[str, str] = field(default_factory=dict[str, str])
+    fallback: dict[str, str] = field(default_factory=dict[str, str])  # always en_US
+    current: str = "en_US"
+
+
+_state = _State()
 
 
 # ── Private helpers ───────────────────────────────────────────────────────────
@@ -187,7 +196,7 @@ def _load_file(code: str) -> dict[str, str]:
                 # Strip _meta key - not a translation string
                 data.pop("_meta", None)
                 return data
-        except Exception as exc:
+        except (OSError, ValueError) as exc:
             logger.debug("_load_file: best-effort step failed", exc_info=True)
             print(f"[i18n] Failed to load {path}: {exc}")
     return {}
@@ -204,7 +213,7 @@ def detect_system_language() -> str:
         for key, val in _OS_MAP.items():
             if key.startswith(prefix + "_"):
                 return val
-    except Exception:
+    except (ValueError, AttributeError):
         logger.debug("detect_system_language: best-effort step failed", exc_info=True)
     return "en_US"
 
@@ -214,12 +223,12 @@ def detect_system_language() -> str:
 
 def get_language() -> str:
     """Return the currently active language code."""
-    return _current
+    return _state.current
 
 
 def is_rtl() -> bool:
     """Return True if the current language is right-to-left."""
-    return _current in RTL_LANGUAGES
+    return _state.current in RTL_LANGUAGES
 
 
 def _load_fragments(code: str) -> dict[str, str]:
@@ -239,7 +248,7 @@ def _load_fragments(code: str) -> dict[str, str]:
                         data = json.load(fh)
                     data.pop("_meta", None)
                     merged.update({k: v for k, v in data.items() if isinstance(v, str)})
-                except Exception as exc:
+                except (OSError, ValueError) as exc:
                     logger.debug("_load_fragments: best-effort step failed", exc_info=True)
                     print(f"[i18n] Failed to load fragment {name}: {exc}")
     return merged
@@ -247,20 +256,19 @@ def _load_fragments(code: str) -> dict[str, str]:
 
 def load_language(code: str) -> None:
     """Load *code* as the active language (call this before building any UI)."""
-    global _strings, _current, _fallback
 
     # Always keep en_US (plus any string fragments) as the fallback baseline
-    if not _fallback:
-        _fallback = {**_load_fragments("en_US"), **_load_file("en_US")}
+    if not _state.fallback:
+        _state.fallback = {**_load_fragments("en_US"), **_load_file("en_US")}
 
     if code == "en_US":
-        _strings = dict(_fallback)
+        _state.strings = dict(_state.fallback)
     else:
         data = {**_load_fragments(code), **_load_file(code)}
         # Merge: en_US fills any missing keys
-        _strings = {**_fallback, **data}
+        _state.strings = {**_state.fallback, **data}
 
-    _current = code
+    _state.current = code
 
 
 def set_language(code: str) -> None:
@@ -301,13 +309,13 @@ def t(key: str, **kwargs: object) -> str:
     Supports Python str.format() substitution via keyword arguments:
         t("misc.queue_busy", n=3)  ->  "Queue: 3 jobs"
     """
-    if not _fallback:  # nothing loaded yet (the command line, a test): English
-        load_language(_current)
-    text: str = _strings.get(key) or _fallback.get(key) or key
+    if not _state.fallback:  # nothing loaded yet (the command line, a test): English
+        load_language(_state.current)
+    text: str = _state.strings.get(key) or _state.fallback.get(key) or key
     if kwargs:
         try:
             text = text.format(**kwargs)
-        except Exception:
+        except (KeyError, IndexError, ValueError, AttributeError, TypeError):
             logger.debug("t: best-effort step failed", exc_info=True)
     return text
 

@@ -6,38 +6,50 @@ in a grid), as a video or one snapshot.
 
 from __future__ import annotations
 
+from typing import NamedTuple
+
 from core import ffmpeg as ff
 from core.filters import even
 
+
+class Scope(NamedTuple):
+    """One row of SCOPES: how it's named, filter chain, display aspect (None: the video's), what it shows."""
+
+    label: str
+    chain: str
+    aspect: float | None
+    help: str
+
+
 # key: (label, filter chain, display aspect (w/h) or None = same as video, help)
-SCOPES: dict[str, tuple[str, str, float | None, str]] = {
-    "waveform": (
+SCOPES: dict[str, Scope] = {
+    "waveform": Scope(
         "Waveform (luma)",
         "waveform=m=column:c=1:d=overlay:s=ire:g=green:fl=numbers+dots:i=0.08",
         16 / 9,
         "Brightness across the frame. IRE scale: 0 = black, 100 = white; "
         "anything flat at the top or bottom is clipped.",
     ),
-    "parade": (
+    "parade": Scope(
         "RGB parade",
         "format=gbrp,waveform=m=column:c=7:d=parade:s=ire:g=green:fl=numbers+dots:i=0.08",
         16 / 9,
         "Red, green and blue waveforms side by side - level the three for a neutral white balance.",
     ),
-    "histogram": (
+    "histogram": Scope(
         "Histogram (RGB)",
         "format=gbrp,histogram=display_mode=stack:levels_mode=linear",
         4 / 3,
         "How many pixels sit at each level. Piled against an edge = clipping.",
     ),
-    "vectorscope": (
+    "vectorscope": Scope(
         "Vectorscope",
         "vectorscope=m=color2:g=color:f=name:c=auto",
         1.0,
         "Hue (angle) and saturation (distance from centre); the targets mark "
         "the 75% colour bars. Skin tones sit near the line to the top left.",
     ),
-    "falsecolor": (
+    "falsecolor": Scope(
         "False colour (exposure)",
         "pseudocolor=p=turbo",
         None,
@@ -49,7 +61,7 @@ GRID = ("waveform", "parade", "vectorscope", "histogram")
 
 def scope_box(key: str, width: int, height: int, *, fit: str = "height") -> tuple[int, int]:
     """Size for scope *key* next to a WxH picture (fit='height') or under it ('width')."""
-    aspect = SCOPES[key][2] or (width / height)
+    aspect = SCOPES[key].aspect or (width / height)
     if fit == "width":
         return even(width), even(width / aspect)
     return even(height * aspect), even(height)
@@ -59,7 +71,7 @@ def export_graph(key: str, layout: str, width: int, height: int) -> str:
     """filter_complex graph (output [v]) for a scope video."""
 
     def chain(k: str, bw: int, bh: int) -> str:
-        return f"{SCOPES[k][1]},scale={bw}:{bh},setsar=1,format=yuv420p"
+        return f"{SCOPES[k].chain},scale={bw}:{bh},setsar=1,format=yuv420p"
 
     if layout == "grid":
         hw, hh = even(width / 2), even(height / 2)

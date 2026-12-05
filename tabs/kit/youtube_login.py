@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import os
 import tkinter as tk
+from collections.abc import Callable
 from tkinter import ttk
 
 from core import bgutil, browsers, settings, tasks
@@ -116,7 +117,7 @@ class LoginPanel(tk.Frame):
             )
         )
 
-    def _button(self, parent: tk.Misc, text: str, command: object) -> tk.Button:
+    def _button(self, parent: tk.Misc, text: str, command: Callable[[], object]) -> tk.Button:
         return tk.Button(
             parent,
             text=text,
@@ -127,7 +128,7 @@ class LoginPanel(tk.Frame):
             fg=CLR["fg"],
             activebackground=CLR["accent"],
             activeforeground="white",
-            command=command,  # pyright: ignore[reportArgumentType]
+            command=command,
         )
 
     def _build_login(self) -> None:

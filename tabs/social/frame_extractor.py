@@ -64,9 +64,7 @@ class FrameExtractorTab(BaseTab):
         self.make_header(
             self,
             t("tab.frame_extractor"),
-            t("frame_extractor.subtitle")
-            if t("frame_extractor.subtitle") != "frame_extractor.subtitle"
-            else "Thumbnails, storyboards and contact sheets.",
+            t_or("frame_extractor.subtitle", "Thumbnails, storyboards and contact sheets."),
             icon="🖼",
         )
         body = scroll_body(self)
@@ -168,9 +166,9 @@ class FrameExtractorTab(BaseTab):
             tk.StringVar(value="320"),
         )
         for label, var in (
-            ("Columns:", self.cols_var),
-            ("Rows:", self.rows_var),
-            ("Thumb width:", self.tile_w_var),
+            (t_or("frame_extractor.columns_2", "Columns:"), self.cols_var),
+            (t_or("frame_extractor.rows_2", "Rows:"), self.rows_var),
+            (t_or("frame_extractor.thumb_width_2", "Thumb width:"), self.tile_w_var),
         ):
             tk.Label(p, text=label).pack(side="left", padx=px(8, 2))
             tk.Entry(p, textvariable=var, width=5).pack(side="left")

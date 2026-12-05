@@ -28,7 +28,7 @@ import logging
 import os
 import time
 import tkinter as tk
-from collections.abc import Callable, Iterator
+from collections.abc import Callable, Iterator, Sequence
 from dataclasses import dataclass
 from tkinter import messagebox
 from typing import Any, cast
@@ -38,7 +38,7 @@ from core.i18n import t
 from core.scaling import px
 from tabs.base_tab import CLR, UI_FONT, BaseTab
 from tabs.builder import catalog
-from tabs.kit.tktyped import raw_value
+from tabs.kit.tktyped import make_transient, raw_value
 from tabs.widgets import EncoderPanel, FileRow, SaveRow
 
 logger = logging.getLogger("crossfader.builder")
@@ -78,11 +78,11 @@ def _variables(
         if isinstance(value, tk.Variable):
             yield path, value
         elif isinstance(value, (list, tuple)):
-            for i, item in enumerate(value):  # pyright: ignore[reportUnknownVariableType, reportUnknownArgumentType]
+            for i, item in enumerate(cast("Sequence[object]", value)):
                 if isinstance(item, tk.Variable):
                     yield f"{path}[{i}]", item
         elif isinstance(value, dict):
-            for key, item in value.items():  # pyright: ignore[reportUnknownVariableType]
+            for key, item in cast("dict[object, object]", value).items():
                 if isinstance(key, str) and isinstance(item, tk.Variable):
                     yield f"{path}[{key}]", item
         elif (
@@ -190,7 +190,7 @@ class StepHost:
         self.input = path
         try:
             accepted = self.tab.load_file(path)
-        except Exception:
+        except Exception:  # the tool's own bug: logged, and the step says it couldn't load
             logger.exception("step %s: load_file failed", self.kind)
             accepted = False
         if not accepted:
@@ -283,7 +283,7 @@ class StepHost:
         if callable(setter) and state.get("extra") is not None:
             try:
                 setter(state["extra"])
-            except Exception:
+            except Exception:  # the tool's own bug: logged, the step keeps its other settings
                 logger.exception("step %s: set_step_state failed", self.kind)
 
     # ── Capturing ─────────────────────────────────────────────────────
@@ -318,7 +318,7 @@ class StepHost:
         x = min(owner.winfo_rootx() + off, max(0, sw - w))
         y = min(owner.winfo_rooty() + off, max(0, sh - h - off))
         self.win.geometry(f"{w}x{h}+{x}+{y}")
-        self.win.transient(owner)  # pyright: ignore[reportArgumentType]
+        make_transient(self.win, owner)
         self.win.deiconify()
         self.win.bind("<Control-s>", lambda _e: self._save_pressed())
         self.win.bind("<Escape>", lambda _e: self._close_asked())
@@ -412,7 +412,7 @@ class _Capture:
                 self.btn.invoke()
             else:
                 self.host.tab.render()
-        except Exception as exc:
+        except Exception as exc:  # the tool's own bug: logged, and shown as the step's message
             logger.exception("step %s: render failed", self.host.kind)
             self.said.append(str(exc))
         finally:

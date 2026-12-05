@@ -221,7 +221,7 @@ def cfg(**changes):
 def _no_special_system(request, monkeypatch):
     if request.function.__name__ != "test_special_systems":
         monkeypatch.setattr(sp, "special_system", lambda: "")
-    monkeypatch.setattr(net, "_tails_direct", False)
+    monkeypatch.setattr(net._state, "tails_direct", False)
     # the GUI harness switches the network off for the whole test process; these
     # tests only talk to servers on 127.0.0.1
     monkeypatch.delenv("CROSSFADER_NO_NETWORK", raising=False)

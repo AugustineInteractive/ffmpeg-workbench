@@ -179,7 +179,7 @@ class _Writer:
             self.proc.stdin.close()
         try:
             self.proc.wait(timeout=60)
-        except Exception:  # noqa: BLE001 - make sure it ends
+        except (_proc.TimeoutExpired, OSError):
             _proc.kill_tree(self.proc, grace=1)
 
 
@@ -192,7 +192,7 @@ def _stop_mic(proc: Any) -> None:
         proc.stdin.flush()
     try:
         proc.wait(timeout=8)
-    except Exception:  # noqa: BLE001
+    except (_proc.TimeoutExpired, OSError):
         _proc.kill_tree(proc, grace=1)
 
 

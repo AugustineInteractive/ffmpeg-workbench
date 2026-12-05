@@ -23,7 +23,7 @@ from typing import Any, Literal
 from core import ffmpeg as ff
 from core import logs, outputs, proc, settings, ui
 from core.hardware import open_in_explorer, reveal_file
-from core.i18n import t
+from core.i18n import t, t_or
 from core.queue_manager import Hooks, RenderQueueManager, RenderTask, TaskContext, Work
 from core.scaling import px
 from core.skins import MONO_FONT, UI_FONT
@@ -58,7 +58,7 @@ def _load_clr() -> dict[str, str]:
             "input_bg": skin.get("input_bg", "#1E1E1E"),
             "input_fg": skin.get("input_fg", "#E2E2E2"),
         }
-    except Exception:
+    except (ImportError, OSError, ValueError, KeyError):
         logger.debug("_load_clr: best-effort step failed", exc_info=True)
         return {
             "bg": "#1A1A1A",
@@ -738,11 +738,9 @@ def _report_status(shell: Shell, status: str, returncode: int, seconds: float) -
         took = f"{seconds:.1f}s" if seconds < 60 else f"{int(seconds // 60)}m {int(seconds % 60)}s"
         shell.set_status(t("app.status.done", elapsed=took))
     elif status == "cancelled":
-        shell.set_status(
-            t("common.cancelled") if t("common.cancelled") != "common.cancelled" else "Cancelled"
-        )
+        shell.set_status(t_or("common.cancelled", "Cancelled"))
     else:
-        shell.set_status(t("app.status.error_code", code=returncode), color=CLR["red"])
+        shell.set_status(t("app.status.error_code", code=returncode), colour=CLR["red"])
 
 
 class BaseTab(ttk.Frame):
@@ -879,7 +877,7 @@ class BaseTab(ttk.Frame):
                 ui.call_soon(lambda: tk.Misc.after(self, ms, func, *args))
             return ""  # no id: it was handed to the UI thread
         if func is None:
-            super().after(ms)  # pyright: ignore[reportCallIssue, reportArgumentType, reportUnknownVariableType] - Tk's "just wait"
+            self.tk.call("after", ms)  # Tk's "just wait"
             return ""
         return super().after(ms, func, *args)
 

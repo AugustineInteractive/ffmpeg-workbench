@@ -50,7 +50,7 @@ PLACES = Labels(
 )
 VOICES = Labels(
     "webcam.voice",
-    {"none": "My own voice", **{k: v[0] for k, v in voice.PRESETS.items() if k != "custom"}},
+    {"none": "My own voice", **{k: v.label for k, v in voice.PRESETS.items() if k != "custom"}},
 )
 FORMATS = Labels("webcam.photo_format", {"jpg": "JPEG", "png": "PNG (lossless)", "webp": "WebP"})
 CAMERA_SIZES = ("640x480", "1280x720", "1920x1080", "3840x2160")

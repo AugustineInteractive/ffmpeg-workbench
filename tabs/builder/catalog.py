@@ -65,7 +65,7 @@ STEP_TOOLS: Final[tuple[ToolId, ...]] = (
     ToolId.UNIVERSAL_DOWNSIZER,
     ToolId.FORMAT_CONVERTER,
     # Colour & visuals
-    ToolId.BASIC_COLOR_CORRECTOR,
+    ToolId.BASIC_COLOUR_CORRECTOR,
     ToolId.LUT_APPLICATOR,
     ToolId.COLOUR_MATCH,
     ToolId.SPECIAL_EFFECTS,

@@ -325,7 +325,7 @@ def soundfont_dirs() -> list[str]:
         from core.paths import data_dir
 
         dirs.append(os.path.join(data_dir(), "soundfonts"))  # user-added SoundFonts
-    except Exception:
+    except (ImportError, OSError):
         logger.debug("soundfont_dirs: best-effort step failed", exc_info=True)
     if sys.platform == "win32":
         dirs.append(os.path.join(os.environ.get("LOCALAPPDATA", ""), "soundfonts"))

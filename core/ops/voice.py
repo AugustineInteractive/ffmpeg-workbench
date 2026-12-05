@@ -5,41 +5,50 @@ core/ops/voice.py - the Voice Changer (tabs/audio/voice_changer.py): pitch shift
 
 from __future__ import annotations
 
+from typing import NamedTuple
+
 from core import ffmpeg as ff
 from core import filters as fl
 
-PRESETS: dict[
-    str, tuple[str, float | None, str]
-] = {  # id: (label, semitones (None: the user's), extra filters)
-    "chipmunk": ("Chipmunk (high pitch)", 6, ""),
-    "deep": ("Deep / anonymous (low pitch)", -5, ""),
-    "demon": ("Demon", -8, "aecho=0.8:0.85:60:0.35"),
-    "robot": (
+
+class VoicePreset(NamedTuple):
+    """One row of PRESETS: how it's named, semitones (None: the user's), extra filters."""
+
+    label: str
+    semitones: float | None
+    filters: str
+
+
+PRESETS: dict[str, VoicePreset] = {  # id: (label, semitones (None: the user's), extra filters)
+    "chipmunk": VoicePreset("Chipmunk (high pitch)", 6, ""),
+    "deep": VoicePreset("Deep / anonymous (low pitch)", -5, ""),
+    "demon": VoicePreset("Demon", -8, "aecho=0.8:0.85:60:0.35"),
+    "robot": VoicePreset(
         "Robot",
         0,
         "afftfilt=real='hypot(re,im)*sin(0)':imag='hypot(re,im)*cos(0)':"
         "win_size=512:overlap=0.75,flanger=delay=3:depth=2:regen=40",
     ),
-    "radio": (
+    "radio": VoicePreset(
         "Old radio",
         0,
         "highpass=f=300,lowpass=f=3400,acompressor=threshold=0.1:ratio=6,volume=1.5",
     ),
-    "phone": (
+    "phone": VoicePreset(
         "Telephone",
         0,
         "highpass=f=400,lowpass=f=3000,aformat=sample_rates=8000,aresample=48000",
     ),
-    "stadium": ("Stadium echo", 0, "aecho=0.8:0.9:1000|1800:0.3|0.2"),
-    "cave": ("Cave reverb", 0, "aecho=0.8:0.88:60|120|200:0.4|0.3|0.2"),
-    "whisper": (
+    "stadium": VoicePreset("Stadium echo", 0, "aecho=0.8:0.9:1000|1800:0.3|0.2"),
+    "cave": VoicePreset("Cave reverb", 0, "aecho=0.8:0.88:60|120|200:0.4|0.3|0.2"),
+    "whisper": VoicePreset(
         "Whisper",
         0,
         "afftfilt=real='hypot(re,im)*cos((random(0)*2-1)*2*3.14)':"
         "imag='hypot(re,im)*sin((random(1)*2-1)*2*3.14)':win_size=128:overlap=0.8,"
         "highpass=f=500",
     ),
-    "custom": ("Custom pitch only", None, ""),
+    "custom": VoicePreset("Custom pitch only", None, ""),
 }
 
 

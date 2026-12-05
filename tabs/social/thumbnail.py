@@ -24,7 +24,7 @@ from core import tasks
 from core.hardware import (
     launch_preview,
 )
-from core.i18n import t, t_or
+from core.i18n import Labels, t, t_or
 from core.ops import thumbnail as th
 from core.scaling import px
 from core.timecode import Timecode
@@ -50,6 +50,19 @@ PRESETS = {  # stable id: (label, (width, height)); (0, 0) = original size
     "x": ("X / Twitter (1200×675)", (1200, 675)),
     "original": ("Original resolution", (0, 0)),
 }
+
+#: the sizes' names, translated (PRESETS keeps the English)
+SIZE_NAMES = Labels(
+    "thumbnail.size",
+    {
+        "yt": "YouTube (1280×720)",
+        "yt_hd": "YouTube HD (1920×1080)",
+        "vertical": "TikTok / Shorts (1080×1920)",
+        "square": "Instagram (1080×1080)",
+        "x": "X / Twitter (1200×675)",
+        "original": "Original resolution",
+    },
+)
 
 
 class ThumbnailMakerTab(BaseTab):
@@ -287,7 +300,11 @@ class ThumbnailMakerTab(BaseTab):
         sz_row.pack(fill="x")
         for key, (label, _wh) in PRESETS.items():
             tk.Radiobutton(
-                sz_row, text=label, variable=self._size_var, value=key, font=(UI_FONT, 9)
+                sz_row,
+                text=SIZE_NAMES.get(key, label),
+                variable=self._size_var,
+                value=key,
+                font=(UI_FONT, 9),
             ).pack(anchor="w")
 
     def _build_image_adjustments(self) -> None:
@@ -396,10 +413,10 @@ class ThumbnailMakerTab(BaseTab):
         tk.Label(tr2, text=t("thumbnail.text_color_label"), font=(UI_FONT, 10)).pack(
             side="left", padx=px(12, 0)
         )
-        self._text_color = tk.StringVar(value="white")
+        self._text_colour = tk.StringVar(value="white")
         ttk.Combobox(
             tr2,
-            textvariable=self._text_color,
+            textvariable=self._text_colour,
             width=10,
             values=["white", "yellow", "red", "black", "cyan", "lime"],
             state="readonly",
@@ -494,7 +511,7 @@ class ThumbnailMakerTab(BaseTab):
             self._use_text,
             self._text_var,
             self._text_size,
-            self._text_color,
+            self._text_colour,
             self._text_pos,
             self._text_stroke,
         ):
@@ -553,7 +570,7 @@ class ThumbnailMakerTab(BaseTab):
         if self.preview_proc:
             try:
                 self.preview_proc.terminate()
-            except Exception:
+            except OSError:
                 logger.debug("_preview_frame: best-effort step failed", exc_info=True)
         self.preview_proc = launch_preview(self.file_path, start_time=pos)
 
@@ -641,7 +658,7 @@ class ThumbnailMakerTab(BaseTab):
             caption = th.Caption(
                 text=self._text_var.get(),
                 size=self._text_size.get() or "64",
-                colour=self._text_color.get() or "white",
+                colour=self._text_colour.get() or "white",
                 place=self._text_pos.get(),
                 outline=self._text_stroke.get(),
             )
@@ -655,7 +672,7 @@ class ThumbnailMakerTab(BaseTab):
         return th.look_filters(look, self._tmp if caption else "")
 
     def _get_ext(self) -> str:
-        return th.PICTURE_FORMATS[self._fmt_var.get()][1]
+        return th.PICTURE_FORMATS[self._fmt_var.get()].ext
 
     def _get_format_args(self) -> list[str]:
-        return list(th.PICTURE_FORMATS[self._fmt_var.get()][2])
+        return list(th.PICTURE_FORMATS[self._fmt_var.get()].args)

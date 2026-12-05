@@ -1,5 +1,5 @@
 """
-core/ops/image_watermark.py - command builders for tabs/social/image_watermark.py (also used by core/cli.py).
+core/ops/image_watermark.py - command builders for tabs/social/image_watermark.py (also used by core/cli/).
 
 Pure functions: values in, FFmpeg arguments out - no widgets, no Tk.
 """
@@ -8,20 +8,30 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 from dataclasses import dataclass
+from typing import NamedTuple
 
 from core import keyframes as kf
 
+
+class Position(NamedTuple):
+    """One row of POSITIONS: how it's named, x and y expressions."""
+
+    label: str
+    x: str
+    y: str
+
+
 POSITIONS = {
-    "tl": ("Top left", "M", "M"),
-    "tc": ("Top centre", "(W-w)/2", "M"),
-    "tr": ("Top right", "W-w-M", "M"),
-    "ml": ("Middle left", "M", "(H-h)/2"),
-    "c": ("Centre", "(W-w)/2", "(H-h)/2"),
-    "mr": ("Middle right", "W-w-M", "(H-h)/2"),
-    "bl": ("Bottom left", "M", "H-h-M"),
-    "bc": ("Bottom centre", "(W-w)/2", "H-h-M"),
-    "br": ("Bottom right", "W-w-M", "H-h-M"),
-    "custom": ("Custom spot (%)", "", ""),
+    "tl": Position("Top left", "M", "M"),
+    "tc": Position("Top centre", "(W-w)/2", "M"),
+    "tr": Position("Top right", "W-w-M", "M"),
+    "ml": Position("Middle left", "M", "(H-h)/2"),
+    "c": Position("Centre", "(W-w)/2", "(H-h)/2"),
+    "mr": Position("Middle right", "W-w-M", "(H-h)/2"),
+    "bl": Position("Bottom left", "M", "H-h-M"),
+    "bc": Position("Bottom centre", "(W-w)/2", "H-h-M"),
+    "br": Position("Bottom right", "W-w-M", "H-h-M"),
+    "custom": Position("Custom spot (%)", "", ""),
 }
 
 

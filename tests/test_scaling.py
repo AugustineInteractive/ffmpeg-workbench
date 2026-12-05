@@ -115,10 +115,10 @@ def test_window_scale_with_unscaled_font_dpi_overrides(tmp_path, monkeypatch, xf
     old = os.environ.get("XENVIRONMENT")
     try:
         scaling.prepare()
-        assert scaling._override == expected
+        assert scaling._state.override == expected
     finally:
-        scaling._override = None
-        if scaling._changed_xenv:
+        scaling._state.override = None
+        if scaling._state.changed_xenv:
             scaling._restore_xenvironment()
         assert os.environ.get("XENVIRONMENT") == old
 

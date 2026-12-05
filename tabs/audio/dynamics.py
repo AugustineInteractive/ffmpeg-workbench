@@ -21,7 +21,7 @@ import os
 import tkinter as tk
 from functools import partial
 from tkinter import ttk
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, NamedTuple
 
 from core.i18n import t, t_or
 from core.ops import dynamics as dyn
@@ -36,13 +36,23 @@ from tabs.widgets import SaveRow, scroll_body
 if TYPE_CHECKING:
     from core.ffmpeg import MediaInfo
 
+
+class EqBand(NamedTuple):
+    """One row of EQ_BANDS: name, FFmpeg filter, frequency (Hz), tip."""
+
+    name: str
+    kind: str
+    freq: int
+    tip: str
+
+
 # ── EQ Band definitions ───────────────────────────────────────────────────
 EQ_BANDS = [
-    ("Low-shelf", "lowshelf", 80, t("dynamics.low_end_boost_for_warmth_cut_for_thinness")),
-    ("Low-mid", "peaking", 300, t("dynamics.mud_zone_cut_to_clean_up_muddy_speech")),
-    ("Presence", "peaking", 2500, t("dynamics.voice_presence_boost_for_clarity")),
-    ("High-mid", "peaking", 5000, t("dynamics.air_brightness_boost_for_sparkle")),
-    ("High-shelf", "highshelf", 10000, t("dynamics.top_end_air")),
+    EqBand("Low-shelf", "lowshelf", 80, t("dynamics.low_end_boost_for_warmth_cut_for_thinness")),
+    EqBand("Low-mid", "peaking", 300, t("dynamics.mud_zone_cut_to_clean_up_muddy_speech")),
+    EqBand("Presence", "peaking", 2500, t("dynamics.voice_presence_boost_for_clarity")),
+    EqBand("High-mid", "peaking", 5000, t("dynamics.air_brightness_boost_for_sparkle")),
+    EqBand("High-shelf", "highshelf", 10000, t("dynamics.top_end_air")),
 ]
 
 VOICE_PRESETS: dict[str, VoicePreset | None] = {

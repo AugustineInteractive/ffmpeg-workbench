@@ -19,13 +19,24 @@ import sys
 import threading
 import traceback
 from collections.abc import Callable
+from dataclasses import dataclass
 from types import TracebackType
 from typing import Any
 
 logger = logging.getLogger("crossfader.logs")
 
 LOGGER_NAME = "crossfader"
-_configured = False
+
+
+@dataclass
+class _State:
+    """This module's state: set as the program runs (one object, no globals)."""
+
+    configured: bool = False
+    presenter: Presenter | None = None
+
+
+_state = _State()
 
 
 def log_file() -> str:
@@ -36,9 +47,8 @@ def log_file() -> str:
 
 def setup(debug: bool = False) -> logging.Logger:
     """Configure logging once; later calls only adjust the console level."""
-    global _configured
     logger = logging.getLogger(LOGGER_NAME)
-    if _configured:
+    if _state.configured:
         for h in logger.handlers:
             if isinstance(h, logging.StreamHandler) and not isinstance(
                 h, logging.handlers.RotatingFileHandler
@@ -62,10 +72,10 @@ def setup(debug: bool = False) -> logging.Logger:
         sh.setFormatter(fmt)
         logger.addHandler(sh)
     logging.captureWarnings(True)
-    _configured = True
+    _state.configured = True
     try:
         from core import APP_VERSION as version
-    except Exception:
+    except ImportError:
         logger.debug("setup: best-effort step failed", exc_info=True)
         version = "?"
     logger.info(
@@ -89,12 +99,10 @@ def _format(exc_type: type[BaseException], exc: BaseException, tb: TracebackType
 #: Shows a crash to the person: (title, summary, details).  The window installs
 #: one (tabs/kit/crash.py); without a window, crashes are only logged.
 Presenter = Callable[[str, str, str], object]
-_presenter: Presenter | None = None
 
 
 def set_presenter(presenter: Presenter | None) -> None:
-    global _presenter
-    _presenter = presenter
+    _state.presenter = presenter
 
 
 def report(
@@ -107,7 +115,7 @@ def report(
 ) -> None:
     details = _format(exc_type, exc, tb)
     get().error("Unhandled exception%s:\n%s", f" in {where}" if where else "", details)
-    presenter = _presenter
+    presenter = _state.presenter
     if dialog and presenter is not None:
         summary = (
             f"Something went wrong{(' in ' + where) if where else ''}:\n"

@@ -11,6 +11,7 @@ import logging
 import os
 import time
 import tkinter as tk
+from dataclasses import dataclass
 from tkinter import ttk
 
 from core.i18n import t
@@ -18,16 +19,24 @@ from core.logs import log_file
 from core.scaling import px
 
 logger = logging.getLogger("crossfader.crash")
-_last_shown = 0.0
+
+
+@dataclass
+class _State:
+    """This module's state: set as the program runs (one object, no globals)."""
+
+    last_shown: float = 0.0
+
+
+_state = _State()
 
 
 def show_crash(title: str, summary: str, details: str) -> None:
     """A non-modal error window with Copy / Open log folder buttons (at most one every 3 s)."""
-    global _last_shown
     now = time.monotonic()
-    if now - _last_shown < 3.0:  # a storm of errors gets one window
+    if now - _state.last_shown < 3.0:  # a storm of errors gets one window
         return
-    _last_shown = now
+    _state.last_shown = now
     from core import ui
 
     root = ui.tk_default_root()

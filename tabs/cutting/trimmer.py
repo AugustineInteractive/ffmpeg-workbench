@@ -416,7 +416,7 @@ class TrimmerTab(BaseTab):
             self._draw_track(w, h // 2, xs, xe)
             self._draw_playhead(self._t2x(float(self._scrub.get()), w), h // 2)
             self._draw_handles(h // 2, (xs, s_sec), (xe, e_sec))
-        except Exception as e:
+        except (tk.TclError, ValueError) as e:
             logger.debug("_draw: best-effort step failed", exc_info=True)
             self.log_debug(f"Canvas draw error: {e}")
 
@@ -546,7 +546,7 @@ class TrimmerTab(BaseTab):
             e_sec = self._tv(self._end_var, self.duration)
             sel = max(0.0, e_sec - s_sec)
             self._dur_lbl.config(text=t("trimmer.clip_length_sel", sel=fmt_time(sel)))
-        except Exception:
+        except (tk.TclError, ValueError):
             logger.debug("_update_dur: best-effort step failed", exc_info=True)
 
     def _on_scrub(self, val: str) -> None:
@@ -589,7 +589,7 @@ class TrimmerTab(BaseTab):
         if self.preview_proc:
             try:
                 self.preview_proc.terminate()
-            except Exception:
+            except OSError:
                 logger.debug("_preview_at_scrub: best-effort step failed", exc_info=True)
         self.preview_proc = launch_preview(self.file_path, start_time=self._scrub.get())
 
@@ -600,7 +600,7 @@ class TrimmerTab(BaseTab):
         if self.preview_proc:
             try:
                 self.preview_proc.terminate()
-            except Exception:
+            except OSError:
                 logger.debug("_preview_selection: best-effort step failed", exc_info=True)
 
         ss = self._tv(self._start_var, 0.0)
@@ -632,10 +632,11 @@ class TrimmerTab(BaseTab):
         if ss - k > 0.01:
             self.log_tagged(
                 self.console,
-                t("trimmer.snapped_note")
-                if t("trimmer.snapped_note") != "trimmer.snapped_note"
-                else f"\u2139 Lossless cuts must start on a keyframe: starting at {fmt_time(k)} "
-                f"({ss - k:.2f} s before your mark). Untick 'stream copy' for a frame-exact cut.",
+                t_or(
+                    "trimmer.snapped_note",
+                    "\u2139 Lossless cuts must start on a keyframe: starting at {at} "
+                    "({before:.2f} s before your mark). Untick 'stream copy' for a frame-exact cut.",
+                ).format(at=fmt_time(k), before=ss - k),
                 "info",
             )
         self.log(
@@ -721,7 +722,7 @@ class TrimmerTab(BaseTab):
         try:
             self.focus_set()
             self._apply_typed_times()
-        except Exception:
+        except (tk.TclError, ValueError):
             logger.debug("_run_trim: best-effort step failed", exc_info=True)
         marks = self._marks()
         if marks is None:

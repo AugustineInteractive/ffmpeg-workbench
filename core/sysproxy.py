@@ -70,13 +70,21 @@ class SystemProxy:
     note: str = ""
 
     def describe(self) -> str:
+        from core.i18n import t_or
+
         if self.mode == "direct":
-            return "No proxy is set on this computer."
+            return t_or("network.system_direct", "No proxy is set on this computer.")
         if self.mode in ("pac", "wpad"):
-            what = self.pac_url or "found automatically on the network (WPAD)"
-            return f"Automatic configuration script: {what}  ({self.source})"
+            what = self.pac_url or t_or(
+                "network.system_wpad", "found automatically on the network (WPAD)"
+            )
+            return t_or(
+                "network.system_pac", "Automatic configuration script: {what}  ({source})"
+            ).format(what=what, source=self.source)
         if self.mode == "resolver":
-            return f"Decided per address by the desktop ({self.source})"
+            return t_or(
+                "network.system_resolver", "Decided per address by the desktop ({source})"
+            ).format(source=self.source)
         shown = ", ".join(f"{k}: {hide_auth(v)}" for k, v in self.proxies.items())
         return f"{shown}  ({self.source})"
 
@@ -468,16 +476,24 @@ def _linux_static() -> SystemProxy:
 
 
 _lock = threading.Lock()
-_static_cache: tuple[float, SystemProxy | None] = (0.0, None)
+
+
+@dataclass
+class _State:
+    """This module's state: set as the program runs (one object, no globals)."""
+
+    static_cache: tuple[float, SystemProxy | None] = (0.0, None)
+
+
+_state = _State()
 _url_cache: dict[tuple[str, str], tuple[float, list[str]]] = {}
 _TTL = 300.0
 
 
 def system_config(refresh: bool = False) -> SystemProxy:
     """The computer's proxy configuration (cached for 5 minutes)."""
-    global _static_cache
     with _lock:
-        stamp, cached = _static_cache
+        stamp, cached = _state.static_cache
         if cached is not None and not refresh and time.monotonic() - stamp < _TTL:
             return cached
     if IS_WIN:
@@ -490,7 +506,7 @@ def system_config(refresh: bool = False) -> SystemProxy:
     if sp.mode == "direct" and env.mode != "direct":
         sp = env
     with _lock:
-        _static_cache = (time.monotonic(), sp)
+        _state.static_cache = (time.monotonic(), sp)
     return sp
 
 
@@ -568,7 +584,7 @@ def _deno() -> str | None:
         from core.hardware import find_binary
 
         return find_binary("deno")
-    except Exception:
+    except (ImportError, OSError):
         logger.debug("_deno: best-effort step failed", exc_info=True)
         return shutil.which("deno")
 

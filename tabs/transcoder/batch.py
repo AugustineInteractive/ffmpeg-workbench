@@ -94,10 +94,10 @@ class BatchTab(BaseTab):
         btn_f = tk.Frame(self)
         btn_f.pack(pady=px(4))
         for txt, cmd, bg in [
-            ("➕ Add Files", self._add_files, "#3A3A3A"),
-            ("📁 Add Folder", self._add_folder, "#3A3A3A"),
-            ("🗑 Remove Sel.", self._remove_sel, "#3A3A3A"),
-            ("🧹 Clear All", self._clear, "#3A3A3A"),
+            (t_or("batch.add_files", "➕ Add Files"), self._add_files, "#3A3A3A"),
+            (t_or("batch.add_folder", "📁 Add Folder"), self._add_folder, "#3A3A3A"),
+            (t_or("batch.remove_sel", "🗑 Remove Sel."), self._remove_sel, "#3A3A3A"),
+            (t_or("batch.clear_all", "🧹 Clear All"), self._clear, "#3A3A3A"),
         ]:
             tk.Button(btn_f, text=txt, bg=bg, fg=CLR["fg"], width=14, command=cmd).pack(
                 side="left", padx=px(4)

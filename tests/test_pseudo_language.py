@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import re
 import tkinter as tk
+from pathlib import Path
 from tkinter import ttk
 
 import pytest
@@ -45,10 +46,10 @@ def _english(text: str) -> bool:
 
 @pytest.fixture
 def pseudo(monkeypatch):
-    if not i18n._fallback:
+    if not i18n._state.fallback:
         i18n.load_language("en_US")
-    wrapped = {k: f"«{v}»" for k, v in i18n._fallback.items()}
-    monkeypatch.setattr(i18n, "_strings", wrapped)
+    wrapped = {k: f"«{v}»" for k, v in i18n._state.fallback.items()}
+    monkeypatch.setattr(i18n._state, "strings", wrapped)
     return wrapped
 
 
@@ -85,16 +86,40 @@ def _reload_pages() -> None:
     if presets is not None:
         importlib.reload(presets)
     for lazy in PAGES.values():
-        module = sys.modules.get(lazy.module)
-        if module is not None:
-            importlib.reload(module)
+        for name in _page_modules(lazy.module):
+            importlib.reload(sys.modules[name])
         lazy._cls = None
+
+
+def _page_modules(name: str) -> list[str]:
+    """*name*'s loaded modules, each after the ones it imports: a page that is a
+    package (tabs/social/youtube/) has its text in its parts, not in __init__."""
+    import ast
+    import sys
+
+    mine = [m for m in sys.modules if m == name or m.startswith(name + ".")]
+    needs: dict[str, set[str]] = {}
+    for m in mine:
+        path = getattr(sys.modules[m], "__file__", None) or ""
+        source = Path(path).read_text(encoding="utf-8") if path else ""
+        tree = ast.parse(source)
+        needs[m] = {
+            n.module for n in ast.walk(tree) if isinstance(n, ast.ImportFrom) and n.module in mine
+        } - {m}
+    ordered: list[str] = []
+    while needs:
+        ready = sorted(m for m, deps in needs.items() if deps <= set(ordered))
+        assert ready, f"import cycle in {name}"
+        ordered += ready
+        for m in ready:
+            del needs[m]
+    return ordered
 
 
 def test_drop_downs_in_another_language(ui, pseudo):
     from tabs.registry import PAGES
 
-    english = dict(i18n._fallback)
+    english = dict(i18n._state.fallback)
     _reload_pages()
     host = tk.Toplevel(ui.app)
     host.withdraw()
@@ -117,7 +142,7 @@ def test_drop_downs_in_another_language(ui, pseudo):
             frame.destroy()
     finally:
         host.destroy()
-        i18n._strings = english
+        i18n._state.strings = english
         _reload_pages()
     # let the background checks the pages started finish (slower on Windows)
     try:

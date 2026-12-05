@@ -21,7 +21,7 @@ from tkinter import messagebox, ttk
 
 from core import ffmpeg as ff
 from core import metaclean as mc
-from core.i18n import t
+from core.i18n import t, t_or
 from core.queue_manager import TaskContext
 from core.scaling import px
 from tabs import common
@@ -86,7 +86,7 @@ def _clean_one(
         if os.path.exists(part):
             os.remove(part)
         raise
-    except Exception as exc:
+    except Exception as exc:  # the file's job reports any failure, and its half-written copy goes
         logger.debug("work: best-effort step failed", exc_info=True)
         if os.path.exists(part):
             os.remove(part)
@@ -113,9 +113,9 @@ class MetadataCleanerTab(BaseTab):
         top = tk.Frame(self)
         top.pack(fill="x", padx=px(20), pady=px(10, 4))
         for label, cmd in (
-            ("Add files…", self._add),
-            ("Remove", self._remove),
-            ("Clear", self._clear),
+            (t_or("metadata_cleaner.add_files", "Add files…"), self._add),
+            (t_or("metadata_cleaner.remove", "Remove"), self._remove),
+            (t_or("metadata_cleaner.clear", "Clear"), self._clear),
         ):
             tk.Button(top, text=label, command=cmd, relief="flat", cursor="hand2").pack(
                 side="left", padx=px(0, 6)
@@ -157,10 +157,19 @@ class MetadataCleanerTab(BaseTab):
         self.keep_cover = tk.BooleanVar(value=False)
         self.deep = tk.BooleanVar(value=False)
         for text, var in (
-            ("Track languages (which audio is English…)", self.keep_lang),
-            ("Subtitles", self.keep_subs),
-            ("Chapters and their titles", self.keep_chapters),
-            ("Cover picture", self.keep_cover),
+            (
+                t_or(
+                    "metadata_cleaner.track_languages_which_audio_is_english",
+                    "Track languages (which audio is English…)",
+                ),
+                self.keep_lang,
+            ),
+            (t_or("metadata_cleaner.subtitles", "Subtitles"), self.keep_subs),
+            (
+                t_or("metadata_cleaner.chapters_and_their_titles", "Chapters and their titles"),
+                self.keep_chapters,
+            ),
+            (t_or("metadata_cleaner.cover_picture", "Cover picture"), self.keep_cover),
         ):
             tk.Checkbutton(opt, text=text, variable=var).pack(side="left", padx=px(0, 12))
         tk.Checkbutton(

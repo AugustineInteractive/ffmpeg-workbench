@@ -35,7 +35,7 @@ from tabs.base_tab import CLR, UI_FONT, BaseTab
 from tabs.kit import dialogs
 from tabs.kit.tktyped import draw_image, on_write
 from tabs.kit.widgets import ColourButton
-from tabs.widgets import FileRow, output_section, scroll_body
+from tabs.widgets import FileRow, output_section, pick_other, scroll_body, surprise_button
 
 BACKGROUNDS = Labels(
     "intro_maker.backgrounds",
@@ -106,12 +106,13 @@ class IntroMakerTab(BaseTab):
         self._build_render(body)
 
     def _build_header(self) -> tuple[tk.Frame, tk.LabelFrame]:
-        self.make_header(
+        header = self.make_header(
             self,
             t("tab.intro_outro_maker"),
             t("intro_maker.title_cards_with_animated_text_on_their"),
             icon="🎬",
         )
+        surprise_button(header, self.surprise)
         body = scroll_body(self)
 
         top = tk.Frame(body)
@@ -354,6 +355,28 @@ class IntroMakerTab(BaseTab):
         self.btn_render.pack(pady=px(8))
         self.console = self.make_console_block(body, height=5)
         self._bg_changed()
+
+    def surprise(self) -> None:
+        """🎲 Surprise me: a random animation, font and place, on a fresh
+        gradient whose colours go together (dark enough for white text)."""
+        import colorsys
+        import random
+
+        def hexed(h: float, s: float, v: float) -> str:
+            r, g, b = colorsys.hsv_to_rgb(h % 1.0, s, v)
+            return f"#{int(r * 255):02X}{int(g * 255):02X}{int(b * 255):02X}"
+
+        hue = random.random()
+        self.c1_btn.set(hexed(hue, 0.65, 0.22))
+        self.c2_btn.set(hexed(hue + random.uniform(0.08, 0.35), 0.7, 0.55))
+        self.accent_btn.set(hexed(hue + 0.5, 0.75, 0.95))
+        self.text_btn.set("#FFFFFF")
+        self.bg_var.set(BACKGROUNDS["gradient"])
+        self.anim_var.set(pick_other(list(ANIMATIONS.values()), self.anim_var.get()))
+        self.pos_var.set(pick_other(list(POSITIONS.values()), self.pos_var.get()))
+        self.font_var.set(pick_other(ass.families(), self.font_var.get()))
+        self._bg_changed()
+        self._schedule()
 
     def _recolour(self, _colour: str) -> None:
         self._schedule()

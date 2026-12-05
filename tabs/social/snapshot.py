@@ -32,7 +32,7 @@ from core import filters as fl
 from core import proc as _proc
 from core import tasks
 from core.hardware import reveal_file
-from core.i18n import Labels, t
+from core.i18n import Labels, t, t_or
 from core.ops.snapshot import Box, Picture, build_chain, frame_name, out_size, sar, save_command
 from core.procenv import child_env
 from core.scaling import px
@@ -47,8 +47,12 @@ SIZES = Labels(
     "snapshot.sizes",
     {"own": "The video's own size", "half": "Half size", "double": "Double size (upscaled)"},
 )
-SHARPEN = {0.0: "Off", 0.3: "Subtle", 0.6: "Medium", 0.9: "Strong"}
-DENOISE = {0: "Off", 2: "Light", 4: "Medium", 7: "Strong"}
+LEVELS = Labels(
+    "snapshot.level",
+    {"off": "Off", "subtle": "Subtle", "light": "Light", "medium": "Medium", "strong": "Strong"},
+)
+SHARPEN = {0.0: LEVELS["off"], 0.3: LEVELS["subtle"], 0.6: LEVELS["medium"], 0.9: LEVELS["strong"]}
+DENOISE = {0: LEVELS["off"], 2: LEVELS["light"], 4: LEVELS["medium"], 7: LEVELS["strong"]}
 LOOK = {"sharpen": 0.0, "denoise": 0, "brightness": 0.0, "contrast": 1.0, "saturation": 1.0}
 
 
@@ -87,7 +91,10 @@ class SnapshotTab(BaseTab):
         views = tk.Frame(body)
         views.pack(pady=px(6, 0))
         self.views: list[FramePreview] = []
-        for label in ("In the video", "Your screenshot"):
+        for label in (
+            t_or("snapshot.in_the_video", "In the video"),
+            t_or("snapshot.your_screenshot", "Your screenshot"),
+        ):
             col = tk.Frame(views)
             col.pack(side="left", padx=px(6))
             tk.Label(col, text=label, fg=CLR["fgdim"], font=(UI_FONT, 9, "bold")).pack(anchor="w")
@@ -156,30 +163,34 @@ class SnapshotTab(BaseTab):
         checks = (
             (
                 self.accurate_var,
-                "Accurate colours",
+                t_or("snapshot.accurate_colours", "Accurate colours"),
                 "Converts with the video's own colour standard and full-range "
                 "RGB, with full-detail colour edges",
             ),
             (
                 self.square_var,
-                "Correct the pixel shape",
+                t_or("snapshot.correct_the_pixel_shape", "Correct the pixel shape"),
                 "For anamorphic video, so circles stay round",
             ),
             (
                 self.tonemap_var,
-                "HDR to normal colours",
+                t_or("snapshot.hdr_to_normal_colours", "HDR to normal colours"),
                 "Tone-maps HDR video the way the HDR to SDR tool does "
                 "(otherwise HDR stills look grey and flat)",
             ),
-            (self.deint_var, "Remove interlacing combs", "Only does anything on interlaced video"),
+            (
+                self.deint_var,
+                t_or("snapshot.remove_interlacing_combs", "Remove interlacing combs"),
+                "Only does anything on interlaced video",
+            ),
             (
                 self.crop_var,
-                "Crop black bars",
+                t_or("snapshot.crop_black_bars", "Crop black bars"),
                 "Finds letterbox / pillarbox bars and leaves them out",
             ),
             (
                 self.deep_var,
-                "16-bit PNG",
+                t_or("snapshot.16_bit_png", "16-bit PNG"),
                 "Keeps every shade of 10-bit and HDR video (bigger file)",
             ),
         )
@@ -201,9 +212,14 @@ class SnapshotTab(BaseTab):
         self.sharpen_var = tk.StringVar(value=SHARPEN[0.0])
         self.denoise_var = tk.StringVar(value=DENOISE[0])
         for label, var, values, width in (
-            ("Size:", self.size_var, list(SIZES.values()), 26),
-            ("Sharpen:", self.sharpen_var, list(SHARPEN.values()), 9),
-            ("Noise reduction:", self.denoise_var, list(DENOISE.values()), 9),
+            (t_or("snapshot.size", "Size:"), self.size_var, list(SIZES.values()), 26),
+            (t_or("snapshot.sharpen", "Sharpen:"), self.sharpen_var, list(SHARPEN.values()), 9),
+            (
+                t_or("snapshot.noise_reduction", "Noise reduction:"),
+                self.denoise_var,
+                list(DENOISE.values()),
+                9,
+            ),
         ):
             tk.Label(adj, text=label).pack(side="left", padx=px(0, 4))
             cb = ttk.Combobox(adj, textvariable=var, values=values, state="readonly", width=width)
@@ -216,9 +232,9 @@ class SnapshotTab(BaseTab):
         self.contrast_var = tk.DoubleVar(value=1.0)
         self.saturation_var = tk.DoubleVar(value=1.0)
         for label, var, lo, hi in (
-            ("Brightness", self.brightness_var, -0.3, 0.3),
-            ("Contrast", self.contrast_var, 0.5, 1.5),
-            ("Saturation", self.saturation_var, 0.0, 2.0),
+            (t_or("snapshot.brightness", "Brightness"), self.brightness_var, -0.3, 0.3),
+            (t_or("snapshot.contrast", "Contrast"), self.contrast_var, 0.5, 1.5),
+            (t_or("snapshot.saturation", "Saturation"), self.saturation_var, 0.0, 2.0),
         ):
             tk.Label(sliders, text=label).pack(side="left")
             tk.Scale(

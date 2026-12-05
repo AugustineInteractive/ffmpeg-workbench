@@ -28,7 +28,7 @@ taken from each and where it lives.
   core/     │  the engine: FFmpeg, processes, tasks,       │   no Tk
             │  settings, tools, errors, ops (builders)     │
             └──────────────────────────────────────────────┘
-  main.py   picks one: core/cli.py (no window) or shell/app.py
+  main.py   picks one: core/cli/ (no window) or shell/app.py
 ```
 
 * **core/ never imports the GUI** (tkinter, tabs, shell, main) **(enforced:
@@ -37,7 +37,7 @@ taken from each and where it lives.
   are listed in the test and the list may only shrink.
 * **Tool pages never import the window** **(enforced)**. A page reaches the
   window only through the `Shell` protocol (`tabs/kit/contracts.py`).
-* **The command line is the engine plus argparse.** `core/cli.py` imports no
+* **The command line is the engine plus argparse.** `core/cli/` imports no
   page: the FFmpeg recipes it shares with the window live in `core/ops/`.
 
 Dependencies point downwards only, so the bottom layer is the most stable
@@ -92,6 +92,11 @@ Every test also fails if it leaves a program running (`tests/conftest.py`).
 ## 3. The pages (`tabs/`)
 
 One module per tool under `tabs/<section>/`, each a `BaseTab`.
+A big page is a package instead (`tabs/social/youtube/`, `tabs/visuals/effects/`,
+`tabs/system/settings/`, the Timeline Editor...): one file per job - each a class
+adding to the one before it - with `state.py` declaring what the parts share
+(so every part is type-checked) and `tab.py` the page itself. No class may
+exceed 800 lines **(enforced)**.
 `tabs/registry.py` maps each `ToolId` to a `LazyTab`: a page's module is
 imported the first time it is opened, so start-up stays fast and a broken
 tool shows an error page instead of stopping the app.

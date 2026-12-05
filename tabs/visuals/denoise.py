@@ -18,7 +18,7 @@ from tkinter import ttk
 
 from core import ffmpeg as ff
 from core import filters as fl
-from core.i18n import Choices, Labels, t
+from core.i18n import Choices, Labels, t, t_or
 from core.ops.denoise import denoise_chain
 from core.ops.shared import RenderJob
 from core.scaling import px
@@ -60,7 +60,7 @@ class DenoiseTab(BaseTab):
             body, t("common.source_video"), self.src_var, on_change=self._source_changed
         )
         self.src_row.pack(fill="x", padx=px(20), pady=px(10, 4))
-        self.compare = CompareView(body, 400, 225, after_label="Denoised")
+        self.compare = CompareView(body, 400, 225, after_label=t_or("denoise.denoised", "Denoised"))
         self.compare.pack(pady=px(4))
         opt = tk.LabelFrame(body, text=t("denoise.denoise"), padx=px(12), pady=px(8))
         opt.pack(fill="x", padx=px(20), pady=px(4))

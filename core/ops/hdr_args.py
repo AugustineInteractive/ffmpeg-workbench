@@ -1,5 +1,5 @@
 """
-core/ops/hdr_args.py - command builders for tabs/transcoder/hdr.py (also used by core/cli.py).
+core/ops/hdr_args.py - command builders for tabs/transcoder/hdr.py (also used by core/cli/).
 
 Pure functions: values in, FFmpeg arguments out - no widgets, no Tk.
 """

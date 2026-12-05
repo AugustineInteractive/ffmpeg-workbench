@@ -303,8 +303,8 @@ def get_skin(name: str) -> Skin:
     return SKINS.get(name, SKINS["Classic"])
 
 
-def save_custom_color(color_key: str, value: str) -> None:
+def save_custom_colour(colour_key: str, value: str) -> None:
     """Persist a single custom-skin color to settings.json."""
     from core import settings
 
-    settings.update({f"custom_color_{color_key}": value})
+    settings.update({f"custom_color_{colour_key}": value})

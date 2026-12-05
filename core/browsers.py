@@ -21,6 +21,7 @@ from __future__ import annotations
 import os
 from collections.abc import Mapping
 from dataclasses import dataclass
+from typing import NamedTuple
 
 
 @dataclass(frozen=True, slots=True)
@@ -30,9 +31,17 @@ class Browser:
     locked: bool = False  # Windows Chrome family: often unreadable by other programs
 
 
+class _FirefoxBrowser(NamedTuple):
+    """One row of _FIREFOX: the browser's name, its profile folders (relative to the home folder), its Windows folder."""
+
+    name: str
+    homes: tuple[str, ...]
+    windows: str
+
+
 #: Firefox and relatives: (name, Linux folders under HOME, Windows folder under APPDATA)
-_FIREFOX: tuple[tuple[str, tuple[str, ...], str], ...] = (
-    (
+_FIREFOX: tuple[_FirefoxBrowser, ...] = (
+    _FirefoxBrowser(
         "Firefox",
         (
             ".mozilla/firefox",
@@ -43,7 +52,7 @@ _FIREFOX: tuple[tuple[str, tuple[str, ...], str], ...] = (
         ),
         "Mozilla/Firefox",
     ),
-    (
+    _FirefoxBrowser(
         "LibreWolf",
         (
             ".librewolf",
@@ -52,20 +61,34 @@ _FIREFOX: tuple[tuple[str, tuple[str, ...], str], ...] = (
         ),
         "librewolf",
     ),
-    ("Zen", (".zen", ".config/zen", ".var/app/app.zen_browser.zen/.zen"), "zen"),
-    ("Floorp", (".floorp", ".var/app/one.ablaze.floorp/.floorp"), "Floorp"),
-    ("Waterfox", (".waterfox", ".var/app/net.waterfox.waterfox/.waterfox"), "Waterfox"),
+    _FirefoxBrowser("Zen", (".zen", ".config/zen", ".var/app/app.zen_browser.zen/.zen"), "zen"),
+    _FirefoxBrowser("Floorp", (".floorp", ".var/app/one.ablaze.floorp/.floorp"), "Floorp"),
+    _FirefoxBrowser(
+        "Waterfox", (".waterfox", ".var/app/net.waterfox.waterfox/.waterfox"), "Waterfox"
+    ),
 )
+
+
+class _ChromiumBrowser(NamedTuple):
+    """One row of _CHROMIUM: yt-dlp's name for it, its name, profile folders (from home), Windows and macOS folders."""
+
+    key: str
+    name: str
+    homes: tuple[str, ...]
+    windows: str
+    mac: str
+
+
 #: Chrome family: (yt-dlp name, shown name, Linux folders under HOME, Windows folder, Windows base)
-_CHROMIUM: tuple[tuple[str, str, tuple[str, ...], str, str], ...] = (
-    (
+_CHROMIUM: tuple[_ChromiumBrowser, ...] = (
+    _ChromiumBrowser(
         "chrome",
         "Chrome",
         (".config/google-chrome", ".var/app/com.google.Chrome/config/google-chrome"),
         "Google/Chrome/User Data",
         "LOCALAPPDATA",
     ),
-    (
+    _ChromiumBrowser(
         "chromium",
         "Chromium",
         (
@@ -76,7 +99,7 @@ _CHROMIUM: tuple[tuple[str, str, tuple[str, ...], str, str], ...] = (
         "Chromium/User Data",
         "LOCALAPPDATA",
     ),
-    (
+    _ChromiumBrowser(
         "brave",
         "Brave",
         (
@@ -86,15 +109,19 @@ _CHROMIUM: tuple[tuple[str, str, tuple[str, ...], str, str], ...] = (
         "BraveSoftware/Brave-Browser/User Data",
         "LOCALAPPDATA",
     ),
-    (
+    _ChromiumBrowser(
         "edge",
         "Edge",
         (".config/microsoft-edge", ".var/app/com.microsoft.Edge/config/microsoft-edge"),
         "Microsoft/Edge/User Data",
         "LOCALAPPDATA",
     ),
-    ("vivaldi", "Vivaldi", (".config/vivaldi",), "Vivaldi/User Data", "LOCALAPPDATA"),
-    ("opera", "Opera", (".config/opera",), "Opera Software/Opera Stable", "APPDATA"),
+    _ChromiumBrowser(
+        "vivaldi", "Vivaldi", (".config/vivaldi",), "Vivaldi/User Data", "LOCALAPPDATA"
+    ),
+    _ChromiumBrowser(
+        "opera", "Opera", (".config/opera",), "Opera Software/Opera Stable", "APPDATA"
+    ),
 )
 
 

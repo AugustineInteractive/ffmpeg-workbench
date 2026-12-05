@@ -15,7 +15,7 @@ import tkinter as tk
 from functools import partial
 from tkinter import ttk
 
-from core.i18n import Choices, Labels, t
+from core.i18n import Choices, Labels, t, t_or
 from core.ops.shared import RenderJob
 from core.ops.sharpen import sharpen_chain
 from core.scaling import px
@@ -54,7 +54,9 @@ class SharpenTab(BaseTab):
             body, t("common.source_video"), self.src_var, on_change=self._source_changed
         )
         self.src_row.pack(fill="x", padx=px(20), pady=px(10, 4))
-        self.compare = CompareView(body, 400, 225, after_label="Sharpened")
+        self.compare = CompareView(
+            body, 400, 225, after_label=t_or("sharpen.sharpened", "Sharpened")
+        )
         self.compare.pack(pady=px(4))
         opt = tk.LabelFrame(body, text=t("sharpen.sharpen"), padx=px(12), pady=px(8))
         opt.pack(fill="x", padx=px(20), pady=px(4))
@@ -147,7 +149,13 @@ class SharpenTab(BaseTab):
             return
         common.render(
             self,
-            RenderJob(src=src, info=info, out=out, chain=self._chain(), name="Sharpen"),
+            RenderJob(
+                src=src,
+                info=info,
+                out=out,
+                chain=self._chain(),
+                name=t_or("sharpen.sharpen_3", "Sharpen"),
+            ),
             encoder=self.encoder,
             console=self.console,
             btn=self.btn_render,

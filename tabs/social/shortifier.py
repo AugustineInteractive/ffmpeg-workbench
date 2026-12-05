@@ -53,7 +53,7 @@ def platform_label(key: str) -> str:
 
 
 #: how ANCHORS is shown (in the current language)
-ANCHOR_LABELS = Labels("shortifier.anchors", {k: v[0] for k, v in ANCHORS.items()})
+ANCHOR_LABELS = Labels("shortifier.anchors", {k: v.label for k, v in ANCHORS.items()})
 
 
 TOO_LONG = Labels(
@@ -86,7 +86,7 @@ class ShortifierTab(BaseTab):
             body, t("common.source_video"), self.src_var, on_change=self._source_changed
         )
         self.src_row.pack(fill="x", padx=px(20), pady=px(10, 4))
-        self.compare = CompareView(body, 300, 300, after_label="Result")
+        self.compare = CompareView(body, 300, 300, after_label=t_or("shortifier.result", "Result"))
         self.compare.pack(pady=px(4))
         self._build_format(body)
         self._build_output(body)
@@ -211,7 +211,7 @@ class ShortifierTab(BaseTab):
             w = int(common.number(self.cw_var.get(), t("region_blur.width_col"), 16, 8192))
             h = int(common.number(self.ch_var.get(), t("region_blur.height_col"), 16, 8192))
             return w // 2 * 2, h // 2 * 2
-        return PLATFORMS[key][1], PLATFORMS[key][2]
+        return PLATFORMS[key].width, PLATFORMS[key].height
 
     def graph(self) -> str:
         tw, th = self.size()
@@ -258,7 +258,7 @@ class ShortifierTab(BaseTab):
         out = common.output_for(self, self.out_row, src, self._key())
         if not out:
             return
-        limit = PLATFORMS[self._key()][3]
+        limit = PLATFORMS[self._key()].limit
         cut_at, dur, audio = None, info.duration, None
         how = TOO_LONG.code_of(self.too_long_var.get(), "trim")
         if how != "keep" and limit and info.duration > limit:
@@ -279,7 +279,7 @@ class ShortifierTab(BaseTab):
                 cut_at, dur = float(limit), float(limit)
                 self.log(self.console, t("shortifier.trimming_to_the_limit_s_limit", limit=limit))
         tw, th = self.size()
-        self.log(self.console, f"{PLATFORMS[self._key()][0]} · {tw}×{th}")
+        self.log(self.console, f"{PLATFORMS[self._key()].name} · {tw}×{th}")
         common.render(
             self,
             RenderJob(

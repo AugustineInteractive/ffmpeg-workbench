@@ -160,7 +160,7 @@ to get round it.
 
 - Start with `ARCHITECTURE.md` (the map and the reasons) and `CONVENTIONS.md`
   (the house rules; most are enforced by tests).
-- `main.py` only decides: `--cli` goes to `core/cli.py` before any window code
+- `main.py` only decides: `--cli` goes to `core/cli/` before any window code
   loads; anything else opens the window from `shell/`.
 - `core/` is the engine and never imports Tk: `proc.py` (the only place
   programs start), `tasks.py` (the only place threads start), `errors.py`,
@@ -168,7 +168,7 @@ to get round it.
   tool's id), `ffmpeg.py` (probing, running, progress), `encoders.py`,
   `filters.py`, `network.py`, `whisper.py`, `tts.py`...
 - `core/ops/<tool>.py` builds the FFmpeg commands as pure functions. Both the
-  window and `core/cli.py` use them, so a fix in one place fixes both.
+  window and `core/cli/` use them, so a fix in one place fixes both.
 - `tabs/<category>/<tool>.py` has one tool page per file; `tabs/registry.py`
   says which class builds each tool. The window talks to pages only through
   the protocols in `tabs/kit/contracts.py`. Visible text lives in
@@ -181,7 +181,7 @@ to get round it.
   already screen pixels. Drawings at fixed design coordinates can be grown
   in one go with `scale_drawing(canvas)`. `tests/test_scaling.py` starts
   the app at 200 %.
-- **To add an operation:** write a function in `core/cli.py` with `@operation`
+- **To add an operation:** write a function in the right file of `core/cli/` (one per kind) with `@operation`
   and `@options`, reusing the builders in `core/ops/`. Add a test to
   `tests/test_cli.py` and a row to the table above. A test fails if any
   operation is missing from this file.

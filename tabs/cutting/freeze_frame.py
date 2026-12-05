@@ -24,11 +24,29 @@ from tabs.base_tab import CLR, UI_FONT, BaseTab
 from tabs.kit.time_fields import MomentPicker
 from tabs.widgets import FileRow, FramePreview, output_section, scroll_body
 
-MODES = [
-    ("insert", "Insert a freeze", "Pause the picture at the chosen moment, then carry on."),
-    ("end", "Freeze the ending", "Hold the last frame at the end of the clip."),
-    ("only", "Freeze only", "Export just the frozen moment as a still clip."),
-]
+MODE_NAMES = Labels(
+    "freeze_frame.modes",
+    {
+        "insert": "Insert a freeze",
+        "end": "Freeze the ending",
+        "only": "Freeze only",
+    },
+)
+MODE_BLURBS = Labels(
+    "freeze_frame.mode_blurbs",
+    {
+        "insert": "Pause the picture at the chosen moment, then carry on.",
+        "end": "Hold the last frame at the end of the clip.",
+        "only": "Export just the frozen moment as a still clip.",
+    },
+)
+
+
+def modes() -> list[tuple[str, str, str]]:
+    """(code, name, what it does) for each mode, in the language in force."""
+    return [(k, MODE_NAMES[k], MODE_BLURBS[k]) for k in MODE_NAMES]
+
+
 AUDIO = Labels(
     "freeze_frame.audio",
     {
@@ -82,7 +100,7 @@ class FreezeFrameTab(BaseTab):
         opt = tk.LabelFrame(body, text=t("freeze_frame.freeze"), padx=px(12), pady=px(6))
         opt.pack(fill="x", padx=px(20), pady=px(4))
         self.mode_var = tk.StringVar(value="insert")
-        for key, label, desc in MODES:
+        for key, label, desc in modes():
             row = tk.Frame(opt)
             row.pack(fill="x")
             tk.Radiobutton(
@@ -121,9 +139,10 @@ class FreezeFrameTab(BaseTab):
         tk.Entry(r3, textvariable=self.caption_var, width=40).pack(side="left", padx=px(4))
         r4 = tk.Frame(opt)
         r4.pack(fill="x", pady=px(2))
-        tk.Label(r4, text=t_or("freeze_frame.push_in", "Slow zoom in while frozen (%):")).pack(
-            side="left"
-        )
+        tk.Label(
+            r4,
+            text=t_or("freeze_frame.slow_zoom_in_while_frozen", "Slow zoom in while frozen (%):"),
+        ).pack(side="left")
         self.zoom_var = tk.DoubleVar(value=0.0)
         tk.Scale(
             r4,

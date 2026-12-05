@@ -168,7 +168,7 @@ def test_logging_writes_file(tmp_path, monkeypatch):
     monkeypatch.setenv("CROSSFADER_LOG_DIR", str(tmp_path / "logs"))
     from core import logs
 
-    monkeypatch.setattr(logs, "_configured", False)
+    monkeypatch.setattr(logs._state, "configured", False)
     import logging
 
     logger = logging.getLogger(logs.LOGGER_NAME)

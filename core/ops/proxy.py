@@ -9,25 +9,36 @@ from __future__ import annotations
 import os
 from collections.abc import Sequence
 from dataclasses import dataclass
+from typing import NamedTuple
 
 from core import ffmpeg as ff
 from core.ops.batch_files import run_batch
 from core.queue_manager import TaskContext
 
-PRESETS: dict[str, tuple[str, str, list[str], str]] = {  # key: (label, ext, video args, audio mode)
-    "prores": (
+
+class Preset(NamedTuple):
+    """One row of PRESETS: how it's named, extension, video arguments, audio mode."""
+
+    label: str
+    ext: str
+    video_args: list[str]
+    audio: str
+
+
+PRESETS: dict[str, Preset] = {  # key: (label, ext, video args, audio mode)
+    "prores": Preset(
         "ProRes Proxy (.mov) - Premiere, Resolve, Final Cut",
         ".mov",
         ["-c:v", "prores_ks", "-profile:v", "0", "-vendor", "apl0", "-pix_fmt", "yuv422p10le"],
         "pcm",
     ),
-    "dnxhr": (
+    "dnxhr": Preset(
         "DNxHR LB (.mov) - Avid, Resolve",
         ".mov",
         ["-c:v", "dnxhd", "-profile:v", "dnxhr_lb", "-pix_fmt", "yuv422p"],
         "pcm",
     ),
-    "h264": (
+    "h264": Preset(
         "H.264 short-GOP (.mp4) - small, any editor",
         ".mp4",
         [
@@ -48,7 +59,7 @@ PRESETS: dict[str, tuple[str, str, list[str], str]] = {  # key: (label, ext, vid
         ],
         "aac",
     ),
-    "mjpeg": (
+    "mjpeg": Preset(
         "MJPEG draft (.mov) - very light to decode",
         ".mov",
         ["-c:v", "mjpeg", "-q:v", "6", "-pix_fmt", "yuvj422p"],

@@ -13,6 +13,7 @@ from __future__ import annotations
 import tkinter as tk
 from collections.abc import Callable
 from tkinter import ttk
+from typing import NamedTuple
 
 from core import keyframes as kf
 from core.i18n import Labels, t_or
@@ -21,13 +22,24 @@ from core.scaling import px
 EASE_LABELS = Labels(
     "keyframes.eases", {"smooth": "Smooth (ease in and out)", "linear": "Even speed"}
 )
+
+
+class NumberField(NamedTuple):
+    """One row of _FIELDS: the attribute it sets, its label, lowest, highest."""
+
+    attr: str
+    label: str
+    lo: float
+    hi: float
+
+
 _FIELDS = (  # (attribute, label, from, to)
-    ("t", "Time (s):", 0.0, 36000.0),
-    ("x", "Across (%):", -50.0, 150.0),
-    ("y", "Down (%):", -50.0, 150.0),
-    ("scale", "Size (%):", 1.0, 1000.0),
-    ("angle", "Turn (°):", -3600.0, 3600.0),
-    ("opacity", "Opacity (%):", 0.0, 100.0),
+    NumberField("t", "Time (s):", 0.0, 36000.0),
+    NumberField("x", t_or("keyframes.across", "Across (%):"), -50.0, 150.0),
+    NumberField("y", t_or("keyframes.down", "Down (%):"), -50.0, 150.0),
+    NumberField("scale", t_or("keyframes.size", "Size (%):"), 1.0, 1000.0),
+    NumberField("angle", t_or("keyframes.turn", "Turn (°):"), -3600.0, 3600.0),
+    NumberField("opacity", t_or("keyframes.opacity", "Opacity (%):"), 0.0, 100.0),
 )
 
 

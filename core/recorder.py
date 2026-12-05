@@ -56,9 +56,12 @@ def session() -> str:
 
 
 def wayland_tool() -> str | None:
-    """A screen recorder that works on Wayland, if one is installed."""
+    """A screen recorder that works on Wayland: the one bundled with the app
+    (bin/<platform>/gpu-screen-recorder), else one installed on the system."""
+    from core.hardware import find_binary
+
     for name in ("gpu-screen-recorder", "wf-recorder"):
-        path = shutil.which(name)
+        path = find_binary(name) or shutil.which(name)
         if path:
             return path
     return None
@@ -311,14 +314,24 @@ def wayland_command(
     fps: str = "60",
     audio: tuple[str, ...] = ("output",),
     seconds: int | None = None,
+    remember: bool = True,
 ) -> list[str]:
-    """Command for gpu-screen-recorder / wf-recorder (audio: 'output' and/or 'input')."""
+    """Command for gpu-screen-recorder / wf-recorder (audio: 'output' and/or 'input').
+
+    *remember*: the desktop may reuse the screen chosen last time instead of
+    asking (right for full screen; an area or a window is picked anew each time)."""
     name = os.path.basename(tool)
     if name.startswith("gpu-screen-recorder"):
-        cmd = [tool, "-w", "portal", "-f", str(fps), "-o", out]
+        cmd = [tool, "-w", "portal", "-f", str(fps), "-k", "h264", "-ac", "aac"]
+        # the graphics card encodes when it can, else the processor
+        cmd += ["-fallback-cpu-encoding", "yes"]
+        if remember:  # the desktop remembers the screen chosen, if the person lets it
+            cmd += ["-restore-portal-session", "yes"]
+            cmd += ["-portal-session-token-filepath", _portal_token_file()]
+        cmd += ["-o", out]
         for a in audio:
             cmd += ["-a", "default_output" if a == "output" else "default_input"]
-        return cmd
+        return _as_the_app(cmd)
     cmd = [tool, "-f", out, "-r", str(fps)]
     if "output" in audio:
         sink = ""
@@ -326,6 +339,27 @@ def wayland_command(
             sink = _proc.run(["pactl", "get-default-sink"], timeout=5).stdout.strip()
         cmd += [f"--audio={sink}.monitor"] if sink else ["--audio"]
     return cmd
+
+
+def _portal_token_file() -> str:
+    """Where the desktop's "remember this screen" token is kept: the app's own
+    settings folder (in a portable copy, next to it)."""
+    from core.paths import config_dir
+
+    return os.path.join(config_dir(), "screen-share-token")
+
+
+def _as_the_app(cmd: list[str]) -> list[str]:
+    """*cmd* run in a systemd scope named after the app, so the desktop's
+    screen-sharing dialog can say which app asks (it named it "unidentifiable").
+    systemd-run hands over to the program itself: same process, same stop."""
+    from core import APP_ID
+
+    runner = shutil.which("systemd-run")
+    if IS_WIN or IS_MAC or not runner or not os.environ.get("XDG_RUNTIME_DIR"):
+        return cmd
+    unit = f"app-{APP_ID}-{os.getpid()}{int(time.time() * 1000) % 100000}.scope"
+    return [runner, "--user", "--scope", "--quiet", f"--unit={unit}", *cmd]
 
 
 class Recording:

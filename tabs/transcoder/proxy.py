@@ -44,7 +44,7 @@ VIDEO_EXTS = (
 
 
 #: how px_ops.PRESETS is shown (in the current language)
-PRESET_LABELS = Labels("proxy.presets", {k: v[0] for k, v in px_ops.PRESETS.items()})
+PRESET_LABELS = Labels("proxy.presets", {k: v.label for k, v in px_ops.PRESETS.items()})
 
 #: how px_ops.SIZES is shown (in the current language)
 SIZE_LABELS = Labels("proxy.sizes", {k: v[0] for k, v in px_ops.SIZES.items()})
@@ -204,7 +204,7 @@ class ProxyGenTab(BaseTab):
             return
         preset = PRESET_LABELS.code_of(self.preset_var.get(), "prores")
         size_key = SIZE_LABELS.code_of(self.size_var.get(), "half")
-        ext = px_ops.PRESETS[preset][1]
+        ext = px_ops.PRESETS[preset].ext
         sources = {os.path.normcase(os.path.abspath(p)) for p in self.file_paths}
         jobs: list[tuple[str, str]] = []
         taken: set[str] = set()

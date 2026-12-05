@@ -2,7 +2,7 @@
 main.py - FFmpeg Workbench: where it starts.
 
 ``main.py --cli ...`` (or an executable whose name ends in ``-cli``) runs the
-command line (core/cli.py) and never loads the window code; anything else
+command line (core/cli/) and never loads the window code; anything else
 opens the window (shell/app.py).
 """
 

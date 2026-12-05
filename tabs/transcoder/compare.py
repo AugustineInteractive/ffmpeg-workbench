@@ -19,7 +19,7 @@ from typing import TYPE_CHECKING
 from core import ffmpeg as ff
 from core import i18n
 from core import quality as q
-from core.i18n import Labels, t
+from core.i18n import Labels, t, t_or
 from core.scaling import px
 from core.timecode import Timecode
 from tabs import common, framestep
@@ -57,7 +57,7 @@ class ABView(tk.Frame):
         row = tk.Frame(self, bg=CLR["bg"])
         row.pack()
         self.views: list[FramePreview] = []
-        for label in ("Original", "Encoded"):
+        for label in (t_or("compare.original_2", "Original"), t_or("compare.encoded", "Encoded")):
             col = tk.Frame(row, bg=CLR["bg"])
             col.pack(side="left", padx=px(4))
             tk.Label(
@@ -148,9 +148,9 @@ class CompareQualityTab(BaseTab):
         r1.pack(fill="x")
         self.metric_vars = {m: tk.BooleanVar(value=True) for m in q.METRICS}
         for m, text in (
-            ("vmaf", "VMAF - what viewers notice"),
+            ("vmaf", t_or("compare.vmaf_what_viewers_notice", "VMAF - what viewers notice")),
             ("ssim", "SSIM - structure"),
-            ("psnr", "PSNR - pixel error"),
+            ("psnr", t_or("compare.psnr_pixel_error", "PSNR - pixel error")),
         ):
             tk.Checkbutton(r1, text=text, variable=self.metric_vars[m]).pack(
                 side="left", padx=px(0, 12)
@@ -260,7 +260,10 @@ class CompareQualityTab(BaseTab):
         di = ff.try_probe(dist) if dist and os.path.isfile(dist) else None
         self._infos = (ri, di)
         parts: list[str] = []
-        for label, info, _path in (("Original", ri, ref), ("Copy", di, dist)):
+        for label, info, _path in (
+            (t_or("compare.original_3", "Original"), ri, ref),
+            ("Copy", di, dist),
+        ):
             if info is not None and info.has_video:
                 v = info.require_video()
                 w, h = v.display_size
@@ -294,7 +297,7 @@ class CompareQualityTab(BaseTab):
 
     def _run(self) -> None:
         ref, dist = self.ref_row.path, self.dist_row.path
-        ri = common.check_source(self, ref, what="Original")
+        ri = common.check_source(self, ref, what=t_or("compare.original_4", "Original"))
         if ri is None:
             return
         di = common.check_source(self, dist, what="Encoded copy")

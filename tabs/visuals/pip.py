@@ -106,7 +106,7 @@ class PIPTab(BaseTab):
             body, t("pip.inset_video"), on_change=self._fg_changed, label_width=18
         )
         self.fg_row.pack(fill="x", padx=px(20), pady=px(2))
-        self.compare = CompareView(body, 400, 225, after_label="Result")
+        self.compare = CompareView(body, 400, 225, after_label=t_or("pip.result", "Result"))
         self.compare.pack(pady=px(4))
         opt = tk.LabelFrame(body, text=t("pip.inset"), padx=px(12), pady=px(6))
         opt.pack(fill="x", padx=px(20), pady=px(4))

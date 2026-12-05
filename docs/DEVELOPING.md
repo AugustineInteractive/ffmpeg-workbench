@@ -8,7 +8,7 @@ test changes. The structure and its reasons are in
 ## Layout
 
 ```
-main.py                 entry point: --cli -> core/cli.py, otherwise shell/app.py
+main.py                 entry point: --cli -> core/cli/, otherwise shell/app.py
 core/                   the engine - no Tk (see below); core/ops = command builders
 shell/                  the window: sidebar, pages, menus, status bar, shortcuts
 tabs/base_tab.py        BaseTab + UI helpers that every tool tab inherits

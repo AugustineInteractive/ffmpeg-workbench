@@ -67,7 +67,7 @@ def test_shortifier(ui, media, outdir, layout):
 def test_shortifier_too_long(ui, media, outdir, monkeypatch, how, length):
     from core.ops import shortifier as ops
 
-    monkeypatch.setitem(ops.PLATFORMS, "story", ("Story", 1080, 1920, 4))  # a 4 s limit
+    monkeypatch.setitem(ops.PLATFORMS, "story", ops.Platform("Story", 1080, 1920, 4))  # a 4 s limit
     ui.reset()
     tab = ui.open("The Shortifier")
     _src(ui, tab, media["h264"])  # 6 s

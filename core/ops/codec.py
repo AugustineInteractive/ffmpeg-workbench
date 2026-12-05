@@ -6,6 +6,8 @@ container, tone-map HDR for 8-bit outputs; metadata and chapters kept.
 
 from __future__ import annotations
 
+from typing import NamedTuple
+
 from core import encoders as enc
 from core import ffmpeg as ff
 from core import filters as fl
@@ -20,15 +22,25 @@ DEFAULT_CONTAINER = {
     "dnxhr": "mov",
     "ffv1": "mkv",
 }
-AUDIO: dict[str, tuple[str, str, str | None]] = {  # key: (label, codec, bitrate)
-    "aac256": ("AAC 256 kb/s", "aac", "256k"),
-    "aac192": ("AAC 192 kb/s", "aac", "192k"),
-    "opus": ("Opus 160 kb/s", "opus", "160k"),
-    "mp3": ("MP3 320 kb/s", "mp3", "320k"),
-    "flac": ("FLAC (lossless)", "flac", None),
-    "pcm24": ("PCM 24-bit (editing)", "pcm24", None),
-    "copy": ("Copy (no change)", "copy", None),
-    "none": (t("codec.remove_audio"), "", None),
+
+
+class AudioChoice(NamedTuple):
+    """One row of AUDIO: how it's named, the encoder, its bit rate (None: the encoder's own)."""
+
+    label: str
+    codec: str
+    bitrate: str | None
+
+
+AUDIO: dict[str, AudioChoice] = {  # key: (label, codec, bitrate)
+    "aac256": AudioChoice("AAC 256 kb/s", "aac", "256k"),
+    "aac192": AudioChoice("AAC 192 kb/s", "aac", "192k"),
+    "opus": AudioChoice("Opus 160 kb/s", "opus", "160k"),
+    "mp3": AudioChoice("MP3 320 kb/s", "mp3", "320k"),
+    "flac": AudioChoice("FLAC (lossless)", "flac", None),
+    "pcm24": AudioChoice("PCM 24-bit (editing)", "pcm24", None),
+    "copy": AudioChoice("Copy (no change)", "copy", None),
+    "none": AudioChoice(t("codec.remove_audio"), "", None),
 }
 
 

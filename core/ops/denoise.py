@@ -1,5 +1,5 @@
 """
-core/ops/denoise.py - command builders for tabs/visuals/denoise.py (also used by core/cli.py).
+core/ops/denoise.py - command builders for tabs/visuals/denoise.py (also used by core/cli/).
 
 Pure functions: values in, FFmpeg arguments out - no widgets, no Tk.
 """

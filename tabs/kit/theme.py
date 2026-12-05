@@ -10,13 +10,14 @@ from __future__ import annotations
 import contextlib
 import logging
 import tkinter as tk
-from collections.abc import Callable
+from dataclasses import dataclass
 from tkinter import ttk
-from typing import NamedTuple, cast
+from typing import NamedTuple
 
 from core.scaling import px
 from core.skins import UI_FONT, Skin, get_skin, load_skin_name
 from tabs.kit.stars import start_stars, stop_stars
+from tabs.kit.tktyped import add_option
 
 logger = logging.getLogger("crossfader.kit.theme")
 
@@ -183,12 +184,9 @@ def apply_default_options(app: tk.Tk, skin: Skin) -> None:
     """
     try:
         app.option_clear()
-        # option_add's stub leaves the value untyped: give it a typed name once
-        option_add = app.option_add  # pyright: ignore[reportUnknownMemberType, reportUnknownVariableType]
-        add = cast("Callable[[str, object, str], None]", option_add)
         for pattern, value in option_defaults(skin).items():
-            add(pattern, value, "widgetDefault")  # lowest priority
-    except Exception:
+            add_option(app, pattern, value, "widgetDefault")  # lowest priority
+    except tk.TclError:
         logger.debug("apply_default_options: best-effort step failed", exc_info=True)
 
 
@@ -205,7 +203,14 @@ def _blend(a: str, b: str, amount: float) -> str:
     return "#" + "".join(f"{round(x + (y - x) * amount):02x}" for x, y in zip(ca, cb, strict=False))
 
 
-_applied: Skin | None = None  # the palette the window is painted in now
+@dataclass
+class _State:
+    """This module's state: set as the program runs (one object, no globals)."""
+
+    applied: Skin | None = None  # the palette the window is painted in now
+
+
+_state = _State()
 
 #: which palette entry a colour stands for when two share it: the content's
 #: first, except in the sidebar
@@ -330,13 +335,12 @@ def apply_skin(app: tk.Tk, *, sidebar: tk.Frame, content: tk.Frame) -> Skin:
             "input_fg": skin.get("input_fg", "#E2E2E2"),
         }
     )
-    global _applied
-    if _applied is None:  # first time: widgets are built in these colours already
+    if _state.applied is None:  # first time: widgets are built in these colours already
         _recolour_frame(sidebar, skin["sb_bg"])
         content.config(bg=skin["content"])
     else:
-        recolour(app, _applied, skin, sidebar=sidebar)
-    _applied = skin.copy()
+        recolour(app, _state.applied, skin, sidebar=sidebar)
+    _state.applied = skin.copy()
     apply_ttk_styles(skin)
     if skin.get("stars"):
         start_stars(app, skin)
@@ -372,7 +376,7 @@ def apply_ttk_styles(skin: Skin) -> None:
         _style_surfaces(style, skin, k)
         _style_inputs(style, k)
         _style_lists(style, k)
-    except Exception:
+    except (tk.TclError, KeyError):
         logger.debug("apply_ttk_styles: best-effort step failed", exc_info=True)
 
 
@@ -498,10 +502,10 @@ def _recolour_frame(widget: tk.Misc, bg_col: str) -> None:
         cls = widget.winfo_class()
         if cls in ("Frame", "Label", "Checkbutton"):
             _configure(widget, bg=bg_col)
-    except Exception:
+    except tk.TclError:
         logger.debug("_recolour_frame: best-effort step failed", exc_info=True)
     try:
         for child in widget.winfo_children():
             _recolour_frame(child, bg_col)
-    except Exception:
+    except tk.TclError:
         logger.debug("_recolour_frame: best-effort step failed", exc_info=True)

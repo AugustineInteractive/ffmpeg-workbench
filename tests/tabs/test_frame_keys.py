@@ -34,3 +34,26 @@ def test_clicking_a_frame_control_takes_the_keys(ui):
     ui.pump(0.2)
     assert not ui.app.sidebar.typing_in_search(), ui.app.focus_get()
     assert framestep.on_key(ui.app, None, 1) == "break"  # . stepped a frame, typed nothing
+
+
+def test_a_box_on_the_tool_left_behind_keeps_no_keys(ui):
+    """Switching tools hid the old page, but the keyboard focus stayed in its
+    box: , and . then did nothing on the new tool (typed into a hidden field)."""
+    import tkinter as tk
+    from tkinter import ttk
+
+    from tabs import framestep
+
+    old = ui.open("Universal Downsizer")
+    box = next(w for w in ui.find(old, (tk.Entry, ttk.Combobox)) if w.winfo_viewable())
+    box.focus_force()
+    ui.pump(0.2)
+    tab = ui.open("Quick Trimmer")
+    ui.pump(0.2)
+    focus = ui.app.focus_get()
+    assert focus is None or focus.winfo_viewable()
+    mine = (r() for r in list(framestep._order))
+    control = next((w for w in mine if w is not None and framestep._inside(w, tab)), None)
+    if control is not None and control.winfo_viewable():
+        framestep.touch(control)
+        assert framestep.on_key(ui.app, None, 1) == "break"

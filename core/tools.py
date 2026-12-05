@@ -107,7 +107,7 @@ class ToolId(StrEnum):
     MEDIA_GENERATOR = "media_gen"
     SPECIAL_EFFECTS = "effects"
     LUT_APPLICATOR = "lut"
-    BASIC_COLOR_CORRECTOR = "color_correct"
+    BASIC_COLOUR_CORRECTOR = "color_correct"
     COLOUR_MATCH = "color_match"
     VIDEO_SCOPES = "scopes"
     SPEED_RAMPER = "speed_ramp"
@@ -737,7 +737,7 @@ SPECS: Final[tuple[ToolSpec, ...]] = (
         "lut look grade cinematic film cube",
     ),
     _t(
-        ToolId.BASIC_COLOR_CORRECTOR,
+        ToolId.BASIC_COLOUR_CORRECTOR,
         "Basic Color Corrector",
         Category.VISUALS,
         "🎨",

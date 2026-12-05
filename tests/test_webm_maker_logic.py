@@ -10,7 +10,7 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 
 def test_snap_even_already_even():
-    from tabs.social.webm_maker import _snap_even
+    from tabs.social.webm_maker.shared import snap_even as _snap_even
 
     assert _snap_even(1080) == 1080
     assert _snap_even(2) == 2
@@ -18,7 +18,7 @@ def test_snap_even_already_even():
 
 
 def test_snap_even_rounds_odd_up():
-    from tabs.social.webm_maker import _snap_even
+    from tabs.social.webm_maker.shared import snap_even as _snap_even
 
     assert _snap_even(1) == 2
     assert _snap_even(1079) == 1080

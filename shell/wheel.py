@@ -75,7 +75,10 @@ class WheelRouter:
                     window.bind_class(cls, seq, f'if {{[focus] eq "%W"}} {{{script}; break}}')
 
     def _on_wheel(self, event: tk.Event) -> None:
-        num = event.num if isinstance(event.num, int) else 0  # pyright: ignore[reportUnnecessaryIsInstance] - Tk sends '??'
+        try:
+            num = int(event.num)
+        except (TypeError, ValueError):  # Tk sends '??' when there is no button number
+            num = 0
         steps, self._carry = units(num, event.delta or 0, self._carry)
         if steps:
             target = self.target(event.x_root, event.y_root)

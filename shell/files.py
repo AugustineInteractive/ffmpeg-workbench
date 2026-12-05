@@ -18,6 +18,7 @@ from core.i18n import t
 from core.tools import ToolId
 from tabs.kit import dialogs
 from tabs.kit.contracts import AcceptsFiles
+from tabs.kit.tktyped import split_list
 
 logger = logging.getLogger("crossfader.shell")
 MAX_RECENT = 10
@@ -158,7 +159,7 @@ class FileOpener:
     def _dropped(self, event: tk.Event) -> str:
         data = str(getattr(event, "data", ""))
         try:
-            paths = [str(p) for p in self._window.tk.splitlist(data)]  # pyright: ignore[reportUnknownMemberType] - stub gap
+            paths = split_list(self._window, data)
         except tk.TclError:
             paths = [data]
         paths = [p[7:] if p.startswith("file://") else p for p in paths]

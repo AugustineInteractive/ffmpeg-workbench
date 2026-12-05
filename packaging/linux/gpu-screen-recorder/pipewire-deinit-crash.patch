@@ -1,0 +1,23 @@
+diff --git a/src/pipewire_audio.c b/src/pipewire_audio.c
+index 105d634..27dcc19 100644
+--- a/src/pipewire_audio.c
++++ b/src/pipewire_audio.c
+@@ -796,8 +796,16 @@ void gsr_pipewire_audio_deinit(gsr_pipewire_audio *self) {
+         self->node_bindings_capacity_items = 0;
+     }
+ 
+-    spa_hook_remove(&self->registry_listener);
+-    spa_hook_remove(&self->core_listener);
++    /* The hooks are only in a list once init got that far (main deinits even when app audio
++       was never set up), and removing a hook that isn't in a list crashes */
++    if(self->registry_listener.link.next) {
++        spa_hook_remove(&self->registry_listener);
++        spa_zero(self->registry_listener);
++    }
++    if(self->core_listener.link.next) {
++        spa_hook_remove(&self->core_listener);
++        spa_zero(self->core_listener);
++    }
+ 
+     if(self->registry) {
+         pw_proxy_destroy((struct pw_proxy*)self->registry);

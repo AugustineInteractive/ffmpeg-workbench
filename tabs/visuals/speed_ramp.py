@@ -20,7 +20,7 @@ from functools import partial
 from tkinter import messagebox, ttk
 
 from core import ffmpeg as ff
-from core.i18n import Choices, Labels, t
+from core.i18n import Choices, Labels, t, t_or
 from core.ops import speed_ramp as sr_ops
 from core.ops.shared import frame_rate
 from core.scaling import px
@@ -186,7 +186,11 @@ class SpeedRamperTab(BaseTab):
         self.graph.bind("<Configure>", lambda _e: self._draw())
         hdr = tk.Frame(self.ramp_f)
         hdr.pack(fill="x")
-        for text, w in (("#", 3), ("Time (s or m:ss)", 16), ("Speed (×)", 10)):
+        for text, w in (
+            ("#", 3),
+            ("Time (s or m:ss)", 16),
+            (t_or("speed_ramp.speed", "Speed (×)"), 10),
+        ):
             tk.Label(hdr, text=text, width=w, anchor="w", font=(UI_FONT, 9, "bold")).pack(
                 side="left", padx=px(2)
             )

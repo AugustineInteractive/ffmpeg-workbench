@@ -19,6 +19,7 @@ import sys
 from collections.abc import Callable
 
 from core import proc as _proc
+from core.errors import ProcessError
 
 logger = logging.getLogger("crossfader.sysinfo")
 
@@ -69,7 +70,7 @@ def _os() -> list[str]:
     if _WINDOWS:
         try:
             lines += _windows_edition()
-        except Exception:
+        except (ProcessError, OSError, ValueError):
             logger.debug("sysinfo: the Windows edition could not be read", exc_info=True)
     return lines
 
@@ -120,7 +121,7 @@ def _ram() -> list[str]:
             'ForEach-Object { "$($_.Capacity/1GB)GB $($_.Speed)MHz $($_.Manufacturer)" }'
         )
         lines += [f"  Stick:        {stick.strip()}" for stick in sticks.splitlines()[:4]]
-    except Exception:
+    except (ProcessError, OSError, ValueError):
         logger.debug("sysinfo: the memory sticks could not be read", exc_info=True)
     return lines
 
@@ -160,7 +161,7 @@ def _vram_mb(hw_accel: str) -> int | None:
                 timeout=30,
             )
             return int(r.stdout.strip().splitlines()[0].strip())
-        except Exception:
+        except (ProcessError, OSError, ValueError, IndexError):  # IndexError: no output
             logger.debug("sysinfo: nvidia-smi gave no memory size", exc_info=True)
     try:
         reg = _ps(
@@ -170,7 +171,7 @@ def _vram_mb(hw_accel: str) -> int | None:
             '."HardwareInformation.MemorySize"'
         )
         return int(reg.strip()) // (1024 * 1024) if reg.strip() else None
-    except Exception:
+    except (ProcessError, OSError, ValueError):
         logger.debug("sysinfo: the registry gave no video memory size", exc_info=True)
         return None
 
@@ -241,7 +242,7 @@ def _ffmpeg() -> list[str]:
             if any(x in ln for x in ("nvenc", "amf", "qsv", "videotoolbox"))
         ]
         return [*lines, f"  HW codecs:    {len(hw)} found", *(f"    {h[:70]}" for h in hw[:8])]
-    except Exception:
+    except (ProcessError, OSError, ValueError):
         logger.debug("sysinfo: the codec list could not be read", exc_info=True)
         return [*lines, "  Could not query codecs."]
 
@@ -263,6 +264,7 @@ def report(tk_version: str = "") -> str:
         lines += _heading(title)
         try:
             lines += read()
+        # a report of many parts: one part failing must not lose the others
         except Exception as exc:
             logger.debug("sysinfo: %s failed", title, exc_info=True)
             lines.append(

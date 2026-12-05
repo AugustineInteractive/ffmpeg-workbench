@@ -20,7 +20,7 @@ from typing import TYPE_CHECKING
 
 from core import ffmpeg as ff
 from core import settings
-from core.i18n import t
+from core.i18n import t, t_or
 from core.ops import encode_queue as eq
 from core.queue_manager import Hooks
 from core.scaling import px
@@ -107,15 +107,19 @@ class EncodeQueueTab(BaseTab):
         ).pack(anchor="w", padx=px(8), pady=px(6, 2))
 
         cols = ("status", "name", "output", "elapsed", "progress")
+        # the list and its scroll bar in a frame of their own: packed straight into
+        # *parent*, everything packed after them landed between the two
+        listing = tk.Frame(parent)
+        listing.pack(fill="both", expand=True)
         self.tree = ttk.Treeview(
-            parent, columns=cols, show="headings", selectmode="browse", height=18
+            listing, columns=cols, show="headings", selectmode="browse", height=14
         )
         for col, txt, w, stretch in [
             ("status", t("encode_queue.status_col"), 72, False),
-            ("name", t("encode_queue.task_col"), 160, True),
-            ("output", t("encode_queue.output_col"), 140, True),
+            ("name", t("encode_queue.task_col"), 140, True),
+            ("output", t("encode_queue.output_col"), 120, True),
             ("elapsed", t("encode_queue.elapsed_col"), 70, False),
-            ("progress", t("encode_queue.progress_col"), 220, True),
+            ("progress", t("encode_queue.progress_col"), 150, True),
         ]:
             self.tree.heading(col, text=txt)
             self.tree.column(col, width=px(w), stretch=stretch)
@@ -126,9 +130,9 @@ class EncodeQueueTab(BaseTab):
         self.tree.tag_configure("active", foreground="#4FC3F7")
         self.tree.tag_configure("pending", foreground="#EEEEEE")
 
-        tsb = linked_scrollbar(parent, self.tree)
-        self.tree.pack(side="left", fill="both", expand=True)
+        tsb = linked_scrollbar(listing, self.tree)
         tsb.pack(side="right", fill="y")
+        self.tree.pack(side="left", fill="both", expand=True)
         self.tree.bind("<<TreeviewSelect>>", self._on_tree_select)
 
         # Control buttons
@@ -153,11 +157,11 @@ class EncodeQueueTab(BaseTab):
         ).pack(side="left", padx=px(4))
         self.low_var = tk.BooleanVar(value=settings.LOW_PRIORITY_JOBS.get())
         tk.Checkbutton(
-            btn_f,
+            parent,  # a line of its own: a long sentence in some languages
             text=t("encode_queue.low_priority"),
             variable=self.low_var,
             command=self._low_toggled,
-        ).pack(side="left", padx=px(8))
+        ).pack(anchor="w", padx=px(8))
 
         # Stats label
         self._stats_lbl = tk.Label(parent, text="", fg=CLR["fgdim"], font=(UI_FONT, 9))
@@ -173,7 +177,7 @@ class EncodeQueueTab(BaseTab):
         self.console = scrolledtext.ScrolledText(
             parent, height=7, bg=CLR["console_bg"], fg="#00FF88", font=(MONO_FONT, 8)
         )
-        self.console.pack(fill="both", expand=True, padx=px(4), pady=px(4))
+        self.console.pack(fill="x", padx=px(4), pady=px(4))
 
     def _low_toggled(self) -> None:
         """Jobs started from now on run at low priority (or normally again)."""
@@ -198,15 +202,15 @@ class EncodeQueueTab(BaseTab):
             ef,
             t("encode_queue.source_label"),
             self.ed_src_var,
-            width=32,
-            label_width=14,
+            width=16,
+            label_width=12,
             on_change=self._ed_source_chosen,
         ).pack(fill="x", padx=px(10), pady=px(4))
 
         self.ed_out_var = tk.StringVar()
-        SaveRow(ef, t("encode_queue.output_label"), self.ed_out_var).pack(
-            fill="x", padx=px(10), pady=px(4)
-        )
+        out_row = SaveRow(ef, t("encode_queue.output_label"), self.ed_out_var)
+        out_row.entry.config(width=12)  # a narrow panel: the box still stretches to fill it
+        out_row.pack(fill="x", padx=px(10), pady=px(4))
         self._build_editor_fields(ef)
         self._build_editor_buttons(ef)
 
@@ -224,9 +228,14 @@ class EncodeQueueTab(BaseTab):
                 ["Source", "23.976", "24", "25", "29.97", "30", "50", "60"],
                 "Source",
             ),
-            ("Audio codec:", "ed_acodec_var", eq.AUDIO_CODECS, "aac"),
             (
-                "Audio bitrate:",
+                t_or("encode_queue.audio_codec", "Audio codec:"),
+                "ed_acodec_var",
+                eq.AUDIO_CODECS,
+                "aac",
+            ),
+            (
+                t_or("encode_queue.audio_bitrate", "Audio bitrate:"),
                 "ed_abitrate_var",
                 ["64k", "96k", "128k", "192k", "256k", "320k"],
                 "192k",
@@ -245,13 +254,18 @@ class EncodeQueueTab(BaseTab):
             else:
                 tk.Entry(f, textvariable=var, width=8, relief="flat").pack(side="left", padx=px(4))
 
-        for label, attr in [("Extra -vf:", "ed_evf_var"), ("Extra args:", "ed_eargs_var")]:
+        for label, attr in [
+            (t_or("encode_queue.extra_vf", "Extra -vf:"), "ed_evf_var"),
+            (t_or("encode_queue.extra_args", "Extra args:"), "ed_eargs_var"),
+        ]:
             var = tk.StringVar()
             self.editor[attr] = var
             f = tk.Frame(ef)
             f.pack(fill="x", padx=px(10), pady=px(4))
             tk.Label(f, text=label, width=14, anchor="e").pack(side="left")
-            tk.Entry(f, textvariable=var, width=34, relief="flat").pack(side="left", padx=px(4))
+            tk.Entry(f, textvariable=var, width=22, relief="flat").pack(
+                side="left", fill="x", expand=True, padx=px(4)
+            )
 
     def _build_editor_buttons(self, ef: tk.Frame) -> None:
         """Add to queue, and add a whole folder."""

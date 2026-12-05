@@ -25,7 +25,7 @@ from collections.abc import Callable, Sequence
 
 from core import settings as _settings
 from core import tools
-from core.i18n import t
+from core.i18n import t, t_or
 from core.scaling import px
 from core.tools import Category, ToolId
 from tabs.base_tab import CLR, UI_FONT, BaseTab, make_header
@@ -36,10 +36,17 @@ logger = logging.getLogger("crossfader.system.home")
 
 #: Shown at the top, one click from the launch screen: (tool, card text).
 _QUICK: tuple[tuple[ToolId, str], ...] = (
-    (ToolId.TIMELINE_EDITOR, "🎬 " + tools.spec(ToolId.TIMELINE_EDITOR).name),
-    (ToolId.ALL_IN_ONE_BUILDER, "⚡ " + tools.spec(ToolId.ALL_IN_ONE_BUILDER).name),
-    (ToolId.SETTINGS, "⚙  " + tools.spec(ToolId.SETTINGS).name),
+    (ToolId.TIMELINE_EDITOR, "🎬 "),
+    (ToolId.ALL_IN_ONE_BUILDER, "⚡ "),
+    (ToolId.SETTINGS, "⚙  "),
 )
+
+
+def _quick() -> list[tuple[ToolId, str]]:
+    """The quick tools with their names in the language in force."""
+    return [(tid, icon + labels.tool(tid)) for tid, icon in _QUICK]
+
+
 Card = ToolId | tuple[ToolId, str]
 
 
@@ -138,8 +145,10 @@ class HomeTab(BaseTab):
             tk.Frame(body, bg=CLR["bg"], height=px(10)).pack(fill="x")
 
         # 2. Quick tools: the All-in-One Builder and Settings
-        self._render_section_header(body, "⚡  Quick Tools", accent=CLR["accent"])
-        self._render_grid(body, list(_QUICK))
+        self._render_section_header(
+            body, t_or("home.quick_tools", "⚡  Quick Tools"), accent=CLR["accent"]
+        )
+        self._render_grid(body, _quick())
         tk.Frame(body, bg=CLR["bg"], height=px(10)).pack(fill="x")
 
         # 3. Each sidebar section (without what is already shown above)
@@ -150,7 +159,8 @@ class HomeTab(BaseTab):
             visible = [s.id for s in tools.sidebar(category) if s.id not in quick]
             if not visible:
                 continue
-            self._render_section_header(body, category.value)
+            icon = category.value.strip().split(" ", 1)[0]
+            self._render_section_header(body, f"{icon}  {labels.section(category)}")
             self._render_grid(body, visible)
             tk.Frame(body, bg=CLR["bg"], height=px(10)).pack(fill="x")
 
@@ -183,7 +193,7 @@ class HomeTab(BaseTab):
         # Column count based on parent width.
         try:
             avail = self._scroll_body.winfo_width() or self.winfo_width() or px(1000)
-        except Exception:
+        except tk.TclError:
             logger.debug("_render_grid: best-effort step failed", exc_info=True)
             avail = 1000
         col_w = px(self._CARD_WIDTH + 2 * self._GRID_PAD_X)
@@ -230,13 +240,13 @@ class HomeTab(BaseTab):
 
         # Star toggle (right)
         star_text = "★" if is_fav else "☆"
-        star_color = CLR["orange"] if is_fav else CLR["fgdim"]
+        star_colour = CLR["orange"] if is_fav else CLR["fgdim"]
         star_lbl = tk.Label(
             card,
             text=star_text,
             font=(UI_FONT, 14),
             bg=CLR["panel"],
-            fg=star_color,
+            fg=star_colour,
             padx=px(12),
             cursor="hand2",
         )

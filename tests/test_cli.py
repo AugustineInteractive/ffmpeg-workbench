@@ -1,4 +1,4 @@
-"""The command line (core/cli.py): every operation on real files, plus the
+"""The command line (core/cli/): every operation on real files, plus the
 safety rules (inputs never touched, no silent overwrites, JSON results)."""
 
 import json

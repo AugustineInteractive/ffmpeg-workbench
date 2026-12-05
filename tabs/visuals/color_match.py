@@ -20,7 +20,7 @@ from collections.abc import Callable
 from tkinter import messagebox
 
 from core import tasks
-from core.i18n import t
+from core.i18n import t, t_or
 from core.ops import color_match as cm
 from core.ops.shared import RenderJob
 from core.scaling import px
@@ -29,7 +29,7 @@ from tabs.base_tab import CLR, UI_FONT, BaseTab
 from tabs.widgets import CompareView, FileRow, output_section, scroll_body
 
 
-class ColorMatchTab(BaseTab):
+class ColourMatchTab(BaseTab):
     def __init__(self, parent: tk.Misc) -> None:
         super().__init__(parent)
         self.src_var = tk.StringVar()
@@ -66,7 +66,9 @@ class ColorMatchTab(BaseTab):
             inp, text=f"  ℹ  {t('color_match.reference_hint')}", fg=CLR["fgdim"], font=(UI_FONT, 8)
         ).pack(anchor="w")
 
-        self.compare = CompareView(body, 400, 225, after_label="Matched")
+        self.compare = CompareView(
+            body, 400, 225, after_label=t_or("color_match.matched", "Matched")
+        )
         self.compare.pack(pady=px(6))
 
     def _build_match_options(self, body: tk.Frame) -> None:

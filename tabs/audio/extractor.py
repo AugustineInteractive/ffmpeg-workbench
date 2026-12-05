@@ -22,7 +22,7 @@ from tabs.kit.time_fields import RangePicker
 from tabs.widgets import FileRow, save_section, scroll_body
 
 #: how xo.FORMATS is shown (in the current language)
-FORMAT_LABELS = Labels("extractor.formats", {k: v[0] for k, v in xo.FORMATS.items()})
+FORMAT_LABELS = Labels("extractor.formats", {k: v.label for k, v in xo.FORMATS.items()})
 
 
 class AudioExtractorTab(BaseTab):
@@ -90,7 +90,7 @@ class AudioExtractorTab(BaseTab):
         if key == "copy" and not self.norm_var.get():
             streams = self._info.audio_streams if self._info else ()
             return xo.copy_extension(streams[self._stream()].codec) if streams else ".mka"
-        return xo.FORMATS[key][1] or ".m4a"
+        return xo.FORMATS[key].ext or ".m4a"
 
     def _suggest_name(self, force: bool = False) -> None:
         src = self.src_row.path
@@ -146,7 +146,7 @@ class AudioExtractorTab(BaseTab):
             stream=stream,
             start=start,
             end=end,
-            encode=xo.FORMATS[key][2] if key != "copy" or not self.norm_var.get() else None,
+            encode=xo.FORMATS[key].args if key != "copy" or not self.norm_var.get() else None,
             normalise=self.norm_var.get(),
             sample_rate=info.audio_streams[stream].sample_rate or 48000,
             seconds=dur,

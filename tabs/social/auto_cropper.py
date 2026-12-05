@@ -16,7 +16,7 @@ from tkinter import messagebox
 
 from core import ffmpeg as ff
 from core import tasks
-from core.i18n import t
+from core.i18n import t, t_or
 from core.ops.auto_cropper import detect_bars
 from core.ops.crop import crop_chain
 from core.ops.shared import RenderJob
@@ -43,7 +43,9 @@ class AutoCropperTab(BaseTab):
         self.src_row.pack(fill="x", padx=px(20), pady=px(10, 4))
         self.result_lbl = tk.Label(body, text="", fg=CLR["accent"], font=(UI_FONT, 10, "bold"))
         self.result_lbl.pack(anchor="w", padx=px(24))
-        self.compare = CompareView(body, 400, 225, after_label="Cropped")
+        self.compare = CompareView(
+            body, 400, 225, after_label=t_or("auto_cropper.cropped", "Cropped")
+        )
         self.compare.pack(pady=px(4))
         # Before: the bars that go are shaded and the picture that stays is outlined.
         # Cropped: drawn on the page colour, not black, so the frame is visibly

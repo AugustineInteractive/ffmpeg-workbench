@@ -13,6 +13,7 @@ successfully.
 from __future__ import annotations
 
 import hashlib
+import http.client
 import json
 import logging
 import os
@@ -44,7 +45,7 @@ def offline() -> bool:
         from core import network
 
         return network.is_offline()
-    except Exception:
+    except (ImportError, OSError, ValueError):
         logger.debug("offline: best-effort step failed", exc_info=True)
         return False
 
@@ -154,7 +155,7 @@ def latest_ytdlp_release(force: bool = False) -> str | None:
         return None
     try:
         return get_json(_YTDLP_API).get("tag_name")
-    except Exception as exc:
+    except (OSError, ValueError, http.client.HTTPException) as exc:
         logger.info("yt-dlp update check failed: %s", exc, exc_info=True)
         return None
 
@@ -167,7 +168,7 @@ def _ytdlp_release(asset: str) -> tuple[str, dict[str, str]]:
         rel = get_json(_YTDLP_API)
         tag = str(rel.get("tag_name"))
         assets = {a["name"]: a["browser_download_url"] for a in rel.get("assets", [])}
-    except Exception:
+    except (OSError, ValueError, KeyError, http.client.HTTPException):
         if not network.get().get("network.github_mirror"):
             raise
         # api.github.com is often blocked together with GitHub; mirrors serve the
@@ -206,6 +207,7 @@ def install_ytdlp(log: Log) -> bool:
         os.replace(tmp, os.path.join(target_root, exe_name))
         log(f"✅ yt-dlp {r.stdout.strip()} installed to {target_root}")
         return True
+    # an update failing must never break the app: reported, the old copy stays
     except Exception as exc:
         logger.exception("yt-dlp update failed")
         log(f"❌ Update failed: {exc}")

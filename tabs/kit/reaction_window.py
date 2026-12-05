@@ -11,7 +11,7 @@ from collections.abc import Callable
 
 from core.i18n import t_or
 from core.scaling import px
-from tabs.kit.tktyped import draw_image
+from tabs.kit.tktyped import draw_image, fullscreen
 
 
 class ReactionWindow(tk.Toplevel):
@@ -29,7 +29,7 @@ class ReactionWindow(tk.Toplevel):
         super().__init__(parent)
         self._frame, self._me, self._on_close = frame, me, on_close
         self.configure(bg="#000000")
-        self.attributes("-fullscreen", True)  # pyright: ignore[reportUnknownMemberType] - stub gap
+        fullscreen(self)
         self.canvas = tk.Canvas(self, bg="#000000", highlightthickness=0, cursor="none")
         self.canvas.pack(fill="both", expand=True)
         self._photo: tk.PhotoImage | None = None

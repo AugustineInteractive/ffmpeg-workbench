@@ -23,6 +23,7 @@ from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from enum import StrEnum
 from functools import partial
+from typing import NamedTuple
 
 from core import ass
 from core import ffmpeg as ff
@@ -326,11 +327,20 @@ def header_lines(info: ff.MediaInfo, labels: Labels) -> list[str]:
 
 # ── The text layer ───────────────────────────────────────────────────────────
 
+
+class _Corner(NamedTuple):
+    """One row of _CORNER_TAGS: ASS alignment, x side (1: right edge), y side (1: bottom)."""
+
+    alignment: int
+    right: int
+    bottom: int
+
+
 _CORNER_TAGS = {
-    Corner.BOTTOM_RIGHT: (3, 1, 1),  # (\an, x side: 1 = right edge, y side: 1 = bottom)
-    Corner.BOTTOM_LEFT: (1, 0, 1),
-    Corner.TOP_RIGHT: (9, 1, 0),
-    Corner.TOP_LEFT: (7, 0, 0),
+    Corner.BOTTOM_RIGHT: _Corner(3, 1, 1),  # (\an, x side: 1 = right edge, y side: 1 = bottom)
+    Corner.BOTTOM_LEFT: _Corner(1, 0, 1),
+    Corner.TOP_RIGHT: _Corner(9, 1, 0),
+    Corner.TOP_LEFT: _Corner(7, 0, 0),
 }
 
 

@@ -296,7 +296,7 @@ class Batch:
                 reason = self._make(ctx, src)
             except ff.CancelledError:
                 raise
-            except Exception as exc:
+            except Exception as exc:  # one bad file must not stop the batch: its reason is listed
                 logger.debug("work: best-effort step failed", exc_info=True)
                 reason = (str(exc).strip().splitlines() or [type(exc).__name__])[-1]
                 failed.append((src, reason))

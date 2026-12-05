@@ -148,9 +148,9 @@ class BeatSyncCutterTab(BaseTab):
         bt = tk.Frame(top)
         bt.pack(side="left", padx=px(6))
         for text, cmd in (
-            ("➕ Add clips", self._add),
-            ("🗑 Remove", self._remove),
-            ("🧹 Clear", self._clear),
+            (t_or("beat_sync.add_clips", "➕ Add clips"), self._add),
+            (t_or("beat_sync.remove", "🗑 Remove"), self._remove),
+            (t_or("beat_sync.clear", "🧹 Clear"), self._clear),
         ):
             tk.Button(bt, text=text, relief="flat", width=12, command=cmd).pack(
                 fill="x", pady=px(1)

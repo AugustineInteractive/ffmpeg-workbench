@@ -34,7 +34,7 @@ from core import (
 from core import scaling as _scaling
 from core.ffmpeg import version_of
 from core.hardware import open_in_explorer, reveal_file
-from core.i18n import t
+from core.i18n import t, t_or
 from core.paths import log_dir, resource_path
 from core.queue_manager import RenderQueueManager
 from core.scaling import px
@@ -228,7 +228,7 @@ class App(tk.Tk):
             return None
         self.stop_previews()
         page = self.pages.show(tid)
-        if self.sidebar.typing_in_search():
+        if self.sidebar.typing_in_search() or not self._focus_on_screen():
             page.focus_set()  # the keys (, and . step a frame) go to the tool now
         self.statusbar.show_ytdlp(tid is ToolId.VIDEO_DOWNLOADER)
         self.sidebar.set_active(tid)
@@ -251,8 +251,19 @@ class App(tk.Tk):
         tid = tool if isinstance(tool, ToolId) else tools.parse(tool)
         return self.pages.get(tid) if tid is not None else None
 
-    def set_status(self, message: str, color: str | None = None) -> None:
-        self.statusbar.set_status(message, color)
+    def _focus_on_screen(self) -> bool:
+        """The keyboard focus is in a widget that can be seen.  Switching tools
+        hides the old page, but the focus stayed in its box: the keys then
+        typed into a field nobody could see, and the tool's own keys
+        (, and . step a frame) didn't work."""
+        try:
+            focus = self.focus_get()
+            return focus is None or bool(focus.winfo_viewable())
+        except (tk.TclError, KeyError):  # focus in one of Tk's own windows (a menu)
+            return True
+
+    def set_status(self, message: str, colour: str | None = None) -> None:
+        self.statusbar.set_status(message, colour)
 
     def log_debug(self, message: str) -> None:
         if self.debug_mode.get():
@@ -309,7 +320,10 @@ class App(tk.Tk):
         tool = self.pages.current
         name = labels.tool(tool) if tool is not None else ""
         self.title(f"{APP_NAME}  ·  {name}  ·  {os.path.basename(path)}")
-        self.set_status(f"Loaded: {os.path.basename(path)}", color=self.skin["green"])
+        self.set_status(
+            t_or("app.status.loaded", "Loaded: {name}").format(name=os.path.basename(path)),
+            colour=self.skin["green"],
+        )
 
     def stop_previews(self) -> None:
         for page in self.pages.built():

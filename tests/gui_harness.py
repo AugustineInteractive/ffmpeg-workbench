@@ -55,20 +55,8 @@ _REAL_POPEN = subprocess.Popen
 _XVFB_PROC: subprocess.Popen | None = None
 
 
-def ensure_display() -> None:
-    """Point DISPLAY at a private Xvfb server (Linux/BSD only)."""
-    global _XVFB_PROC
-    if sys.platform.startswith("win") or sys.platform == "darwin":
-        return
-    if os.environ.get("CROSSFADER_TEST_USE_REAL_DISPLAY") == "1":
-        return
-    if _XVFB_PROC is not None:
-        return
-    xvfb = shutil.which("Xvfb")
-    if not xvfb:
-        if not os.environ.get("DISPLAY"):
-            raise RuntimeError("No DISPLAY and Xvfb is not installed")
-        return  # fall back to whatever display exists (e.g. CI's xvfb-run)
+def _start_xvfb(xvfb: str) -> tuple[subprocess.Popen[bytes], str]:
+    """A private Xvfb server and its display number."""
     rfd, wfd = os.pipe()
     proc = _REAL_POPEN(
         [
@@ -86,7 +74,13 @@ def ensure_display() -> None:
         stdout=subprocess.DEVNULL,
         stderr=subprocess.DEVNULL,
         stdin=subprocess.DEVNULL,
+        start_new_session=True,
     )
+    # a test run stopped from outside (a time limit, Ctrl+C twice, kill) never
+    # gets to _stop below: the app's watchdog ends the server then
+    from core import proc as _app_proc
+
+    _app_proc._tell_watchdog(f"+{proc.pid}")  # pyright: ignore[reportPrivateUsage]
     os.close(wfd)
     buf = b""
     deadline = time.monotonic() + 15
@@ -100,6 +94,24 @@ def ensure_display() -> None:
     if not num:
         proc.kill()
         raise RuntimeError("Xvfb failed to report a display number")
+    return proc, num
+
+
+def ensure_display() -> None:
+    """Point DISPLAY at a private Xvfb server (Linux/BSD only)."""
+    global _XVFB_PROC
+    if sys.platform.startswith("win") or sys.platform == "darwin":
+        return
+    if os.environ.get("CROSSFADER_TEST_USE_REAL_DISPLAY") == "1":
+        return
+    if _XVFB_PROC is not None:
+        return
+    xvfb = shutil.which("Xvfb")
+    if not xvfb:
+        if not os.environ.get("DISPLAY"):
+            raise RuntimeError("No DISPLAY and Xvfb is not installed")
+        return  # fall back to whatever display exists (e.g. CI's xvfb-run)
+    proc, num = _start_xvfb(xvfb)
     os.environ["DISPLAY"] = ":" + num
     os.environ.pop("WAYLAND_DISPLAY", None)
     _XVFB_PROC = proc
@@ -338,8 +350,11 @@ class Harness:
             return False
 
     def _procs_busy(self) -> bool:
+        from core import proc
+
+        watchdog = proc._state.watchdog  # pyright: ignore[reportPrivateUsage] - runs as long as the app
         with RECORDER.lock:
-            return any(p.poll() is None for p in RECORDER.procs)
+            return any(p.poll() is None for p in RECORDER.procs if p is not watchdog)
 
     def wait_idle(
         self, timeout: float = 300.0, settle: float = 0.4, extra: Callable[[], bool] | None = None

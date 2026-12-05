@@ -35,6 +35,32 @@ LAYOUTS = Labels(
 )
 
 
+#: the scopes' names and what they show, translated (core/ops/scopes.py keeps the English)
+SCOPE_NAMES = Labels(
+    "scopes.name",
+    {
+        "waveform": "Waveform (luma)",
+        "parade": "RGB parade",
+        "histogram": "Histogram (RGB)",
+        "vectorscope": "Vectorscope",
+        "falsecolor": "False colour (exposure)",
+    },
+)
+SCOPE_HELP = Labels(
+    "scopes.help",
+    {
+        "waveform": "Brightness across the frame. IRE scale: 0 = black, 100 = white; "
+        "anything flat at the top or bottom is clipped.",
+        "parade": "Red, green and blue waveforms side by side - level the three for a "
+        "neutral white balance.",
+        "histogram": "How many pixels sit at each level. Piled against an edge = clipping.",
+        "vectorscope": "Hue (angle) and saturation (distance from centre); the targets mark "
+        "the 75% colour bars. Skin tones sit near the line to the top left.",
+        "falsecolor": "Exposure map: blue = shadows, green = mid-tones, red = highlights.",
+    },
+)
+
+
 class VideoScopesTab(BaseTab):
     def __init__(self, parent: tk.Misc) -> None:
         super().__init__(parent)
@@ -66,7 +92,7 @@ class VideoScopesTab(BaseTab):
         for key, (label, *_rest) in sc.SCOPES.items():
             tk.Radiobutton(
                 pick,
-                text=label,
+                text=SCOPE_NAMES.get(key, label),
                 value=key,
                 variable=self.scope_var,
                 bg=CLR["bg"],
@@ -156,14 +182,14 @@ class VideoScopesTab(BaseTab):
         self.slider.configure(to=max(dur, 0.01))
         self.pos_var.set(dur * 0.25)
         self.picture.load(path, dur, dur * 0.25)
-        self.scope_view.set_filter(sc.SCOPES[self.scope_var.get()][1])
+        self.scope_view.set_filter(sc.SCOPES[self.scope_var.get()].chain)
         self.scope_view.load(path, dur, dur * 0.25)
         self.time_lbl.config(text=ff.format_time(dur * 0.25))
 
     def _scope_changed(self) -> None:
         key = self.scope_var.get()
-        self.help_lbl.config(text="ℹ  " + sc.SCOPES[key][3])
-        self.scope_view.set_filter(sc.SCOPES[key][1])
+        self.help_lbl.config(text="ℹ  " + SCOPE_HELP.get(key, sc.SCOPES[key].help))
+        self.scope_view.set_filter(sc.SCOPES[key].chain)
 
     def _moved(self) -> None:
         pos = float(self.pos_var.get())

@@ -467,15 +467,20 @@ def system_files() -> list:
 
 def debian_copyright(licence: bytes) -> str:
     """/usr/share/doc/<package>/copyright in Debian's machine-readable format."""
-    text = licence.decode("utf-8").split("\n\n", 1)[1]  # the terms, without the title line
-    body = "\n".join(f" {line}" if line.strip() else " ." for line in text.strip().splitlines())
+    del licence  # the full text is in /opt/<package>/LICENSE
     return (
         "Format: https://www.debian.org/doc/packaging-manuals/copyright-format/1.0/\n"
         f"Upstream-Name: {PKG}\nSource: {REPO_URL}\n\n"
-        "Files: *\nCopyright: 2026 The FFmpeg Workbench authors\nLicense: MIT\n\n"
+        "Files: *\nCopyright: 2026 WyldVeil\nLicense: PolyForm-Noncommercial-1.0.0\n\n"
         "Files: bin/* python/* libs/*\nCopyright: their authors\n"
         "License: various\n See /opt/{pkg}/THIRD_PARTY_NOTICES.md.\n\n"
-        f"License: MIT\n{body}\n"
+        "License: PolyForm-Noncommercial-1.0.0\n"
+        " Free for non-commercial purposes; any commercial use needs the copyright\n"
+        " holder's permission. Required Notice: Copyright 2026 WyldVeil\n"
+        " (https://github.com/WyldVeil/ffmpeg-workbench).\n"
+        " .\n"
+        " The full licence is in /opt/{pkg}/LICENSE and at\n"
+        " https://polyformproject.org/licenses/noncommercial/1.0.0\n"
     ).replace("{pkg}", PKG)
 
 
@@ -634,7 +639,7 @@ epoch={EPOCH}
 pkgdesc="{SUMMARY}"
 arch=('x86_64')
 url="{REPO_URL}"
-license=('MIT')
+license=('PolyForm-Noncommercial-1.0.0')
 depends=('glibc' 'libx11' 'libxft' 'libxcursor' 'fontconfig' 'freetype2' 'zlib')
 optdepends=('espeak-ng: offline voices for TTS Voice-Over'
             'fluidsynth: MIDIfier playback' 'xdg-utils: open folders')
@@ -659,7 +664,7 @@ Epoch:          {EPOCH}
 Version:        {APP_VERSION}
 Release:        1%{{?dist}}
 Summary:        {SUMMARY}
-License:        MIT
+License:        PolyForm-Noncommercial-1.0.0
 URL:            {REPO_URL}
 Requires:       libX11, libXft, libXcursor, fontconfig, freetype, zlib
 Recommends:     espeak-ng, fluidsynth

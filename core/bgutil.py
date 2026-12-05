@@ -35,6 +35,7 @@ builds the bundled copy: they import only the standard library.
 
 from __future__ import annotations
 
+import http.client
 import json
 import logging
 import os
@@ -308,7 +309,7 @@ def latest_release(force: bool = False) -> dict[str, Any] | None:
         return None
     try:
         return dict(updater.get_json(API_LATEST))
-    except Exception as exc:
+    except (OSError, ValueError, http.client.HTTPException) as exc:
         logger.info("bgutil update check failed: %s", exc, exc_info=True)
         return None
 
@@ -457,6 +458,7 @@ def update(log: Log, release: Mapping[str, Any] | None = None) -> bool:
         _swap(work, os.path.join(root, "bgutil"))
         log(f"✅ bgutil {got} installed")
         return True
+    # an update failing must never break the app: logged, the old copy stays
     except Exception as exc:
         logger.exception("bgutil update failed")
         shutil.rmtree(work, ignore_errors=True)

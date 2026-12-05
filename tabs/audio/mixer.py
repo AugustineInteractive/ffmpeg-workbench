@@ -23,7 +23,7 @@ from functools import partial
 from tkinter import messagebox, ttk
 from typing import Any
 
-from core.i18n import Labels, t
+from core.i18n import Labels, t, t_or
 from core.ops import mixer as mx
 from core.ops.shared import AUDIO_ONLY_EXTS
 from core.scaling import px
@@ -165,7 +165,7 @@ class AudioMixerTab(BaseTab):
             (t("mixer.fade_up_col"), 6),
             (t("mixer.fade_down_col"), 6),
             (t("mixer.loop_col"), 5),
-            ("Mute", 5),
+            (t_or("mixer.mute", "Mute"), 5),
             ("", 4),
         ]:
             tk.Label(

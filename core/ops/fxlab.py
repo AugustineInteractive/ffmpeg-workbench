@@ -839,6 +839,195 @@ def _motion_xray(v: Values, _w: int, _h: int) -> str:
     )
 
 
+# ── 1.4.5: ten more ──────────────────────────────────────────────────────────
+
+
+def _vhs(v: Values, w: int, h: int) -> str:
+    """A worn video tape: soft picture, colour bleeding sideways, grain, a
+    tracking band rolling down now and then, and PLAY in the corner."""
+    from core.filters import DrawText
+
+    wear = _n(v["wear"])
+    track = _n(v["tracking"])
+    out = (
+        f"gblur=sigma={0.6 + 1.2 * wear:.2f}:sigmaV=0.3,"
+        f"chromashift=cbh={int(2 + 6 * wear)}:crh={-int(2 + 6 * wear)},"
+        f"eq=saturation={1.25 - 0.35 * wear:.2f}:contrast=1.06:brightness=0.02,"
+        f"noise=alls={int(6 + 18 * wear)}:allf=t"
+    )
+    if track > 0:
+        band = "st(0,Y/H-mod(T*0.13,1.4)+0.2);lt(abs(ld(0)),0.035)"
+        shove = f"if({band},{track * 0.04:.4f}*W*sin(Y*0.9+T*40),0)"
+        out += f",{_geq(f'p(X+{shove},Y)')}"
+    if v["stamp"] == "show":
+        size = max(14, h // 18)
+        text = DrawText(
+            textfile=_text_file("PLAY  %{pts:hms}"),
+            font="mono",
+            fontsize=size,
+            fontcolor="white",
+            x=str(size),
+            y=str(size),
+            shadowx=2,
+            shadowy=2,
+            expansion="normal",
+        ).filter()
+        out += f",{text}"
+    return out
+
+
+#: retro screens' palettes, darkest to lightest
+_RETRO = {
+    "gameboy": ("#0f380f", "#306230", "#8bac0f", "#9bbc0f"),
+    "cga": ("#000000", "#ff55ff", "#55ffff", "#ffffff"),
+    "amber": ("#140800", "#5c3200", "#b36b00", "#ffb000"),
+    "virtualboy": ("#000000", "#550000", "#aa0000", "#ff0000"),
+}
+
+
+def _retro(v: Values, w: int, h: int) -> str:
+    """Chunky pixels in the four colours of an old handheld or computer screen."""
+    b = max(1, int(_n(v["block"])))
+    pal = [_hex(c) for c in _RETRO.get(str(v["palette"]), _RETRO["gameboy"])]
+
+    def ch(i: int) -> str:
+        c = [p[i] for p in pal]
+        return f"'if(lt(val,64),{c[0]},if(lt(val,128),{c[1]},if(lt(val,192),{c[2]},{c[3]})))'"
+
+    sw, sh = max(2, w // b // 2 * 2), max(2, h // b // 2 * 2)
+    return (
+        f"scale={sw}:{sh}:flags=area,hue=s=0,eq=contrast=1.15,format=rgb24,"
+        f"lutrgb=r={ch(0)}:g={ch(1)}:b={ch(2)},scale={w}:{h}:flags=neighbor"
+    )
+
+
+_CINEMA_RATIOS = {"r239": 2.39, "r200": 2.0, "r185": 1.85}
+
+
+def _cinema(v: Values, w: int, h: int) -> str:
+    """Black bars top and bottom for a wide film shape, with a film grade."""
+    grade = str(v["grade"])
+    look = {
+        "teal_orange": _teal_orange({"amount": 0.6}, w, h),
+        "warm": "colorbalance=rm=0.08:gm=0.02:bm=-0.08:rh=0.06:bh=-0.06,eq=saturation=1.1",
+        "cold": "colorbalance=rm=-0.06:bm=0.08:rs=-0.04:bs=0.06,eq=saturation=0.9",
+        "natural": "eq=contrast=1.05",
+    }.get(grade, "eq=contrast=1.05")
+    vig = _n(v["vignette"])
+    out = look + (f",vignette=angle={0.2 + 0.5 * vig:.2f}" if vig > 0 else "")
+    ratio = _CINEMA_RATIOS.get(str(v["ratio"]), 2.39)
+    bar = max(0, round((h - w / ratio) / 2))
+    if bar > 0:
+        out += (
+            f",drawbox=x=0:y=0:w=iw:h={bar}:t=fill:c=black"
+            f",drawbox=x=0:y=ih-{bar}:w=iw:h={bar}:t=fill:c=black"
+        )
+    return out
+
+
+def _light_leak(v: Values, _w: int, _h: int) -> str:
+    """Warm light spilling in from the edges and drifting, like film that let light in."""
+    a = _n(v["amount"])
+    sp = _n(v["speed"])
+    r, g, b = _hex(v["colour"])
+    blob = (
+        f"st(0,max(0,1-hypot(X/W-(0.05+0.25*sin(T*{0.35 * sp:.3f})),"
+        f"(Y/H-0.35-0.2*sin(T*{0.23 * sp:.3f}))*1.3)/0.55));"
+        f"st(1,max(0,1-hypot(X/W-(0.95-0.2*sin(T*{0.29 * sp:.3f}+1)),"
+        f"(Y/H-0.7)*1.4)/0.45));"
+        f"st(2,min(1,(ld(0)*ld(0)+0.8*ld(1)*ld(1))*{a:.3f}*(0.85+0.15*sin(T*{1.3 * sp:.3f}))));"
+    )
+
+    def screen(fn: str, c: int) -> str:
+        return f"'{blob}255-(255-{fn}(X,Y))*(255-{c}*ld(2))/255'"
+
+    return f"format=gbrp,geq=r={screen('r', r)}:g={screen('g', g)}:b={screen('b', b)}"
+
+
+def _chromatic(v: Values, _w: int, _h: int) -> str:
+    """Red and blue pulled apart towards the edges, as a cheap lens does."""
+    k = _n(v["strength"]) / 100
+    pulse = _n(v["pulse"])
+    amt = f"{k:.4f}*(1+{pulse:.3f}*sin(T*3))"
+
+    def at(sign: str) -> str:
+        return f"W/2+(X-W/2)*(1{sign}{amt}),H/2+(Y-H/2)*(1{sign}{amt})"
+
+    return f"format=gbrp,geq=r='r({at('-')})':g='g(X,Y)':b='b({at('+')})'"
+
+
+def _shake(v: Values, w: int, h: int) -> str:
+    """The camera shaking: a gentle handheld sway or an earthquake's jolts."""
+    a = _n(v["amount"])
+    sp = _n(v["speed"])
+    z = 1 + 0.12 * a
+    zw, zh = int(w * z) // 2 * 2, int(h * z) // 2 * 2
+    mx, my = (zw - w) / 2, (zh - h) / 2
+    if v["style"] == "earthquake":
+        dx = f"(random(1)*2-1)*if(lt(mod(t*{2 + 6 * sp:.2f},1),0.5),1,0.4)"
+        dy = f"(random(2)*2-1)*if(lt(mod(t*{2 + 6 * sp:.2f},1),0.5),1,0.4)"
+    else:
+        f = 0.6 + 2.4 * sp
+        dx = f"(0.6*sin(t*{f:.3f})+0.4*sin(t*{f * 2.3:.3f}+1))"
+        dy = f"(0.6*sin(t*{f * 1.3:.3f}+2)+0.4*sin(t*{f * 2.9:.3f}))"
+    return f"scale={zw}:{zh},crop={w}:{h}:x='{mx:.1f}+{mx:.1f}*{dx}':y='{my:.1f}+{my:.1f}*{dy}'"
+
+
+def _zoom_pulse(v: Values, _w: int, _h: int) -> str:
+    """The picture punching in on every beat, like a music video."""
+    a = _n(v["amount"])
+    per = 60 / max(30.0, _n(v["bpm"]))
+    phase = f"mod(T,{per:.4f})/{per:.4f}"
+    shape = f"exp(-{phase}*7)" if v["style"] == "kick" else f"(1-cos(2*PI*{phase}))/2"
+    z = f"(1+{a:.3f}*{shape})"
+    return _geq(f"p(W/2+(X-W/2)/{z},H/2+(Y-H/2)/{z})")
+
+
+def _heat_haze(v: Values, _w: int, _h: int) -> str:
+    """Air shimmering over hot ground."""
+    k = _n(v["strength"]) / 100
+    sp = 1 + 4 * _n(v["speed"])
+    rise = "(Y/H)*(Y/H)*1.6" if v["area"] == "from_bottom" else "1"
+    dx = f"{k:.4f}*W*{rise}*sin(Y/H*55+T*{sp * 4:.2f}+sin(X/W*17+T*{sp:.2f})*2)"
+    dy = f"{k / 2:.4f}*H*{rise}*sin(X/W*41-T*{sp * 3:.2f})"
+    return _geq(f"p(X+{dx},Y+{dy})")
+
+
+def _delay_grid(v: Values, w: int, h: int) -> str:
+    """The video in a grid, every tile a little behind the one before."""
+    n = max(2, min(4, int(_n(v["tiles"]))))
+    d = _n(v["delay"])
+    tw, th = max(2, w // n // 2 * 2), max(2, h // n // 2 * 2)
+    ins = "".join(f"[dg{i}]" for i in range(n * n))
+    tiles = ";".join(
+        f"[dg{i}]"
+        + (f"tpad=start_duration={d * i:.3f}:start_mode=clone," if i else "")
+        + f"scale={tw}:{th}[dh{i}]"
+        for i in range(n * n)
+    )
+    layout = "|".join(f"{(i % n) * tw}_{(i // n) * th}" for i in range(n * n))
+    outs = "".join(f"[dh{i}]" for i in range(n * n))
+    return f"split={n * n}{ins};{tiles};{outs}xstack=inputs={n * n}:layout={layout}:shortest=1"
+
+
+def _tiny_planet(v: Values, _w: int, _h: int) -> str:
+    """The picture wrapped round into a little planet - or a tunnel."""
+    zoom = _n(v["zoom"])
+    spin = _n(v["spin"])
+    across = "(ld(3)/(2*PI)+0.5)"
+    if v["style"] == "tunnel":
+        down = "clip(ld(2),0,1)"
+    else:
+        down = "clip(1-ld(2),0,1)"
+    expr = (
+        "st(0,X-W/2);st(1,Y-H/2);"
+        f"st(2,hypot(ld(0),ld(1))/(min(W,H)/2)*{1 / zoom:.4f});"
+        f"st(3,atan2(ld(1),ld(0))+{spin:.4f}*T);st(3,ld(3)-2*PI*floor(ld(3)/(2*PI)+0.5));"
+        f"p(clip({across}*W,0,W-1),clip({down}*(H-1),0,H-1))"
+    )
+    return _geq(expr)
+
+
 def _num(key: str, default: float, lo: float, hi: float, step: float = 0.01) -> Param:
     return Param(key, default, lo, hi, step)
 
@@ -1217,6 +1406,98 @@ EFFECTS: tuple[Effect, ...] = (
             _pick("show", "over", "over", "moving"),
         ),
         _motion_xray,
+    ),
+    # 1.4.5: ten more
+    Effect(
+        "vhs",
+        "stylize",
+        (
+            _num("wear", 0.5, 0.0, 1.0),
+            _num("tracking", 0.5, 0.0, 1.0),
+            _pick("stamp", "show", "show", "hide"),
+        ),
+        _vhs,
+    ),
+    Effect(
+        "retro",
+        "stylize",
+        (
+            _pick("palette", "gameboy", "gameboy", "cga", "amber", "virtualboy"),
+            _num("block", 4, 1, 16, 1),
+        ),
+        _retro,
+    ),
+    Effect(
+        "cinema",
+        "stylize",
+        (
+            _pick("ratio", "r239", "r239", "r200", "r185"),
+            _pick("grade", "teal_orange", "teal_orange", "warm", "cold", "natural"),
+            _num("vignette", 0.4, 0.0, 1.0),
+        ),
+        _cinema,
+    ),
+    Effect(
+        "light_leak",
+        "stylize",
+        (
+            _num("amount", 0.7, 0.1, 1.0),
+            _num("speed", 1.0, 0.1, 4.0),
+            _colour("colour", "#ff8a3d"),
+        ),
+        _light_leak,
+    ),
+    Effect(
+        "chromatic",
+        "distort",
+        (_num("strength", 1.5, 0.2, 6.0, 0.1), _num("pulse", 0.0, 0.0, 1.0)),
+        _chromatic,
+    ),
+    Effect(
+        "shake",
+        "distort",
+        (
+            _num("amount", 0.4, 0.05, 1.0),
+            _num("speed", 0.5, 0.0, 1.0),
+            _pick("style", "handheld", "handheld", "earthquake"),
+        ),
+        _shake,
+    ),
+    Effect(
+        "zoom_pulse",
+        "distort",
+        (
+            _num("amount", 0.12, 0.02, 0.4),
+            _num("bpm", 120, 40, 200, 1),
+            _pick("style", "kick", "kick", "smooth"),
+        ),
+        _zoom_pulse,
+    ),
+    Effect(
+        "heat_haze",
+        "distort",
+        (
+            _num("strength", 0.6, 0.1, 3.0, 0.1),
+            _num("speed", 0.5, 0.0, 1.0),
+            _pick("area", "from_bottom", "from_bottom", "everywhere"),
+        ),
+        _heat_haze,
+    ),
+    Effect(
+        "delay_grid",
+        "distort",
+        (_num("tiles", 2, 2, 4, 1), _num("delay", 0.2, 0.05, 1.0)),
+        _delay_grid,
+    ),
+    Effect(
+        "tiny_planet",
+        "distort",
+        (
+            _num("zoom", 1.0, 0.5, 2.0),
+            _num("spin", 0.0, -1.0, 1.0),
+            _pick("style", "planet", "planet", "tunnel"),
+        ),
+        _tiny_planet,
     ),
 )
 

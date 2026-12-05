@@ -25,11 +25,12 @@ from typing import TYPE_CHECKING
 
 from core import catalog, i18n, tools
 from core import settings as _settings
-from core.i18n import t
+from core.i18n import t, t_or
 from core.ops import youtube as yto
 from core.scaling import px
 from core.tools import ToolId
 from tabs.base_tab import CLR, UI_FONT, BaseTab
+from tabs.kit import labels
 from tabs.kit.contracts import AcceptsFiles, TakesLink
 from tabs.widgets import scroll_body
 
@@ -438,7 +439,7 @@ class StartTab(BaseTab):
                 spec = tools.spec(tid)
                 lbl = tk.Label(
                     self._recent,
-                    text=f"{spec.icon or '•'}  {spec.name}",
+                    text=f"{spec.icon or '•'}  {labels.tool(tid)}",
                     font=(UI_FONT, 10),
                     bg=CLR["bg"],
                     fg=CLR["accent"],
@@ -509,7 +510,7 @@ class StartTab(BaseTab):
             )
             self._tool_list(g.tools)
             return
-        self._section(self._results, "Goals")
+        self._section(self._results, t_or("start.goals", "Goals"))
         self._goal_grid()
 
     def _goal_grid(self) -> None:
@@ -626,8 +627,9 @@ class StartTab(BaseTab):
         ).pack(side="right", padx=px(12))
         text = tk.Frame(card, bg=CLR["panel"])
         text.pack(side="left", fill="both", expand=True, pady=px(8))
+        shown = labels.tool(info.id) if info is not None else name
         tk.Label(
-            text, text=name, font=(UI_FONT, 10, "bold"), bg=CLR["panel"], fg=CLR["fg"], anchor="w"
+            text, text=shown, font=(UI_FONT, 10, "bold"), bg=CLR["panel"], fg=CLR["fg"], anchor="w"
         ).pack(anchor="w")
         blurb = tk.Label(
             text,

@@ -13,11 +13,12 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import tkinter as tk
 from tkinter import messagebox, scrolledtext, ttk
 
 from core import ffmpeg as ff
-from core.i18n import t
+from core.i18n import Labels, t, t_or
 from core.ops import presets as pr
 from core.scaling import px
 from tabs.base_tab import CLR, MONO_FONT, UI_FONT, BaseTab, make_header
@@ -27,6 +28,20 @@ from tabs.widgets import SaveRow
 
 #: the category filter's "show every category" entry (the others are the presets' own)
 ALL_CATEGORIES = "All"
+
+
+#: the quick-insert buttons' names, translated (core/ops/presets.py keeps the English)
+SNIPPET_NAMES = Labels(
+    "presets.snippet",
+    {
+        "h_264": "H.264",
+        "h_265": "H.265",
+        "scale_1080p": "Scale 1080p",
+        "aac_audio": "AAC audio",
+        "copy_all": "Copy all",
+        "no_audio": "No audio",
+    },
+)
 
 
 class PresetManagerTab(BaseTab):
@@ -86,8 +101,12 @@ class PresetManagerTab(BaseTab):
 
         # Treeview
         cols = ("name", "category")
+        # the list and its scroll bar in a frame of their own: packed straight into
+        # *parent*, the buttons packed after them landed between the two
+        listing = tk.Frame(parent)
+        listing.pack(fill="both", expand=True)
         self.tree = ttk.Treeview(
-            parent, columns=cols, show="headings", selectmode="browse", height=20
+            listing, columns=cols, show="headings", selectmode="browse", height=20
         )
         self.tree.heading("name", text=t("presets.preset_name_col"))
         self.tree.heading("category", text=t("presets.category_col"))
@@ -96,9 +115,9 @@ class PresetManagerTab(BaseTab):
         self.tree.tag_configure("builtin", foreground="#888888")
         self.tree.tag_configure("custom", foreground="#EEEEEE")
 
-        tsb = linked_scrollbar(parent, self.tree)
-        self.tree.pack(side="left", fill="both", expand=True, padx=px(6, 0))
+        tsb = linked_scrollbar(listing, self.tree)
         tsb.pack(side="right", fill="y")
+        self.tree.pack(side="left", fill="both", expand=True, padx=px(6, 0))
         self.tree.bind("<<TreeviewSelect>>", self._on_select)
         self.tree.bind("<Double-Button-1>", lambda e: self._quick_run())
 
@@ -106,11 +125,11 @@ class PresetManagerTab(BaseTab):
         btn_f = tk.Frame(parent)
         btn_f.pack(fill="x", padx=px(6), pady=px(6))
         for txt, bg, cmd in [
-            ("▶ Quick Run", CLR["green"], self._quick_run),
-            ("🗑 Delete", "#3A3A3A", self._delete_selected),
-            ("📋 Duplicate", "#3A3A3A", self._duplicate),
-            ("📤 Export", "#3A3A3A", self._export_presets),
-            ("📥 Import", "#3A3A3A", self._import_presets),
+            (t_or("presets.quick_run", "▶ Quick Run"), CLR["green"], self._quick_run),
+            (t_or("presets.delete", "🗑 Delete"), "#3A3A3A", self._delete_selected),
+            (t_or("presets.duplicate", "📋 Duplicate"), "#3A3A3A", self._duplicate),
+            (t_or("presets.export", "📤 Export"), "#3A3A3A", self._export_presets),
+            (t_or("presets.import", "📥 Import"), "#3A3A3A", self._import_presets),
         ]:
             tk.Button(btn_f, text=txt, bg=bg, fg=CLR["fg"], font=(UI_FONT, 8), command=cmd).pack(
                 side="left", padx=px(2)
@@ -136,7 +155,7 @@ class PresetManagerTab(BaseTab):
                 "ed_cat_var",
                 ["Social", "Web", "Compression", "Archive", "Proxy", "Audio", "Custom"],
             ),
-            ("Description:", "ed_desc_var", None),
+            (t_or("presets.description", "Description:"), "ed_desc_var", None),
         ]
 
         for label, attr, choices in fields:
@@ -166,15 +185,17 @@ class PresetManagerTab(BaseTab):
             side="left"
         )
         tk.Label(
-            cmd_lbl,
-            text=t("presets.use_input_and_output_as_placeholders"),
+            ef,
+            text=t("presets.use_input_and_output_as_placeholders").strip(),
             fg=CLR["fgdim"],
             font=(UI_FONT, 8),
-        ).pack(side="left")
+            justify="left",
+            wraplength=px(300),
+        ).pack(anchor="w")
 
         self.ed_cmd_text = scrolledtext.ScrolledText(
-            ef, height=7, font=(MONO_FONT, 9), bg=CLR["bg"], fg="#00FF88", wrap="word"
-        )
+            ef, height=7, width=40, font=(MONO_FONT, 9), bg=CLR["bg"], fg="#00FF88", wrap="word"
+        )  # width: a starting size - the box fills the pane's width
         self.ed_cmd_text.pack(fill="x", pady=px(2))
 
         # Help examples
@@ -182,15 +203,16 @@ class PresetManagerTab(BaseTab):
             ef, text=f"  {t('presets.quick_insert_section')}  ", padx=px(8), pady=px(4)
         )
         help_lf.pack(fill="x", pady=px(4))
-        for label, snippet in pr.SNIPPETS:
+        for i, (label, snippet) in enumerate(pr.SNIPPETS):  # three to a row: they fit
+            code = re.sub(r"[^a-z0-9]+", "_", label.lower()).strip("_")
             tk.Button(
                 help_lf,
-                text=label,
+                text=SNIPPET_NAMES.get(code, label),
                 bg="#333",
                 fg=CLR["fg"],
                 font=(UI_FONT, 8),
                 command=lambda s=snippet: self._insert_snippet(s),
-            ).pack(side="left", padx=px(2))
+            ).grid(row=i // 3, column=i % 3, sticky="ew", padx=px(2), pady=px(1))
 
     def _build_preset_buttons(self, ef: tk.Frame) -> None:
         """Save, delete and test."""
@@ -231,17 +253,17 @@ class PresetManagerTab(BaseTab):
         run_row.pack(fill="x")
         tk.Label(run_row, text=t("webm_maker.input")).pack(side="left")
         self.run_src_var = tk.StringVar()
-        tk.Entry(run_row, textvariable=self.run_src_var, width=36, relief="flat").pack(
-            side="left", padx=px(4)
+        tk.Entry(run_row, textvariable=self.run_src_var, width=20, relief="flat").pack(
+            side="left", fill="x", expand=True, padx=px(4)
         )
         tk.Button(
             run_row, text="…", command=self._browse_run_src, width=2, cursor="hand2", relief="flat"
         ).pack(side="left")
 
         self.run_out_var = tk.StringVar()
-        SaveRow(run_lf, t("encode_queue.output_label"), self.run_out_var, kind="media").pack(
-            fill="x", pady=px(4)
-        )
+        out_row = SaveRow(run_lf, t("encode_queue.output_label"), self.run_out_var, kind="media")
+        out_row.entry.config(width=12)  # a narrow panel: the box still stretches to fill it
+        out_row.pack(fill="x", pady=px(4))
 
         self.btn_render = self.make_render_btn(run_lf, t("presets.run_now_button"), self._quick_run)
         self.btn_render.pack(pady=px(4), fill="x")

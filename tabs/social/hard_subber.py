@@ -67,9 +67,7 @@ class HardSubberTab(BaseTab):
         self.make_header(
             self,
             t("tab.hard_subber"),
-            t("hard_subber.subtitle")
-            if t("hard_subber.subtitle") != "hard_subber.subtitle"
-            else "Burn subtitles permanently into the picture.",
+            t_or("hard_subber.subtitle", "Burn subtitles permanently into the picture."),
             icon="💬",
         )
         body = scroll_body(self)

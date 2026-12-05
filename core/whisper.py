@@ -197,7 +197,7 @@ def download_model(
                 done += len(chunk)
                 if progress is not None:
                     progress(min(1.0, done / total))
-    except Exception:
+    except Exception:  # clean up the partial file whatever went wrong, then raise it again
         with contextlib.suppress(OSError):
             os.remove(part)
         raise

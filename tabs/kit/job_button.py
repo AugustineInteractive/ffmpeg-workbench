@@ -13,11 +13,11 @@ import time
 import tkinter as tk
 from collections.abc import Callable
 
-from core.i18n import t
+from core.i18n import t, t_or
 
 
 def cancel_label(percent: float | None = None) -> str:
-    label = t("btn.cancel") if t("btn.cancel") != "btn.cancel" else "Cancel"
+    label = t_or("btn.cancel", "Cancel")
     return f"{label}  {percent:.0f}%" if percent is not None else label
 
 

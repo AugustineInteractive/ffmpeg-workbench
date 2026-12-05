@@ -30,7 +30,7 @@ import threading
 import time
 from collections import OrderedDict, deque
 from collections.abc import Callable, Iterable, Mapping, Sequence
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from functools import partial
 from typing import IO, Any, Literal, cast, overload
 
@@ -421,7 +421,9 @@ def probe(path: str, *, use_cache: bool = True, timeout: float = 30.0) -> MediaI
     hit = _cached(key) if use_cache and key is not None else None
     if hit is not None:
         return hit
-    info = parse_probe_json(path, _run_ffprobe(path, timeout))
+    info = _measured_fps(
+        _mark_covers(parse_probe_json(path, _run_ffprobe(path, timeout)), timeout), timeout
+    )
     if key is not None:
         _remember(key, info)
     return info
@@ -461,6 +463,212 @@ def _run_ffprobe(path: str, timeout: float) -> dict[str, Any]:
     if not data.get("streams") and not data.get("format"):
         raise ProbeError("no media streams found")
     return data
+
+
+#: frame rates a measured one is rounded to when it is within 1 % of one
+_COMMON_FPS = (7.5, 10, 12, 15, 23.976, 24, 25, 29.97, 30, 48, 50, 59.94, 60, 100, 119.88, 120)
+
+
+def _measured_fps(info: MediaInfo, timeout: float) -> MediaInfo:
+    """The video's frame rate measured from its frames, when the file gives none
+    that can be right: WMV and some AVI/MKV files store no average rate, and the
+    other figure FFmpeg has is their clock (1000 "fps"), not the frames."""
+    v = info.video
+    if v is None or 0 < v.fps < 1000 or "://" in info.path:
+        return info
+    cmd = [ffprobe_path(), "-v", "error", "-select_streams", str(v.index), "-read_intervals"]
+    cmd += ["%+6", "-show_entries", "packet=pts_time", "-of", "csv=p=0", info.path]
+    try:
+        r = proc.run(cmd, timeout=timeout)
+    except errors.ProcessError:
+        return info
+    times = sorted(t for t in (_f(x.strip(",")) for x in str(r.stdout).split()) if t >= 0)
+    if not r.ok or len(times) < 3 or times[-1] <= times[0]:
+        return info
+    fps = (len(times) - 1) / (times[-1] - times[0])
+    near = min(_COMMON_FPS, key=lambda c: abs(c - fps))
+    fps = near if abs(near - fps) <= near * 0.01 else round(fps, 3)
+    streams = tuple(replace(s, fps=fps) if s.index == v.index else s for s in info.streams)
+    return replace(info, streams=streams)
+
+
+#: what a cover picture is stored as (a video that only holds a still picture
+#: for its first seconds still has a packet per frame, and isn't one of these)
+_PICTURE_CODECS = frozenset(("mjpeg", "png", "bmp", "gif", "webp", "tiff", "jpeg2000", "jpegls"))
+
+
+def _mark_covers(info: MediaInfo, timeout: float) -> MediaInfo:
+    """Treat a still picture stored as a video stream as the cover art it is.
+
+    MKV, AVI and WMV files keep a cover (a JPEG, often) as an ordinary
+    one-frame video stream, usually ahead of the real video, so "the video"
+    would be that picture: a solid frame and nothing else.  It shows itself
+    by having a single packet in the first seconds where the video has many
+    (a real video holding a still picture still has one per frame), and by
+    being a picture format."""
+    if len(info.video_streams) < 2 or "://" in info.path:
+        return info
+    cmd = [ffprobe_path(), "-v", "error", "-select_streams", "v", "-read_intervals", "%+5"]
+    cmd += ["-show_entries", "packet=stream_index", "-of", "csv=p=0", info.path]
+    try:
+        r = proc.run(cmd, timeout=timeout)
+    except errors.ProcessError:
+        return info
+    counts: dict[int, int] = {}
+    for line in str(r.stdout).split():
+        with contextlib.suppress(ValueError):
+            n = int(line.strip(","))
+            counts[n] = counts.get(n, 0) + 1
+    moving = [s.index for s in info.video_streams if counts.get(s.index, 0) > 2]
+    if not r.ok or not moving:
+        return info
+    stills = {
+        s.index
+        for s in info.video_streams
+        if counts.get(s.index, 0) <= 1 and s.codec in _PICTURE_CODECS
+    }
+    if not stills:
+        return info
+    streams = tuple(replace(s, attached_pic=True) if s.index in stills else s for s in info.streams)
+    return replace(info, streams=streams)
+
+
+# Inputs that never hold a cover before a video (stills, sound, text)
+_NO_COVER_EXTS = frozenset(
+    (
+        ".png",
+        ".jpg",
+        ".jpeg",
+        ".bmp",
+        ".tif",
+        ".tiff",
+        ".webp",
+        ".gif",
+        ".avif",
+        ".heic",
+        ".wav",
+        ".mp3",
+        ".flac",
+        ".m4a",
+        ".aac",
+        ".ogg",
+        ".opus",
+        ".srt",
+        ".ass",
+        ".vtt",
+        ".txt",
+        ".cube",
+    )
+)
+
+
+def skip_covers(args: list[str]) -> list[str]:
+    """*args* (an FFmpeg command) reading the real video of an input whose cover
+    picture comes first (see :func:`_mark_covers`): "the first video stream"
+    (``0:v``, ``[0:v]``, ``0:v:0``) names the video's own stream, and when FFmpeg
+    picks the streams itself the cover is left out.  Only inputs already probed
+    are looked at, so a command never waits for ffprobe; other inputs - every
+    file without such a cover - are left exactly as they were."""
+    if not args or not os.path.basename(args[0]).lower().startswith("ffmpeg"):
+        return args
+    picks: dict[int, tuple[int, list[int]]] = {}  # input no -> (video stream, covers)
+    at: dict[int, int] = {}  # input no -> position of its -i
+    k = -1
+    for i, a in enumerate(args[:-1]):
+        if a != "-i":
+            continue
+        k += 1
+        at[k] = i
+        path = args[i + 1]
+        if os.path.splitext(path)[1].lower() in _NO_COVER_EXTS:
+            continue
+        key = _probe_key(path) if os.path.isfile(path) else None
+        info = _cached(key) if key is not None else None
+        v = info.video if info is not None else None
+        if info is None or v is None:
+            continue
+        covers = [
+            s.index
+            for s in info.streams
+            if s.type == "video"
+            and s.attached_pic
+            and (s.index < v.index or not json_object(s.raw.get("disposition")).get("attached_pic"))
+        ]
+        if covers:
+            picks[k] = (v.index, covers)
+    if not picks:
+        return args
+    out = list(args)
+
+    def _spec(m: re.Match[str]) -> str:
+        n = int(m.group(2))
+        if n not in picks:
+            return m.group(0)
+        return f"{m.group(1)}{n}:{picks[n][0]}{m.group(3) or ''}"
+
+    ref = re.compile(r"(^|\[)(\d+):v(?::0)?(\?|\])?(?=$|[^\w:])")
+    maps = False
+    for i, a in enumerate(out):
+        if a == "-map" and i + 1 < len(out):
+            maps = True
+            out[i + 1] = (
+                ref.sub(_spec, out[i + 1]) if not out[i + 1].startswith("[") else out[i + 1]
+            )
+        elif i > 0 and out[i - 1] in ("-filter_complex", "-lavfi"):
+            out[i] = re.sub(r"(\[)(\d+):v(?::0)?(\])", _spec, a)
+    if not maps:  # FFmpeg picks: the cover isn't one of the choices
+        for n in sorted(picks, reverse=True):
+            discard = [x for c in picks[n][1] for x in (f"-discard:{c}", "all")]
+            out[at[n] : at[n]] = discard
+    return out
+
+
+#: single pictures: seeking in one gives no frame at all (a JPEG not even at 0 s,
+#: FFmpeg 9.0.2), and there is nothing to seek to (GIF, WebP and AVIF can move)
+_STILL_EXTS = frozenset((".jpg", ".jpeg", ".jfif", ".jpe", ".png", ".bmp", ".tif", ".tiff"))
+
+
+def _inputs(args: list[str]) -> list[tuple[int, int]]:
+    """Each input of an FFmpeg command: (where its options start, where its -i is)."""
+    out: list[tuple[int, int]] = []
+    start = 1
+    i = 1
+    while i < len(args) - 1:
+        if args[i] == "-i":
+            out.append((start, i))
+            start = i + 2
+            i += 2
+            continue
+        i += 1
+    return out
+
+
+def still_seeks(args: list[str]) -> list[str]:
+    """*args* without the seek before a single still picture (not looped):
+    with one, FFmpeg gives no frame at all."""
+    out = list(args)
+    for start, at in reversed(_inputs(out)):
+        path = out[at + 1]
+        opts = out[start:at]
+        if os.path.splitext(path)[1].lower() not in _STILL_EXTS or "-loop" in opts:
+            continue
+        if "-ss" in opts:
+            k = start + opts.index("-ss")
+            del out[k : k + 2]
+    return out
+
+
+def adjust_command(args: list[str]) -> list[str]:
+    """What every FFmpeg command gets just before it starts (core.proc.spawn):
+    the video, not a cover picture (:func:`skip_covers`), and no seek in a
+    still picture (:func:`still_seeks`).  (A local playlist can't reach the
+    network: FFmpeg's own HLS and DASH readers keep a local file's parts local.)"""
+    if not args or not os.path.basename(args[0]).lower().startswith("ffmpeg"):
+        return args
+    return still_seeks(skip_covers(args))
+
+
+proc.set_rewrite(adjust_command)
 
 
 def try_probe(path: str, *, use_cache: bool = True, timeout: float = 30.0) -> MediaInfo | None:
@@ -794,6 +1002,7 @@ class _Reader:
         if self._on_progress:
             try:
                 self._on_progress(p)
+            # the caller's callback: a bug in it must not stop the program running
             except Exception:
                 logger.exception("on_progress callback failed")
 
@@ -833,7 +1042,7 @@ class _Reader:
         finally:
             try:
                 stream.close()
-            except Exception:
+            except OSError:
                 logger.debug("_pump: best-effort step failed", exc_info=True)
 
 
@@ -842,7 +1051,7 @@ def _expected_duration(argv: list[str], duration: float | None) -> float | None:
         return duration
     try:
         return guess_output_duration(argv)
-    except Exception:
+    except Exception:  # an estimate for the progress bar: never stop a run over it
         logger.debug("run: best-effort step failed", exc_info=True)
         return None
 
@@ -875,7 +1084,7 @@ def _wait(
 def _asked_to_stop(cancel: Callable[[], bool]) -> bool:
     try:
         return bool(cancel())
-    except Exception:
+    except Exception:  # the caller's callback: a bug in it must not stop the program running
         logger.exception("cancel callback failed")
         return False
 

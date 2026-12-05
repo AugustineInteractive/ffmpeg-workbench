@@ -31,10 +31,12 @@ from __future__ import annotations
 import logging
 import os
 import sys
-from collections.abc import Callable
-from typing import Any, Protocol, overload
+from collections.abc import Callable, Sequence
+from dataclasses import dataclass
+from typing import Any, Protocol, cast, overload
 
 from core import proc as _proc
+from core.ui import tk_error
 
 TkCall = Callable[..., Any]
 
@@ -59,15 +61,23 @@ logger = logging.getLogger("crossfader.scaling")
 BASE_DPI = 96.0
 MIN_FACTOR, MAX_FACTOR = 0.75, 4.0
 
-_factor = 1.0
-_override: float | None = None  # set by prepare()
-_saved_xenv: str | None = None  # XENVIRONMENT before prepare() changed it
-_changed_xenv = False
+
+@dataclass
+class _State:
+    """This module's state: set as the program runs (one object, no globals)."""
+
+    factor: float = 1.0
+    override: float | None = None  # set by prepare()
+    saved_xenv: str | None = None  # XENVIRONMENT before prepare() changed it
+    changed_xenv: bool = False
+
+
+_state = _State()
 
 
 def factor() -> float:
     """Screen pixels per design pixel (1.0 at 100 %, 2.0 at 200 %)."""
-    return _factor
+    return _state.factor
 
 
 @overload
@@ -94,37 +104,37 @@ def px(*values: Any) -> Any:  # type: ignore[misc]
     if len(values) == 1:
         v = values[0]
         if isinstance(v, (tuple, list)):
-            return tuple(_one(x) for x in v)  # pyright: ignore[reportUnknownVariableType, reportUnknownArgumentType] - px's overloads type the result
+            pair: Sequence[float] = cast("Sequence[float]", v)  # px's overloads type the result
+            return tuple(_one(x) for x in pair)
         return _one(v)
     return tuple(_one(x) for x in values)
 
 
 def _one(v: float) -> float:
-    if _factor == 1.0 or not v:
+    if _state.factor == 1.0 or not v:
         return v
     if isinstance(v, int):
-        r = round(v * _factor)
+        r = round(v * _state.factor)
         if r == 0:
             r = 1 if v > 0 else -1
         return r
-    return v * _factor
+    return v * _state.factor
 
 
 def scale_drawing(canvas: _Scalable, tag: str = "all") -> None:
     """Grow canvas items drawn at fixed design coordinates (a swatch, an
     icon) to screen size in one go.  Text keeps its font, which is already
     the right size; line widths do not change, so give those with px()."""
-    if _factor != 1.0:
-        canvas.scale(tag, 0, 0, _factor, _factor)
+    if _state.factor != 1.0:
+        canvas.scale(tag, 0, 0, _state.factor, _state.factor)
 
 
 def set_factor(value: float) -> None:
     """Set the factor directly (tests, and :func:`apply`)."""
-    global _factor
     value = float(value)
     if abs(value - 1.0) < 0.05:
         value = 1.0
-    _factor = min(MAX_FACTOR, max(MIN_FACTOR, value))
+    _state.factor = min(MAX_FACTOR, max(MIN_FACTOR, value))
 
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -229,7 +239,7 @@ def xft_dpi() -> float | None:
             lib.XCloseDisplay(dpy)
         value = float(raw.decode("ascii", "replace")) if raw else 0.0
         return value if value > 0 else None
-    except Exception:
+    except (OSError, AttributeError, ValueError):
         logger.debug("could not read Xft.dpi", exc_info=True)
         return None
 
@@ -246,7 +256,6 @@ def _set_xft_dpi(dpi: float) -> None:
     """Make Xft (and so Tk's fonts) use *dpi*: XENVIRONMENT names a resource
     file that Xlib merges over the server's resources.  Whatever that file
     would otherwise have been is copied in first, so nothing else changes."""
-    global _saved_xenv, _changed_xenv
     from core.paths import cache_dir
 
     original = os.environ.get("XENVIRONMENT")
@@ -266,31 +275,30 @@ def _set_xft_dpi(dpi: float) -> None:
     with open(path, "w", encoding="utf-8") as fh:
         fh.write(text.rstrip("\n") + ("\n" if text else ""))
         fh.write(f"Xft.dpi: {dpi:g}\n")
-    _saved_xenv = original
-    _changed_xenv = True
+    _state.saved_xenv = original
+    _state.changed_xenv = True
     os.environ["XENVIRONMENT"] = path
 
 
 def prepare() -> None:
     """Call before the Tk root is created: works out whether the scale must
     be overridden and, on Linux, sets the font DPI to match."""
-    global _override
-    _override = _requested_scale()
-    if _override is None and _is_x11():
+    _state.override = _requested_scale()
+    if _state.override is None and _is_x11():
         dpi = xft_dpi()
         ws = window_scale()
         if ws > 1 and (dpi or BASE_DPI) < BASE_DPI * ws * 0.9:
             # Window scaling with the font DPI left alone (Xfce, MATE): GTK
             # apps multiply the two, so do the same
-            _override = ws * (dpi or BASE_DPI) / BASE_DPI
+            _state.override = ws * (dpi or BASE_DPI) / BASE_DPI
         elif dpi is None:
-            _override = _env_scale()
-    if _override is None or not _is_x11():
+            _state.override = _env_scale()
+    if _state.override is None or not _is_x11():
         return
     try:
-        _set_xft_dpi(BASE_DPI * _override)
+        _set_xft_dpi(BASE_DPI * _state.override)
     except OSError:
-        logger.warning("could not apply ui_scale %s to fonts", _override, exc_info=True)
+        logger.warning("could not apply ui_scale %s to fonts", _state.override, exc_info=True)
 
 
 def apply(root: _HasTk) -> float:
@@ -298,31 +306,31 @@ def apply(root: _HasTk) -> float:
     factor used by :func:`px`.  Returns the factor."""
     tk_call = root.tk.call
     if sys.platform == "darwin":
-        value = _override or 1.0
-        if _override:
-            tk_call("tk", "scaling", float(tk_call("tk", "scaling")) * _override)
+        value = _state.override or 1.0
+        if _state.override:
+            tk_call("tk", "scaling", float(tk_call("tk", "scaling")) * _state.override)
     elif sys.platform.startswith("win"):
-        if _override:
-            tk_call("tk", "scaling", BASE_DPI * _override / 72.0)
+        if _state.override:
+            tk_call("tk", "scaling", BASE_DPI * _state.override / 72.0)
         value = float(tk_call("tk", "scaling")) * 72.0 / BASE_DPI
     else:
-        dpi = xft_dpi() if not _override else BASE_DPI * _override
+        dpi = xft_dpi() if not _state.override else BASE_DPI * _state.override
         if not dpi:
             dpi = float(tk_call("tk", "scaling")) * 72.0  # Xft's own fallback: the screen DPI
         tk_call("tk", "scaling", dpi / 72.0)
         value = dpi / BASE_DPI
         _undo_tk_font_doubling(tk_call)
-        if _changed_xenv:
+        if _state.changed_xenv:
             # Fonts read the resources once, on first use: make sure that has
             # happened, then stop passing the file on to programs we start.
             try:
                 tk_call("font", "measure", "TkDefaultFont", "M")
-            except Exception:
+            except tk_error():
                 logger.debug("apply: best-effort step failed", exc_info=True)
             _restore_xenvironment()
     set_factor(value)
-    logger.info("UI scale %.2f", _factor)
-    return _factor
+    logger.info("UI scale %.2f", _state.factor)
+    return _state.factor
 
 
 def _undo_tk_font_doubling(tk_call: TkCall) -> None:
@@ -331,7 +339,7 @@ def _undo_tk_font_doubling(tk_call: TkCall) -> None:
     here, so put them back to their normal point sizes."""
     try:
         factor_ = int(tk_call("::tk::FontScalingFactor"))
-    except Exception:
+    except (ValueError, tk_error()):
         logger.debug("_undo_tk_font_doubling: best-effort step failed", exc_info=True)
         return
     if factor_ <= 1:
@@ -343,15 +351,14 @@ def _undo_tk_font_doubling(tk_call: TkCall) -> None:
         try:
             size = int(tk_call("font", "configure", name, "-size"))
             tk_call("font", "configure", name, "-size", round(size / factor_))
-        except Exception:
+        except (ValueError, tk_error()):
             logger.debug("_undo_tk_font_doubling: best-effort step failed", exc_info=True)
             continue
 
 
 def _restore_xenvironment() -> None:
-    global _changed_xenv
-    if _saved_xenv is None:
+    if _state.saved_xenv is None:
         os.environ.pop("XENVIRONMENT", None)
     else:
-        os.environ["XENVIRONMENT"] = _saved_xenv
-    _changed_xenv = False
+        os.environ["XENVIRONMENT"] = _state.saved_xenv
+    _state.changed_xenv = False

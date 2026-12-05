@@ -18,7 +18,7 @@ from typing import TYPE_CHECKING
 from core import ffmpeg as ff
 from core import loudness as ln
 from core import tasks
-from core.i18n import Labels, t
+from core.i18n import Labels, t, t_or
 from core.ops.shared import audio_filter_cmd
 from core.scaling import px
 from tabs import common
@@ -30,7 +30,7 @@ if TYPE_CHECKING:
 
 
 #: how ln.TARGETS is shown (in the current language)
-TARGET_LABELS = Labels("loudness.targets", {k: v[0] for k, v in ln.TARGETS.items()})
+TARGET_LABELS = Labels("loudness.targets", {k: v.label for k, v in ln.TARGETS.items()})
 
 
 class LoudnessNormTab(BaseTab):
@@ -70,7 +70,7 @@ class LoudnessNormTab(BaseTab):
         for col, (label, var) in enumerate(
             (
                 ("Loudness (LUFS)", self.i_var),
-                ("True peak (dBTP)", self.tp_var),
+                (t_or("loudness.true_peak_dbtp", "True peak (dBTP)"), self.tp_var),
                 ("Range (LU)", self.lra_var),
             )
         ):

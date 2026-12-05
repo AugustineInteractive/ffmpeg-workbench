@@ -1,5 +1,5 @@
 """
-core/ops/region_blur.py - command builders for tabs/visuals/region_blur.py (also used by core/cli.py).
+core/ops/region_blur.py - command builders for tabs/visuals/region_blur.py (also used by core/cli/).
 
 Pure functions: values in, FFmpeg arguments out - no widgets, no Tk.
 """

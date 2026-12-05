@@ -30,10 +30,10 @@ agree that:
 
 FFmpeg Workbench and the tools it includes (FFmpeg, yt-dlp, Deno,
 bgutil-ytdlp-pot-provider and the rest listed in THIRD_PARTY_NOTICES.md) are
-provided "as is", without warranty of any kind, as the MIT licence in LICENSE
-says. Neither the authors of FFmpeg Workbench nor the authors of those tools
+provided "as is", without warranty of any kind: see "No Liability" in the
+licence in LICENSE, and the bundled tools' own licences. Neither the authors of FFmpeg Workbench nor the authors of those tools
 are liable for how you use them, for any content you obtain or produce with
 them, or for any claim arising from that use.
 
-This notice is about how the app is used. It doesn't change the MIT licence of
-the app's own code (see LICENSE) or the licences of the included tools.
+This notice is about how the app is used. It doesn't change the licence of
+the app's own code (PolyForm Noncommercial 1.0.0, see LICENSE) or the licences of the included tools.

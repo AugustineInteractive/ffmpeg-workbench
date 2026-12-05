@@ -223,11 +223,11 @@ def test_tts_build_cmd_video_keeps_length(media, outdir, tmp_path):
     not (shutil.which("espeak-ng") or shutil.which("espeak")), reason="no offline voice"
 )
 def test_tts_offline_standalone(ui, outdir):
-    from tabs.audio import tts as tts_tab
+    from tabs.audio.tts import shared as tts_tab
 
     ui.reset()
     tab = ui.open("TTS Voice-Over")
-    tab._engine_var.set(tts_tab._engine_system())
+    tab._engine_var.set(tts_tab.engine_system())
     tab.text_box.delete("1.0", "end")
     tab.text_box.insert("1.0", "Testing the offline voice. One, two, three.")
     tab.mode_var.set("standalone")

@@ -93,8 +93,8 @@ class SequencerTab(BaseTab):
             ("➕ Add", self._add),
             ("⬆", lambda: self._move(-1)),
             ("⬇", lambda: self._move(1)),
-            ("🗑 Remove", self._remove),
-            ("🧹 Clear", self._clear),
+            (t_or("sequencer.remove", "🗑 Remove"), self._remove),
+            (t_or("sequencer.clear", "🧹 Clear"), self._clear),
         ):
             tk.Button(bt, text=text, relief="flat", command=cmd).pack(side="left", padx=px(2))
         self.total_lbl = tk.Label(bt, text="", fg=CLR["accent"])

@@ -24,6 +24,7 @@ import logging
 import tkinter as tk
 import weakref
 from collections.abc import Callable
+from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
 from core import ffmpeg as ff
@@ -45,7 +46,16 @@ TYPING_CLASSES = {"Entry", "TEntry", "Text", "Spinbox", "TSpinbox", "TCombobox",
 _Entry = tuple[Callable[[int], None], Callable[[], float]]
 _steppers: weakref.WeakKeyDictionary[tk.Misc, _Entry] = weakref.WeakKeyDictionary()
 _order: list[weakref.ref[tk.Misc]] = []  # in registration order
-_last: weakref.ref[tk.Misc] | None = None
+
+
+@dataclass
+class _State:
+    """This module's state: set as the program runs (one object, no globals)."""
+
+    last: weakref.ref[tk.Misc] | None = None
+
+
+_state = _State()
 
 
 def fps_of(path: str | None) -> float:
@@ -91,8 +101,7 @@ def _clicked(event: tk.Event[tk.Misc]) -> None:
 
 def touch(widget: tk.Misc) -> None:
     """Make *widget* the one the keys move (it was just used)."""
-    global _last
-    _last = weakref.ref(widget)
+    _state.last = weakref.ref(widget)
 
 
 FpsSource = float | Callable[[], float] | object
@@ -136,14 +145,14 @@ def _inside(widget: tk.Misc, ancestor: tk.Misc) -> bool:
 def _usable(widget: tk.Misc, page: tk.Misc) -> bool:
     try:
         return bool(widget.winfo_exists() and widget.winfo_viewable() and _inside(widget, page))
-    except Exception:
+    except tk.TclError:
         logger.debug("_usable: best-effort step failed", exc_info=True)
         return False
 
 
 def target(page: tk.Misc) -> tk.Misc | None:
     """The control the keys would move on *page* (None if there is none)."""
-    last = _last() if _last is not None else None
+    last = _state.last() if _state.last is not None else None
     if last is not None and _usable(last, page):
         return last
     for ref in list(_order):
@@ -160,7 +169,7 @@ def on_key(app: tk.Misc, event: object, direction: int, second: bool = False) ->
     """Key handler for the main window: , and . (*second*: with Shift)."""
     try:
         focus = app.focus_get()
-    except Exception:
+    except (tk.TclError, KeyError):
         logger.debug("on_key: best-effort step failed", exc_info=True)
         focus = None
     if focus is not None and focus.winfo_class() in TYPING_CLASSES:

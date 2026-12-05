@@ -1,5 +1,5 @@
 """
-core/ops/frame_extractor.py - command builders for tabs/social/frame_extractor.py (also used by core/cli.py).
+core/ops/frame_extractor.py - command builders for tabs/social/frame_extractor.py (also used by core/cli/).
 
 Pure functions: values in, FFmpeg arguments out - no widgets, no Tk.
 """

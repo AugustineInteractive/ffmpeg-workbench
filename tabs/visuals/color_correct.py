@@ -12,7 +12,7 @@ import tkinter as tk
 from functools import partial
 from tkinter import ttk
 
-from core.i18n import Choices, t
+from core.i18n import Choices, Labels, t, t_or
 from core.ops import color_correct as cc
 from core.ops.shared import RenderJob
 from core.scaling import px
@@ -20,11 +20,35 @@ from tabs import common
 from tabs.base_tab import CLR, UI_FONT, BaseTab
 from tabs.widgets import CompareView, FileRow, output_section, scroll_body
 
+#: the sliders' names, translated (core/ops/color_correct.py keeps the English)
+CONTROL_NAMES = Labels(
+    "color_correct.control",
+    {
+        "exposure": "Exposure (stops)",
+        "contrast": "Contrast",
+        "brightness": "Brightness",
+        "gamma": "Gamma (midtones)",
+        "blacks": "Blacks",
+        "shadows": "Shadows",
+        "highlights": "Highlights",
+        "whites": "Whites",
+        "temperature": "Temperature (cool / warm)",
+        "tint": "Tint (green / magenta)",
+        "saturation": "Saturation",
+        "vibrance": "Vibrance",
+        "hue": "Hue rotate (degrees)",
+        "sharpen": "Sharpen",
+    },
+)
+
 GROUPS = [
-    ("Light", ("exposure", "contrast", "brightness", "gamma")),
-    ("Tone", ("blacks", "shadows", "highlights", "whites")),
-    ("Colour", ("temperature", "tint", "saturation", "vibrance", "hue")),
-    ("Detail", ("sharpen",)),
+    (t_or("color_correct.light", "Light"), ("exposure", "contrast", "brightness", "gamma")),
+    (t_or("color_correct.tone", "Tone"), ("blacks", "shadows", "highlights", "whites")),
+    (
+        t_or("color_correct.colour", "Colour"),
+        ("temperature", "tint", "saturation", "vibrance", "hue"),
+    ),
+    (t_or("color_correct.detail", "Detail"), ("sharpen",)),
 ]
 
 
@@ -32,7 +56,7 @@ GROUPS = [
 LOOKS = Choices("color_correct.looks", cc.LOOKS)
 
 
-class ColorCorrectorTab(BaseTab):
+class ColourCorrectorTab(BaseTab):
     def __init__(self, parent: tk.Misc) -> None:
         super().__init__(parent)
         self.src_var = tk.StringVar()
@@ -115,7 +139,8 @@ class ColorCorrectorTab(BaseTab):
     def _group(self, parent: tk.Misc, title: str, keys: tuple[str, ...]) -> tk.LabelFrame:
         lf = tk.LabelFrame(parent, text=f"  {title}  ", padx=px(10), pady=px(4))
         for row, key in enumerate(keys):
-            label, lo, hi, default, res = cc.CONTROLS[key]
+            _english, lo, hi, default, res = cc.CONTROLS[key]
+            label = CONTROL_NAMES.get(key, _english)
             var = tk.DoubleVar(value=default)
             self.vars[key] = var
             self.form_row(

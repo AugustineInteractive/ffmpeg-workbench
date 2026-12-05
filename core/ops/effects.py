@@ -1,5 +1,5 @@
 """
-core/ops/effects.py - the filters and commands of Special Effects (tabs/visuals/effects.py).
+core/ops/effects.py - the filters and commands of Special Effects (tabs/visuals/effects/).
 
 Values in, filter graphs and FFmpeg arguments out - no widgets, no Tk (one
 probe, first_visible_time, runs FFmpeg to find the end of a black opening).
@@ -13,6 +13,7 @@ from dataclasses import dataclass
 
 from core import ffmpeg as ff
 from core import filters as fl
+from core.errors import ProcessError
 
 logger = logging.getLogger("crossfader.ops.effects")
 
@@ -43,7 +44,7 @@ def first_visible_time(path: str, scan: float = 10.0) -> float:
         )
         m = re.search(r"black_start:0(?:\.0+)?\s+black_end:([\d.]+)", r.stderr or "")
         return float(m.group(1)) + 0.05 if m else 0.0
-    except Exception:
+    except (ProcessError, OSError, ValueError):
         logger.debug("_first_visible_time: best-effort step failed", exc_info=True)
         return 0.0
 

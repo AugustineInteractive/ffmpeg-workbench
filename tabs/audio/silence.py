@@ -18,7 +18,7 @@ from typing import TYPE_CHECKING
 
 from core import ffmpeg as ff
 from core import tasks
-from core.i18n import t
+from core.i18n import t, t_or
 from core.ops import silence as sil
 from core.ops.shared import AUDIO_ONLY_EXTS
 from core.scaling import px
@@ -63,9 +63,21 @@ class SilenceTab(BaseTab):
         )
         for col, (label, var, hint) in enumerate(
             (
-                ("Silence below (dB)", self.thr_var, "-30 noisy room … -45 studio"),
-                ("Shortest pause (s)", self.min_var, "pauses shorter than this stay"),
-                ("Keep around speech (s)", self.pad_var, "breathing room"),
+                (
+                    t_or("silence.silence_below_db", "Silence below (dB)"),
+                    self.thr_var,
+                    t_or("silence.30_noisy_room_45_studio", "-30 noisy room … -45 studio"),
+                ),
+                (
+                    t_or("silence.shortest_pause_s", "Shortest pause (s)"),
+                    self.min_var,
+                    t_or("silence.pauses_shorter_than_this_stay", "pauses shorter than this stay"),
+                ),
+                (
+                    t_or("silence.keep_around_speech_s", "Keep around speech (s)"),
+                    self.pad_var,
+                    t_or("silence.breathing_room", "breathing room"),
+                ),
             )
         ):
             tk.Label(opt, text=label).grid(row=0, column=col, sticky="w", padx=px(6))

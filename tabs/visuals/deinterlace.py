@@ -20,7 +20,7 @@ import tkinter as tk
 from tkinter import ttk
 
 from core import ffmpeg as ff
-from core.i18n import Labels, t
+from core.i18n import Labels, t, t_or
 from core.ops.deinterlace import deinterlace_chain
 from core.ops.shared import RenderJob
 from core.scaling import px
@@ -74,7 +74,9 @@ class DeinterlaceTab(BaseTab):
         self.src_row.pack(fill="x", padx=px(20), pady=px(10, 2))
         self.info_lbl = tk.Label(body, text="", fg=CLR["fgdim"], anchor="w")
         self.info_lbl.pack(fill="x", padx=px(20))
-        self.compare = CompareView(body, 400, 225, after_label="Deinterlaced")
+        self.compare = CompareView(
+            body, 400, 225, after_label=t_or("deinterlace.deinterlaced", "Deinterlaced")
+        )
         self.compare.pack(pady=px(4))
         opt = tk.LabelFrame(body, text=t("deinterlace.deinterlace"), padx=px(12), pady=px(8))
         opt.pack(fill="x", padx=px(20), pady=px(4))

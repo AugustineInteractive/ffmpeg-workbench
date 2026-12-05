@@ -31,7 +31,7 @@ import threading
 import time
 from collections.abc import Callable, Generator, Iterator, Mapping, Sequence
 from dataclasses import dataclass
-from typing import IO, Any, AnyStr, Generic, Literal, overload
+from typing import IO, Any, AnyStr, Generic, Literal, cast, overload
 
 from core.errors import Cancelled, ProcessError, ProcessTimeout, ProgramNotFound, StartError
 from core.procenv import child_env
@@ -69,15 +69,35 @@ CREATE_NO_WINDOW = 0x08000000 if IS_WINDOWS else 0  # no console window flashing
 
 _BELOW_NORMAL_PRIORITY_CLASS = 0x00004000
 _NICE = 10  # how much nicer a low-priority job's programs are (POSIX)
-_low = False  # programs started for queue jobs run at low priority
+
+
+@dataclass
+class _State:
+    """This module's state: set as the program runs (one object, no globals)."""
+
+    low: bool = False  # programs started for queue jobs run at low priority
+    rewrite: Callable[[list[str]], list[str]] | None = None
+    watchdog: subprocess.Popen[bytes] | None = None
+    watchdog_tried: bool = False
+    win_job: int | None = None  # the Windows job object's handle
+    win_job_tried: bool = False
+
+
+_state = _State()
 _job = threading.local()  # .active: this thread is running a queue job
+# Set by core.ffmpeg: adjusts an FFmpeg command line just before it starts
+# (inputs whose cover picture comes before the video, see ffmpeg.skip_covers)
+
+
+def set_rewrite(fn: Callable[[list[str]], list[str]] | None) -> None:
+    """Have *fn* adjust every command line :func:`spawn` starts (None: none)."""
+    _state.rewrite = fn
 
 
 def low_priority(on: bool) -> None:
     """Run the programs queue jobs start from now on at low priority (*on*),
     so the computer stays responsive during long encodes, or normally."""
-    global _low
-    _low = on
+    _state.low = on
 
 
 @contextlib.contextmanager
@@ -92,7 +112,7 @@ def queue_job() -> Generator[None]:
 
 
 def _lowered() -> bool:
-    return _low and getattr(_job, "active", False)
+    return _state.low and getattr(_job, "active", False)
 
 
 @contextlib.contextmanager
@@ -155,8 +175,15 @@ class ProcResult(Generic[AnyStr]):
         return lines[-1] if lines else f"exited with code {self.returncode}"
 
 
+def _arg(a: object) -> str:
+    """One argument as text: a path object as the path it names."""
+    if isinstance(a, os.PathLike):
+        return os.fsdecode(os.fspath(cast("os.PathLike[str]", a)))
+    return str(a)
+
+
 def _argv(argv: Sequence[object]) -> list[str]:
-    return [os.fsdecode(a) if isinstance(a, os.PathLike) else str(a) for a in argv]  # pyright: ignore[reportUnknownArgumentType]
+    return [_arg(a) for a in argv]
 
 
 def spawn(
@@ -172,6 +199,11 @@ def spawn(
 ) -> subprocess.Popen[Any]:
     """Start a program (not waiting for it) and register it for :func:`kill_all`."""
     args = _argv(argv)
+    if _state.rewrite is not None:
+        try:
+            args = _state.rewrite(args)
+        except Exception:  # a bug in the command hook must not stop the program: it runs unchanged
+            logger.warning("command rewrite failed; running it unchanged", exc_info=True)
     kwargs: dict[str, Any] = {
         "stdin": stdin,
         "stdout": stdout,
@@ -197,13 +229,14 @@ def spawn(
         raise StartError(
             f"couldn't start {os.path.basename(args[0])}: {exc.strerror or exc}"
         ) from exc
-    if lowered and not IS_WINDOWS:
-        with contextlib.suppress(OSError, AttributeError):
-            os.setpriority(os.PRIO_PROCESS, proc.pid, _NICE)  # pyright: ignore[reportAttributeAccessIssue]
+    if lowered and sys.platform != "win32":
+        with contextlib.suppress(OSError):
+            os.setpriority(os.PRIO_PROCESS, proc.pid, _NICE)
     if getattr(_job, "quiet", False):
         _no_core(proc.pid)
     with _LOCK:
         _ACTIVE.add(proc)
+    _tie(proc)
     return proc
 
 
@@ -309,11 +342,150 @@ def lines(child: subprocess.Popen[str]) -> Iterator[str]:
         _forget(child)
 
 
+# ── When the app itself dies ─────────────────────────────────────────────────
+# kill_all() stops every program on a normal exit.  A crash, or the app being
+# killed (Task Manager, "Force quit", kill -9), would leave a long render running
+# unseen for minutes or hours.  So the programs are also tied to the app:
+# * Windows: each goes into a job object that ends its programs when the app's
+#   handle to it closes - which Windows does however the app ends;
+# * elsewhere: a small watchdog process holds a pipe from the app; when the pipe
+#   closes (the app gone, however it went) it stops the programs' process groups.
+
+_WATCHDOG_CODE = r"""
+import os, signal, sys, time
+groups = set()
+for line in sys.stdin:
+    line = line.strip()
+    if line[:1] in "+-" and line[1:].isdigit():
+        (groups.add if line[0] == "+" else groups.discard)(int(line[1:]))
+for sig in (signal.SIGTERM, signal.SIGKILL):
+    for g in list(groups):
+        try:
+            os.killpg(g, sig)
+        except OSError:
+            groups.discard(g)
+    if not groups:
+        break
+    time.sleep(2)
+"""
+
+_tie_lock = threading.Lock()
+
+
+def _tell_watchdog(line: str) -> None:
+    """Send *line* to the watchdog, starting it first if need be (POSIX)."""
+    with _tie_lock:
+        if _state.watchdog is None and not _state.watchdog_tried:
+            _state.watchdog_tried = True
+            try:
+                _state.watchdog = subprocess.Popen(
+                    [sys.executable, "-I", "-S", "-c", _WATCHDOG_CODE],
+                    stdin=subprocess.PIPE,
+                    stdout=subprocess.DEVNULL,
+                    stderr=subprocess.DEVNULL,
+                    start_new_session=True,  # not stopped along with a terminal's programs
+                )
+            except OSError:
+                logger.info("no watchdog for started programs", exc_info=True)
+        pipe = _state.watchdog.stdin if _state.watchdog is not None else None
+        if pipe is None:
+            return
+        try:
+            pipe.write(line.encode() + b"\n")
+            pipe.flush()
+        except OSError:
+            pass
+
+
+def _kernel32() -> Any:
+    if sys.platform != "win32":
+        raise OSError("kernel32 is Windows only")
+    import ctypes
+
+    return ctypes.WinDLL("kernel32", use_last_error=True)
+
+
+def _windows_job() -> int | None:
+    """The job object that ends its programs with the app (created once)."""
+    if _state.win_job_tried:
+        return _state.win_job
+    _state.win_job_tried = True
+    try:
+        import ctypes
+        from ctypes import wintypes
+
+        k32 = _kernel32()
+
+        class _Basic(ctypes.Structure):
+            _fields_ = [
+                ("PerProcessUserTimeLimit", ctypes.c_int64),
+                ("PerJobUserTimeLimit", ctypes.c_int64),
+                ("LimitFlags", wintypes.DWORD),
+                ("MinimumWorkingSetSize", ctypes.c_size_t),
+                ("MaximumWorkingSetSize", ctypes.c_size_t),
+                ("ActiveProcessLimit", wintypes.DWORD),
+                ("Affinity", ctypes.c_size_t),
+                ("PriorityClass", wintypes.DWORD),
+                ("SchedulingClass", wintypes.DWORD),
+            ]
+
+        class _Io(ctypes.Structure):
+            _fields_ = [(n, ctypes.c_uint64) for n in ("r", "w", "o", "rb", "wb", "ob")]
+
+        class _Extended(ctypes.Structure):
+            _fields_ = [
+                ("BasicLimitInformation", _Basic),
+                ("IoInfo", _Io),
+                ("ProcessMemoryLimit", ctypes.c_size_t),
+                ("JobMemoryLimit", ctypes.c_size_t),
+                ("PeakProcessMemoryUsed", ctypes.c_size_t),
+                ("PeakJobMemoryUsed", ctypes.c_size_t),
+            ]
+
+        k32.CreateJobObjectW.restype = wintypes.HANDLE
+        job = k32.CreateJobObjectW(None, None)
+        if not job:
+            return None
+        info = _Extended()
+        # 0x2000: kill on job close; 0x400: a program that crashes just ends (no error box)
+        info.BasicLimitInformation.LimitFlags = 0x2000 | 0x400
+        if not k32.SetInformationJobObject(job, 9, ctypes.byref(info), ctypes.sizeof(info)):
+            k32.CloseHandle(job)
+            return None
+        _state.win_job = int(job)
+    except (OSError, AttributeError, ValueError):
+        logger.info("no job object for started programs", exc_info=True)
+    return _state.win_job
+
+
+def _tie(proc: subprocess.Popen[Any]) -> None:
+    """Tie *proc* to the app: it ends when the app does, however it ends."""
+    try:
+        if IS_WINDOWS:
+            job = _windows_job()
+            if job is not None:
+                handle = vars(proc).get("_handle")  # the process handle (Windows' Popen)
+                if handle is not None:
+                    _kernel32().AssignProcessToJobObject(job, int(handle))
+        else:
+            _tell_watchdog(f"+{proc.pid}")
+    except (OSError, AttributeError, ValueError):
+        logger.debug("couldn't tie a program to the app", exc_info=True)
+
+
+def _untie(proc: subprocess.Popen[Any]) -> None:
+    if not IS_WINDOWS and _state.watchdog is not None:
+        _tell_watchdog(f"-{proc.pid}")
+
+
 def _forget(proc: subprocess.Popen[Any] | None) -> None:
     if proc is None:
         return
     with _LOCK:
+        if proc not in _ACTIVE:
+            return
         _ACTIVE.discard(proc)
+    _untie(proc)
 
 
 def forget(proc: subprocess.Popen[Any]) -> None:

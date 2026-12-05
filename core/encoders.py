@@ -177,7 +177,7 @@ def _cache_file() -> str | None:
         from core.paths import cache_dir
 
         return os.path.join(cache_dir(), "encoders.json")
-    except Exception:
+    except (ImportError, OSError):
         logger.debug("_cache_file: best-effort step failed", exc_info=True)
         return None
 

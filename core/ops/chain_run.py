@@ -21,6 +21,7 @@ from collections.abc import Callable, Sequence
 from typing import Any
 
 from core import ffmpeg as ff
+from core.errors import ProcessError
 from core.ops import chain
 from core.queue_manager import RenderTask, TaskContext
 
@@ -33,7 +34,7 @@ def works(cmd: Sequence[str]) -> bool:
     """True if *cmd* runs for a moment without an error."""
     try:
         res = ff.run(chain.dry_run_cmd(cmd), timeout=90)
-    except Exception:
+    except (ProcessError, OSError):
         logger.debug("dry run failed to start", exc_info=True)
         return False
     if res.returncode != 0:
@@ -158,7 +159,7 @@ def _run_python(
             rc = fn(ctx.log, ctx.cancelled, step_ctx)
         else:
             rc = fn(ctx.log, ctx.cancelled)
-    except BaseException:
+    except BaseException:  # clean up the step's files whatever happened, then raise it again
         step_ctx.discard()
         raise
     if isinstance(rc, int) and rc != 0:

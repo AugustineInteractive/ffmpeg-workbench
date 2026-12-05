@@ -405,6 +405,12 @@ def _page_module(module: str) -> bool:
     )
 
 
+def _page_of(module: str) -> str:
+    """The page a module belongs to: a page split into a package (tabs/social/youtube/)
+    is one page, and its files may import each other."""
+    return ".".join(module.split(".")[:3])
+
+
 def _imported_modules(tree: ast.AST) -> list[tuple[int, str]]:
     found: list[tuple[int, str]] = []
     for node in ast.walk(tree):
@@ -429,7 +435,7 @@ def test_pages_never_import_other_pages():
         hits += [
             f"{rel}:{line} -> {mod}"
             for line, mod in _imported_modules(tree)
-            if _page_module(mod) and mod != me
+            if _page_module(mod) and _page_of(mod) != _page_of(me)
         ]
     assert not hits, f"move what's shared to core or tabs/kit: {hits}"
 
@@ -468,12 +474,18 @@ def _title_labels(tree: ast.AST) -> list[int]:
 def test_every_page_has_the_standard_header():
     """Titles, icons and subtitles go through tabs.base_tab.make_header - one
     look, one place to change it (there were 17 hand-built variants)."""
-    missing, by_hand = [], []
+    has_page, has_header = set(), set()  # by page: a file, or a page package (a folder with tab.py)
+    by_hand = []
     for rel, path in _py_files("tabs"):
         tree = ast.parse(open(path, encoding="utf-8").read(), path)
-        if _page_classes(tree) and rel not in OWN_HEADER and not _calls(tree, "make_header"):
-            missing.append(rel)
+        folder = os.path.dirname(path)
+        page = os.path.dirname(rel) if os.path.exists(os.path.join(folder, "tab.py")) else rel
+        if _page_classes(tree):
+            has_page.add(page)
+        if _calls(tree, "make_header"):
+            has_header.add(page)
         by_hand += [f"{rel}:{line}" for line in _title_labels(tree)]
+    missing = sorted(has_page - has_header - set(OWN_HEADER))
     assert not missing, f"call make_header(self, title, subtitle, icon=...): {missing}"
     assert not by_hand, f"a tool's title belongs in make_header: {by_hand}"
 
@@ -647,6 +659,25 @@ def test_no_function_is_longer_than_a_screen_or_two():
                 if lines > MAX_FUNCTION_LINES:
                     long.append(f"{rel}:{node.lineno} {node.name} ({lines} lines)")
     assert not long, "Split these into named steps:\n" + "\n".join(long)
+
+
+MAX_CLASS_LINES = 800
+
+
+def test_no_class_is_a_whole_program():
+    """A class over 800 lines holds several jobs: a big page becomes a package of
+    parts, one file per job, each class adding to the one before it (see
+    tabs/social/youtube/), with what the parts share declared in its state class."""
+    big: list[str] = []
+    for rel, path in _py_files("main.py", "core", "shell", "tabs", "scripts", "devtools"):
+        with open(path, encoding="utf-8") as fh:
+            tree = ast.parse(fh.read())
+        for node in ast.walk(tree):
+            if isinstance(node, ast.ClassDef):
+                lines = (node.end_lineno or node.lineno) - node.lineno + 1
+                if lines > MAX_CLASS_LINES:
+                    big.append(f"{rel}:{node.lineno} {node.name} ({lines} lines)")
+    assert not big, "Split these into parts:\n" + "\n".join(big)
 
 
 def _busy_lambda(node: ast.Lambda) -> str | None:
