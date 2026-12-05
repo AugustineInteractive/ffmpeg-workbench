@@ -127,10 +127,12 @@ def make_header(parent: tk.Misc, title: str, subtitle: str = "", icon: str = "")
         )
         sub.pack(side="top", fill="x", pady=px(2, 0))
         natural = tkfont.Font(font=(UI_FONT, 9)).measure(subtitle)
+        wrapped_at = [0]  # kept here: Tk can hand the option back as a Tcl object
 
         def wrap(e: tk.Event) -> None:  # only a subtitle too long for the header wraps
             want = 0 if natural <= e.width else e.width
-            if e.width > 1 and int(sub.cget("wraplength")) != want:
+            if e.width > 1 and wrapped_at[0] != want:
+                wrapped_at[0] = want
                 sub.configure(wraplength=want)
 
         left.bind("<Configure>", wrap, add="+")
