@@ -1,4 +1,7 @@
 {
   "crossfader.fade_ends": "Fade the ends (s):",
-  "crossfader.fade_ends_hint": "in from black at the very start, out to black at the end (0 = off)"
+  "crossfader.fade_ends_hint": "in from black at the very start, out to black at the end (0 = off)",
+  "trimmer.snap_to_keyframe": "⇤ Start on the nearest keyframe",
+  "trimmer.snap_to_keyframe_tip": "A lossless cut can only start on a keyframe (the small ticks on the timeline). This moves your start there, so the clip starts exactly where you see it.",
+  "trimmer.no_keyframes_yet": "Still looking for the video's keyframes - try again in a moment."
 }

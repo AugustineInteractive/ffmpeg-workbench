@@ -5,7 +5,9 @@ preview player, and the lossless (stream copy) and frame-exact cuts.
 
 from __future__ import annotations
 
+import bisect
 import logging
+from collections.abc import Sequence
 
 from core import encoders as enc
 from core import ffmpeg as ff
@@ -54,6 +56,46 @@ def keyframe_at_or_before(path: str, at: float, lookback: float = 30.0) -> float
     if best is None and window > 0:
         return keyframe_at_or_before(path, at, lookback=lookback * 4) if lookback < 600 else 0.0
     return best if best is not None else 0.0
+
+
+def keyframes_cmd(path: str) -> list[str]:
+    """ffprobe listing every video packet's time and flags (no decoding, so quick)."""
+    entries = ["-show_entries", "packet=pts_time,flags", "-of", "csv=p=0"]
+    return [ff.ffprobe_path(), "-v", "error", "-select_streams", "v:0", *entries, path]
+
+
+def parse_keyframes(text: str) -> list[float]:
+    """The keyframe times (sorted, each once) in the output of :func:`keyframes_cmd`."""
+    found: set[float] = set()
+    for line in text.splitlines():
+        at, _, flags = line.strip().partition(",")
+        if "K" not in flags:
+            continue
+        try:
+            found.add(round(float(at), 6))
+        except ValueError:
+            continue
+    return sorted(found)
+
+
+def keyframe_times(path: str, timeout: float = 300.0) -> list[float]:
+    """Every keyframe of *path*'s video - where a lossless cut can start ([] when
+    it can't be read).  Reads the whole file: run it off the UI thread."""
+    try:
+        r = ff.capture(keyframes_cmd(path), timeout=timeout)
+    except (ProcessError, OSError, ValueError):
+        logger.debug("keyframe_times: best-effort step failed", exc_info=True)
+        return []
+    return parse_keyframes(r.stdout)
+
+
+def nearest_keyframe(times: Sequence[float], at: float) -> float | None:
+    """The keyframe in *times* (sorted) closest to *at* - None when there are none."""
+    if not times:
+        return None
+    i = bisect.bisect_left(times, at)
+    near = times[max(0, i - 1) : i + 1]
+    return min(near, key=lambda k: abs(k - at))
 
 
 def preview_cmd(src: str, start: float, end: float, title: str) -> list[str]:

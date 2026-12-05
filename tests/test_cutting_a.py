@@ -8,6 +8,7 @@ import pytest
 from core import encoders as enc
 from core import ffmpeg as ff
 from core.ops import crossfader as xf
+from core.ops import trim
 
 
 def _luma(path: str, at: float) -> float:
@@ -99,3 +100,30 @@ def test_crossfader_end_fades_render_black_and_silent_edges(media, outdir):
     assert _luma(out, seconds / 2) > 60  # ...the picture in the middle...
     assert _luma(out, seconds - 0.05) < 40  # ...and black again at the end
     assert _mean_db(out, 0.0, 0.1) < _mean_db(out, 4.0, 1.0) - 15
+
+
+# ── Quick Trimmer: keyframes ─────────────────────────────────────────────────
+
+
+def test_trimmer_reads_keyframes_from_packet_flags():
+    text = "0.000000,K__\n0.100000,___\n0.033333,___\n1.000000,K_\nN/A,K__\n1.000000,K__\n"
+    assert trim.parse_keyframes(text) == [0.0, 1.0]
+    assert trim.parse_keyframes("") == []
+
+
+@pytest.mark.parametrize(
+    ("at", "want"), [(0.0, 0.0), (1.4, 1.0), (1.6, 2.0), (9.0, 3.0), (-1.0, 0.0)]
+)
+def test_trimmer_nearest_keyframe(at, want):
+    assert trim.nearest_keyframe([0.0, 1.0, 2.0, 3.0], at) == want
+
+
+def test_trimmer_nearest_keyframe_of_none():
+    assert trim.nearest_keyframe([], 2.0) is None
+
+
+@pytest.mark.ffmpeg
+def test_trimmer_finds_every_keyframe(media):
+    # the test clip has a keyframe every 30 frames (1 s)
+    assert trim.keyframe_times(media["h264"]) == pytest.approx([0, 1, 2, 3, 4, 5], abs=0.01)
+    assert trim.keyframe_times(media["mp3"]) == []  # no picture, no keyframes

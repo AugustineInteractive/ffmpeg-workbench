@@ -6,7 +6,7 @@ from __future__ import annotations
 
 import logging
 import tkinter as tk
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 
 from core import ffmpeg as ff
 from core.i18n import t
@@ -55,6 +55,8 @@ class TrimTimeline:
         self._marks = marks
         self._moved = moved
         self._dragging: str | None = None
+        #: keyframe times to mark on the track (where a lossless cut can start)
+        self.keyframes: Sequence[float] = ()
         self.canvas = tk.Canvas(parent, bg=CLR["console_bg"], height=px(110), highlightthickness=0)
         self.canvas.pack(fill="x")
         self.canvas.bind("<Configure>", lambda _: self.draw())
@@ -97,6 +99,7 @@ class TrimTimeline:
             s_sec, e_sec = self._marks.span()
             xs, xe = self._t2x(s_sec, w), self._t2x(e_sec, w)
             self._draw_track(w, h // 2, xs, xe)
+            self._draw_keyframes(w, h // 2)
             self._draw_playhead(self._t2x(float(self._marks.scrub.get()), w), h // 2)
             self._draw_handles(h // 2, (xs, s_sec), (xe, e_sec))
         except (tk.TclError, ValueError):
@@ -118,6 +121,17 @@ class TrimTimeline:
                 fill="#444444",
                 font=(UI_FONT, 7),
             )
+
+    def _draw_keyframes(self, w: int, cy: int) -> None:
+        """A short tick above the track at each keyframe (one per pixel at most)."""
+        drawn: set[int] = set()
+        for k in self.keyframes:
+            x = self._t2x(k, w)
+            if x not in drawn:
+                drawn.add(x)
+                self.canvas.create_line(
+                    x, cy - px(11), x, cy - px(5), fill="#B0B0B0", width=px(1), tags="keyframe"
+                )
 
     def _draw_playhead(self, xp: int, cy: int) -> None:
         """A yellow line through the track, with a triangle on top."""

@@ -20,11 +20,13 @@ from core.ops import trim
 from core.scaling import px
 from tabs import framestep
 from tabs.base_tab import CLR, MONO_FONT, UI_FONT, BaseTab, add_tooltip, make_header
+from tabs.cutting.trimmer.keyframes import Keyframes
 from tabs.cutting.trimmer.marks import MarksBox
 from tabs.cutting.trimmer.options import ExportOptions
 from tabs.cutting.trimmer.timeline import Marks, TrimTimeline, fmt_time
 from tabs.kit import dialogs
 from tabs.kit.contracts import ScrubTransport, Transport
+from tabs.kit.tktyped import on_write
 from tabs.widgets import SaveRow
 
 logger = logging.getLogger("crossfader.cutting.trimmer")
@@ -112,7 +114,9 @@ class TrimmerTab(BaseTab):
         self.preview = self.box.preview
         self._preview_t = 0.0
         self._preview_soon = _ui.debounce(self, 90, lambda: self.preview.show(self._preview_t))
-        self.export = ExportOptions(self)
+        self.export = ExportOptions(self, snap=self._snap_start)
+        self.keyframes = Keyframes(found=self._show_keyframes)
+        on_write(self.export.copy, self._show_keyframes)
         self._out_var = tk.StringVar()
         SaveRow(self, t("common.output_file"), self._out_var).pack(
             fill="x", padx=px(20), pady=px(6)
@@ -180,7 +184,24 @@ class TrimmerTab(BaseTab):
         self._update_dur()
         self.timeline.draw()
         self.preview.load(path, duration=self.duration, at=0.0)
+        self.keyframes.load(path)
+        self._show_keyframes()
         return True
+
+    def _show_keyframes(self) -> None:
+        """The keyframes on the timeline while the cut is lossless (they matter only then)."""
+        self.timeline.keyframes = self.keyframes.times if self.export.copy.get() else ()
+        self.timeline.draw()
+
+    def _snap_start(self) -> None:
+        """Move the start mark to the nearest keyframe: the lossless cut starts exactly there."""
+        start, _end = self.marks.span()
+        k = self.keyframes.nearest(start)
+        if k is None:
+            self.log_tagged(self.console, t("trimmer.no_keyframes_yet"), "warn")
+            return
+        self.marks.start.set(fmt_time(k))
+        self._apply_typed_times()
 
     # ── The marks ────────────────────────────────────────────────────
     def _apply_typed_times(self, *_: object) -> None:

@@ -4,16 +4,18 @@ copy or a frame-exact re-encode (its quality and fades)."""
 from __future__ import annotations
 
 import tkinter as tk
+from collections.abc import Callable
 
 from core.i18n import t, t_or
 from core.scaling import px
-from tabs.base_tab import CLR, UI_FONT
+from tabs.base_tab import CLR, UI_FONT, add_tooltip
 
 
 class ExportOptions:
-    """Cutting out always re-encodes (a lossless cut could only start on a keyframe)."""
+    """Cutting out always re-encodes (a lossless cut could only start on a keyframe).
+    *snap* moves the start mark to the nearest keyframe."""
 
-    def __init__(self, parent: tk.Misc) -> None:
+    def __init__(self, parent: tk.Misc, *, snap: Callable[[], object]) -> None:
         self.copy = tk.BooleanVar(value=True)
         self.crf = tk.StringVar(value="18")
         self.cut_out = tk.BooleanVar(value=False)  # remove the selection instead of keeping it
@@ -39,6 +41,11 @@ class ExportOptions:
             command=self._follow_copy,
         )
         self._copy_box.pack(side="left")
+        self._snap = tk.Button(
+            row, text=t("trimmer.snap_to_keyframe"), relief="flat", cursor="hand2", command=snap
+        )
+        add_tooltip(self._snap, t("trimmer.snap_to_keyframe_tip"))
+        self._snap.pack(side="left", padx=px(16, 0))
         self._build_encode(box)
 
     def _build_encode(self, box: tk.LabelFrame) -> None:
@@ -79,8 +86,10 @@ class ExportOptions:
     def _follow_copy(self) -> None:
         if self.copy.get():
             self._enc_row.pack_forget()
+            self._snap.pack(side="left", padx=px(16, 0))
         else:
             self._enc_row.pack(fill="x", pady=px(4))
+            self._snap.pack_forget()
 
     def crf_value(self) -> str:
         return (self.crf.get() or "18").strip()
