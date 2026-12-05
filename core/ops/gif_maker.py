@@ -42,20 +42,49 @@ class Animation:
     boomerang: bool = False  # forwards, then backwards
     caption: str = ""  # meme-style text
     caption_top: bool = False  # at the top (else the bottom)
+    seamless: bool = False  # the end blends into the start (no jump when it loops)
+
+    def blend(self, dur: float) -> float:
+        """How long the end blends into the start, for *dur* seconds of video (0: it doesn't)."""
+        if not self.seamless or self.boomerang:  # a boomerang loops smoothly already
+            return 0.0
+        return loop_blend(dur / self.speed)
 
     def length(self, dur: float) -> float:
         """How long the animation of *dur* seconds of video lasts."""
-        return dur / self.speed * (2 if self.boomerang else 1)
+        return dur / self.speed * (2 if self.boomerang else 1) - self.blend(dur)
 
 
-def look_filters(look: Animation, width: int) -> str:
-    """Speed, boomerang and caption, as filters ending in "," ("" for none);
-    the caption is sized for a *width*-wide animation."""
+def loop_blend(length: float) -> float:
+    """Seconds of a *length*-second clip spent blending its end into its start: a
+    quarter of it, at most half a second; 0 for a clip too short to blend."""
+    return 0.0 if length < 0.4 else min(0.5, length / 4)
+
+
+def seamless_filters(length: float, blend: float, fps: float) -> str:
+    """A *length*-second clip whose last *blend* seconds fade into its first, so
+    it loops without a jump: it starts *blend* s in and ends on the frame just
+    before that ([0:v] to one output, no trailing ",")."""
+    return (
+        f"fps={fps:g},split[la][lb];"
+        f"[la]trim=start={blend:.3f},setpts=PTS-STARTPTS[lm];"
+        f"[lb]trim=end={blend:.3f},setpts=PTS-STARTPTS[lh];"
+        f"[lm][lh]xfade=transition=fade:duration={blend:.3f}:offset={length - 2 * blend:.3f}"
+    )
+
+
+def look_filters(look: Animation, width: int, dur: float = 0.0) -> str:
+    """Speed, boomerang or seamless loop, and caption, as filters ending in ","
+    ("" for none); the caption is sized for a *width*-wide animation, the loop
+    blend for *dur* seconds of video."""
     parts: list[str] = []
     if abs(look.speed - 1.0) > 1e-3:
         parts.append(f"setpts=PTS/{look.speed:.4f}")
     if look.boomerang:
         parts.append("split[bf][bb];[bb]reverse[br];[bf][br]concat=n=2:v=1:a=0")
+    blend = look.blend(dur)
+    if blend > 0:
+        parts.append(seamless_filters(dur / look.speed, blend, look.fps))
     if look.caption.strip():
         from core.filters import DrawText, drawtext_text_file
 
@@ -88,7 +117,7 @@ def make_animation(
             cmd = [
                 *inp,
                 "-vf",
-                f"{look_filters(look, w_now)}fps={fps_now:g},scale={w_now}:-2:flags=lanczos",
+                f"{look_filters(look, w_now, dur)}fps={fps_now:g},scale={w_now}:-2:flags=lanczos",
                 "-an",
                 "-c:v",
                 "libwebp",
@@ -106,7 +135,7 @@ def make_animation(
             cmd = [
                 *inp,
                 "-filter_complex",
-                gif_graph(fps_now, w_now, colours, dither, look_filters(look, w_now)),
+                gif_graph(fps_now, w_now, colours, dither, look_filters(look, w_now, dur)),
                 "-map",
                 "[v]",
                 "-an",

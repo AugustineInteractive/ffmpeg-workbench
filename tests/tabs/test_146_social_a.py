@@ -1,9 +1,12 @@
 """1.4.6 additions to the Social & format tools (group social-a)."""
 
+import itertools
+
 import pytest
 
 from core import ffmpeg as ff
 from core.ops import shortifier as shortifier_ops
+from tabs.social import gif_maker as gif_page
 from tabs.social import shortifier
 
 
@@ -135,3 +138,67 @@ def test_auto_cropper_refuses_too_much_trim(ui, media, outdir):
     tab.edge_var.set("0")
     assert ui.dialogs.warnings()
     assert not (outdir / "never.mp4").exists()
+
+
+# --- Pro GIF Maker: smooth loop ---------------------------------------------------
+
+
+def test_gif_loop_blend():
+    from core.ops.gif_maker import Animation, look_filters, loop_blend
+
+    assert loop_blend(4) == 0.5
+    assert loop_blend(1) == 0.25
+    assert loop_blend(0.3) == 0.0
+    look = Animation(15, 480, seamless=True)
+    assert look.length(4) == pytest.approx(3.5)
+    f = look_filters(look, 480, 4)
+    assert "trim=start=0.500" in f and "trim=end=0.500" in f
+    assert "xfade=transition=fade:duration=0.500:offset=3.000," in f
+    fast = Animation(15, 480, speed=2.0, seamless=True)
+    assert fast.length(4) == pytest.approx(1.5)  # 2 s of animation, 0.5 s blended
+    # a boomerang loops smoothly already: no blend
+    boom = Animation(15, 480, boomerang=True, seamless=True)
+    assert boom.length(2) == 4 and "xfade" not in look_filters(boom, 480, 2)
+    assert "xfade" not in look_filters(Animation(15, 480), 480, 4)
+
+
+def _wrap_jump(path):
+    """How much the picture jumps when *path* starts again, against its biggest
+    step from one frame to the next."""
+    import subprocess
+
+    vf = "scale=32:18,format=gray"
+    cmd = [ff.ffmpeg_path(), "-v", "error", "-i", path, "-vf", vf, "-f", "rawvideo", "-"]
+    data = subprocess.run(cmd, capture_output=True, check=True, timeout=60).stdout
+    n = 32 * 18
+    frames = [data[i : i + n] for i in range(0, len(data) - n + 1, n)]
+
+    def diff(a, b):
+        return sum(abs(x - y) for x, y in zip(a, b, strict=True)) / n
+
+    steps = [diff(a, b) for a, b in itertools.pairwise(frames)]
+    return diff(frames[-1], frames[0]) / max(steps)
+
+
+@pytest.mark.gui
+@pytest.mark.ffmpeg
+def test_gif_smooth_loop(ui, media, outdir):
+    ui.reset()
+    tab = ui.open("Pro GIF Maker")
+    _src(ui, tab, media["h264"])
+    tab.format.value = gif_page.AnimFormat.GIF
+    tab.limit_var.set("")
+    tab.dur_var.set("2")
+    jumps = {}
+    for smooth in (False, True):
+        tab.seamless_var.set(smooth)
+        out = str(outdir / f"loop_{smooth}.gif")
+        tab.out_row.set(out)
+        tab._render()
+        ui.wait_idle(240)
+        _ok(ui)
+        jumps[smooth] = _wrap_jump(out)
+        length = ff.probe(out, use_cache=False).duration
+        assert length == pytest.approx(1.5 if smooth else 2.0, abs=0.15)
+    tab.seamless_var.set(False)
+    assert jumps[True] < 1.2 < jumps[False], jumps  # smooth: no bigger than a frame's step

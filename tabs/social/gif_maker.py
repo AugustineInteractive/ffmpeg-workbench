@@ -234,6 +234,15 @@ class GIFMakerTab(BaseTab):
             label_width=12,
             pady=2,
         )
+        self.seamless_var = tk.BooleanVar(value=False)
+        self.form_row(
+            opt,
+            7,
+            t("gif_maker.smooth_loop"),
+            tk.Checkbutton(opt, text=t("gif_maker.smooth_loop_blend"), variable=self.seamless_var),
+            label_width=12,
+            pady=2,
+        )
 
     def _build_render(self, body: tk.Frame) -> None:
         self.btn_render = self.make_render_btn(
@@ -295,7 +304,7 @@ class GIFMakerTab(BaseTab):
         cap = int(limit * 1024 * 1024) if limit else 0
         speed_text = self.speed_var.get() or "1×"
         boomerang, caption = self.boomerang_var.get(), self.caption_var.get()
-        caption_top = self.caption_top_var.get()
+        caption_top, seamless = self.caption_top_var.get(), self.seamless_var.get()
 
         def work(_p: object, _c: object, ctx: TaskContext) -> int:
             def runner(cmd: list[str], duration: float, lo: float, hi: float) -> None:
@@ -313,6 +322,7 @@ class GIFMakerTab(BaseTab):
                 boomerang=boomerang,
                 caption=caption,
                 caption_top=caption_top,
+                seamless=seamless,
             )
             return make_animation(
                 src, ctx.output(), look, Steps(runner, ctx.log), start=start, dur=dur

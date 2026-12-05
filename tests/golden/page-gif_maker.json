@@ -12,6 +12,7 @@
   "loop_var": "forever",
   "out_row.var": "",
   "pos_var": 0.0,
+  "seamless_var": false,
   "speed_var": "1×",
   "src_row.var": "",
   "start.var": "0",
@@ -1256,6 +1257,60 @@
              ""
             ],
             "width": 30
+           },
+           {
+            "activebackground": "#1A1A1A",
+            "activeforeground": "#3A8EE6",
+            "background": "#1A1A1A",
+            "class": "Checkbutton",
+            "disabledforeground": "#2C2C2C",
+            "font": "<ui> 10",
+            "foreground": "#E2E2E2",
+            "grid": {
+             "column": "1",
+             "columnspan": "1",
+             "ipadx": "0",
+             "ipady": "0",
+             "padx": "0",
+             "pady": "2",
+             "row": "7",
+             "rowspan": "1",
+             "sticky": "w"
+            },
+            "has_command": false,
+            "has_image": false,
+            "highlightthickness": 0,
+            "selectcolor": "#212121",
+            "text": "Blend the end into the start (no jump when it repeats)",
+            "variable": [
+             "var15",
+             0
+            ]
+           },
+           {
+            "activebackground": "#E2E2E2",
+            "activeforeground": "#1A1A1A",
+            "anchor": "w",
+            "background": "#1A1A1A",
+            "borderwidth": 0,
+            "class": "Label",
+            "disabledforeground": "#2C2C2C",
+            "font": "<ui> 10",
+            "foreground": "#E2E2E2",
+            "grid": {
+             "column": "0",
+             "columnspan": "1",
+             "ipadx": "0",
+             "ipady": "0",
+             "padx": "0",
+             "pady": "2",
+             "row": "7",
+             "rowspan": "1",
+             "sticky": "w"
+            },
+            "has_image": false,
+            "text": "Smooth loop:",
+            "width": 12
            }
           ],
           "class": "Labelframe",
@@ -1356,7 +1411,7 @@
               "selectbackground": "#3A8EE6",
               "selectforeground": "#FFFFFF",
               "textvariable": [
-               "var15",
+               "var16",
                ""
               ],
               "width": 56

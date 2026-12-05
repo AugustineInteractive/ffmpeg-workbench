@@ -6,5 +6,7 @@
   "auto_cropper.trim_edges": "Trim edges too",
   "auto_cropper.trim_edges_hint": "px off every side (for a thin line or noisy edge left over)",
   "auto_cropper.trim_edges_too_much": "Trimming that much off every side leaves almost no picture.",
-  "auto_cropper.removed": "removed"
+  "auto_cropper.removed": "removed",
+  "gif_maker.smooth_loop": "Smooth loop:",
+  "gif_maker.smooth_loop_blend": "Blend the end into the start (no jump when it repeats)"
 }
