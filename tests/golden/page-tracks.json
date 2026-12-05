@@ -704,6 +704,85 @@
              4,
              5
             ]
+           },
+           {
+            "background": "#1A1A1A",
+            "children": [
+             {
+              "activebackground": "#E2E2E2",
+              "activeforeground": "#1A1A1A",
+              "background": "#1A1A1A",
+              "borderwidth": 0,
+              "class": "Label",
+              "disabledforeground": "#2C2C2C",
+              "font": "<ui> 10",
+              "foreground": "#E2E2E2",
+              "has_image": false,
+              "pack": {
+               "anchor": "center",
+               "expand": "0",
+               "fill": "none",
+               "ipadx": "0",
+               "ipady": "0",
+               "padx": "0",
+               "pady": "0",
+               "side": "left"
+              },
+              "text": "Languages:"
+             },
+             {
+              "background": "#1A1A1A",
+              "class": "Frame",
+              "pack": {
+               "anchor": "center",
+               "expand": "0",
+               "fill": "none",
+               "ipadx": "0",
+               "ipady": "0",
+               "padx": "0",
+               "pady": "0",
+               "side": "left"
+              },
+              "pack_order": []
+             },
+             {
+              "activebackground": "#E2E2E2",
+              "activeforeground": "#1A1A1A",
+              "background": "#1A1A1A",
+              "borderwidth": 0,
+              "class": "Label",
+              "disabledforeground": "#2C2C2C",
+              "font": "<ui> 10",
+              "foreground": "#7A7A7A",
+              "has_image": false,
+              "pack": {
+               "anchor": "center",
+               "expand": "0",
+               "fill": "none",
+               "ipadx": "0",
+               "ipady": "0",
+               "padx": "(8, 0)",
+               "pady": "0",
+               "side": "left"
+              }
+             }
+            ],
+            "class": "Frame",
+            "pack": {
+             "anchor": "center",
+             "expand": "0",
+             "fill": "x",
+             "ipadx": "0",
+             "ipady": "0",
+             "padx": "0",
+             "pady": "(8, 0)",
+             "side": "top"
+            },
+            "pack_order": [
+             0,
+             1,
+             2
+            ]
            }
           ],
           "class": "Labelframe",
@@ -722,7 +801,8 @@
           "pack_order": [
            0,
            1,
-           2
+           2,
+           3
           ],
           "padx": 10,
           "pady": 8,

@@ -14,6 +14,10 @@ hold (picture-based subtitles in MP4, fonts outside MKV, PCM audio in MP4...)
 
 ``extract_command(...)`` saves a single track as its own file, in the format
 that track already has (.srt, .ass, .sup, .m4a, .flac, .ac3...).
+
+``languages(...)`` and ``Plan.set_language_kept(...)`` keep or leave out every
+sound and subtitle track in one language at once (a film with twenty dubs and
+forty subtitle tracks, of which two are wanted).
 """
 
 from __future__ import annotations
@@ -250,6 +254,20 @@ def problems(tracks: Sequence[Track], container: str) -> list[tuple[Track, str]]
     return out
 
 
+#: the kinds of track a language choice applies to
+LANGUAGE_KINDS = ("audio", "subtitle")
+
+
+def languages(tracks: Sequence[Track]) -> list[str]:
+    """The languages the sound and subtitle tracks are in, in the order they first come
+    (tracks with no language set are not counted: they're never left out by language)."""
+    found: list[str] = []
+    for t in tracks:
+        if t.kind in LANGUAGE_KINDS and t.language and t.language not in found:
+            found.append(t.language)
+    return found
+
+
 def _droppable(t: Track, container: str) -> bool:
     """Tracks the container can't hold at all (left out instead of failing)."""
     return any("left out" in why or "can't go into" in why for _t, why in problems([t], container))
@@ -389,6 +407,26 @@ class Plan:
             self.tracks[i], self.tracks[j] = self.tracks[j], self.tracks[i]
             return j
         return i
+
+    def language_kept(self, code: str) -> bool:
+        """True while any sound or subtitle track in language *code* is kept."""
+        return any(t.keep for t in self.tracks if t.kind in LANGUAGE_KINDS and t.language == code)
+
+    def set_language_kept(self, code: str, keep: bool) -> int:
+        """Keep (or leave out) every sound and subtitle track in language *code*; how many
+        changed.  When the default sound track goes, the first sound track still kept
+        becomes the default, so players still start with sound."""
+        changed = 0
+        for t in self.tracks:
+            if t.kind in LANGUAGE_KINDS and t.language == code and t.keep != keep:
+                t.keep = keep
+                changed += 1
+        audio = [i for i, t in enumerate(self.tracks) if t.kind == "audio"]
+        lost_default = any(self.tracks[i].default and not self.tracks[i].keep for i in audio)
+        kept = [i for i in audio if self.tracks[i].keep]
+        if lost_default and kept and not any(self.tracks[i].default for i in kept):
+            self.set_default(kept[0])
+        return changed
 
     def set_default(self, i: int) -> None:
         """Make track *i* the default of its kind (only one default per kind)."""

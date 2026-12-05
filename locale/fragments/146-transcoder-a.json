@@ -18,5 +18,8 @@
   "hdr.look": "Final look:",
   "hdr.brightness": "Brightness",
   "hdr.colour": "Colour",
-  "hdr.reset_look": "Reset"
+  "hdr.reset_look": "Reset",
+  "tracks.languages": "Languages:",
+  "tracks.untick_a_language": "(untick a language to leave out its sound and subtitles)",
+  "tracks.no_languages": "(no languages are set in this file)"
 }

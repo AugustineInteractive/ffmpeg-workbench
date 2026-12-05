@@ -143,6 +143,52 @@ def test_lists_tracks(multi):
     assert "Anton.ttf" in plan.tracks[5].describe() and "TTF" in plan.tracks[5].describe()
 
 
+def test_keep_or_leave_out_a_language(multi):
+    plan = remux.Plan()
+    plan.load(multi)
+    assert remux.languages(plan.tracks) == ["eng", "spa", "fra"]  # no video, no font
+    assert plan.set_language_kept("eng", False) == 2  # the English sound and subtitles
+    assert [t.keep for t in plan.tracks] == [True, False, True, False, True, True]
+    assert not plan.language_kept("eng") and plan.language_kept("spa")
+    assert plan.tracks[2].default and not plan.tracks[1].default  # still starts with sound
+    assert plan.set_language_kept("eng", False) == 0
+    plan.set_language_kept("eng", True)
+    assert all(t.keep for t in plan.tracks) and plan.tracks[2].default  # the choice stays
+    plan.tracks[0].language = "eng"  # video tracks aren't left out by language
+    plan.set_language_kept("eng", False)
+    assert plan.tracks[0].keep
+
+
+@pytest.mark.gui
+@pytest.mark.ffmpeg
+def test_remux_leaves_out_a_language(ui, multi, outdir):
+    ui.reset()
+    tab = ui.open("Tracks & Remux")
+    tab.load_file(multi)
+    ui.pump(0.2)
+    ticks = tab.languages.vars
+    assert list(ticks) == ["eng", "spa", "fra"] and all(v.get() for v in ticks.values())
+    ticks["eng"].set(False)
+    tab.languages._toggled("eng")
+    assert [tab.tree.item(str(i), "values")[0] for i in range(6)] == ["✓", "✗", "✓", "✗", "✓", "✓"]
+    tab.tree.selection_set("1")  # unticking the English sound in the list...
+    tab._toggle_keep()  # ...and ticking it again ticks its language too
+    assert ticks["eng"].get()
+    tab._toggle_keep()
+    assert not ticks["eng"].get()
+    out = str(outdir / "no_english.mkv")
+    tab.out_row.set(out)
+    tab._render()
+    ui.wait_idle(120)
+    assert not ui.dialogs.errors()
+    data = streams(out)
+    got = [(s["codec_type"], s.get("tags", {}).get("language", "und")) for s in data["streams"]]
+    assert got == [("video", "und"), ("audio", "spa"), ("subtitle", "fra"), ("attachment", "und")]
+    assert data["streams"][1]["disposition"]["default"] == 1
+    tab.plan.load(multi)  # as it was, for the tests after this one
+    tab._refresh(select=0)
+
+
 @pytest.mark.gui
 @pytest.mark.ffmpeg
 def test_remux_mkv_keeps_choices(ui, multi, outdir):

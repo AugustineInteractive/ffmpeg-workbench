@@ -6,13 +6,16 @@ keep, drop and reorder its tracks, set each one's language, title and
 default/forced flags, add audio or subtitles from other files (with a
 delay), save any single track as its own file, and move everything into
 MKV, MP4, MOV or WebM - with a plain warning for whatever the chosen
-container can't hold.  See core/remux.py.
+container can't hold.  One tick per language keeps or leaves out all the
+sound and subtitles in it at once.  See core/remux.py.
 """
 
 from __future__ import annotations
 
 import os
 import tkinter as tk
+from collections.abc import Callable
+from functools import partial
 from tkinter import messagebox, ttk
 
 from core import ffmpeg as ff
@@ -55,6 +58,51 @@ def lang_code(text: str) -> str:
         return text[text.rindex("(") + 1 : -1].strip()
     by_name = {name.lower(): code for code, name in remux.LANGUAGES if code}
     return by_name.get(text.lower(), text.lower()[:8])
+
+
+class LanguageTicks:
+    """ "Languages: [x] English (eng) [x] Spanish (spa) ..." - one tick per language the
+    file's sound and subtitles are in; unticking one leaves out every track in it."""
+
+    def __init__(
+        self, parent: tk.Misc, plan: Callable[[], remux.Plan], changed: Callable[[], object]
+    ) -> None:
+        self._plan = plan
+        self._changed = changed
+        self._shown: list[str] = []
+        self.vars: dict[str, tk.BooleanVar] = {}
+        self.frame = tk.Frame(parent)
+        tk.Label(self.frame, text=t("tracks.languages")).pack(side="left")
+        self._ticks = tk.Frame(self.frame)
+        self._ticks.pack(side="left")
+        self._hint = tk.Label(self.frame, text="", fg=CLR["fgdim"])
+        self._hint.pack(side="left", padx=px(8, 0))
+
+    def sync(self) -> None:
+        """Show the languages of the tracks now, ticked while any of their tracks is kept."""
+        plan = self._plan()
+        codes = remux.languages(plan.tracks)
+        if codes != self._shown:
+            for child in self._ticks.winfo_children():
+                child.destroy()
+            self.vars = {code: tk.BooleanVar(master=self.frame) for code in codes}
+            for code, var in self.vars.items():
+                tk.Checkbutton(
+                    self._ticks,
+                    text=lang_label(code),
+                    variable=var,
+                    command=partial(self._toggled, code),
+                ).pack(side="left", padx=px(0, 8))
+            self._shown = codes
+            self._hint.config(
+                text=t("tracks.untick_a_language") if codes else t("tracks.no_languages")
+            )
+        for code, var in self.vars.items():
+            var.set(plan.language_kept(code))
+
+    def _toggled(self, code: str) -> None:
+        self._plan().set_language_kept(code, self.vars[code].get())
+        self._changed()
 
 
 class TracksRemuxTab(BaseTab):
@@ -139,6 +187,8 @@ class TracksRemuxTab(BaseTab):
         tk.Checkbutton(
             ed, text=t("tracks.forced"), variable=self.forced_var, command=self._apply_edit
         ).pack(side="left")
+        self.languages = LanguageTicks(lf, lambda: self.plan, self._update_rows)
+        self.languages.frame.pack(fill="x", pady=px(8, 0))
 
         opt = output_box(body)
         r1 = tk.Frame(opt)
@@ -261,6 +311,7 @@ class TracksRemuxTab(BaseTab):
         self._update_notes()
 
     def _update_notes(self) -> None:
+        self.languages.sync()
         probs = remux.problems(self.plan.tracks, self._container())
         self.notes.config(
             text="\n".join(f"⚠  Track {self.plan.tracks.index(tr) + 1}: {why}" for tr, why in probs)
