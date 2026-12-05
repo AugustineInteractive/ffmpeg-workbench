@@ -83,6 +83,14 @@ def _squashed(w: tk.Misc) -> bool:
         return False
 
 
+def _widths(tab: tk.Misc) -> str:
+    """Where the width goes: the window, the page and its widest parts (for CI's log)."""
+    parts = sorted(tab.winfo_children(), key=lambda c: -c.winfo_reqwidth())[:3]
+    return f"window {tab.winfo_toplevel().winfo_width()}, page {tab.winfo_width()}; " + ", ".join(
+        f"{c.winfo_class()} {c.winfo_reqwidth()}" for c in parts
+    )
+
+
 def _cut(w: tk.Misc) -> int:
     """How many pixels of *w*'s one-line text don't fit."""
     if not w.winfo_ismapped() or not str(w.cget("text")).strip():
@@ -98,6 +106,7 @@ def test_every_page_fits(ui):
     for name in ui.page_names():
         tab = ui.open(name)
         ui.pump(0.2)
+        tab.update_idletasks()  # a slow machine: the layout settled before it's measured
         for w in ui.find(tab, CONTROLS):
             try:
                 under = _covered(ui, w)
@@ -116,7 +125,7 @@ def test_every_page_fits(ui):
                 problems.append(f"{name}: '{str(w.cget('text'))[:40]}' is cut off ({short} px)")
         wide = tab.winfo_reqwidth() - tab.winfo_width()
         if wide > 3:
-            problems.append(f"{name}: the page is {wide} px wider than the window")
+            problems.append(f"{name}: the page is {wide} px wider than the window ({_widths(tab)})")
     assert not problems, "\n".join(problems)
 
 
