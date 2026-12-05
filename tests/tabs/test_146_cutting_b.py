@@ -130,3 +130,29 @@ def test_manual_crop_glides_across(ui, outdir, tmp_path):
     assert b > 200 and r < 60, (r, b)
     tab._reset()
     assert not tab.pan.on_var.get()
+
+
+@pytest.mark.gui
+@pytest.mark.ffmpeg
+def test_reverser_plays_the_backwards_part_faster(ui, media, outdir):
+    tab = ui.open("Video Reverser")
+    tab.src_var.set(media["h264"])
+    ui.pump(0.4)
+    tab.mode_var.set("boomerang")
+    tab._mode_changed()
+    tab.section.set(0, 2)
+    tab.speed_var.set("2")
+    try:
+        out = str(outdir / "boomerang_fast.mp4")
+        tab.out_row.set(out)
+        tab._render()
+        ui.wait_idle(120)
+        _ok(ui)
+    finally:  # the page is shared with later tests: leave it as it was
+        tab.speed_var.set("1")
+        tab.mode_var.set("full")
+        tab._mode_changed()
+    info = ff.probe(out, use_cache=False)
+    assert info.duration == pytest.approx(3.0, abs=0.1)  # 2 s forwards + 2 s backwards at 2x
+    assert info.require_audio().duration == pytest.approx(3.0, abs=0.1)  # the sound kept up
+    assert info.require_video().duration == pytest.approx(3.0, abs=0.1)

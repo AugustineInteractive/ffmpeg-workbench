@@ -39,3 +39,14 @@ def test_crop_glide_eases_in_and_out(t, x):
     expr = crop_ops.glide(0, 100, 4).replace("clip(", "_clip(")
     value = eval(expr, {"t": t, "_clip": lambda v, lo, hi: min(max(v, lo), hi)})
     assert value == pytest.approx(x)
+
+
+def test_reverser_backwards_speed():
+    from core.ops import reverse as rv
+
+    assert rv.speed_filters(1.0, "30") == ("", "")
+    v, a = rv.speed_filters(2.0, "30000/1001")
+    assert v == ",setpts=PTS/2.00000,fps=30000/1001" and "atempo" in a
+    pieces = rv.plan("boomerang", 10.0, 2.0, 6.0, 1)
+    assert rv.output_length(pieces, 2.0) == pytest.approx(4 + 2)  # forwards as it was
+    assert rv.output_length(pieces) == pytest.approx(8)

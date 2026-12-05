@@ -16,6 +16,7 @@ from tkinter import messagebox
 from core import ffmpeg as ff
 from core.i18n import Labels, t
 from core.ops import reverse as rv
+from core.ops.shared import frame_rate
 from core.scaling import px
 from tabs import common
 from tabs.base_tab import CLR, UI_FONT, BaseTab
@@ -102,6 +103,14 @@ class ReverserTab(BaseTab):
             text=t("reverser.reverse_the_sound_too_otherwise_the_output"),
             variable=self.audio_var,
         ).pack(anchor="w", pady=px(4, 0))
+        sp = tk.Frame(mode_lf)
+        sp.pack(fill="x", pady=px(2, 0))
+        tk.Label(sp, text=t("reverser.backwards_speed")).pack(side="left")
+        self.speed_var = tk.StringVar(value="1")
+        tk.Entry(sp, textvariable=self.speed_var, width=5).pack(side="left", padx=px(4))
+        tk.Label(
+            sp, text=t("reverser.backwards_speed_hint"), fg=CLR["fgdim"], font=(UI_FONT, 9)
+        ).pack(side="left")
 
         self.encoder, self.out_row = output_section(
             body,
@@ -128,8 +137,9 @@ class ReverserTab(BaseTab):
         if not self.out_row.path:
             self.out_row.set(self.suggest_output(path, "reversed"))
 
-    def _section(self, info: ff.MediaInfo) -> tuple[float, float, int] | None:
-        """(start, end, repeats) from the fields; None after saying what's wrong."""
+    def _section(self, info: ff.MediaInfo) -> tuple[float, float, int, float] | None:
+        """(start, end, repeats, backwards speed) from the fields; None after
+        saying what's wrong."""
         dur, mode = info.duration, self.mode_var.get()
         try:
             start, end_or_none = self.section.span() if mode != "full" else (0.0, None)
@@ -137,12 +147,15 @@ class ReverserTab(BaseTab):
             repeats = int(
                 common.number(self.repeat_var.get() or "1", t("reverser.repeats_2"), 1, 50)
             )
+            speed = common.number(
+                self.speed_var.get() or "1", t("reverser.backwards_speed_name"), 0.25, 4
+            )
             if not 0 <= start < end <= dur + 0.05:
                 raise ValueError("The section must lie inside the clip, with 'from' before 'to'.")
         except ValueError as exc:
             messagebox.showwarning(t("common.warning"), str(exc), parent=self)
             return None
-        return start, min(end, dur), repeats
+        return start, min(end, dur), repeats, speed
 
     def _render(self) -> None:
         src = self.src_row.path
@@ -150,7 +163,7 @@ class ReverserTab(BaseTab):
         section = self._section(info) if info is not None else None
         if info is None or section is None:
             return
-        start, end, repeats = section
+        start, end, repeats, speed = section
         mode = self.mode_var.get()
         out = common.output_for(self, self.out_row, src, "reversed")
         if not out:
@@ -160,7 +173,7 @@ class ReverserTab(BaseTab):
         pieces = rv.plan(mode, info.duration, start, end, repeats)
         container = common.container_of(out)
         venc = self.encoder.video_encode(container)
-        total = sum(b - a for _k, a, b in pieces)
+        total = rv.output_length(pieces, speed)
         job = rv.ReverseJob(
             src=src,
             pieces=pieces,
@@ -170,6 +183,8 @@ class ReverserTab(BaseTab):
             container=container,
             audio=self.audio_var.get() and info.has_audio,
             total=total,
+            speed=speed,
+            rate=frame_rate(info),
         )
 
         n_chunks = sum(len(rv.reverse_chunks(a, b, chunk)) for k, a, b in pieces if k == "rev")

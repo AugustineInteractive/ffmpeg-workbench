@@ -7,5 +7,8 @@
   "crop.pan_on": "Glide to another place as the video plays",
   "crop.pan_placing": "The box shows:",
   "crop.pan_start": "Start",
-  "crop.pan_end": "End"
+  "crop.pan_end": "End",
+  "reverser.backwards_speed": "Backwards part's speed (×):",
+  "reverser.backwards_speed_hint": "2 = twice as fast, 0.5 = half speed",
+  "reverser.backwards_speed_name": "Backwards part's speed"
 }

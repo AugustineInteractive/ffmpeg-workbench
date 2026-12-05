@@ -54,6 +54,23 @@ def plan(mode: str, dur: float, start: float, end: float, repeats: int) -> list[
     return [("fwd", start, end), ("rev", start, end)] * max(1, repeats)
 
 
+def piece_length(kind: str, start: float, end: float, speed: float = 1.0) -> float:
+    """How long a piece plays: backwards pieces at *speed* (2 = twice as fast)."""
+    return (end - start) / (speed if kind == "rev" else 1.0)
+
+
+def output_length(pieces: list[Piece], speed: float = 1.0) -> float:
+    return sum(piece_length(k, a, b, speed) for k, a, b in pieces)
+
+
+def speed_filters(speed: float, rate: str) -> tuple[str, str]:
+    """(video, sound) filters playing a backwards piece at *speed*, the picture
+    kept at the source's frame *rate* so every piece joins alike ("" at 1x)."""
+    if abs(speed - 1.0) < 1e-6:
+        return "", ""
+    return f",setpts=PTS/{speed:.5f},fps={rate}", f",{fl.atempo_chain(speed)}"
+
+
 def normalise(w: int, h: int, venc: enc.VideoEncode) -> str:
     """Every piece the same size and pixel format, so they join without re-encoding."""
     return f"scale={w}:{h},setsar=1" + ("" if venc.pix_fmt.endswith("10le") else ",format=yuv420p")
@@ -62,7 +79,9 @@ def normalise(w: int, h: int, venc: enc.VideoEncode) -> str:
 @dataclass(frozen=True, kw_only=True)
 class ReverseJob:
     """Reversed parts are made in chunks small enough to reverse in memory
-    (each chunk reversed, the chunks in reverse order); then all are joined."""
+    (each chunk reversed, the chunks in reverse order); then all are joined.
+    *speed* plays the reversed parts faster (or slower, below 1) at the
+    source's frame *rate*."""
 
     src: str
     pieces: list[Piece]
@@ -72,11 +91,14 @@ class ReverseJob:
     container: str
     audio: bool
     total: float
+    speed: float = 1.0
+    rate: str = "30"
 
     def _slice_cmd(self, kind: str, sa: float, sb: float, seg: str) -> list[str]:
         rev = kind == "rev"
-        vf = ("reverse," if rev else "") + self.norm
-        af = ("areverse" if rev else "anull") if self.audio else None
+        v_speed, a_speed = speed_filters(self.speed, self.rate) if rev else ("", "")
+        vf = ("reverse," if rev else "") + self.norm + v_speed
+        af = (("areverse" if rev else "anull") + a_speed) if self.audio else None
         return piece_cmd(self.src, sa, sb - sa, seg, self.venc, vf=vf, af=af)
 
     def run(self, _p: object, _c: object, ctx: TaskContext) -> int:
@@ -88,16 +110,17 @@ class ReverseJob:
             key = (kind, a, b)
             if key in cache:  # ping-pong reuses rendered pieces
                 files += cache[key]
-                done += b - a
+                done += piece_length(kind, a, b, self.speed)
                 continue
             made: list[str] = []
             for sa, sb in reverse_chunks(a, b, self.chunk) if kind == "rev" else [(a, b)]:
                 n += 1
                 seg = os.path.join(tmp, f"piece{n:05d}.mkv")
-                ctx.span(0.95 * done / self.total, 0.95 * (done + sb - sa) / self.total).run(
-                    self._slice_cmd(kind, sa, sb, seg), duration=sb - sa
+                length = piece_length(kind, sa, sb, self.speed)
+                ctx.span(0.95 * done / self.total, 0.95 * (done + length) / self.total).run(
+                    self._slice_cmd(kind, sa, sb, seg), duration=length
                 )
-                done += sb - sa
+                done += length
                 made.append(seg)
             cache[key] = made
             files += made
