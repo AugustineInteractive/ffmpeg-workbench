@@ -100,6 +100,16 @@ def split_encode_cmds(
     return cmds
 
 
+def stills_cmds(src: str, scenes: Sequence[tuple[float, float]], name: str) -> list[list[str]]:
+    """One JPEG per scene - the frame in its middle, which shows the shot better
+    than the cut itself - named *name* % its number (1-based)."""
+    cmds: list[list[str]] = []
+    for i, (a, b) in enumerate(scenes, 1):
+        head = [ff.ffmpeg_path(), "-y", "-ss", ff.ts((a + b) / 2), "-i", src, "-frames:v", "1"]
+        cmds.append([*head, "-an", "-c:v", "mjpeg", "-q:v", "2", "-update", "1", name % i])
+    return cmds
+
+
 # ── Black and frozen parts ───────────────────────────────────────────────────
 
 MARKS_FILE = "marks.txt"  # where the black / frozen scan writes what it found

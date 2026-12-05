@@ -253,3 +253,54 @@ def test_sequencer_fades_through_black(ui, media, outdir):
     assert ff.probe(out, use_cache=False).duration == pytest.approx(4.0, abs=0.1)
     assert max(mean_rgb(out, 1.98)) < 40  # black at the join
     assert max(mean_rgb(out, 1.0)) > 60  # the picture between joins
+
+
+@pytest.mark.gui
+@pytest.mark.ffmpeg
+def test_scene_detector_saves_a_picture_of_each_scene(ui, outdir, tmp_path):
+    import os
+
+    clip = str(tmp_path / "two scenes.mp4")
+    ff.check(
+        [
+            ff.ffmpeg_path(),
+            "-y",
+            "-f",
+            "lavfi",
+            "-i",
+            "color=c=red:s=320x180:r=25:d=2",
+            "-f",
+            "lavfi",
+            "-i",
+            "color=c=blue:s=320x180:r=25:d=2",
+            "-filter_complex",
+            "[0][1]concat=n=2:v=1:a=0,format=yuv420p[v]",
+            "-map",
+            "[v]",
+            "-c:v",
+            "libx264",
+            "-preset",
+            "ultrafast",
+            clip,
+        ]
+    )
+    tab = ui.open("Scene Detector")
+    tab.src_var.set(clip)
+    ui.pump(0.6)
+    tab._save_stills()  # nothing found yet: says so
+    assert ui.dialogs.warnings()
+    ui.dialogs.reset()
+    tab.dir_var.set(str(outdir))
+    tab._detect()
+    ui.wait_idle(60)
+    assert len(tab.scenes) == 2
+    tab._save_stills()
+    ui.wait_idle(60)
+    _ok(ui)
+    folder = os.path.join(outdir, "two scenes stills")
+    files = sorted(os.listdir(folder))
+    assert files == ["two scenes_scene_001.jpg", "two scenes_scene_002.jpg"]
+    r, _g, b = mean_rgb(os.path.join(folder, files[0]), 0)
+    assert r > 200 and b < 60  # the first scene's picture, not the second's
+    r, _g, b = mean_rgb(os.path.join(folder, files[1]), 0)
+    assert b > 200 and r < 60

@@ -117,3 +117,12 @@ def test_join_fades_through_black_between_clips(media):
     graph = graph[graph.index("-filter_complex") + 1]
     assert "fade=t=out:st=1.500000:d=0.500" in graph and "fade=t=in:d=0.300" in graph
     assert "afade=t=out:st=1.500000:d=0.500" in graph  # the sound dips with the picture
+
+
+def test_scene_stills_are_the_middle_of_each_scene():
+    from core.ops import scenes
+
+    cmds = scenes.stills_cmds("in.mp4", [(0.0, 2.0), (2.0, 7.0)], "/out/x_%03d.jpg")
+    assert len(cmds) == 2
+    assert cmds[1][cmds[1].index("-ss") + 1] == "4.500" and cmds[1][-1] == "/out/x_002.jpg"
+    assert "-frames:v" in cmds[0] and cmds[0][-1] == "/out/x_001.jpg"

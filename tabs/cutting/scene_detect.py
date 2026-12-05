@@ -160,6 +160,10 @@ class SceneDetectTab(BaseTab):
         tk.Button(
             btns, text=t("scene_detect.save_edl"), relief="flat", command=self._save_edl
         ).pack(side="left", padx=px(4))
+        self.btn_stills = tk.Button(
+            btns, text=t("scene_detect.save_stills"), relief="flat", command=self._save_stills
+        )
+        self.btn_stills.pack(side="left", padx=px(4))
 
         self.console = self.make_console_block(body, height=5)
 
@@ -312,6 +316,28 @@ class SceneDetectTab(BaseTab):
             output=out_dir,
             inputs=[src],
             name="Scene split",
+        )
+
+    def _save_stills(self) -> None:
+        """A picture of each scene (its middle frame), numbered, in a new folder."""
+        src = self.src_row.path
+        info = common.check_source(self, src)
+        if info is None or not self._need_scenes(cuts=True):
+            return
+        from core.outputs import fresh_folder
+
+        base = os.path.splitext(os.path.basename(src))[0]
+        out_dir = fresh_folder(self.dir_var.get().strip() or os.path.dirname(src), f"{base} stills")
+        name = os.path.join(out_dir, base).replace("%", "%%") + "_scene_%03d.jpg"
+        self.log(self.console, t("scene_detect.saving_stills", n=len(self.scenes), out_dir=out_dir))
+        self.run_ffmpeg_steps(
+            scenes.stills_cmds(src, self.scenes, name),
+            self.console,
+            on_done=lambda rc: self.show_result(rc, out_dir),
+            btn=self.btn_stills,
+            output=out_dir,
+            inputs=[src],
+            name="Scene stills",
         )
 
     def _chapters(self) -> None:
