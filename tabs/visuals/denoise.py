@@ -19,7 +19,7 @@ from tkinter import ttk
 from core import ffmpeg as ff
 from core import filters as fl
 from core.i18n import Choices, Labels, t, t_or
-from core.ops.denoise import denoise_chain
+from core.ops.denoise import denoise_chain, with_cleanup
 from core.ops.shared import RenderJob
 from core.scaling import px
 from tabs import common
@@ -97,6 +97,17 @@ class DenoiseTab(BaseTab):
                 relief="flat",
                 command=partial(self._preset, val),
             ).pack(side="left", padx=px(2))
+        clean = tk.Frame(opt)  # compression damage, cleaned round the denoiser
+        clean.grid(row=2, column=0, columnspan=4, sticky="w", pady=px(2, 0))
+        self.deblock_var = tk.BooleanVar(value=False)
+        self.deband_var = tk.BooleanVar(value=False)
+        for text, var in (
+            (t("denoise.deblock"), self.deblock_var),
+            (t("denoise.deband"), self.deband_var),
+        ):
+            tk.Checkbutton(clean, text=text, variable=var, command=self._changed).pack(
+                side="left", padx=px(0, 12)
+            )
         self.encoder, self.out_row = output_section(
             body,
             t("common.output_file"),
@@ -121,9 +132,7 @@ class DenoiseTab(BaseTab):
     def _changed(self) -> None:
         nlm = self._method() == "nlm"
         self.gpu_lbl.config(
-            text=("GPU (Vulkan) will be used" if fl.vulkan_ok() else "CPU - slow on long clips")
-            if nlm
-            else ""
+            text=t("denoise.gpu_used" if fl.vulkan_ok() else "denoise.cpu_slow") if nlm else ""
         )
         if self._job is not None:
             self.after_cancel(self._job)
@@ -131,7 +140,14 @@ class DenoiseTab(BaseTab):
 
     def _refresh(self) -> None:
         self._job = None
-        self.compare.set_filter(denoise_chain(self._method(), float(self.strength_var.get())))
+        self.compare.set_filter(self._chain(denoise_chain(self._method(), self._strength())))
+
+    def _strength(self) -> float:
+        return float(self.strength_var.get())
+
+    def _chain(self, denoise: str) -> str:
+        """*denoise* with the compression clean-ups ticked."""
+        return with_cleanup(denoise, deblock=self.deblock_var.get(), deband=self.deband_var.get())
 
     def _render(self) -> None:
         src = self.src_row.path
@@ -142,8 +158,8 @@ class DenoiseTab(BaseTab):
         if not out:
             return
         gpu = self._method() == "nlm" and fl.vulkan_ok()
-        chain = denoise_chain(
-            self._method(), float(self.strength_var.get()), gpu=gpu, ten_bit=self.encoder.ten_bit
+        chain = self._chain(
+            denoise_chain(self._method(), self._strength(), gpu=gpu, ten_bit=self.encoder.ten_bit)
         )
         common.render(
             self,

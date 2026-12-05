@@ -53,3 +53,28 @@ def test_green_key_shrinks_the_edge(ui, media, outdir):
     _ok(ui)
     row = list(_frame(out, 1.0, "alphaextract,crop=8:1:438:300,format=gray"))
     assert row[2] == 0 and row[-1] > 200  # the subject's first 3 columns trimmed off
+
+
+@pytest.mark.gui
+@pytest.mark.ffmpeg
+def test_denoise_with_the_cleanups(ui, media, outdir):
+    from core.ops import denoise as dn
+
+    ui.reset()
+    tab = ui.open("Denoise")
+    tab.src_row.set(media["h264"])
+    ui.pump(0.3)
+    tab.deblock_var.set(True)
+    tab.deband_var.set(True)
+    chain = tab._chain("hqdn3d")
+    assert chain.startswith(dn.DEBLOCK) and chain.endswith(dn.DEBAND)
+    out = str(outdir / "dn_clean.mp4")
+    tab.out_row.set(out)
+    tab._render()
+    ui.wait_idle(240)
+    tab.deblock_var.set(False)
+    tab.deband_var.set(False)
+    _ok(ui)
+    assert ff.probe(out, use_cache=False).duration == pytest.approx(
+        ff.duration_of(media["h264"]), abs=0.15
+    )

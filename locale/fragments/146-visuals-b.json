@@ -3,5 +3,9 @@
   "green_key.shrink_edge": "Shrink edge:",
   "green_key.shrink_edge_hint": "(pixels trimmed off the outline; removes a coloured fringe)",
   "green_key.soften_edge": "Soften edge:",
-  "green_key.soften_edge_hint": "(feathers the outline so it blends in)"
+  "green_key.soften_edge_hint": "(feathers the outline so it blends in)",
+  "denoise.deblock": "Smooth out blockiness (heavily compressed video)",
+  "denoise.deband": "Smooth colour banding (skies, walls)",
+  "denoise.gpu_used": "GPU (Vulkan) will be used",
+  "denoise.cpu_slow": "CPU - slow on long clips"
 }

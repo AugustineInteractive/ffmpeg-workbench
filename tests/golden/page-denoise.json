@@ -1,6 +1,8 @@
 {
  "settings": {
   "compare._pos": 0.0,
+  "deband_var": false,
+  "deblock_var": false,
   "encoder._codec_var": "H.264 / AVC (most compatible)",
   "encoder._hw_var": "Auto (use GPU if available)",
   "encoder._quality_var": "High",
@@ -786,6 +788,83 @@
              2,
              3
             ]
+           },
+           {
+            "background": "#1A1A1A",
+            "children": [
+             {
+              "activebackground": "#1A1A1A",
+              "activeforeground": "#3A8EE6",
+              "background": "#1A1A1A",
+              "class": "Checkbutton",
+              "disabledforeground": "#2C2C2C",
+              "font": "<ui> 10",
+              "foreground": "#E2E2E2",
+              "has_command": true,
+              "has_image": false,
+              "highlightthickness": 0,
+              "pack": {
+               "anchor": "center",
+               "expand": "0",
+               "fill": "none",
+               "ipadx": "0",
+               "ipady": "0",
+               "padx": "(0, 12)",
+               "pady": "0",
+               "side": "left"
+              },
+              "selectcolor": "#212121",
+              "text": "Smooth out blockiness (heavily compressed video)",
+              "variable": [
+               "var4",
+               0
+              ]
+             },
+             {
+              "activebackground": "#1A1A1A",
+              "activeforeground": "#3A8EE6",
+              "background": "#1A1A1A",
+              "class": "Checkbutton",
+              "disabledforeground": "#2C2C2C",
+              "font": "<ui> 10",
+              "foreground": "#E2E2E2",
+              "has_command": true,
+              "has_image": false,
+              "highlightthickness": 0,
+              "pack": {
+               "anchor": "center",
+               "expand": "0",
+               "fill": "none",
+               "ipadx": "0",
+               "ipady": "0",
+               "padx": "(0, 12)",
+               "pady": "0",
+               "side": "left"
+              },
+              "selectcolor": "#212121",
+              "text": "Smooth colour banding (skies, walls)",
+              "variable": [
+               "var5",
+               0
+              ]
+             }
+            ],
+            "class": "Frame",
+            "grid": {
+             "column": "0",
+             "columnspan": "4",
+             "ipadx": "0",
+             "ipady": "0",
+             "padx": "0",
+             "pady": "(2, 0)",
+             "row": "2",
+             "rowspan": "1",
+             "sticky": "w"
+            },
+            "pack_order": [
+             0,
+             1
+            ]
            }
           ],
           "class": "Labelframe",
@@ -857,7 +936,7 @@
               "has_xscrollcommand": false,
               "state": "readonly",
               "textvariable": [
-               "var4",
+               "var6",
                "H.264 / AVC (most compatible)"
               ],
               "ttk_state": [
@@ -917,7 +996,7 @@
               "has_xscrollcommand": false,
               "state": "readonly",
               "textvariable": [
-               "var5",
+               "var7",
                "High"
               ],
               "ttk_state": [
@@ -977,7 +1056,7 @@
               "has_xscrollcommand": false,
               "state": "readonly",
               "textvariable": [
-               "var6",
+               "var8",
                "Balanced"
               ],
               "ttk_state": [
@@ -1037,7 +1116,7 @@
               "has_xscrollcommand": false,
               "state": "readonly",
               "textvariable": [
-               "var7",
+               "var9",
                "Auto (use GPU if available)"
               ],
               "ttk_state": [
@@ -1074,7 +1153,7 @@
               "selectcolor": "#1E1E1E",
               "text": "10-bit colour (HDR-safe, less compatible)",
               "variable": [
-               "var8",
+               "var10",
                0
               ]
              },
@@ -1192,7 +1271,7 @@
               "selectbackground": "#3A8EE6",
               "selectforeground": "#FFFFFF",
               "textvariable": [
-               "var9",
+               "var11",
                ""
               ],
               "width": 56

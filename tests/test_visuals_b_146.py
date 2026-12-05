@@ -52,3 +52,39 @@ def test_edge_chain_trims_the_outline(media):
     )
     assert plain[2] > 200 and shrunk[2] == 0 and shrunk[-1] > 200
     assert 0 < soft[1] < 255 and 0 < soft[2] < 255  # feathered: neither clear nor solid
+
+
+# ── Denoise: compression clean-ups ───────────────────────────────────────────
+
+
+def test_cleanup_goes_round_the_denoiser():
+    from core.ops import denoise as dn
+
+    chain = dn.denoise_chain("fast", 5)
+    assert dn.with_cleanup(chain) == chain
+    both = dn.with_cleanup(chain, deblock=True, deband=True)
+    assert both == f"{dn.DEBLOCK},{chain},{dn.DEBAND}"
+    gpu = dn.denoise_chain("nlm", 5, gpu=True)
+    assert dn.with_cleanup(gpu, deband=True).endswith("hwdownload,format=yuv420p," + dn.DEBAND)
+
+
+@pytest.mark.ffmpeg
+def test_cleanups_change_a_blocky_banded_picture():
+    """8x8 blocks get their edges smoothed; a stepped gradient gets its steps dithered."""
+    from core.ops import denoise as dn
+
+    blocky = "testsrc2=s=320x184:d=1,scale=40:23,scale=320:184:flags=neighbor,format=yuv420p"
+    steps = (
+        "gradients=s=320x184:d=1:c0=0x203040:c1=0x405060,lutyuv=y=bitand(val\\,240),format=yuv420p"
+    )
+
+    def frame(src, chain):
+        r = subprocess.run(
+            [ff.ffmpeg_path(), "-v", "error", "-f", "lavfi", "-i", src, "-frames:v", "1",
+             "-vf", chain, "-f", "rawvideo", "-"],
+            capture_output=True, check=True,
+        )  # fmt: skip
+        return r.stdout
+
+    assert frame(blocky, dn.with_cleanup("null", deblock=True)) != frame(blocky, "null")
+    assert frame(steps, dn.with_cleanup("null", deband=True)) != frame(steps, "null")
