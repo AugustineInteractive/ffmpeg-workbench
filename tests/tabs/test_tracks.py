@@ -102,7 +102,7 @@ def streams(path):
             path,
         ],
         capture_output=True,
-        text=True,
+        encoding="utf-8",  # ffprobe writes UTF-8 (Windows' default would be cp1252)
         check=True,
     )
     return json.loads(r.stdout)

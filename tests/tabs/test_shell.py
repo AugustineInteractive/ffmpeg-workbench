@@ -1,5 +1,6 @@
 """Application shell: file routing, drag-and-drop, search, closing with jobs."""
 
+import os
 import sys
 import time
 import tkinter as tk
@@ -36,11 +37,13 @@ def test_drop_event_with_spaces_and_uri(ui, media):
     for r in tab.clip_rows:
         r.var.set("")
         r.clip = None
-    data = "{{{}}} file://{}".format(media["nasty"], media["h264_b"])
+    # (drops name files with / even on Windows: a bare \ would be a Tcl escape)
+    second = media["h264_b"].replace(os.sep, "/")
+    data = "{{{}}} file://{}".format(media["nasty"], second)
     app.files._dropped(types.SimpleNamespace(data=data, action="copy"))
     ui.pump(0.3)
-    paths = [r.var.get() for r in tab.clip_rows if r.var.get()]
-    assert paths == [media["nasty"], media["h264_b"]]
+    paths = [os.path.normpath(r.var.get()) for r in tab.clip_rows if r.var.get()]
+    assert paths == [os.path.normpath(media["nasty"]), os.path.normpath(media["h264_b"])]
 
 
 @pytest.mark.gui

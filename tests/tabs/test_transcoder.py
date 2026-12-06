@@ -4,6 +4,7 @@ import os
 import pathlib
 import shutil
 import subprocess
+import sys
 
 import pytest
 
@@ -48,7 +49,10 @@ def test_preset_templates_are_not_shell():
 @pytest.mark.gui
 @pytest.mark.ffmpeg
 def test_preset_run_with_hostile_file_name(ui, media, tmp_path, outdir):
-    src = tmp_path / 'clip"; touch wme_pwned_marker; echo $(touch wme_pwned_marker2) ".mp4'
+    name = 'clip"; touch wme_pwned_marker; echo $(touch wme_pwned_marker2) ".mp4'
+    if sys.platform == "win32":  # no " in Windows file names: cmd.exe's own tricks instead
+        name = "clip & copy nul wme_pwned_marker & echo %PATH% ^& (call wme_pwned_marker2).mp4"
+    src = tmp_path / name
     shutil.copyfile(media["h264"], src)
     markers = [
         d / m

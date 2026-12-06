@@ -258,6 +258,11 @@ class RenderQueueManager:
     def register_update_callback(self, cb: Callable[[], object]) -> None:
         self._update_callbacks.append(cb)
 
+    def unregister_update_callback(self, cb: Callable[[], object]) -> None:
+        """Stop calling *cb* (a page that is closing)."""
+        with contextlib.suppress(ValueError):
+            self._update_callbacks.remove(cb)
+
     # ── public API ───────────────────────────────────────────────────────────
 
     def enqueue(

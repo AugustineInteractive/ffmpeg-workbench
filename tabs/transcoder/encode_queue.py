@@ -217,6 +217,7 @@ class EncodeQueueTab(BaseTab):
 
         self._qmgr = RenderQueueManager.get_instance()
         self._qmgr.register_update_callback(self._refresh_queue_tree)
+        self.bind("<Destroy>", self._closing, add="+")
         self._refresh_queue_tree()
 
     # ═══════════════════════════════════════════════════════════════════════
@@ -380,6 +381,10 @@ class EncodeQueueTab(BaseTab):
     # ═══════════════════════════════════════════════════════════════════════
     #  Queue tree refresh  (called by RenderQueueManager update callback)
     # ═══════════════════════════════════════════════════════════════════════
+    def _closing(self, event: tk.Event) -> None:
+        if event.widget is self:  # (not one of its children)
+            self._qmgr.unregister_update_callback(self._refresh_queue_tree)
+
     def _refresh_queue_tree(self) -> None:
         tasks = self._qmgr.get_all_tasks()
 
