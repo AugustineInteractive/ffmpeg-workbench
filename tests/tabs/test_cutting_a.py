@@ -53,6 +53,7 @@ def test_trimmer_snap_before_keyframes_are_known_says_so(ui):
     tab = ui.open("Quick Trimmer")
     tab.keyframes.times = []  # a video whose keyframes are still being found
     tab._snap_start()
+    ui.pump(0.3)  # the log is written on the next turn of the event loop
     assert "keyframes" in ui.console_text(tab).lower()
 
 

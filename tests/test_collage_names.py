@@ -49,7 +49,8 @@ def test_names_go_in_the_bottom_left_of_each_picture():
 def test_the_names_are_drawn_on_the_finished_picture():
     graph, _a = grid.collage_filter(CLIPS, CANVAS, grid.Timing(6.0), names_ass="/tmp/n.ass")
     video = [p for p in graph.split(";") if p.endswith("[v]")]
-    assert len(video) == 1 and "ass=filename=/tmp/n.ass" in video[0]
+    # (the path as the filter writes it: escaped on Windows, D\\:/tmp/n.ass)
+    assert len(video) == 1 and "ass=filename=" in video[0] and "/tmp/n.ass" in video[0]
     plain, _a = grid.collage_filter(CLIPS, CANVAS, grid.Timing(6.0))
     assert "ass=" not in plain
 
