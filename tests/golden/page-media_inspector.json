@@ -235,82 +235,94 @@
       ]
      },
      {
-      "activebackground": "#1C1C1C",
-      "activeforeground": "#FFFFFF",
-      "background": "#212121",
-      "borderwidth": 0,
-      "class": "Button",
-      "cursor": "hand2",
-      "disabledforeground": "#2C2C2C",
-      "font": "<ui> 10",
-      "foreground": "#E2E2E2",
-      "has_command": true,
-      "has_image": false,
-      "highlightthickness": 0,
+      "background": "#1A1A1A",
+      "binds": [
+       "<Configure>"
+      ],
+      "children": [
+       {
+        "activebackground": "#1C1C1C",
+        "activeforeground": "#FFFFFF",
+        "background": "#212121",
+        "borderwidth": 0,
+        "class": "Button",
+        "cursor": "hand2",
+        "disabledforeground": "#2C2C2C",
+        "font": "<ui> 10",
+        "foreground": "#E2E2E2",
+        "has_command": true,
+        "has_image": false,
+        "highlightthickness": 0,
+        "place": {
+         "anchor": "nw",
+         "relx": "0",
+         "rely": "0",
+         "x": "0",
+         "y": "0"
+        },
+        "relief": "flat",
+        "text": "Copy report"
+       },
+       {
+        "activebackground": "#1C1C1C",
+        "activeforeground": "#FFFFFF",
+        "background": "#212121",
+        "borderwidth": 0,
+        "class": "Button",
+        "cursor": "hand2",
+        "disabledforeground": "#2C2C2C",
+        "font": "<ui> 10",
+        "foreground": "#E2E2E2",
+        "has_command": true,
+        "has_image": false,
+        "highlightthickness": 0,
+        "place": {
+         "anchor": "nw",
+         "relx": "0",
+         "rely": "0",
+         "x": "119",
+         "y": "0"
+        },
+        "relief": "flat",
+        "text": "Export JSON…"
+       },
+       {
+        "activebackground": "#1C1C1C",
+        "activeforeground": "#FFFFFF",
+        "background": "#212121",
+        "borderwidth": 0,
+        "class": "Button",
+        "cursor": "hand2",
+        "disabledforeground": "#2C2C2C",
+        "font": "<ui> 10",
+        "foreground": "#E2E2E2",
+        "has_command": true,
+        "has_image": false,
+        "highlightthickness": 0,
+        "place": {
+         "anchor": "nw",
+         "relx": "0",
+         "rely": "0",
+         "x": "252",
+         "y": "0"
+        },
+        "relief": "flat",
+        "text": "Check for damage"
+       }
+      ],
+      "class": "Frame",
+      "height": 28,
       "pack": {
        "anchor": "center",
-       "expand": "0",
-       "fill": "none",
+       "expand": "1",
+       "fill": "x",
        "ipadx": "0",
        "ipady": "0",
        "padx": "(8, 0)",
        "pady": "0",
        "side": "left"
       },
-      "relief": "flat",
-      "text": "Copy report"
-     },
-     {
-      "activebackground": "#1C1C1C",
-      "activeforeground": "#FFFFFF",
-      "background": "#212121",
-      "borderwidth": 0,
-      "class": "Button",
-      "cursor": "hand2",
-      "disabledforeground": "#2C2C2C",
-      "font": "<ui> 10",
-      "foreground": "#E2E2E2",
-      "has_command": true,
-      "has_image": false,
-      "highlightthickness": 0,
-      "pack": {
-       "anchor": "center",
-       "expand": "0",
-       "fill": "none",
-       "ipadx": "0",
-       "ipady": "0",
-       "padx": "(6, 0)",
-       "pady": "0",
-       "side": "left"
-      },
-      "relief": "flat",
-      "text": "Export JSON…"
-     },
-     {
-      "activebackground": "#1C1C1C",
-      "activeforeground": "#FFFFFF",
-      "background": "#212121",
-      "borderwidth": 0,
-      "class": "Button",
-      "cursor": "hand2",
-      "disabledforeground": "#2C2C2C",
-      "font": "<ui> 10",
-      "foreground": "#E2E2E2",
-      "has_command": true,
-      "has_image": false,
-      "highlightthickness": 0,
-      "pack": {
-       "anchor": "center",
-       "expand": "0",
-       "fill": "none",
-       "ipadx": "0",
-       "ipady": "0",
-       "padx": "(6, 0)",
-       "pady": "0",
-       "side": "left"
-      },
-      "relief": "flat",
-      "text": "Check for damage"
+      "pack_order": []
      }
     ],
     "class": "Frame",
@@ -326,9 +338,7 @@
     },
     "pack_order": [
      0,
-     1,
-     2,
-     3
+     1
     ]
    },
    {

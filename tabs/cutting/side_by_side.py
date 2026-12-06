@@ -101,9 +101,11 @@ class SideBySideTab(BaseTab):
                 label_width=12,
                 width=40,
             )
-            fr.pack(side="left", fill="x", expand=True)
+            fr.pack(side="top", fill="x", expand=True)
+            line = tk.Frame(line)  # its label, speed and start on a line of their own
+            line.pack(side="top", fill="x", padx=px(12, 0), pady=px(0, 4))
             lv = tk.StringVar(value=("Before", "After", "", "")[i])
-            tk.Label(line, text=t("side_by_side.label")).pack(side="left", padx=px(6, 2))
+            tk.Label(line, text=t("side_by_side.label")).pack(side="left", padx=px(0, 2))
             tk.Entry(line, textvariable=lv, width=12).pack(side="left")
             sv = tk.StringVar(value="1.0")
             tk.Label(line, text=t("common.speed")).pack(side="left", padx=px(6, 2))

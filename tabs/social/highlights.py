@@ -23,7 +23,7 @@ from tabs.base_tab import BaseTab
 from tabs.kit.contracts import AcceptsFiles, TakesClips
 from tabs.kit.tktyped import linked_scrollbar
 from tabs.kit.vision_gate import with_vision
-from tabs.widgets import FileRow, FramePreview, open_folder_button, scroll_body
+from tabs.widgets import FileRow, FlowBar, FramePreview, open_folder_button, scroll_body
 
 if TYPE_CHECKING:
     from core.ops.highlights import Highlight
@@ -124,7 +124,7 @@ class AutoHighlightsTab(BaseTab):
         self.tree.bind("<Double-Button-1>", lambda _e: self.play())
 
     def _build_actions(self, body: tk.Misc) -> None:
-        bar = tk.Frame(body)
+        bar = FlowBar(body, gap=6)  # wraps where the words are long
         bar.pack(fill="x", padx=px(20), pady=px(6))
         for text, cmd in (
             (t_or("highlights.play", "▶ Watch"), self.play),
@@ -133,8 +133,8 @@ class AutoHighlightsTab(BaseTab):
             (t_or("highlights.short", "📱 Make a short of it"), self.to_shortifier),
             (t_or("highlights.timeline", "🎬 Put them on the Timeline"), self.to_timeline),
         ):
-            ttk.Button(bar, text=text, command=cmd).pack(side="left", padx=px(3))
-        open_folder_button(bar, self.last_output).pack(side="left", padx=px(3))
+            bar.add(ttk.Button(bar, text=text, command=cmd))
+        bar.add(open_folder_button(bar, self.last_output))
 
     # ── finding ──────────────────────────────────────────────────────────────
 

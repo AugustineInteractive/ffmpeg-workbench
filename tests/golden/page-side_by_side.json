@@ -265,7 +265,7 @@
                "ipady": "0",
                "padx": "0",
                "pady": "0",
-               "side": "left"
+               "side": "top"
               },
               "pack_order": [
                0,
@@ -274,142 +274,32 @@
               ]
              },
              {
-              "activebackground": "#E2E2E2",
-              "activeforeground": "#1A1A1A",
-              "background": "#1A1A1A",
-              "borderwidth": 0,
-              "class": "Label",
-              "disabledforeground": "#2C2C2C",
-              "font": "<ui> 10",
-              "foreground": "#E2E2E2",
-              "has_image": false,
-              "pack": {
-               "anchor": "center",
-               "expand": "0",
-               "fill": "none",
-               "ipadx": "0",
-               "ipady": "0",
-               "padx": "(6, 2)",
-               "pady": "0",
-               "side": "left"
-              },
-              "text": "Label:"
-             },
-             {
-              "background": "#1E1E1E",
-              "class": "Entry",
-              "disabledforeground": "#2C2C2C",
-              "font": "<ui> 10",
-              "foreground": "#E2E2E2",
-              "has_validatecommand": false,
-              "has_xscrollcommand": false,
-              "highlightthickness": 0,
-              "insertbackground": "#E2E2E2",
-              "pack": {
-               "anchor": "center",
-               "expand": "0",
-               "fill": "none",
-               "ipadx": "0",
-               "ipady": "0",
-               "padx": "0",
-               "pady": "0",
-               "side": "left"
-              },
-              "relief": "flat",
-              "selectbackground": "#3A8EE6",
-              "selectforeground": "#FFFFFF",
-              "textvariable": [
-               "var1",
-               "Before"
-              ],
-              "width": 12
-             },
-             {
-              "activebackground": "#E2E2E2",
-              "activeforeground": "#1A1A1A",
-              "background": "#1A1A1A",
-              "borderwidth": 0,
-              "class": "Label",
-              "disabledforeground": "#2C2C2C",
-              "font": "<ui> 10",
-              "foreground": "#E2E2E2",
-              "has_image": false,
-              "pack": {
-               "anchor": "center",
-               "expand": "0",
-               "fill": "none",
-               "ipadx": "0",
-               "ipady": "0",
-               "padx": "(6, 2)",
-               "pady": "0",
-               "side": "left"
-              },
-              "text": "Speed:"
-             },
-             {
-              "class": "TCombobox",
-              "font": "<ui> 10",
-              "has_postcommand": false,
-              "has_validatecommand": false,
-              "has_xscrollcommand": false,
-              "pack": {
-               "anchor": "center",
-               "expand": "0",
-               "fill": "none",
-               "ipadx": "0",
-               "ipady": "0",
-               "padx": "0",
-               "pady": "0",
-               "side": "left"
-              },
-              "textvariable": [
-               "var2",
-               "1.0"
-              ],
-              "ttk_state": [],
-              "values": [
-               "0.25",
-               "0.5",
-               "0.75",
-               "1.0",
-               "1.25",
-               "1.5",
-               "2.0"
-              ],
-              "width": 5
-             },
-             {
-              "activebackground": "#E2E2E2",
-              "activeforeground": "#1A1A1A",
-              "background": "#1A1A1A",
-              "borderwidth": 0,
-              "class": "Label",
-              "disabledforeground": "#2C2C2C",
-              "font": "<ui> 10",
-              "foreground": "#E2E2E2",
-              "has_image": false,
-              "pack": {
-               "anchor": "center",
-               "expand": "0",
-               "fill": "none",
-               "ipadx": "0",
-               "ipady": "0",
-               "padx": "(6, 2)",
-               "pady": "0",
-               "side": "left"
-              },
-              "text": "From"
-             },
-             {
               "background": "#1A1A1A",
               "children": [
                {
+                "activebackground": "#E2E2E2",
+                "activeforeground": "#1A1A1A",
+                "background": "#1A1A1A",
+                "borderwidth": 0,
+                "class": "Label",
+                "disabledforeground": "#2C2C2C",
+                "font": "<ui> 10",
+                "foreground": "#E2E2E2",
+                "has_image": false,
+                "pack": {
+                 "anchor": "center",
+                 "expand": "0",
+                 "fill": "none",
+                 "ipadx": "0",
+                 "ipady": "0",
+                 "padx": "(0, 2)",
+                 "pady": "0",
+                 "side": "left"
+                },
+                "text": "Label:"
+               },
+               {
                 "background": "#1E1E1E",
-                "binds": [
-                 "<Button>",
-                 "<Enter>",
-                 "<Leave>"
-                ],
                 "class": "Entry",
                 "disabledforeground": "#2C2C2C",
                 "font": "<ui> 10",
@@ -424,7 +314,7 @@
                  "fill": "none",
                  "ipadx": "0",
                  "ipady": "0",
-                 "padx": "(2, 0)",
+                 "padx": "0",
                  "pady": "0",
                  "side": "left"
                 },
@@ -432,29 +322,39 @@
                 "selectbackground": "#3A8EE6",
                 "selectforeground": "#FFFFFF",
                 "textvariable": [
-                 "var3",
-                 "0"
+                 "var1",
+                 "Before"
                 ],
-                "width": 8
+                "width": 12
                },
                {
-                "activebackground": "#1C1C1C",
-                "activeforeground": "#FFFFFF",
-                "background": "#212121",
-                "binds": [
-                 "<Button>",
-                 "<Enter>",
-                 "<Leave>"
-                ],
+                "activebackground": "#E2E2E2",
+                "activeforeground": "#1A1A1A",
+                "background": "#1A1A1A",
                 "borderwidth": 0,
-                "class": "Button",
-                "cursor": "hand2",
+                "class": "Label",
                 "disabledforeground": "#2C2C2C",
                 "font": "<ui> 10",
                 "foreground": "#E2E2E2",
-                "has_command": true,
                 "has_image": false,
-                "highlightthickness": 0,
+                "pack": {
+                 "anchor": "center",
+                 "expand": "0",
+                 "fill": "none",
+                 "ipadx": "0",
+                 "ipady": "0",
+                 "padx": "(6, 2)",
+                 "pady": "0",
+                 "side": "left"
+                },
+                "text": "Speed:"
+               },
+               {
+                "class": "TCombobox",
+                "font": "<ui> 10",
+                "has_postcommand": false,
+                "has_validatecommand": false,
+                "has_xscrollcommand": false,
                 "pack": {
                  "anchor": "center",
                  "expand": "0",
@@ -465,25 +365,149 @@
                  "pady": "0",
                  "side": "left"
                 },
-                "relief": "flat",
-                "text": "🎞",
-                "width": 2
+                "textvariable": [
+                 "var2",
+                 "1.0"
+                ],
+                "ttk_state": [],
+                "values": [
+                 "0.25",
+                 "0.5",
+                 "0.75",
+                 "1.0",
+                 "1.25",
+                 "1.5",
+                 "2.0"
+                ],
+                "width": 5
+               },
+               {
+                "activebackground": "#E2E2E2",
+                "activeforeground": "#1A1A1A",
+                "background": "#1A1A1A",
+                "borderwidth": 0,
+                "class": "Label",
+                "disabledforeground": "#2C2C2C",
+                "font": "<ui> 10",
+                "foreground": "#E2E2E2",
+                "has_image": false,
+                "pack": {
+                 "anchor": "center",
+                 "expand": "0",
+                 "fill": "none",
+                 "ipadx": "0",
+                 "ipady": "0",
+                 "padx": "(6, 2)",
+                 "pady": "0",
+                 "side": "left"
+                },
+                "text": "From"
+               },
+               {
+                "background": "#1A1A1A",
+                "children": [
+                 {
+                  "background": "#1E1E1E",
+                  "binds": [
+                   "<Button>",
+                   "<Enter>",
+                   "<Leave>"
+                  ],
+                  "class": "Entry",
+                  "disabledforeground": "#2C2C2C",
+                  "font": "<ui> 10",
+                  "foreground": "#E2E2E2",
+                  "has_validatecommand": false,
+                  "has_xscrollcommand": false,
+                  "highlightthickness": 0,
+                  "insertbackground": "#E2E2E2",
+                  "pack": {
+                   "anchor": "center",
+                   "expand": "0",
+                   "fill": "none",
+                   "ipadx": "0",
+                   "ipady": "0",
+                   "padx": "(2, 0)",
+                   "pady": "0",
+                   "side": "left"
+                  },
+                  "relief": "flat",
+                  "selectbackground": "#3A8EE6",
+                  "selectforeground": "#FFFFFF",
+                  "textvariable": [
+                   "var3",
+                   "0"
+                  ],
+                  "width": 8
+                 },
+                 {
+                  "activebackground": "#1C1C1C",
+                  "activeforeground": "#FFFFFF",
+                  "background": "#212121",
+                  "binds": [
+                   "<Button>",
+                   "<Enter>",
+                   "<Leave>"
+                  ],
+                  "borderwidth": 0,
+                  "class": "Button",
+                  "cursor": "hand2",
+                  "disabledforeground": "#2C2C2C",
+                  "font": "<ui> 10",
+                  "foreground": "#E2E2E2",
+                  "has_command": true,
+                  "has_image": false,
+                  "highlightthickness": 0,
+                  "pack": {
+                   "anchor": "center",
+                   "expand": "0",
+                   "fill": "none",
+                   "ipadx": "0",
+                   "ipady": "0",
+                   "padx": "0",
+                   "pady": "0",
+                   "side": "left"
+                  },
+                  "relief": "flat",
+                  "text": "🎞",
+                  "width": 2
+                 }
+                ],
+                "class": "Frame",
+                "pack": {
+                 "anchor": "center",
+                 "expand": "0",
+                 "fill": "none",
+                 "ipadx": "0",
+                 "ipady": "0",
+                 "padx": "0",
+                 "pady": "0",
+                 "side": "left"
+                },
+                "pack_order": [
+                 0,
+                 1
+                ]
                }
               ],
               "class": "Frame",
               "pack": {
                "anchor": "center",
                "expand": "0",
-               "fill": "none",
+               "fill": "x",
                "ipadx": "0",
                "ipady": "0",
-               "padx": "0",
-               "pady": "0",
-               "side": "left"
+               "padx": "(12, 0)",
+               "pady": "(0, 4)",
+               "side": "top"
               },
               "pack_order": [
                0,
-               1
+               1,
+               2,
+               3,
+               4,
+               5
               ]
              }
             ],
@@ -500,12 +524,7 @@
             },
             "pack_order": [
              0,
-             1,
-             2,
-             3,
-             4,
-             5,
-             6
+             1
             ]
            },
            {
@@ -603,7 +622,7 @@
                "ipady": "0",
                "padx": "0",
                "pady": "0",
-               "side": "left"
+               "side": "top"
               },
               "pack_order": [
                0,
@@ -612,142 +631,32 @@
               ]
              },
              {
-              "activebackground": "#E2E2E2",
-              "activeforeground": "#1A1A1A",
-              "background": "#1A1A1A",
-              "borderwidth": 0,
-              "class": "Label",
-              "disabledforeground": "#2C2C2C",
-              "font": "<ui> 10",
-              "foreground": "#E2E2E2",
-              "has_image": false,
-              "pack": {
-               "anchor": "center",
-               "expand": "0",
-               "fill": "none",
-               "ipadx": "0",
-               "ipady": "0",
-               "padx": "(6, 2)",
-               "pady": "0",
-               "side": "left"
-              },
-              "text": "Label:"
-             },
-             {
-              "background": "#1E1E1E",
-              "class": "Entry",
-              "disabledforeground": "#2C2C2C",
-              "font": "<ui> 10",
-              "foreground": "#E2E2E2",
-              "has_validatecommand": false,
-              "has_xscrollcommand": false,
-              "highlightthickness": 0,
-              "insertbackground": "#E2E2E2",
-              "pack": {
-               "anchor": "center",
-               "expand": "0",
-               "fill": "none",
-               "ipadx": "0",
-               "ipady": "0",
-               "padx": "0",
-               "pady": "0",
-               "side": "left"
-              },
-              "relief": "flat",
-              "selectbackground": "#3A8EE6",
-              "selectforeground": "#FFFFFF",
-              "textvariable": [
-               "var5",
-               "After"
-              ],
-              "width": 12
-             },
-             {
-              "activebackground": "#E2E2E2",
-              "activeforeground": "#1A1A1A",
-              "background": "#1A1A1A",
-              "borderwidth": 0,
-              "class": "Label",
-              "disabledforeground": "#2C2C2C",
-              "font": "<ui> 10",
-              "foreground": "#E2E2E2",
-              "has_image": false,
-              "pack": {
-               "anchor": "center",
-               "expand": "0",
-               "fill": "none",
-               "ipadx": "0",
-               "ipady": "0",
-               "padx": "(6, 2)",
-               "pady": "0",
-               "side": "left"
-              },
-              "text": "Speed:"
-             },
-             {
-              "class": "TCombobox",
-              "font": "<ui> 10",
-              "has_postcommand": false,
-              "has_validatecommand": false,
-              "has_xscrollcommand": false,
-              "pack": {
-               "anchor": "center",
-               "expand": "0",
-               "fill": "none",
-               "ipadx": "0",
-               "ipady": "0",
-               "padx": "0",
-               "pady": "0",
-               "side": "left"
-              },
-              "textvariable": [
-               "var6",
-               "1.0"
-              ],
-              "ttk_state": [],
-              "values": [
-               "0.25",
-               "0.5",
-               "0.75",
-               "1.0",
-               "1.25",
-               "1.5",
-               "2.0"
-              ],
-              "width": 5
-             },
-             {
-              "activebackground": "#E2E2E2",
-              "activeforeground": "#1A1A1A",
-              "background": "#1A1A1A",
-              "borderwidth": 0,
-              "class": "Label",
-              "disabledforeground": "#2C2C2C",
-              "font": "<ui> 10",
-              "foreground": "#E2E2E2",
-              "has_image": false,
-              "pack": {
-               "anchor": "center",
-               "expand": "0",
-               "fill": "none",
-               "ipadx": "0",
-               "ipady": "0",
-               "padx": "(6, 2)",
-               "pady": "0",
-               "side": "left"
-              },
-              "text": "From"
-             },
-             {
               "background": "#1A1A1A",
               "children": [
                {
+                "activebackground": "#E2E2E2",
+                "activeforeground": "#1A1A1A",
+                "background": "#1A1A1A",
+                "borderwidth": 0,
+                "class": "Label",
+                "disabledforeground": "#2C2C2C",
+                "font": "<ui> 10",
+                "foreground": "#E2E2E2",
+                "has_image": false,
+                "pack": {
+                 "anchor": "center",
+                 "expand": "0",
+                 "fill": "none",
+                 "ipadx": "0",
+                 "ipady": "0",
+                 "padx": "(0, 2)",
+                 "pady": "0",
+                 "side": "left"
+                },
+                "text": "Label:"
+               },
+               {
                 "background": "#1E1E1E",
-                "binds": [
-                 "<Button>",
-                 "<Enter>",
-                 "<Leave>"
-                ],
                 "class": "Entry",
                 "disabledforeground": "#2C2C2C",
                 "font": "<ui> 10",
@@ -762,7 +671,7 @@
                  "fill": "none",
                  "ipadx": "0",
                  "ipady": "0",
-                 "padx": "(2, 0)",
+                 "padx": "0",
                  "pady": "0",
                  "side": "left"
                 },
@@ -770,29 +679,39 @@
                 "selectbackground": "#3A8EE6",
                 "selectforeground": "#FFFFFF",
                 "textvariable": [
-                 "var7",
-                 "0"
+                 "var5",
+                 "After"
                 ],
-                "width": 8
+                "width": 12
                },
                {
-                "activebackground": "#1C1C1C",
-                "activeforeground": "#FFFFFF",
-                "background": "#212121",
-                "binds": [
-                 "<Button>",
-                 "<Enter>",
-                 "<Leave>"
-                ],
+                "activebackground": "#E2E2E2",
+                "activeforeground": "#1A1A1A",
+                "background": "#1A1A1A",
                 "borderwidth": 0,
-                "class": "Button",
-                "cursor": "hand2",
+                "class": "Label",
                 "disabledforeground": "#2C2C2C",
                 "font": "<ui> 10",
                 "foreground": "#E2E2E2",
-                "has_command": true,
                 "has_image": false,
-                "highlightthickness": 0,
+                "pack": {
+                 "anchor": "center",
+                 "expand": "0",
+                 "fill": "none",
+                 "ipadx": "0",
+                 "ipady": "0",
+                 "padx": "(6, 2)",
+                 "pady": "0",
+                 "side": "left"
+                },
+                "text": "Speed:"
+               },
+               {
+                "class": "TCombobox",
+                "font": "<ui> 10",
+                "has_postcommand": false,
+                "has_validatecommand": false,
+                "has_xscrollcommand": false,
                 "pack": {
                  "anchor": "center",
                  "expand": "0",
@@ -803,25 +722,149 @@
                  "pady": "0",
                  "side": "left"
                 },
-                "relief": "flat",
-                "text": "🎞",
-                "width": 2
+                "textvariable": [
+                 "var6",
+                 "1.0"
+                ],
+                "ttk_state": [],
+                "values": [
+                 "0.25",
+                 "0.5",
+                 "0.75",
+                 "1.0",
+                 "1.25",
+                 "1.5",
+                 "2.0"
+                ],
+                "width": 5
+               },
+               {
+                "activebackground": "#E2E2E2",
+                "activeforeground": "#1A1A1A",
+                "background": "#1A1A1A",
+                "borderwidth": 0,
+                "class": "Label",
+                "disabledforeground": "#2C2C2C",
+                "font": "<ui> 10",
+                "foreground": "#E2E2E2",
+                "has_image": false,
+                "pack": {
+                 "anchor": "center",
+                 "expand": "0",
+                 "fill": "none",
+                 "ipadx": "0",
+                 "ipady": "0",
+                 "padx": "(6, 2)",
+                 "pady": "0",
+                 "side": "left"
+                },
+                "text": "From"
+               },
+               {
+                "background": "#1A1A1A",
+                "children": [
+                 {
+                  "background": "#1E1E1E",
+                  "binds": [
+                   "<Button>",
+                   "<Enter>",
+                   "<Leave>"
+                  ],
+                  "class": "Entry",
+                  "disabledforeground": "#2C2C2C",
+                  "font": "<ui> 10",
+                  "foreground": "#E2E2E2",
+                  "has_validatecommand": false,
+                  "has_xscrollcommand": false,
+                  "highlightthickness": 0,
+                  "insertbackground": "#E2E2E2",
+                  "pack": {
+                   "anchor": "center",
+                   "expand": "0",
+                   "fill": "none",
+                   "ipadx": "0",
+                   "ipady": "0",
+                   "padx": "(2, 0)",
+                   "pady": "0",
+                   "side": "left"
+                  },
+                  "relief": "flat",
+                  "selectbackground": "#3A8EE6",
+                  "selectforeground": "#FFFFFF",
+                  "textvariable": [
+                   "var7",
+                   "0"
+                  ],
+                  "width": 8
+                 },
+                 {
+                  "activebackground": "#1C1C1C",
+                  "activeforeground": "#FFFFFF",
+                  "background": "#212121",
+                  "binds": [
+                   "<Button>",
+                   "<Enter>",
+                   "<Leave>"
+                  ],
+                  "borderwidth": 0,
+                  "class": "Button",
+                  "cursor": "hand2",
+                  "disabledforeground": "#2C2C2C",
+                  "font": "<ui> 10",
+                  "foreground": "#E2E2E2",
+                  "has_command": true,
+                  "has_image": false,
+                  "highlightthickness": 0,
+                  "pack": {
+                   "anchor": "center",
+                   "expand": "0",
+                   "fill": "none",
+                   "ipadx": "0",
+                   "ipady": "0",
+                   "padx": "0",
+                   "pady": "0",
+                   "side": "left"
+                  },
+                  "relief": "flat",
+                  "text": "🎞",
+                  "width": 2
+                 }
+                ],
+                "class": "Frame",
+                "pack": {
+                 "anchor": "center",
+                 "expand": "0",
+                 "fill": "none",
+                 "ipadx": "0",
+                 "ipady": "0",
+                 "padx": "0",
+                 "pady": "0",
+                 "side": "left"
+                },
+                "pack_order": [
+                 0,
+                 1
+                ]
                }
               ],
               "class": "Frame",
               "pack": {
                "anchor": "center",
                "expand": "0",
-               "fill": "none",
+               "fill": "x",
                "ipadx": "0",
                "ipady": "0",
-               "padx": "0",
-               "pady": "0",
-               "side": "left"
+               "padx": "(12, 0)",
+               "pady": "(0, 4)",
+               "side": "top"
               },
               "pack_order": [
                0,
-               1
+               1,
+               2,
+               3,
+               4,
+               5
               ]
              }
             ],
@@ -838,12 +881,7 @@
             },
             "pack_order": [
              0,
-             1,
-             2,
-             3,
-             4,
-             5,
-             6
+             1
             ]
            },
            {
@@ -941,7 +979,7 @@
                "ipady": "0",
                "padx": "0",
                "pady": "0",
-               "side": "left"
+               "side": "top"
               },
               "pack_order": [
                0,
@@ -950,142 +988,32 @@
               ]
              },
              {
-              "activebackground": "#E2E2E2",
-              "activeforeground": "#1A1A1A",
-              "background": "#1A1A1A",
-              "borderwidth": 0,
-              "class": "Label",
-              "disabledforeground": "#2C2C2C",
-              "font": "<ui> 10",
-              "foreground": "#E2E2E2",
-              "has_image": false,
-              "pack": {
-               "anchor": "center",
-               "expand": "0",
-               "fill": "none",
-               "ipadx": "0",
-               "ipady": "0",
-               "padx": "(6, 2)",
-               "pady": "0",
-               "side": "left"
-              },
-              "text": "Label:"
-             },
-             {
-              "background": "#1E1E1E",
-              "class": "Entry",
-              "disabledforeground": "#2C2C2C",
-              "font": "<ui> 10",
-              "foreground": "#E2E2E2",
-              "has_validatecommand": false,
-              "has_xscrollcommand": false,
-              "highlightthickness": 0,
-              "insertbackground": "#E2E2E2",
-              "pack": {
-               "anchor": "center",
-               "expand": "0",
-               "fill": "none",
-               "ipadx": "0",
-               "ipady": "0",
-               "padx": "0",
-               "pady": "0",
-               "side": "left"
-              },
-              "relief": "flat",
-              "selectbackground": "#3A8EE6",
-              "selectforeground": "#FFFFFF",
-              "textvariable": [
-               "var9",
-               ""
-              ],
-              "width": 12
-             },
-             {
-              "activebackground": "#E2E2E2",
-              "activeforeground": "#1A1A1A",
-              "background": "#1A1A1A",
-              "borderwidth": 0,
-              "class": "Label",
-              "disabledforeground": "#2C2C2C",
-              "font": "<ui> 10",
-              "foreground": "#E2E2E2",
-              "has_image": false,
-              "pack": {
-               "anchor": "center",
-               "expand": "0",
-               "fill": "none",
-               "ipadx": "0",
-               "ipady": "0",
-               "padx": "(6, 2)",
-               "pady": "0",
-               "side": "left"
-              },
-              "text": "Speed:"
-             },
-             {
-              "class": "TCombobox",
-              "font": "<ui> 10",
-              "has_postcommand": false,
-              "has_validatecommand": false,
-              "has_xscrollcommand": false,
-              "pack": {
-               "anchor": "center",
-               "expand": "0",
-               "fill": "none",
-               "ipadx": "0",
-               "ipady": "0",
-               "padx": "0",
-               "pady": "0",
-               "side": "left"
-              },
-              "textvariable": [
-               "var10",
-               "1.0"
-              ],
-              "ttk_state": [],
-              "values": [
-               "0.25",
-               "0.5",
-               "0.75",
-               "1.0",
-               "1.25",
-               "1.5",
-               "2.0"
-              ],
-              "width": 5
-             },
-             {
-              "activebackground": "#E2E2E2",
-              "activeforeground": "#1A1A1A",
-              "background": "#1A1A1A",
-              "borderwidth": 0,
-              "class": "Label",
-              "disabledforeground": "#2C2C2C",
-              "font": "<ui> 10",
-              "foreground": "#E2E2E2",
-              "has_image": false,
-              "pack": {
-               "anchor": "center",
-               "expand": "0",
-               "fill": "none",
-               "ipadx": "0",
-               "ipady": "0",
-               "padx": "(6, 2)",
-               "pady": "0",
-               "side": "left"
-              },
-              "text": "From"
-             },
-             {
               "background": "#1A1A1A",
               "children": [
                {
+                "activebackground": "#E2E2E2",
+                "activeforeground": "#1A1A1A",
+                "background": "#1A1A1A",
+                "borderwidth": 0,
+                "class": "Label",
+                "disabledforeground": "#2C2C2C",
+                "font": "<ui> 10",
+                "foreground": "#E2E2E2",
+                "has_image": false,
+                "pack": {
+                 "anchor": "center",
+                 "expand": "0",
+                 "fill": "none",
+                 "ipadx": "0",
+                 "ipady": "0",
+                 "padx": "(0, 2)",
+                 "pady": "0",
+                 "side": "left"
+                },
+                "text": "Label:"
+               },
+               {
                 "background": "#1E1E1E",
-                "binds": [
-                 "<Button>",
-                 "<Enter>",
-                 "<Leave>"
-                ],
                 "class": "Entry",
                 "disabledforeground": "#2C2C2C",
                 "font": "<ui> 10",
@@ -1100,7 +1028,7 @@
                  "fill": "none",
                  "ipadx": "0",
                  "ipady": "0",
-                 "padx": "(2, 0)",
+                 "padx": "0",
                  "pady": "0",
                  "side": "left"
                 },
@@ -1108,29 +1036,39 @@
                 "selectbackground": "#3A8EE6",
                 "selectforeground": "#FFFFFF",
                 "textvariable": [
-                 "var11",
-                 "0"
+                 "var9",
+                 ""
                 ],
-                "width": 8
+                "width": 12
                },
                {
-                "activebackground": "#1C1C1C",
-                "activeforeground": "#FFFFFF",
-                "background": "#212121",
-                "binds": [
-                 "<Button>",
-                 "<Enter>",
-                 "<Leave>"
-                ],
+                "activebackground": "#E2E2E2",
+                "activeforeground": "#1A1A1A",
+                "background": "#1A1A1A",
                 "borderwidth": 0,
-                "class": "Button",
-                "cursor": "hand2",
+                "class": "Label",
                 "disabledforeground": "#2C2C2C",
                 "font": "<ui> 10",
                 "foreground": "#E2E2E2",
-                "has_command": true,
                 "has_image": false,
-                "highlightthickness": 0,
+                "pack": {
+                 "anchor": "center",
+                 "expand": "0",
+                 "fill": "none",
+                 "ipadx": "0",
+                 "ipady": "0",
+                 "padx": "(6, 2)",
+                 "pady": "0",
+                 "side": "left"
+                },
+                "text": "Speed:"
+               },
+               {
+                "class": "TCombobox",
+                "font": "<ui> 10",
+                "has_postcommand": false,
+                "has_validatecommand": false,
+                "has_xscrollcommand": false,
                 "pack": {
                  "anchor": "center",
                  "expand": "0",
@@ -1141,25 +1079,149 @@
                  "pady": "0",
                  "side": "left"
                 },
-                "relief": "flat",
-                "text": "🎞",
-                "width": 2
+                "textvariable": [
+                 "var10",
+                 "1.0"
+                ],
+                "ttk_state": [],
+                "values": [
+                 "0.25",
+                 "0.5",
+                 "0.75",
+                 "1.0",
+                 "1.25",
+                 "1.5",
+                 "2.0"
+                ],
+                "width": 5
+               },
+               {
+                "activebackground": "#E2E2E2",
+                "activeforeground": "#1A1A1A",
+                "background": "#1A1A1A",
+                "borderwidth": 0,
+                "class": "Label",
+                "disabledforeground": "#2C2C2C",
+                "font": "<ui> 10",
+                "foreground": "#E2E2E2",
+                "has_image": false,
+                "pack": {
+                 "anchor": "center",
+                 "expand": "0",
+                 "fill": "none",
+                 "ipadx": "0",
+                 "ipady": "0",
+                 "padx": "(6, 2)",
+                 "pady": "0",
+                 "side": "left"
+                },
+                "text": "From"
+               },
+               {
+                "background": "#1A1A1A",
+                "children": [
+                 {
+                  "background": "#1E1E1E",
+                  "binds": [
+                   "<Button>",
+                   "<Enter>",
+                   "<Leave>"
+                  ],
+                  "class": "Entry",
+                  "disabledforeground": "#2C2C2C",
+                  "font": "<ui> 10",
+                  "foreground": "#E2E2E2",
+                  "has_validatecommand": false,
+                  "has_xscrollcommand": false,
+                  "highlightthickness": 0,
+                  "insertbackground": "#E2E2E2",
+                  "pack": {
+                   "anchor": "center",
+                   "expand": "0",
+                   "fill": "none",
+                   "ipadx": "0",
+                   "ipady": "0",
+                   "padx": "(2, 0)",
+                   "pady": "0",
+                   "side": "left"
+                  },
+                  "relief": "flat",
+                  "selectbackground": "#3A8EE6",
+                  "selectforeground": "#FFFFFF",
+                  "textvariable": [
+                   "var11",
+                   "0"
+                  ],
+                  "width": 8
+                 },
+                 {
+                  "activebackground": "#1C1C1C",
+                  "activeforeground": "#FFFFFF",
+                  "background": "#212121",
+                  "binds": [
+                   "<Button>",
+                   "<Enter>",
+                   "<Leave>"
+                  ],
+                  "borderwidth": 0,
+                  "class": "Button",
+                  "cursor": "hand2",
+                  "disabledforeground": "#2C2C2C",
+                  "font": "<ui> 10",
+                  "foreground": "#E2E2E2",
+                  "has_command": true,
+                  "has_image": false,
+                  "highlightthickness": 0,
+                  "pack": {
+                   "anchor": "center",
+                   "expand": "0",
+                   "fill": "none",
+                   "ipadx": "0",
+                   "ipady": "0",
+                   "padx": "0",
+                   "pady": "0",
+                   "side": "left"
+                  },
+                  "relief": "flat",
+                  "text": "🎞",
+                  "width": 2
+                 }
+                ],
+                "class": "Frame",
+                "pack": {
+                 "anchor": "center",
+                 "expand": "0",
+                 "fill": "none",
+                 "ipadx": "0",
+                 "ipady": "0",
+                 "padx": "0",
+                 "pady": "0",
+                 "side": "left"
+                },
+                "pack_order": [
+                 0,
+                 1
+                ]
                }
               ],
               "class": "Frame",
               "pack": {
                "anchor": "center",
                "expand": "0",
-               "fill": "none",
+               "fill": "x",
                "ipadx": "0",
                "ipady": "0",
-               "padx": "0",
-               "pady": "0",
-               "side": "left"
+               "padx": "(12, 0)",
+               "pady": "(0, 4)",
+               "side": "top"
               },
               "pack_order": [
                0,
-               1
+               1,
+               2,
+               3,
+               4,
+               5
               ]
              }
             ],
@@ -1176,12 +1238,7 @@
             },
             "pack_order": [
              0,
-             1,
-             2,
-             3,
-             4,
-             5,
-             6
+             1
             ]
            },
            {
@@ -1279,7 +1336,7 @@
                "ipady": "0",
                "padx": "0",
                "pady": "0",
-               "side": "left"
+               "side": "top"
               },
               "pack_order": [
                0,
@@ -1288,142 +1345,32 @@
               ]
              },
              {
-              "activebackground": "#E2E2E2",
-              "activeforeground": "#1A1A1A",
-              "background": "#1A1A1A",
-              "borderwidth": 0,
-              "class": "Label",
-              "disabledforeground": "#2C2C2C",
-              "font": "<ui> 10",
-              "foreground": "#E2E2E2",
-              "has_image": false,
-              "pack": {
-               "anchor": "center",
-               "expand": "0",
-               "fill": "none",
-               "ipadx": "0",
-               "ipady": "0",
-               "padx": "(6, 2)",
-               "pady": "0",
-               "side": "left"
-              },
-              "text": "Label:"
-             },
-             {
-              "background": "#1E1E1E",
-              "class": "Entry",
-              "disabledforeground": "#2C2C2C",
-              "font": "<ui> 10",
-              "foreground": "#E2E2E2",
-              "has_validatecommand": false,
-              "has_xscrollcommand": false,
-              "highlightthickness": 0,
-              "insertbackground": "#E2E2E2",
-              "pack": {
-               "anchor": "center",
-               "expand": "0",
-               "fill": "none",
-               "ipadx": "0",
-               "ipady": "0",
-               "padx": "0",
-               "pady": "0",
-               "side": "left"
-              },
-              "relief": "flat",
-              "selectbackground": "#3A8EE6",
-              "selectforeground": "#FFFFFF",
-              "textvariable": [
-               "var13",
-               ""
-              ],
-              "width": 12
-             },
-             {
-              "activebackground": "#E2E2E2",
-              "activeforeground": "#1A1A1A",
-              "background": "#1A1A1A",
-              "borderwidth": 0,
-              "class": "Label",
-              "disabledforeground": "#2C2C2C",
-              "font": "<ui> 10",
-              "foreground": "#E2E2E2",
-              "has_image": false,
-              "pack": {
-               "anchor": "center",
-               "expand": "0",
-               "fill": "none",
-               "ipadx": "0",
-               "ipady": "0",
-               "padx": "(6, 2)",
-               "pady": "0",
-               "side": "left"
-              },
-              "text": "Speed:"
-             },
-             {
-              "class": "TCombobox",
-              "font": "<ui> 10",
-              "has_postcommand": false,
-              "has_validatecommand": false,
-              "has_xscrollcommand": false,
-              "pack": {
-               "anchor": "center",
-               "expand": "0",
-               "fill": "none",
-               "ipadx": "0",
-               "ipady": "0",
-               "padx": "0",
-               "pady": "0",
-               "side": "left"
-              },
-              "textvariable": [
-               "var14",
-               "1.0"
-              ],
-              "ttk_state": [],
-              "values": [
-               "0.25",
-               "0.5",
-               "0.75",
-               "1.0",
-               "1.25",
-               "1.5",
-               "2.0"
-              ],
-              "width": 5
-             },
-             {
-              "activebackground": "#E2E2E2",
-              "activeforeground": "#1A1A1A",
-              "background": "#1A1A1A",
-              "borderwidth": 0,
-              "class": "Label",
-              "disabledforeground": "#2C2C2C",
-              "font": "<ui> 10",
-              "foreground": "#E2E2E2",
-              "has_image": false,
-              "pack": {
-               "anchor": "center",
-               "expand": "0",
-               "fill": "none",
-               "ipadx": "0",
-               "ipady": "0",
-               "padx": "(6, 2)",
-               "pady": "0",
-               "side": "left"
-              },
-              "text": "From"
-             },
-             {
               "background": "#1A1A1A",
               "children": [
                {
+                "activebackground": "#E2E2E2",
+                "activeforeground": "#1A1A1A",
+                "background": "#1A1A1A",
+                "borderwidth": 0,
+                "class": "Label",
+                "disabledforeground": "#2C2C2C",
+                "font": "<ui> 10",
+                "foreground": "#E2E2E2",
+                "has_image": false,
+                "pack": {
+                 "anchor": "center",
+                 "expand": "0",
+                 "fill": "none",
+                 "ipadx": "0",
+                 "ipady": "0",
+                 "padx": "(0, 2)",
+                 "pady": "0",
+                 "side": "left"
+                },
+                "text": "Label:"
+               },
+               {
                 "background": "#1E1E1E",
-                "binds": [
-                 "<Button>",
-                 "<Enter>",
-                 "<Leave>"
-                ],
                 "class": "Entry",
                 "disabledforeground": "#2C2C2C",
                 "font": "<ui> 10",
@@ -1438,7 +1385,7 @@
                  "fill": "none",
                  "ipadx": "0",
                  "ipady": "0",
-                 "padx": "(2, 0)",
+                 "padx": "0",
                  "pady": "0",
                  "side": "left"
                 },
@@ -1446,29 +1393,39 @@
                 "selectbackground": "#3A8EE6",
                 "selectforeground": "#FFFFFF",
                 "textvariable": [
-                 "var15",
-                 "0"
+                 "var13",
+                 ""
                 ],
-                "width": 8
+                "width": 12
                },
                {
-                "activebackground": "#1C1C1C",
-                "activeforeground": "#FFFFFF",
-                "background": "#212121",
-                "binds": [
-                 "<Button>",
-                 "<Enter>",
-                 "<Leave>"
-                ],
+                "activebackground": "#E2E2E2",
+                "activeforeground": "#1A1A1A",
+                "background": "#1A1A1A",
                 "borderwidth": 0,
-                "class": "Button",
-                "cursor": "hand2",
+                "class": "Label",
                 "disabledforeground": "#2C2C2C",
                 "font": "<ui> 10",
                 "foreground": "#E2E2E2",
-                "has_command": true,
                 "has_image": false,
-                "highlightthickness": 0,
+                "pack": {
+                 "anchor": "center",
+                 "expand": "0",
+                 "fill": "none",
+                 "ipadx": "0",
+                 "ipady": "0",
+                 "padx": "(6, 2)",
+                 "pady": "0",
+                 "side": "left"
+                },
+                "text": "Speed:"
+               },
+               {
+                "class": "TCombobox",
+                "font": "<ui> 10",
+                "has_postcommand": false,
+                "has_validatecommand": false,
+                "has_xscrollcommand": false,
                 "pack": {
                  "anchor": "center",
                  "expand": "0",
@@ -1479,25 +1436,149 @@
                  "pady": "0",
                  "side": "left"
                 },
-                "relief": "flat",
-                "text": "🎞",
-                "width": 2
+                "textvariable": [
+                 "var14",
+                 "1.0"
+                ],
+                "ttk_state": [],
+                "values": [
+                 "0.25",
+                 "0.5",
+                 "0.75",
+                 "1.0",
+                 "1.25",
+                 "1.5",
+                 "2.0"
+                ],
+                "width": 5
+               },
+               {
+                "activebackground": "#E2E2E2",
+                "activeforeground": "#1A1A1A",
+                "background": "#1A1A1A",
+                "borderwidth": 0,
+                "class": "Label",
+                "disabledforeground": "#2C2C2C",
+                "font": "<ui> 10",
+                "foreground": "#E2E2E2",
+                "has_image": false,
+                "pack": {
+                 "anchor": "center",
+                 "expand": "0",
+                 "fill": "none",
+                 "ipadx": "0",
+                 "ipady": "0",
+                 "padx": "(6, 2)",
+                 "pady": "0",
+                 "side": "left"
+                },
+                "text": "From"
+               },
+               {
+                "background": "#1A1A1A",
+                "children": [
+                 {
+                  "background": "#1E1E1E",
+                  "binds": [
+                   "<Button>",
+                   "<Enter>",
+                   "<Leave>"
+                  ],
+                  "class": "Entry",
+                  "disabledforeground": "#2C2C2C",
+                  "font": "<ui> 10",
+                  "foreground": "#E2E2E2",
+                  "has_validatecommand": false,
+                  "has_xscrollcommand": false,
+                  "highlightthickness": 0,
+                  "insertbackground": "#E2E2E2",
+                  "pack": {
+                   "anchor": "center",
+                   "expand": "0",
+                   "fill": "none",
+                   "ipadx": "0",
+                   "ipady": "0",
+                   "padx": "(2, 0)",
+                   "pady": "0",
+                   "side": "left"
+                  },
+                  "relief": "flat",
+                  "selectbackground": "#3A8EE6",
+                  "selectforeground": "#FFFFFF",
+                  "textvariable": [
+                   "var15",
+                   "0"
+                  ],
+                  "width": 8
+                 },
+                 {
+                  "activebackground": "#1C1C1C",
+                  "activeforeground": "#FFFFFF",
+                  "background": "#212121",
+                  "binds": [
+                   "<Button>",
+                   "<Enter>",
+                   "<Leave>"
+                  ],
+                  "borderwidth": 0,
+                  "class": "Button",
+                  "cursor": "hand2",
+                  "disabledforeground": "#2C2C2C",
+                  "font": "<ui> 10",
+                  "foreground": "#E2E2E2",
+                  "has_command": true,
+                  "has_image": false,
+                  "highlightthickness": 0,
+                  "pack": {
+                   "anchor": "center",
+                   "expand": "0",
+                   "fill": "none",
+                   "ipadx": "0",
+                   "ipady": "0",
+                   "padx": "0",
+                   "pady": "0",
+                   "side": "left"
+                  },
+                  "relief": "flat",
+                  "text": "🎞",
+                  "width": 2
+                 }
+                ],
+                "class": "Frame",
+                "pack": {
+                 "anchor": "center",
+                 "expand": "0",
+                 "fill": "none",
+                 "ipadx": "0",
+                 "ipady": "0",
+                 "padx": "0",
+                 "pady": "0",
+                 "side": "left"
+                },
+                "pack_order": [
+                 0,
+                 1
+                ]
                }
               ],
               "class": "Frame",
               "pack": {
                "anchor": "center",
                "expand": "0",
-               "fill": "none",
+               "fill": "x",
                "ipadx": "0",
                "ipady": "0",
-               "padx": "0",
-               "pady": "0",
-               "side": "left"
+               "padx": "(12, 0)",
+               "pady": "(0, 4)",
+               "side": "top"
               },
               "pack_order": [
                0,
-               1
+               1,
+               2,
+               3,
+               4,
+               5
               ]
              }
             ],
@@ -1514,12 +1595,7 @@
             },
             "pack_order": [
              0,
-             1,
-             2,
-             3,
-             4,
-             5,
-             6
+             1
             ]
            }
           ],

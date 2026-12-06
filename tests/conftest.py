@@ -137,3 +137,15 @@ def outdir(tmp_path):
     d = tmp_path / "out"
     d.mkdir()
     return d
+
+
+@pytest.fixture(autouse=True)
+def _collect_on_the_main_thread():
+    """Once a window is up the app runs Python's cycle collector only on the Tk
+    thread (core/ui.py); a test that doesn't pump the window would never have it
+    run, so it runs here, between tests, on the main thread."""
+    yield
+    import gc
+
+    if not gc.isenabled():
+        gc.collect(1)

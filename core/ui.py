@@ -18,6 +18,7 @@ result here.
 from __future__ import annotations
 
 import contextlib
+import gc
 import logging
 import queue
 import sys
@@ -49,11 +50,14 @@ class _State:
     main_ident: int | None = None
     poll_ms: int = 15
     quiet_ms: int = 0
+    collecting: bool = False  # the cycle collector runs on the Tk thread (_collect)
 
 
 _state = _State()
 _IDLE_MS = 100
 _BATCH = 400
+_COLLECT_MS = 2000  # the young objects' cycles, this often
+_FULL_EVERY = 15  # and everything, every this many times (30 s)
 
 
 def install(root: EventLoop, poll_ms: int = 15) -> None:
@@ -62,6 +66,26 @@ def install(root: EventLoop, poll_ms: int = 15) -> None:
     _state.main_ident = threading.get_ident()
     _state.poll_ms = max(5, int(poll_ms))
     root.after(_state.poll_ms, _drain)
+    if not _state.collecting:
+        _state.collecting = True
+        gc.disable()  # see _collect
+        root.after(_COLLECT_MS, _collect)
+
+
+def _collect(n: int = 0) -> None:
+    """Python's cycle collector, on the Tk thread only.  Left to itself it runs on
+    whichever thread happens to allocate - a worker, often - and a Tk object
+    freed there (a closed page's variable, a picture) aborts the whole program.
+    So it is switched off and run here, a little every couple of seconds and in
+    full now and then."""
+    root = _state.root
+    if root is None:
+        _state.collecting = False
+        gc.enable()
+        return
+    gc.collect(1 if n % _FULL_EVERY else 2)
+    with contextlib.suppress(Exception):  # the window is closing
+        root.after(_COLLECT_MS, lambda: _collect(n + 1))
 
 
 def tk_error() -> type[Exception]:

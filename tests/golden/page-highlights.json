@@ -609,20 +609,20 @@
          },
          {
           "background": "#1A1A1A",
+          "binds": [
+           "<Configure>"
+          ],
           "children": [
            {
             "class": "TButton",
             "has_command": true,
             "has_image": false,
-            "pack": {
-             "anchor": "center",
-             "expand": "0",
-             "fill": "none",
-             "ipadx": "0",
-             "ipady": "0",
-             "padx": "3",
-             "pady": "0",
-             "side": "left"
+            "place": {
+             "anchor": "nw",
+             "relx": "0",
+             "rely": "0",
+             "x": "0",
+             "y": "0"
             },
             "text": "▶ Watch",
             "ttk_state": []
@@ -631,15 +631,12 @@
             "class": "TButton",
             "has_command": true,
             "has_image": false,
-            "pack": {
-             "anchor": "center",
-             "expand": "0",
-             "fill": "none",
-             "ipadx": "0",
-             "ipady": "0",
-             "padx": "3",
-             "pady": "0",
-             "side": "left"
+            "place": {
+             "anchor": "nw",
+             "relx": "0",
+             "rely": "0",
+             "x": "121",
+             "y": "0"
             },
             "text": "💾 Save the chosen clips",
             "ttk_state": []
@@ -648,15 +645,12 @@
             "class": "TButton",
             "has_command": true,
             "has_image": false,
-            "pack": {
-             "anchor": "center",
-             "expand": "0",
-             "fill": "none",
-             "ipadx": "0",
-             "ipady": "0",
-             "padx": "3",
-             "pady": "0",
-             "side": "left"
+            "place": {
+             "anchor": "nw",
+             "relx": "0",
+             "rely": "0",
+             "x": "312",
+             "y": "0"
             },
             "text": "🎞 Make a reel",
             "ttk_state": []
@@ -665,15 +659,12 @@
             "class": "TButton",
             "has_command": true,
             "has_image": false,
-            "pack": {
-             "anchor": "center",
-             "expand": "0",
-             "fill": "none",
-             "ipadx": "0",
-             "ipady": "0",
-             "padx": "3",
-             "pady": "0",
-             "side": "left"
+            "place": {
+             "anchor": "nw",
+             "relx": "0",
+             "rely": "0",
+             "x": "433",
+             "y": "0"
             },
             "text": "📱 Make a short of it",
             "ttk_state": []
@@ -682,15 +673,12 @@
             "class": "TButton",
             "has_command": true,
             "has_image": false,
-            "pack": {
-             "anchor": "center",
-             "expand": "0",
-             "fill": "none",
-             "ipadx": "0",
-             "ipady": "0",
-             "padx": "3",
-             "pady": "0",
-             "side": "left"
+            "place": {
+             "anchor": "nw",
+             "relx": "0",
+             "rely": "0",
+             "x": "592",
+             "y": "0"
             },
             "text": "🎬 Put them on the Timeline",
             "ttk_state": []
@@ -708,21 +696,19 @@
             "has_command": true,
             "has_image": false,
             "highlightthickness": 0,
-            "pack": {
-             "anchor": "center",
-             "expand": "0",
-             "fill": "none",
-             "ipadx": "0",
-             "ipady": "0",
-             "padx": "3",
-             "pady": "0",
-             "side": "left"
+            "place": {
+             "anchor": "nw",
+             "relx": "0",
+             "rely": "0",
+             "x": "0",
+             "y": "40"
             },
             "relief": "flat",
             "text": "📁 Open folder"
            }
           ],
           "class": "Frame",
+          "height": 68,
           "pack": {
            "anchor": "center",
            "expand": "0",
@@ -733,14 +719,7 @@
            "pady": "6",
            "side": "top"
           },
-          "pack_order": [
-           0,
-           1,
-           2,
-           3,
-           4,
-           5
-          ]
+          "pack_order": []
          },
          {
           "background": "#1A1A1A",

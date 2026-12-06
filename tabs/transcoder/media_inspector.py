@@ -25,7 +25,7 @@ from tabs import framestep
 from tabs.base_tab import CLR, UI_FONT, BaseTab
 from tabs.kit import dialogs
 from tabs.kit.tktyped import linked_scrollbar, set_scale
-from tabs.widgets import FramePreview
+from tabs.widgets import FlowBar, FramePreview
 
 
 class MediaInspectorTab(BaseTab):
@@ -55,26 +55,25 @@ class MediaInspectorTab(BaseTab):
         self.make_file_row(
             row, t_or("common.source_file", "Source file"), self.src_var, self._browse
         ).pack(side="left")
-        tk.Button(
-            row,
-            text=t_or("inspector.copy_report", "Copy report"),
-            relief="flat",
-            bg=CLR["panel"],
-            fg=CLR["fg"],
-            cursor="hand2",
-            command=self._copy_report,
-        ).pack(side="left", padx=px(8, 0))
-        tk.Button(
-            row,
-            text=t_or("inspector.export_json", "Export JSON…"),
-            relief="flat",
-            bg=CLR["panel"],
-            fg=CLR["fg"],
-            cursor="hand2",
-            command=self._export_json,
-        ).pack(side="left", padx=px(6, 0))
+        bar = FlowBar(row, gap=6)  # the buttons wrap where the words are long
+        bar.pack(side="left", fill="x", expand=True, padx=px(8, 0))
+        for text, command in (
+            (t_or("inspector.copy_report", "Copy report"), self._copy_report),
+            (t_or("inspector.export_json", "Export JSON…"), self._export_json),
+        ):
+            bar.add(
+                tk.Button(
+                    bar,
+                    text=text,
+                    relief="flat",
+                    bg=CLR["panel"],
+                    fg=CLR["fg"],
+                    cursor="hand2",
+                    command=command,
+                )
+            )
         self.check_btn = tk.Button(
-            row,
+            bar,
             text=t("inspector.check_button"),
             relief="flat",
             bg=CLR["panel"],
@@ -82,7 +81,7 @@ class MediaInspectorTab(BaseTab):
             cursor="hand2",
             command=self.check_damage,
         )
-        self.check_btn.pack(side="left", padx=px(6, 0))
+        bar.add(self.check_btn)
         self._build_overview()
         self._build_pages()
 
