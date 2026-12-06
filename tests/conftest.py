@@ -74,6 +74,10 @@ def _have_display() -> bool:
 
 
 def pytest_collection_modifyitems(config, items):
+    if os.environ.get("CI") and not _have_ffmpeg():
+        raise pytest.UsageError(
+            "CI without FFmpeg on PATH: every test that renders would be skipped"
+        )
     skip_ff = pytest.mark.skip(reason="ffmpeg/ffprobe not available")
     skip_gui = pytest.mark.skip(reason="no display / Xvfb available")
     for item in items:

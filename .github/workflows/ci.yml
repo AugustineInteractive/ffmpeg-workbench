@@ -27,6 +27,9 @@ jobs:
           plat=$([ "$RUNNER_OS" = "Windows" ] && echo windows-x64 || echo linux-x64)
           python scripts/fetch_binaries.py --platform "$plat"
           bindir="$PWD/bin/$plat"
+          # Windows programs need C:\... paths: Git Bash's /d/a/... would leave FFmpeg unfound
+          # and every test that renders silently skipped
+          if [ "$RUNNER_OS" = "Windows" ]; then bindir=$(cygpath -w "$bindir"); fi
           echo "$bindir/ffmpeg/bin" >> "$GITHUB_PATH"
           echo "$bindir" >> "$GITHUB_PATH"
         env:
