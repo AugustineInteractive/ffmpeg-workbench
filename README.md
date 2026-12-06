@@ -943,7 +943,7 @@ is the map, [CONVENTIONS.md](CONVENTIONS.md) the house rules and
 
 ## License
 
-Copyright 2026 WyldVeil (https://github.com/WyldVeil/ffmpeg-workbench).
+Copyright 2026 Augustine Interactive (https://github.com/AugustineInteractive/ffmpeg-workbench).
 
 FFmpeg Workbench is free for **non-commercial** use under the
 [PolyForm Noncommercial License 1.0.0](LICENSE): personal use, study, hobby

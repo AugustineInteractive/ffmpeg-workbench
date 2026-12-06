@@ -12,6 +12,6 @@ APP_VERSION = "1.4.6"
 APP_NAME = "FFmpeg Workbench"
 APP_ID = "io.github.ffmpeg_workbench.FFmpegWorkbench"  # Linux desktop/AppStream id
 APP_SLUG = "ffmpeg-workbench"  # Linux executable / folder names
-APP_URL = "https://github.com/WyldVeil/ffmpeg-workbench"
+APP_URL = "https://github.com/AugustineInteractive/ffmpeg-workbench"
 #: who the Linux packages name as maintainer (a "name <address>")
-MAINTAINER = f"{APP_NAME} <50123619+WyldVeil@users.noreply.github.com>"
+MAINTAINER = f"{APP_NAME} <50123619+AugustineInteractive@users.noreply.github.com>"

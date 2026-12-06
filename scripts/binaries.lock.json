@@ -184,7 +184,7 @@
         "linux-x64": {
           "name": "gpu-screen-recorder-6.2.1-linux-x64.tar.xz",
           "sha256": "0b4d328a766f03eb220e0837b5e223646fd2384ce8d74c1f9ddf61e376e3b1ce",
-          "url": "https://github.com/WyldVeil/ffmpeg-workbench/releases/download/v1.4.5/gpu-screen-recorder-6.2.1-linux-x64.tar.xz"
+          "url": "https://github.com/AugustineInteractive/ffmpeg-workbench/releases/download/v1.4.5/gpu-screen-recorder-6.2.1-linux-x64.tar.xz"
         }
       }
     }
