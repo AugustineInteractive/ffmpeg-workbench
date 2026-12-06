@@ -39,7 +39,7 @@ from core.paths import log_dir, resource_path
 from core.queue_manager import RenderQueueManager
 from core.scaling import px
 from core.skins import UI_FONT, get_skin, load_skin_name, save_skin_name
-from core.tools import Category, Key, ToolId
+from core.tools import Key, ToolId
 from shell import chime, menus
 from shell.files import FileOpener
 from shell.pages import PageHost
@@ -420,14 +420,12 @@ class App(tk.Tk):
             show()
 
     def _show_about(self) -> None:
-        count = sum(1 for s in tools.SPECS if s.category is not Category.HIDDEN)
         messagebox.showinfo(
             t("shell_app.about_app_name", app_name=APP_NAME),
             t(
                 "shell_app.app_name_version_app_version_a_free",
                 app_name=APP_NAME,
                 app_version=APP_VERSION,
-                count=count,
                 version_of=version_of(),
                 system=platform.system(),
                 machine=platform.machine(),

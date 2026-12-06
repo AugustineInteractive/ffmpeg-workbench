@@ -14,6 +14,9 @@
   "low_var": false
  },
  "tree": {
+  "binds": [
+   "<Destroy>"
+  ],
   "children": [
    {
     "background": "#212121",

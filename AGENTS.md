@@ -1,7 +1,7 @@
 # AGENTS.md: FFmpeg Workbench
 
 This is a guide for AI assistants and scripts. **FFmpeg Workbench** is a
-desktop video and audio editing suite with 89 tools. It ships its own FFmpeg 9,
+desktop video and audio editing suite with many tools. It ships its own FFmpeg 9,
 yt-dlp, whisper.cpp (offline speech-to-text) and Deno.
 
 Everything below runs from a terminal **without opening the window**. If a
@@ -142,7 +142,7 @@ to get round it.
 
 ## 5. Things the command line doesn't cover
 
-- The app has 89 tools. If a request needs one that isn't listed above, tell
+- The app has many tools. If a request needs one that isn't listed above, tell
   the person which tool to open from the sidebar. Some examples: Timeline
   Editor (multi-track editing), Webcam Studio (recording yourself), Beat Sync
   Cutter, Smart Reframe, Green Screen Keyer, Colour Match, Speed Ramper (with

@@ -159,10 +159,9 @@ class StartTab(BaseTab):
         """Browse all tools, and a tip."""
         foot = tk.Frame(self._col, bg=CLR["bg"])
         foot.pack(fill="x", pady=px(22, 0))
-        total = len(catalog.TOOLS)
         home = tk.Label(
             foot,
-            text=t("start.browse_all_total_tools_on_home", total=total),
+            text=t("start.browse_all_tools_on_home"),
             font=(UI_FONT, 10, "bold"),
             bg=CLR["bg"],
             fg=CLR["accent"],

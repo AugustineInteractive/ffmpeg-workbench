@@ -2,7 +2,7 @@
 
 [![Found it useful? Buy me a coffee](https://img.shields.io/badge/Found_it_useful%3F-Buy_me_a_coffee-FF5E5B?logo=kofi&logoColor=white)](https://ko-fi.com/wyldveil)
 
-**89 video and audio tools in one free application.** Edit on a timeline, record
+**Many video and audio tools in one free application.** Edit on a timeline, record
 yourself with live effects, remove backgrounds without a green screen, find
 the best moments of a long video, cut, join, convert, compress, subtitle,
 upscale, fix the sound and get videos ready for social media.
@@ -875,7 +875,7 @@ assistant to do something to your videos, point it at that file.
 
 ## 🌍 Multilingual
 
-The interface is available in 32 languages. You can switch at any time in
+The interface is available in 34 languages. You can switch at any time in
 *Settings › Language*. On first start the app picks your system's language if
 it has it.
 
@@ -888,10 +888,11 @@ it has it.
 | Bahasa Indonesia | Italiano | 日本語 |
 | 한국어 | Bahasa Melayu | Nederlands |
 | Naijá Pidgin | Polski | Português (Brasil) |
-| Română | Русский | Kiswahili |
-| ภาษาไทย | Filipino | Türkçe |
-| Українська | اردو | Tiếng Việt |
-| 中文 (简体) | 中文 (繁體) | |
+| Română | Русский | Svenska |
+| Kiswahili | తెలుగు | ภาษาไทย |
+| Filipino | Türkçe | Українська |
+| اردو | Tiếng Việt | 中文 (简体) |
+| 中文 (繁體) |  |  |
 
 ## Uninstall
 
