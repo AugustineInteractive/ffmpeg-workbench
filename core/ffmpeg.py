@@ -34,7 +34,7 @@ from dataclasses import dataclass, field, replace
 from functools import partial
 from typing import IO, Any, Literal, cast, overload
 
-from core import errors, proc, tasks
+from core import cmdline, errors, proc, tasks
 from core.hardware import get_binary_path
 from core.timecode import Timecode
 
@@ -1138,8 +1138,25 @@ def run(
     """
     argv = prepare_ffmpeg_cmd(cmd)
     ffmpeg_mode = bool(argv) and is_ffmpeg(argv[0])
-    progress_on_stderr = ffmpeg_mode and "pipe:2" in argv
     reader = _Reader(tail, _expected_duration(argv, duration), on_line, on_progress)
+    if not ffmpeg_mode:
+        return _run_prepared(argv, reader, ffmpeg_mode, cancel, timeout, cwd)
+    if cmdline.too_long(argv):  # its graph goes in a file: spawn's changes made while it's here
+        argv = adjust_command(argv)
+    with cmdline.fitted(argv) as ready:  # a graph too long for the command line: in a file
+        return _run_prepared(ready, reader, ffmpeg_mode, cancel, timeout, cwd)
+
+
+def _run_prepared(
+    argv: list[str],
+    reader: _Reader,
+    ffmpeg_mode: bool,
+    cancel: Callable[[], bool] | None,
+    timeout: float | None,
+    cwd: str | None,
+) -> RunResult:
+    """:func:`run` for a command ready to start."""
+    progress_on_stderr = ffmpeg_mode and "pipe:2" in argv
     result = RunResult(returncode=-1)
     try:
         child = proc.spawn(argv, stdout=proc.PIPE, stderr=proc.PIPE, cwd=cwd)
