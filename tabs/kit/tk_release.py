@@ -23,8 +23,8 @@ class _State:
 _state = _State()
 
 
-def install() -> None:
-    """Make Tk variables and pictures safe to let go of on any thread.
+def install(root: ui.EventLoop) -> None:
+    """Start core.ui's queue on *root* (:func:`core.ui.install`), and make Tk variables and pictures safe to let go of on any thread.
 
     When the last reference to a ``tk.StringVar`` or a ``PhotoImage`` goes
     away, Python frees it at once on whichever thread let go - a worker that
@@ -33,6 +33,7 @@ def install() -> None:
     are wrapped: on the Tk thread they run as before; on any other thread the
     Tcl clean-up is handed to the Tk thread instead (counted in
     :func:`released_off_thread`, for the tests)."""
+    ui.install(root)
     if _state.installed:
         return
     _state.installed = True

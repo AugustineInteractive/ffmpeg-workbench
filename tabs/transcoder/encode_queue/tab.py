@@ -1,10 +1,11 @@
 """
-tab_encodequeue.py  ─  Global Render Queue Dashboard
-======================================================
+tabs/transcoder/encode_queue/tab.py  ─  Global Render Queue Dashboard
+======================================================================
 Live view of every task in the RenderQueueManager - whether submitted from
 this tab or any other tab in the app.
 
-Left panel  - queue treeview (all tasks, live-refreshed)
+Left panel  - queue treeview (all tasks, live-refreshed), Save / Load queue and
+              "When the queue finishes" (parts.py)
 Right panel - job settings editor for queueing new encode jobs from here
 """
 
@@ -22,11 +23,12 @@ from core import ffmpeg as ff
 from core import settings
 from core.i18n import t, t_or
 from core.ops import encode_queue as eq
-from core.queue_manager import Hooks
+from core.queue_manager import Hooks, RenderQueueManager
 from core.scaling import px
 from tabs.base_tab import CLR, MONO_FONT, UI_FONT, BaseTab, make_header
 from tabs.kit import dialogs
 from tabs.kit.tktyped import add_pane, linked_scrollbar
+from tabs.transcoder.encode_queue.parts import QueueFiles, WhenDoneRow
 from tabs.widgets import FileRow, SaveRow, scroll_body, side_by_side
 
 if TYPE_CHECKING:
@@ -54,6 +56,8 @@ def progress_text(task: RenderTask) -> str:
         return "Cancelled"
     if status == "failed":
         return "Failed - " + (task.error.splitlines()[0][:60] if task.error else "see the log")
+    if status == "skipped":
+        return t("encode_queue.skipped_progress", reason=task.error[:80])
     if task.fraction is None:
         return "Working…"
     filled = round(task.fraction * 10)
@@ -210,12 +214,10 @@ class EncodeQueueTab(BaseTab):
         super().__init__(parent)
         self._editor_job: eq.EncodeJob | None = None
         self._selected_task_id: str | None = None
+        self._qmgr = RenderQueueManager.get_instance()
         self._build_ui()
 
         # Wire to global queue
-        from core.queue_manager import RenderQueueManager
-
-        self._qmgr = RenderQueueManager.get_instance()
         self._qmgr.register_update_callback(self._refresh_queue_tree)
         self.bind("<Destroy>", self._closing, add="+")
         self._refresh_queue_tree()
@@ -248,7 +250,7 @@ class EncodeQueueTab(BaseTab):
         listing = tk.Frame(parent)
         listing.pack(fill="both", expand=True)
         self.tree = ttk.Treeview(
-            listing, columns=cols, show="headings", selectmode="browse", height=14
+            listing, columns=cols, show="headings", selectmode="browse", height=6
         )
         for col, txt, w, stretch in [
             ("status", t("encode_queue.status_col"), 72, False),
@@ -265,13 +267,43 @@ class EncodeQueueTab(BaseTab):
         self.tree.tag_configure("cancelled", foreground="#888888")
         self.tree.tag_configure("active", foreground="#4FC3F7")
         self.tree.tag_configure("pending", foreground="#EEEEEE")
+        self.tree.tag_configure("skipped", foreground="#FFB74D")
 
         tsb = linked_scrollbar(listing, self.tree)
         tsb.pack(side="right", fill="y")
         self.tree.pack(side="left", fill="both", expand=True)
         self.tree.bind("<<TreeviewSelect>>", self._on_tree_select)
 
-        # Control buttons
+        self._build_control_buttons(parent)
+        self._build_order_buttons(parent)
+        self.files = QueueFiles(parent, self._qmgr, self)
+        self.low_var = tk.BooleanVar(value=settings.LOW_PRIORITY_JOBS.get())
+        tk.Checkbutton(
+            parent,  # a line of its own: a long sentence in some languages
+            text=t("encode_queue.low_priority"),
+            variable=self.low_var,
+            command=self._low_toggled,
+        ).pack(anchor="w", padx=px(8))
+        self.when_done = WhenDoneRow(parent, self._qmgr)
+
+        # Stats label
+        self._stats_lbl = tk.Label(parent, text="", fg=CLR["fgdim"], font=(UI_FONT, 9))
+        self._stats_lbl.pack(anchor="w", padx=px(8))
+
+        # Console for selected task's last progress
+        tk.Label(
+            parent,
+            text=t("encode_queue.task_log_section"),
+            font=(UI_FONT, 9, "bold"),
+            fg=CLR["fgdim"],
+        ).pack(anchor="w", padx=px(8), pady=px(6, 2))
+        self.console = scrolledtext.ScrolledText(
+            parent, height=7, bg=CLR["console_bg"], fg="#00FF88", font=(MONO_FONT, 8)
+        )
+        self.console.pack(fill="x", padx=px(4), pady=px(4))
+
+    def _build_control_buttons(self, parent: tk.Misc) -> None:
+        """Cancel the selected job; clear the finished ones."""
         btn_f = tk.Frame(parent)
         btn_f.pack(fill="x", padx=px(4), pady=px(6))
         self._btn_cancel = tk.Button(
@@ -291,30 +323,6 @@ class EncodeQueueTab(BaseTab):
             font=(UI_FONT, 9),
             command=self._clear_finished,
         ).pack(side="left", padx=px(4))
-        self._build_order_buttons(parent)
-        self.low_var = tk.BooleanVar(value=settings.LOW_PRIORITY_JOBS.get())
-        tk.Checkbutton(
-            parent,  # a line of its own: a long sentence in some languages
-            text=t("encode_queue.low_priority"),
-            variable=self.low_var,
-            command=self._low_toggled,
-        ).pack(anchor="w", padx=px(8))
-
-        # Stats label
-        self._stats_lbl = tk.Label(parent, text="", fg=CLR["fgdim"], font=(UI_FONT, 9))
-        self._stats_lbl.pack(anchor="w", padx=px(8))
-
-        # Console for selected task's last progress
-        tk.Label(
-            parent,
-            text=t("encode_queue.task_log_section"),
-            font=(UI_FONT, 9, "bold"),
-            fg=CLR["fgdim"],
-        ).pack(anchor="w", padx=px(8), pady=px(6, 2))
-        self.console = scrolledtext.ScrolledText(
-            parent, height=7, bg=CLR["console_bg"], fg="#00FF88", font=(MONO_FONT, 8)
-        )
-        self.console.pack(fill="x", padx=px(4), pady=px(4))
 
     def _build_order_buttons(self, parent: tk.Misc) -> None:
         """Retry what failed; move a waiting job sooner or later."""
@@ -337,7 +345,7 @@ class EncodeQueueTab(BaseTab):
         """Queue the selected failed or cancelled job again - or, with none
         selected, every job that failed.  How many were queued."""
         task = self._selected()
-        if task is not None and task.status in ("failed", "cancelled"):
+        if task is not None and task.status in ("failed", "cancelled", "skipped"):
             chosen = [task]
         else:
             chosen = [x for x in self._qmgr.get_all_tasks() if x.status == "failed"]
@@ -386,6 +394,8 @@ class EncodeQueueTab(BaseTab):
             self._qmgr.unregister_update_callback(self._refresh_queue_tree)
 
     def _refresh_queue_tree(self) -> None:
+        if not self.winfo_exists():  # an update asked for just before the page closed
+            return
         tasks = self._qmgr.get_all_tasks()
 
         # Preserve selection
@@ -414,6 +424,7 @@ class EncodeQueueTab(BaseTab):
             with contextlib.suppress(tk.TclError):
                 self.tree.selection_set(sel_id)
 
+        self.when_done.sync()
         # Stats
         active, pending, done, failed = self._qmgr.get_stats()
         total = len(tasks)

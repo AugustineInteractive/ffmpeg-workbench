@@ -29,7 +29,6 @@ from core import (
     settings,
     tasks,
     tools,
-    ui,
 )
 from core import scaling as _scaling
 from core.ffmpeg import version_of
@@ -43,6 +42,7 @@ from core.tools import Key, ToolId
 from shell import chime, menus
 from shell.files import FileOpener
 from shell.pages import PageHost
+from shell.queue_watch import QueueWatch
 from shell.shortcuts import Shortcuts
 from shell.sidebar import Sidebar
 from shell.statusbar import StatusBar
@@ -73,8 +73,7 @@ class App(tk.Tk):
 
     def _start_services(self) -> None:
         """Thread-safe UI calls, logging and crash reports first: everything below relies on them."""
-        ui.install(self)
-        tk_release.install()  # a worker letting go of a Tk object never crashes the app
+        tk_release.install(self)  # core.ui's queue, and Tk objects freed on the Tk thread
         logs.setup(debug="--debug" in sys.argv)
         logs.install_excepthooks(self)
         logs.set_presenter(show_crash)  # crashes get a window (tabs/kit/crash.py)
@@ -169,6 +168,12 @@ class App(tk.Tk):
         self.apply_theme(load_skin_name())
         self.protocol("WM_DELETE_WINDOW", self.quit_app)
         RenderQueueManager.get_instance().register_update_callback(self.statusbar.queue_changed)
+        self.queue_watch = QueueWatch(
+            self,
+            quit_app=self.quit_app,
+            show_queue=lambda: self.show_page(ToolId.ENCODE_QUEUE),
+            set_status=self.set_status,
+        )
 
         self.show_page(self.first_page())
         self.files.accept_drops(self, self.content, area)
@@ -352,11 +357,7 @@ class App(tk.Tk):
         page = self.current()
         from core.outputs import saved_file
 
-        for attr in (
-            "_out_var",
-            "out_var",
-            "out_path_var",
-        ):  # the usual names for a tool's output box
+        for attr in ("_out_var", "out_var", "out_path_var"):  # a tool's output box, usually
             var = getattr(page, attr, None)
             if isinstance(var, tk.StringVar):
                 value = var.get().strip()
@@ -440,14 +441,14 @@ class App(tk.Tk):
         """Ask before abandoning running jobs; never leave a program running."""
         queue = RenderQueueManager.get_instance()
         busy = queue.active_tasks()
-        if busy:
-            if not messagebox.askyesno(
-                t("shell_app.jobs_still_running"),
-                t("shell_app.busy_render_job_s_are_still_running", busy=len(busy)),
-                parent=self,
-            ):
-                return
-            queue.cancel_all()
+        if busy and not messagebox.askyesno(
+            t("shell_app.jobs_still_running"),
+            t("shell_app.busy_render_job_s_are_still_running", busy=len(busy)),
+            parent=self,
+        ):
+            return
+        self.queue_watch.closing()  # unfinished jobs are offered again next time
+        queue.cancel_all()
         for page in self.pages.built():
             if isinstance(page, ClosingAware):
                 try:

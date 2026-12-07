@@ -104,6 +104,7 @@ _KINDS = {
     "preset": ("Presets", PRESET_EXTS),
     "recipe": ("Recipes", ("json",)),
     "job": ("Job files", ("ffwjob", "json")),
+    "queue": (t_or("dialogs.queues", "Saved queues"), ("json",)),
     "text": ("Text files", ("txt",)),
     "edl": ("Edit decision lists", ("edl",)),
     "any": ("All files", ()),

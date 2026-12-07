@@ -43,6 +43,8 @@ from enum import StrEnum
 
 from core import awake, proc, settings, tasks
 from core import ffmpeg as ff
+from core.power import WhenDone
+from core.queue_run import QueueRun
 
 logger = logging.getLogger("crossfader.queue")
 
@@ -56,18 +58,20 @@ class TaskStatus(StrEnum):
     DONE = "done"
     FAILED = "failed"
     CANCELLED = "cancelled"
+    SKIPPED = "skipped"  # a loaded job whose source file is gone: never run
 
     @property
     def finished(self) -> bool:
-        return self in (TaskStatus.DONE, TaskStatus.FAILED, TaskStatus.CANCELLED)
+        return self is not TaskStatus.PENDING and self is not TaskStatus.ACTIVE
 
 
-PENDING, ACTIVE, DONE, FAILED, CANCELLED = (
+PENDING, ACTIVE, DONE, FAILED, CANCELLED, SKIPPED = (
     TaskStatus.PENDING,
     TaskStatus.ACTIVE,
     TaskStatus.DONE,
     TaskStatus.FAILED,
     TaskStatus.CANCELLED,
+    TaskStatus.SKIPPED,
 )
 
 
@@ -238,6 +242,7 @@ class RenderQueueManager:
         self._update_callbacks: list[Callable[[], object]] = []
         self._workers: list[tasks.Service] = []
         self._last_ui_update = 0.0
+        self.run = QueueRun()  # the jobs since the queue was last idle; what to do after
         self._ensure_workers()
 
     # ── configuration ────────────────────────────────────────────────────────
@@ -294,13 +299,25 @@ class RenderQueueManager:
             inputs=[i for i in inputs if i],
             atomic_output=atomic_output,
         )
+        logger.info("queued %s [%s] -> %s", task.name, task.id, task.output_path or "-")
+        return self.adopt(task)
+
+    def adopt(self, task: RenderTask) -> str:
+        """Put a ready-made *task* in the list (a saved queue being loaded): a
+        waiting one runs, a finished one is only shown.  Its id."""
+        if task.status.finished:
+            task.completed_fired = True  # its story is over: no hooks, no notification
         with self._work:
             self._tasks.append(task)
             self._work.notify()
         self._ensure_workers()
         self._fire_update(force=True)
-        logger.info("queued %s [%s] -> %s", task.name, task.id, task.output_path or "-")
         return task.id
+
+    def set_when_done(self, action: WhenDone) -> None:
+        """What to do when every job has finished (Encode Queue)."""
+        self.run.when_done = action
+        self._fire_update(force=True)
 
     def get_task(self, task_id: str) -> RenderTask | None:
         with self._lock:
@@ -334,8 +351,9 @@ class RenderQueueManager:
         """Queue a failed or cancelled job again (at the end); its new id, or None
         if it can't be.  *replace*: the old entry leaves the list."""
         task = self.get_task(task_id)
-        if task is None or task.status not in (FAILED, CANCELLED):
+        if task is None or task.status not in (FAILED, CANCELLED, SKIPPED):
             return None
+        self.run.forget(task.id)
         if replace:
             with self._lock:
                 self._tasks = [t for t in self._tasks if t is not task]
@@ -381,12 +399,12 @@ class RenderQueueManager:
             return [t for t in self._tasks if t.status in (PENDING, ACTIVE)]
 
     def get_stats(self) -> tuple[int, int, int, int]:
-        """(active, pending, done, failed_or_cancelled)."""
+        """(active, pending, done, failed_cancelled_or_skipped)."""
         with self._lock:
             active = sum(1 for t in self._tasks if t.status == ACTIVE)
             pending = sum(1 for t in self._tasks if t.status == PENDING)
             done = sum(1 for t in self._tasks if t.status == DONE)
-            failed = sum(1 for t in self._tasks if t.status in (FAILED, CANCELLED))
+            failed = sum(1 for t in self._tasks if t.status in (FAILED, CANCELLED, SKIPPED))
         return active, pending, done, failed
 
     def overall_progress(self) -> float | None:
@@ -476,7 +494,7 @@ class RenderQueueManager:
         finally:
             for d in task.tempdirs:
                 shutil.rmtree(d, ignore_errors=True)
-        self._finish(task, self._promote_parts(task, rc))
+        self._finish(task, _promote_parts(task, rc))
 
     def _finish(self, task: RenderTask, rc: int) -> None:
         """Record how the task ended, log it, and tell the page."""
@@ -500,28 +518,6 @@ class RenderQueueManager:
             f": {task.error.splitlines()[0]}" if task.status == FAILED and task.error else "",
         )
         self._complete(task)
-
-    @staticmethod
-    def _promote_parts(task: RenderTask, rc: int) -> int:
-        """Rename a worker's ``.part`` outputs on success, delete them otherwise."""
-        ok = rc == 0 and not task.cancelled
-        for part, final in task.parts:
-            if ok and (not os.path.exists(part) or os.path.getsize(part) == 0):
-                task.error = "The job finished but wrote no output."
-                ok, rc = False, 1
-            if ok:
-                try:
-                    os.replace(part, final)
-                    continue
-                except OSError as exc:
-                    task.error = f"Could not save {final}: {exc}"
-                    ok, rc = False, 1
-            try:
-                if os.path.exists(part):
-                    os.remove(part)
-            except OSError:
-                pass
-        return rc
 
     def _run_worker_fn(self, task: RenderTask, progress_cb: Callable[[str], None]) -> int:
         fn = task.worker_fn
@@ -596,14 +592,42 @@ class RenderQueueManager:
             if task.completed_fired:
                 return
             task.completed_fired = True
+            self.run.record(task.id, task.status)
+            # the run is over when no job waits, runs, or ends without having said so
+            idle = all(t.status.finished and t.completed_fired for t in self._tasks)
+            outcome = self.run.take() if idle else None
         self._fire_update(force=True)
         self._dispatch(task.hooks.on_complete, task.id, task.returncode)
+        if outcome is not None:
+            self.run.drained(outcome)
         try:
             from core.notify import job_finished
 
             job_finished(task)
         except Exception:  # a notification is a nicety: never let it affect the queue
             logger.debug("_complete: best-effort step failed", exc_info=True)
+
+
+def _promote_parts(task: RenderTask, rc: int) -> int:
+    """Rename a worker's ``.part`` outputs on success, delete them otherwise."""
+    ok = rc == 0 and not task.cancelled
+    for part, final in task.parts:
+        if ok and (not os.path.exists(part) or os.path.getsize(part) == 0):
+            task.error = "The job finished but wrote no output."
+            ok, rc = False, 1
+        if ok:
+            try:
+                os.replace(part, final)
+                continue
+            except OSError as exc:
+                task.error = f"Could not save {final}: {exc}"
+                ok, rc = False, 1
+        try:
+            if os.path.exists(part):
+                os.remove(part)
+        except OSError:
+            pass
+    return rc
 
 
 def _safe_call(fn: Callable[..., object], *args: object) -> None:

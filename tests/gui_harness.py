@@ -244,6 +244,7 @@ def _isolate_settings(tmpdir: str) -> None:
     os.environ["CROSSFADER_LOG_DIR"] = os.path.join(tmpdir, "logs")
     os.environ.setdefault("CROSSFADER_NO_NETWORK", "1")
     os.environ.setdefault("CROSSFADER_NO_SOUND", "1")
+    os.environ["CROSSFADER_NO_POWER"] = "1"  # never sleep or shut down this computer
     os.environ["CROSSFADER_NATIVE_DIALOGS"] = "0"  # use the (stubbed) Tk dialogs
     settings_path = os.path.join(tmpdir, "settings.json")
     with open(settings_path, "w", encoding="utf-8") as fh:
@@ -418,6 +419,10 @@ class Harness:
         DIALOGS.reset()
         RECORDER.reset()
         self.callback_errors.clear()
+        from core.power import WhenDone
+        from core.queue_manager import RenderQueueManager
+
+        RenderQueueManager.get_instance().set_when_done(WhenDone.NOTHING)
 
     def answer(self, kind: str, value: Any) -> None:
         """Queue the next return value for a dialog *kind*
