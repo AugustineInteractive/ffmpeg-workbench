@@ -61,6 +61,9 @@ On Windows the `ffw` part is the `ffw-cli.bat` in the install folder, and the
    - `--speed fastest..slowest`
    - `--gpu auto|off|nvenc|qsv|vaapi|amf|videotoolbox`. `auto` uses the
      graphics card when there is one. `off` gives smaller files but is slower.
+   - Video is also *decoded* on the graphics card when one works (the app's
+     Settings › Behaviour › "Decode video with"). If that fails for a file, the
+     operation decodes it on the processor by itself.
 
 ## 3. Operations
 

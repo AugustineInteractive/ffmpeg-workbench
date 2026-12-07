@@ -2,8 +2,9 @@
 core/capabilities.py - what the installed FFmpeg can do, learned once.
 
 Some facts cost a program run to learn: which filters this FFmpeg has, whether
-its Vulkan (GPU) filters work on this computer, whether ``anlmdn`` is one of
-the builds where it crashes.  They only change when the program changes, so
+its Vulkan (GPU) filters work on this computer, which ways of decoding video on
+the graphics card work here, whether ``anlmdn`` is one of the builds where it
+crashes.  They only change when the program changes, so
 each one is
 
 * learned on a worker thread - never on the UI thread (High Performance
@@ -37,7 +38,9 @@ from core import paths, proc, tasks, ui
 
 logger = logging.getLogger("crossfader.capabilities")
 
-Name = Literal["filters", "audio_filters", "vulkan", "anlmdn", "optical_flow", "aac_rc"]
+Name = Literal[
+    "filters", "audio_filters", "vulkan", "anlmdn", "optical_flow", "aac_rc", "hw_decode"
+]
 NAMES: Final[tuple[Name, ...]] = (
     "filters",
     "audio_filters",
@@ -45,6 +48,7 @@ NAMES: Final[tuple[Name, ...]] = (
     "anlmdn",
     "optical_flow",
     "aac_rc",
+    "hw_decode",
 )
 _MAX_AGE: Final = 7 * 24 * 3600  # GPU drivers change without FFmpeg changing: re-check weekly
 _MISSING: Final = object()
@@ -151,6 +155,13 @@ def _learn_aac_rc() -> bool:
     return "aac_rc" in (out or "")
 
 
+def _learn_hw_decode() -> list[str]:
+    """The ways of decoding video on the graphics card that work here (core/hwdecode.py)."""
+    from core import hwdecode
+
+    return hwdecode.learn(_ffmpeg())
+
+
 def _learn_anlmdn() -> bool:
     """anlmdn corrupts the heap in some FFmpeg builds: run it once on noise
     (without the system reporting the crash that's being checked for)."""
@@ -189,6 +200,7 @@ _LEARN: Final[dict[Name, tuple[Callable[[], Any], Any]]] = {
     "anlmdn": (_learn_anlmdn, False),
     "optical_flow": (_learn_optical_flow, False),
     "aac_rc": (_learn_aac_rc, False),
+    "hw_decode": (_learn_hw_decode, []),
 }
 
 
