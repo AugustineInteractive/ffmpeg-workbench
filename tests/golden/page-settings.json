@@ -1140,6 +1140,110 @@
           "width": 30
          },
          {
+          "background": "#1A1A1A",
+          "children": [
+           {
+            "binds": [
+             "<<ComboboxSelected>>"
+            ],
+            "class": "TCombobox",
+            "font": "<ui> 10",
+            "has_postcommand": false,
+            "has_validatecommand": false,
+            "has_xscrollcommand": false,
+            "pack": {
+             "anchor": "w",
+             "expand": "0",
+             "fill": "none",
+             "ipadx": "0",
+             "ipady": "0",
+             "padx": "0",
+             "pady": "0",
+             "side": "top"
+            },
+            "state": "readonly",
+            "textvariable": [
+             "var8",
+             "The graphics card when it can (recommended)"
+            ],
+            "ttk_state": [
+             "readonly"
+            ],
+            "values": [
+             "The graphics card when it can (recommended)",
+             "The processor only"
+            ],
+            "width": 44
+           },
+           {
+            "activebackground": "#E2E2E2",
+            "activeforeground": "#1A1A1A",
+            "anchor": "w",
+            "background": "#1A1A1A",
+            "borderwidth": 0,
+            "class": "Label",
+            "disabledforeground": "#2C2C2C",
+            "font": "<ui> 10",
+            "foreground": "#E2E2E2",
+            "has_image": false,
+            "justify": "left",
+            "pack": {
+             "anchor": "w",
+             "expand": "0",
+             "fill": "none",
+             "ipadx": "0",
+             "ipady": "0",
+             "padx": "0",
+             "pady": "(2, 0)",
+             "side": "top"
+            },
+            "text": "No graphics card decoding was found on this computer, so the processor decodes.",
+            "wraplength": 520
+           }
+          ],
+          "class": "Frame",
+          "grid": {
+           "column": "1",
+           "columnspan": "1",
+           "ipadx": "0",
+           "ipady": "0",
+           "padx": "0",
+           "pady": "3",
+           "row": "2",
+           "rowspan": "1",
+           "sticky": "w"
+          },
+          "pack_order": [
+           0,
+           1
+          ]
+         },
+         {
+          "activebackground": "#E2E2E2",
+          "activeforeground": "#1A1A1A",
+          "anchor": "w",
+          "background": "#1A1A1A",
+          "borderwidth": 0,
+          "class": "Label",
+          "disabledforeground": "#2C2C2C",
+          "font": "<ui> 10",
+          "foreground": "#E2E2E2",
+          "grid": {
+           "column": "0",
+           "columnspan": "1",
+           "ipadx": "0",
+           "ipady": "0",
+           "padx": "0",
+           "pady": "3",
+           "row": "2",
+           "rowspan": "1",
+           "sticky": "w"
+          },
+          "has_image": false,
+          "text": "Decode video with:",
+          "width": 30
+         },
+         {
           "binds": [
            "<<ComboboxSelected>>"
           ],
@@ -1152,7 +1256,7 @@
            "ipady": "0",
            "padx": "0",
            "pady": "3",
-           "row": "2",
+           "row": "3",
            "rowspan": "1",
            "sticky": "w"
           },
@@ -1161,7 +1265,7 @@
           "has_xscrollcommand": false,
           "state": "readonly",
           "textvariable": [
-           "var8",
+           "var9",
            "Ask me"
           ],
           "ttk_state": [
@@ -1191,7 +1295,7 @@
            "ipady": "0",
            "padx": "0",
            "pady": "3",
-           "row": "2",
+           "row": "3",
            "rowspan": "1",
            "sticky": "w"
           },
@@ -1212,7 +1316,7 @@
            "ipady": "0",
            "padx": "0",
            "pady": "3",
-           "row": "3",
+           "row": "4",
            "rowspan": "1",
            "sticky": "w"
           },
@@ -1248,66 +1352,12 @@
            "ipady": "0",
            "padx": "0",
            "pady": "3",
-           "row": "3",
+           "row": "4",
            "rowspan": "1",
            "sticky": "w"
           },
           "has_image": false,
           "text": "Jobs run at the same time:",
-          "width": 30
-         },
-         {
-          "activebackground": "#1A1A1A",
-          "activeforeground": "#3A8EE6",
-          "anchor": "w",
-          "background": "#1A1A1A",
-          "class": "Checkbutton",
-          "disabledforeground": "#2C2C2C",
-          "font": "<ui> 10",
-          "foreground": "#E2E2E2",
-          "grid": {
-           "column": "1",
-           "columnspan": "1",
-           "ipadx": "0",
-           "ipady": "0",
-           "padx": "0",
-           "pady": "3",
-           "row": "4",
-           "rowspan": "1",
-           "sticky": "w"
-          },
-          "has_command": true,
-          "has_image": false,
-          "highlightthickness": 0,
-          "selectcolor": "#212121",
-          "text": "Run jobs at low priority (the computer stays quick)",
-          "variable": [
-           "var9",
-           0
-          ]
-         },
-         {
-          "activebackground": "#E2E2E2",
-          "activeforeground": "#1A1A1A",
-          "anchor": "w",
-          "background": "#1A1A1A",
-          "borderwidth": 0,
-          "class": "Label",
-          "disabledforeground": "#2C2C2C",
-          "font": "<ui> 10",
-          "foreground": "#E2E2E2",
-          "grid": {
-           "column": "0",
-           "columnspan": "1",
-           "ipadx": "0",
-           "ipady": "0",
-           "padx": "0",
-           "pady": "3",
-           "row": "4",
-           "rowspan": "1",
-           "sticky": "w"
-          },
-          "has_image": false,
           "width": 30
          },
          {
@@ -1334,10 +1384,10 @@
           "has_image": false,
           "highlightthickness": 0,
           "selectcolor": "#212121",
-          "text": "Tell me (desktop notification) when a job finishes",
+          "text": "Run jobs at low priority (the computer stays quick)",
           "variable": [
            "var10",
-           1
+           0
           ]
          },
          {
@@ -1388,7 +1438,7 @@
           "has_image": false,
           "highlightthickness": 0,
           "selectcolor": "#212121",
-          "text": "Play the sound when the app opens",
+          "text": "Tell me (desktop notification) when a job finishes",
           "variable": [
            "var11",
            1
@@ -1442,7 +1492,7 @@
           "has_image": false,
           "highlightthickness": 0,
           "selectcolor": "#212121",
-          "text": "Use the system's own Open / Save windows",
+          "text": "Play the sound when the app opens",
           "variable": [
            "var12",
            1
@@ -1496,7 +1546,7 @@
           "has_image": false,
           "highlightthickness": 0,
           "selectcolor": "#212121",
-          "text": "Check for new versions of FFmpeg and yt-dlp",
+          "text": "Use the system's own Open / Save windows",
           "variable": [
            "var13",
            1
@@ -1520,6 +1570,60 @@
            "padx": "0",
            "pady": "3",
            "row": "8",
+           "rowspan": "1",
+           "sticky": "w"
+          },
+          "has_image": false,
+          "width": 30
+         },
+         {
+          "activebackground": "#1A1A1A",
+          "activeforeground": "#3A8EE6",
+          "anchor": "w",
+          "background": "#1A1A1A",
+          "class": "Checkbutton",
+          "disabledforeground": "#2C2C2C",
+          "font": "<ui> 10",
+          "foreground": "#E2E2E2",
+          "grid": {
+           "column": "1",
+           "columnspan": "1",
+           "ipadx": "0",
+           "ipady": "0",
+           "padx": "0",
+           "pady": "3",
+           "row": "9",
+           "rowspan": "1",
+           "sticky": "w"
+          },
+          "has_command": true,
+          "has_image": false,
+          "highlightthickness": 0,
+          "selectcolor": "#212121",
+          "text": "Check for new versions of FFmpeg and yt-dlp",
+          "variable": [
+           "var14",
+           1
+          ]
+         },
+         {
+          "activebackground": "#E2E2E2",
+          "activeforeground": "#1A1A1A",
+          "anchor": "w",
+          "background": "#1A1A1A",
+          "borderwidth": 0,
+          "class": "Label",
+          "disabledforeground": "#2C2C2C",
+          "font": "<ui> 10",
+          "foreground": "#E2E2E2",
+          "grid": {
+           "column": "0",
+           "columnspan": "1",
+           "ipadx": "0",
+           "ipady": "0",
+           "padx": "0",
+           "pady": "3",
+           "row": "9",
            "rowspan": "1",
            "sticky": "w"
           },
@@ -1625,7 +1729,7 @@
           "selectbackground": "#3A8EE6",
           "selectforeground": "#FFFFFF",
           "textvariable": [
-           "var14",
+           "var15",
            ""
           ],
           "width": 28
@@ -2073,7 +2177,7 @@
                     "text": "Automatic - follow this computer's settings",
                     "value": "auto",
                     "variable": [
-                     "var15",
+                     "var16",
                      "auto"
                     ]
                    }
@@ -2165,7 +2269,7 @@
                     "text": "No proxy - connect directly",
                     "value": "direct",
                     "variable": [
-                     "var15",
+                     "var16",
                      "auto"
                     ]
                    }
@@ -2257,7 +2361,7 @@
                     "text": "A proxy app on this computer:",
                     "value": "app",
                     "variable": [
-                     "var15",
+                     "var16",
                      "auto"
                     ]
                    },
@@ -2282,7 +2386,7 @@
                     },
                     "state": "readonly",
                     "textvariable": [
-                     "var16",
+                     "var17",
                      "Clash / Clash for Windows / Mihomo (127.0.0.1:7890)"
                     ],
                     "ttk_state": [
@@ -2416,7 +2520,7 @@
                     "text": "Tor:",
                     "value": "tor",
                     "variable": [
-                     "var15",
+                     "var16",
                      "auto"
                     ]
                    },
@@ -2441,7 +2545,7 @@
                     },
                     "state": "readonly",
                     "textvariable": [
-                     "var17",
+                     "var18",
                      "Tor Browser running (127.0.0.1:9150)"
                     ],
                     "ttk_state": [
@@ -2542,7 +2646,7 @@
                     "text": "My own proxy (details below)",
                     "value": "custom",
                     "variable": [
-                     "var15",
+                     "var16",
                      "auto"
                     ]
                    }
@@ -2609,7 +2713,7 @@
                     "text": "Offline - never use the network",
                     "value": "offline",
                     "variable": [
-                     "var15",
+                     "var16",
                      "auto"
                     ]
                    }
@@ -2804,7 +2908,7 @@
                   "selectbackground": "#3A8EE6",
                   "selectforeground": "#FFFFFF",
                   "textvariable": [
-                   "var18",
+                   "var19",
                    ""
                   ],
                   "width": 7
@@ -2855,7 +2959,7 @@
                   "selectbackground": "#3A8EE6",
                   "selectforeground": "#FFFFFF",
                   "textvariable": [
-                   "var19",
+                   "var20",
                    "127.0.0.1"
                   ],
                   "width": 26
@@ -2900,7 +3004,7 @@
                   },
                   "state": "readonly",
                   "textvariable": [
-                   "var20",
+                   "var21",
                    "http"
                   ],
                   "ttk_state": [
@@ -2981,7 +3085,7 @@
                   "selectforeground": "#FFFFFF",
                   "show": "•",
                   "textvariable": [
-                   "var21",
+                   "var22",
                    ""
                   ],
                   "width": 18
@@ -3032,7 +3136,7 @@
                   "selectbackground": "#3A8EE6",
                   "selectforeground": "#FFFFFF",
                   "textvariable": [
-                   "var22",
+                   "var23",
                    ""
                   ],
                   "width": 18
@@ -3075,7 +3179,7 @@
                 "selectcolor": "#212121",
                 "text": "Strict: never connect without this proxy (for Tor and privacy proxies)",
                 "variable": [
-                 "var23",
+                 "var24",
                  0
                 ]
                },
@@ -3132,7 +3236,7 @@
                   "selectbackground": "#3A8EE6",
                   "selectforeground": "#1E1E1E",
                   "textvariable": [
-                   "var24",
+                   "var25",
                    "12"
                   ],
                   "to": 50.0,
@@ -3254,7 +3358,7 @@
                 "selectcolor": "#212121",
                 "text": "Trust this computer's certificates (needed on many company and school networks)",
                 "variable": [
-                 "var25",
+                 "var26",
                  1
                 ]
                },
@@ -3307,7 +3411,7 @@
                   "selectbackground": "#3A8EE6",
                   "selectforeground": "#FFFFFF",
                   "textvariable": [
-                   "var26",
+                   "var27",
                    ""
                   ],
                   "width": 44
@@ -3380,7 +3484,7 @@
                 "selectcolor": "#212121",
                 "text": "Check certificates at all (turning this off is unsafe)",
                 "variable": [
-                 "var27",
+                 "var28",
                  1
                 ]
                },
@@ -3457,7 +3561,7 @@
                   "has_validatecommand": false,
                   "has_xscrollcommand": false,
                   "textvariable": [
-                   "var28",
+                   "var29",
                    ""
                   ],
                   "ttk_state": [],
@@ -3509,7 +3613,7 @@
                   "has_validatecommand": false,
                   "has_xscrollcommand": false,
                   "textvariable": [
-                   "var29",
+                   "var30",
                    ""
                   ],
                   "ttk_state": [],
@@ -3636,7 +3740,7 @@
                   "selectbackground": "#3A8EE6",
                   "selectforeground": "#FFFFFF",
                   "textvariable": [
-                   "var30",
+                   "var31",
                    "localhost,127.0.0.1,::1"
                   ],
                   "width": 40
@@ -3690,7 +3794,7 @@
                   "selectbackground": "#3A8EE6",
                   "selectforeground": "#FFFFFF",
                   "textvariable": [
-                   "var31",
+                   "var32",
                    ""
                   ],
                   "width": 10
@@ -3737,7 +3841,7 @@
                   "has_validatecommand": false,
                   "has_xscrollcommand": false,
                   "textvariable": [
-                   "var32",
+                   "var33",
                    ""
                   ],
                   "ttk_state": [],
@@ -3787,7 +3891,7 @@
                   "has_validatecommand": false,
                   "has_xscrollcommand": false,
                   "textvariable": [
-                   "var33",
+                   "var34",
                    ""
                   ],
                   "ttk_state": [],
@@ -3848,7 +3952,7 @@
                   "selectbackground": "#3A8EE6",
                   "selectforeground": "#FFFFFF",
                   "textvariable": [
-                   "var34",
+                   "var35",
                    "60"
                   ],
                   "width": 6
@@ -3902,7 +4006,7 @@
                   "selectbackground": "#3A8EE6",
                   "selectforeground": "#FFFFFF",
                   "textvariable": [
-                   "var35",
+                   "var36",
                    ""
                   ],
                   "width": 40
@@ -3988,7 +4092,7 @@
                   },
                   "state": "readonly",
                   "textvariable": [
-                   "var36",
+                   "var37",
                    "auto"
                   ],
                   "ttk_state": [
@@ -4025,7 +4129,7 @@
                   "selectcolor": "#212121",
                   "text": "Allow plain (unencrypted) HTTP",
                   "variable": [
-                   "var37",
+                   "var38",
                    1
                   ]
                  }
@@ -4334,7 +4438,7 @@
                       "text": "Select this skin",
                       "value": "Classic",
                       "variable": [
-                       "var38",
+                       "var39",
                        "Classic"
                       ]
                      }
@@ -4458,7 +4562,7 @@
                       "text": "Select this skin",
                       "value": "Space",
                       "variable": [
-                       "var38",
+                       "var39",
                        "Classic"
                       ]
                      }
@@ -4582,7 +4686,7 @@
                       "text": "Select this skin",
                       "value": "Night",
                       "variable": [
-                       "var38",
+                       "var39",
                        "Classic"
                       ]
                      }
@@ -4706,7 +4810,7 @@
                       "text": "Select this skin",
                       "value": "Dark Mode",
                       "variable": [
-                       "var38",
+                       "var39",
                        "Classic"
                       ]
                      }
@@ -4830,7 +4934,7 @@
                       "text": "Select this skin",
                       "value": "Low Blue",
                       "variable": [
-                       "var38",
+                       "var39",
                        "Classic"
                       ]
                      }
@@ -4954,7 +5058,7 @@
                       "text": "Select this skin",
                       "value": "Mystical",
                       "variable": [
-                       "var38",
+                       "var39",
                        "Classic"
                       ]
                      }
@@ -5078,7 +5182,7 @@
                       "text": "Select this skin",
                       "value": "Light",
                       "variable": [
-                       "var38",
+                       "var39",
                        "Classic"
                       ]
                      }
@@ -5202,7 +5306,7 @@
                       "text": "Select this skin",
                       "value": "High Contrast",
                       "variable": [
-                       "var38",
+                       "var39",
                        "Classic"
                       ]
                      }
@@ -5466,7 +5570,7 @@
                 "to": 4.0,
                 "troughcolor": "#28184A",
                 "variable": [
-                 "var39",
+                 "var40",
                  1.0
                 ]
                },
@@ -5602,7 +5706,7 @@
                 "to": 120.0,
                 "troughcolor": "#28184A",
                 "variable": [
-                 "var40",
+                 "var41",
                  55
                 ]
                },
@@ -5913,7 +6017,7 @@
                         "selectbackground": "#3A8EE6",
                         "selectforeground": "#FFFFFF",
                         "textvariable": [
-                         "var41",
+                         "var42",
                          "#111111"
                         ],
                         "width": 9
@@ -6018,7 +6122,7 @@
                         "selectbackground": "#3A8EE6",
                         "selectforeground": "#FFFFFF",
                         "textvariable": [
-                         "var42",
+                         "var43",
                          "#424242"
                         ],
                         "width": 9
@@ -6123,7 +6227,7 @@
                         "selectbackground": "#3A8EE6",
                         "selectforeground": "#FFFFFF",
                         "textvariable": [
-                         "var43",
+                         "var44",
                          "#B0B0B0"
                         ],
                         "width": 9
@@ -6228,7 +6332,7 @@
                         "selectbackground": "#3A8EE6",
                         "selectforeground": "#FFFFFF",
                         "textvariable": [
-                         "var44",
+                         "var45",
                          "#1C1C1C"
                         ],
                         "width": 9
@@ -6333,7 +6437,7 @@
                         "selectbackground": "#3A8EE6",
                         "selectforeground": "#FFFFFF",
                         "textvariable": [
-                         "var45",
+                         "var46",
                          "#212121"
                         ],
                         "width": 9
@@ -6466,7 +6570,7 @@
                         "selectbackground": "#3A8EE6",
                         "selectforeground": "#FFFFFF",
                         "textvariable": [
-                         "var46",
+                         "var47",
                          "#1A1A1A"
                         ],
                         "width": 9
@@ -6571,7 +6675,7 @@
                         "selectbackground": "#3A8EE6",
                         "selectforeground": "#FFFFFF",
                         "textvariable": [
-                         "var47",
+                         "var48",
                          "#212121"
                         ],
                         "width": 9
@@ -6676,7 +6780,7 @@
                         "selectbackground": "#3A8EE6",
                         "selectforeground": "#FFFFFF",
                         "textvariable": [
-                         "var48",
+                         "var49",
                          "#E2E2E2"
                         ],
                         "width": 9
@@ -6781,7 +6885,7 @@
                         "selectbackground": "#3A8EE6",
                         "selectforeground": "#FFFFFF",
                         "textvariable": [
-                         "var49",
+                         "var50",
                          "#7A7A7A"
                         ],
                         "width": 9
@@ -6886,7 +6990,7 @@
                         "selectbackground": "#3A8EE6",
                         "selectforeground": "#FFFFFF",
                         "textvariable": [
-                         "var50",
+                         "var51",
                          "#2C2C2C"
                         ],
                         "width": 9
@@ -7019,7 +7123,7 @@
                         "selectbackground": "#3A8EE6",
                         "selectforeground": "#FFFFFF",
                         "textvariable": [
-                         "var51",
+                         "var52",
                          "#3A8EE6"
                         ],
                         "width": 9
@@ -7124,7 +7228,7 @@
                         "selectbackground": "#3A8EE6",
                         "selectforeground": "#FFFFFF",
                         "textvariable": [
-                         "var52",
+                         "var53",
                          "#1E1E1E"
                         ],
                         "width": 9
@@ -7229,7 +7333,7 @@
                         "selectbackground": "#3A8EE6",
                         "selectforeground": "#FFFFFF",
                         "textvariable": [
-                         "var53",
+                         "var54",
                          "#E2E2E2"
                         ],
                         "width": 9
@@ -7360,7 +7464,7 @@
                         "selectbackground": "#3A8EE6",
                         "selectforeground": "#FFFFFF",
                         "textvariable": [
-                         "var54",
+                         "var55",
                          "#2ECC71"
                         ],
                         "width": 9
@@ -7465,7 +7569,7 @@
                         "selectbackground": "#3A8EE6",
                         "selectforeground": "#FFFFFF",
                         "textvariable": [
-                         "var55",
+                         "var56",
                          "#E74C3C"
                         ],
                         "width": 9
@@ -7570,7 +7674,7 @@
                         "selectbackground": "#3A8EE6",
                         "selectforeground": "#FFFFFF",
                         "textvariable": [
-                         "var56",
+                         "var57",
                          "#F39C12"
                         ],
                         "width": 9
@@ -7675,7 +7779,7 @@
                         "selectbackground": "#3A8EE6",
                         "selectforeground": "#FFFFFF",
                         "textvariable": [
-                         "var57",
+                         "var58",
                          "#C0392B"
                         ],
                         "width": 9
@@ -7807,7 +7911,7 @@
                         "selectbackground": "#3A8EE6",
                         "selectforeground": "#FFFFFF",
                         "textvariable": [
-                         "var58",
+                         "var59",
                          "#0A0A0A"
                         ],
                         "width": 9
@@ -7912,7 +8016,7 @@
                         "selectbackground": "#3A8EE6",
                         "selectforeground": "#FFFFFF",
                         "textvariable": [
-                         "var59",
+                         "var60",
                          "#00E676"
                         ],
                         "width": 9
@@ -8281,7 +8385,7 @@
             },
             "state": "readonly",
             "textvariable": [
-             "var60",
+             "var61",
              "English (US)"
             ],
             "ttk_state": [
@@ -8654,7 +8758,7 @@
           "selectcolor": "#212121",
           "text": "Keep a log of what the app does",
           "variable": [
-           "var61",
+           "var62",
            1
           ]
          },
@@ -8707,7 +8811,7 @@
           "selectcolor": "#212121",
           "text": "Let custom tabs run Python code",
           "variable": [
-           "var62",
+           "var63",
            0
           ]
          },
@@ -9202,7 +9306,7 @@
         "selectbackground": "#3A8EE6",
         "selectforeground": "#FFFFFF",
         "textvariable": [
-         "var63",
+         "var64",
          ""
         ],
         "width": 100

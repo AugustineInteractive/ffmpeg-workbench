@@ -26,7 +26,7 @@ pytestmark = pytest.mark.skipif(
 
 @pytest.fixture(autouse=True)
 def same_machine_everywhere(monkeypatch):
-    """What a page shows about this machine - its graphics card's encoders, Vulkan,
+    """What a page shows about this machine - its graphics card's encoders and decoding, Vulkan,
     the upscalers, the AI pack and separator, its processor cores, browsers, sound
     devices, network addresses, voices and FluidSynth - as on a plain machine with
     none of them, so the snapshots are the same here and on CI."""
@@ -46,20 +46,17 @@ def same_machine_everywhere(monkeypatch):
     from tabs.audio.laugh_track import tab as laugh_tab
 
     real_get, real_peek = capabilities.get, capabilities.peek
+    plain = {"vulkan": False, "optical_flow": False, "hw_decode": []}
     monkeypatch.setattr(encoders, "hw_available", lambda *_a, **_k: {})
     monkeypatch.setattr(encoders, "hw_known", lambda *_a, **_k: True)
     monkeypatch.setattr(encoders, "working_hw_kinds", lambda *_a, **_k: [])
     monkeypatch.setattr(
-        capabilities,
-        "get",
-        lambda name: False if name in ("vulkan", "optical_flow") else real_get(name),
+        capabilities, "get", lambda name: plain[name] if name in plain else real_get(name)
     )
     monkeypatch.setattr(
         capabilities,
         "peek",
-        lambda name, default=None: (
-            False if name in ("vulkan", "optical_flow") else real_peek(name, default)
-        ),
+        lambda name, default=None: plain[name] if name in plain else real_peek(name, default),
     )
     monkeypatch.setattr(hardware, "detect_gpu", lambda: "")
     monkeypatch.setattr(upscale, "available", lambda: [])
