@@ -19,5 +19,6 @@
   "my_presets.name_taken": "Another preset already has that name.",
   "my_presets.delete_ask": "Delete your preset \"{name}\"?",
   "my_presets.not_a_job": "This file can't be opened as a job: {why}",
-  "my_presets.no_such_tool": "This job is for a tool this version doesn't have ({tool})."
+  "my_presets.no_such_tool": "This job is for a tool this version doesn't have ({tool}).",
+  "webcam.canvas.2560x1440": "2560 x 1440 (1440p, landscape)"
 }

@@ -95,7 +95,7 @@ class BackgroundRemoverTab(VisionPage):
         self.form_row(box, 1, t_or("bg_remove.behind", "Behind it:"), back, self.colour)
         self.picture_row = FileRow(
             box, t_or("bg_remove.picture", "Picture or video:"), self.picture_var,
-            on_change=lambda _p: self.changed(),
+            kind="visual", on_change=lambda _p: self.changed(),
         )  # fmt: skip
         self.picture_row.grid(row=2, column=0, columnspan=3, sticky="ew", pady=px(2))
         self.blur_var = tk.IntVar(value=25)

@@ -14,9 +14,10 @@ from tkinter import messagebox
 from typing import Any
 
 from core import deps, settings
+from core.drop_route import from_uri
 from core.i18n import t
 from core.tools import Key, ToolId
-from tabs.kit import dialogs
+from tabs.kit import dialogs, drop_route
 from tabs.kit.contracts import AcceptsFiles
 from tabs.kit.tktyped import split_list
 
@@ -73,6 +74,9 @@ class FileOpener:
         if tool not in _NOT_TOOLS and isinstance(page, AcceptsFiles):
             for path in files:
                 try:
+                    if isinstance(page, tk.Misc) and drop_route.route(page, path):
+                        accepted = True  # its own box (subtitles, a picture, music...)
+                        continue
                     accepted = bool(page.load_file(path)) or accepted
                 except Exception:  # a page's bug: log it, fall back to the inspector
                     logger.exception("load_file failed in %s", tool)
@@ -162,6 +166,6 @@ class FileOpener:
             paths = split_list(self._window, data)
         except tk.TclError:
             paths = [data]
-        paths = [p[7:] if p.startswith("file://") else p for p in paths]
+        paths = [from_uri(p) for p in paths]
         self._window.after(10, lambda: self.open(paths))
         return str(getattr(event, "action", "copy"))

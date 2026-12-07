@@ -32,6 +32,7 @@ CANVASES = Labels(
     {
         "1280x720": "1280 x 720 (HD, landscape)",
         "1920x1080": "1920 x 1080 (Full HD, landscape)",
+        "2560x1440": "2560 x 1440 (1440p, landscape)",
         "3840x2160": "3840 x 2160 (4K, landscape)",
         "1080x1920": "1080 x 1920 (vertical: Shorts, TikTok, Reels)",
         "1080x1080": "1080 x 1080 (square)",
@@ -55,7 +56,7 @@ VOICES = Labels(
     {"none": "My own voice", **{k: v.label for k, v in voice.PRESETS.items() if k != "custom"}},
 )
 FORMATS = Labels("webcam.photo_format", {"jpg": "JPEG", "png": "PNG (lossless)", "webp": "WebP"})
-CAMERA_SIZES = ("640x480", "1280x720", "1920x1080", "3840x2160")
+CAMERA_SIZES = ("640x480", "1280x720", "1920x1080", "2560x1440", "3840x2160")
 FPS = ("15", "24", "30", "60")
 
 

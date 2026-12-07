@@ -479,11 +479,13 @@ class FileRow(tk.Frame):
         width: int = 56,
         label_width: int = 16,
         on_change: Callable[[str], object] | None = None,
+        drops: str = "",
     ) -> None:
         clr = _clr()
         super().__init__(parent, bg=clr["bg"])
         self.var = var if var is not None else tk.StringVar()
         self._kind = kind
+        self._drops = drops  # the kind of dropped file this box takes, when not *kind*
         self._on_change = on_change
         self._job: str | None = None
         tk.Label(
@@ -509,6 +511,16 @@ class FileRow(tk.Frame):
     @property
     def path(self) -> str:
         return self.var.get().strip().strip('"').strip()
+
+    @property
+    def kind(self) -> str:
+        """The kind of file this box takes (tabs/kit/dialogs kinds)."""
+        return self._kind
+
+    @property
+    def drop_kind(self) -> str:
+        """The kind of dropped file that goes in this box (tabs/kit/drop_route.py)."""
+        return self._drops or self._kind
 
     def set(self, path: str) -> None:
         self.var.set(path)

@@ -22,7 +22,7 @@ IS_WIN = sys.platform == "win32"
 IS_MAC = sys.platform == "darwin"
 
 #: picture sizes offered for every camera (it uses the nearest it can do)
-COMMON_SIZES = ((640, 480), (1280, 720), (1920, 1080), (3840, 2160))
+COMMON_SIZES = ((640, 480), (1280, 720), (1920, 1080), (2560, 1440), (3840, 2160))
 FOUR_K = (3840, 2160)
 #: the slowest USB 3 connection, in Mb/s (USB 2 is 480)
 USB3_MBPS = 5000.0

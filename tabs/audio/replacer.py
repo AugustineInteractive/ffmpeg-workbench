@@ -68,7 +68,7 @@ class AudioReplacerTab(BaseTab):
             ),
         )
         self.src_row.pack(fill="x", padx=px(20), pady=px(10, 2))
-        self.audio_row = FileRow(body, t("replacer.new_audio"), kind="media")
+        self.audio_row = FileRow(body, t("replacer.new_audio"), kind="media", drops="audio")
         self.audio_row.pack(fill="x", padx=px(20), pady=px(2))
         opt = tk.LabelFrame(body, text=t("replacer.options"), padx=px(12), pady=px(6))
         opt.pack(fill="x", padx=px(20), pady=px(4))

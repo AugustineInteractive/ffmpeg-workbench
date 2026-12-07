@@ -309,6 +309,18 @@ class AudioDuckerTab(BaseTab):
             if not self._out_var.get():
                 self._out_var.set(os.path.splitext(p)[0] + "_ducked.mp4")
 
+    def load_file(self, path: str) -> bool:
+        """A dropped file: sound becomes the music once there is a video, anything
+        else the video (with speech) to duck under."""
+        src = self._src_var.get().strip()
+        if dialogs.kind_of(path) == "audio" and src and os.path.isfile(src):
+            self._music_var.set(path)
+            return True
+        self._src_var.set(path)
+        if not self._out_var.get():
+            self._out_var.set(os.path.splitext(path)[0] + "_ducked.mp4")
+        return True
+
     def _browse_music(self) -> None:
         p = dialogs.askopenfilename(
             title=t("ducker.select_background_music"),
