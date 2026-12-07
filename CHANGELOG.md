@@ -723,11 +723,11 @@ change it, share it or build on it, for anything. This covers earlier versions t
 
 ### A new name: FFmpeg Workbench
 
-WyldVeil's Media Editor is now **FFmpeg Workbench** - same app, a plainer
-name for what it is, in a new repository. On the command line the program is
-`ffmpeg-workbench`; on Windows the helper is `ffw-cli.bat`. The Windows
-installer replaces 1.2.5; on Linux the package has a new name, so remove
-`wyldveils-media-editor` first if you have it.
+The app is now called **FFmpeg Workbench** - a plainer name for what it is,
+in a new repository. On the command line the program is `ffmpeg-workbench`;
+on Windows the helper is `ffw-cli.bat`. The Windows installer replaces 1.2.5;
+on Linux the package has a new name, so remove the old package first if you
+have it.
 
 ### New
 
