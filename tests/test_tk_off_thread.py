@@ -21,7 +21,7 @@ def _let_go_on_a_worker(holder: list[object]) -> None:
 
 @pytest.mark.gui
 def test_a_variable_freed_on_a_worker(ui):
-    from core import ui as core_ui
+    from tabs.kit import tk_release as core_ui
 
     root = ui.app
     var = tk.StringVar(master=root, value="hello")
@@ -39,7 +39,7 @@ def test_a_variable_freed_on_a_worker(ui):
 
 @pytest.mark.gui
 def test_a_picture_freed_on_a_worker(ui):
-    from core import ui as core_ui
+    from tabs.kit import tk_release as core_ui
 
     root = ui.app
     pic = tk.PhotoImage(master=root, width=4, height=4)
@@ -55,7 +55,7 @@ def test_a_picture_freed_on_a_worker(ui):
 
 @pytest.mark.gui
 def test_on_the_tk_thread_nothing_changes(ui):
-    from core import ui as core_ui
+    from tabs.kit import tk_release as core_ui
 
     root = ui.app
     before = core_ui.released_off_thread()

@@ -51,7 +51,7 @@ from shell.visits import Visits
 from shell.wheel import WheelRouter
 from tabs import custom
 from tabs.custom import manage
-from tabs.kit import labels
+from tabs.kit import labels, tk_release
 from tabs.kit.contracts import ClosingAware, Previewing
 from tabs.kit.crash import show_crash
 from tabs.kit.hotkey_names import shortcuts_help
@@ -74,6 +74,7 @@ class App(tk.Tk):
     def _start_services(self) -> None:
         """Thread-safe UI calls, logging and crash reports first: everything below relies on them."""
         ui.install(self)
+        tk_release.install()  # a worker letting go of a Tk object never crashes the app
         logs.setup(debug="--debug" in sys.argv)
         logs.install_excepthooks(self)
         logs.set_presenter(show_crash)  # crashes get a window (tabs/kit/crash.py)

@@ -165,11 +165,11 @@ def _collect_on_the_main_thread():
 def pytest_terminal_summary(terminalreporter):
     """Say how many Tk objects a worker thread let go of (made safe by core/ui, but
     each one is a page value or picture a background job held on to)."""
-    from core import ui
+    from tabs.kit import tk_release
 
-    n = ui.released_off_thread()
+    n = tk_release.released_off_thread()
     if n:
         terminalreporter.write_line(
             f"note: {n} Tk variable(s)/picture(s) were let go of on a worker thread "
-            "and freed on the Tk thread instead (core/ui._guard)"
+            "and freed on the Tk thread instead (tabs/kit/tk_release.py)"
         )
