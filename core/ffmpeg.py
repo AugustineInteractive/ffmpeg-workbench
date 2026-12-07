@@ -660,12 +660,15 @@ def still_seeks(args: list[str]) -> list[str]:
 
 def adjust_command(args: list[str]) -> list[str]:
     """What every FFmpeg command gets just before it starts (core.proc.spawn):
-    the video, not a cover picture (:func:`skip_covers`), and no seek in a
-    still picture (:func:`still_seeks`).  (A local playlist can't reach the
+    the video, not a cover picture (:func:`skip_covers`), no seek in a
+    still picture (:func:`still_seeks`), and Opus given a channel layout it
+    takes (``audio_keep.opus_layouts``).  (A local playlist can't reach the
     network: FFmpeg's own HLS and DASH readers keep a local file's parts local.)"""
     if not args or not os.path.basename(args[0]).lower().startswith("ffmpeg"):
         return args
-    return steady_aac(still_seeks(skip_covers(args)))
+    from core.audio_keep import opus_layouts  # it imports this module
+
+    return steady_aac(opus_layouts(still_seeks(skip_covers(args))))
 
 
 _AUDIO_CODEC = re.compile(r"^-(?:c|codec):a(?::\d+)?$|^-acodec$")

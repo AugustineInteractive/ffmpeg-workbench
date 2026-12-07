@@ -1,7 +1,8 @@
 """
 core/ops/codec.py - the Codec Cruncher (tabs/transcoder/codec.py): re-encode (or
 copy) the picture, convert or copy every sound and subtitle track that fits the
-container, tone-map HDR for 8-bit outputs; metadata and chapters kept.
+container (surround kept or mixed down, AC-3 / DTS passed through: core.audio_keep),
+tone-map HDR for 8-bit outputs; metadata and chapters kept.
 
 A test encode of a few seconds from the middle (:func:`sample_window`,
 :func:`run_sample`) tells, before the real one, how big the result will be and
@@ -16,9 +17,11 @@ import time
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, NamedTuple
 
+from core import audio_keep
 from core import encoders as enc
 from core import ffmpeg as ff
 from core import filters as fl
+from core.audio_keep import Surround
 from core.i18n import t
 
 if TYPE_CHECKING:
@@ -64,37 +67,34 @@ def container_for(codec: str, choice: str) -> str:
     return DEFAULT_CONTAINER.get(codec, "mkv")
 
 
-def audio_args(
-    info: ff.MediaInfo, key: str, container: str, keep_all: bool
-) -> tuple[list[str], list[str]]:
+@dataclass(frozen=True, slots=True)
+class Sound:
+    """What the sound becomes: *key* (a row of AUDIO); every sound and subtitle track
+    kept (*keep_all*) or just the first sound; 5.1 / 7.1 kept or mixed down
+    (*surround*), and AC-3 / E-AC-3 / DTS / TrueHD copied untouched where the
+    container holds them (*passthrough*) - see core.audio_keep."""
+
+    key: str = "aac256"
+    keep_all: bool = True
+    surround: Surround = Surround.KEEP
+    passthrough: bool = False
+
+
+def audio_args(info: ff.MediaInfo, sound: Sound, container: str) -> tuple[list[str], list[str]]:
     """(args, notes) for the audio tracks."""
-    label, codec, rate = AUDIO[key]
+    _label, codec, rate = AUDIO[sound.key]
     audios = [s for s in info.streams if s.type == "audio"]
     if not audios or not codec:
         return ["-an"], []
     notes: list[str] = []
-    tracks = audios if keep_all else audios[:1]
+    tracks = audios if sound.keep_all else audios[:1]
     args: list[str] = []
     for n, a in enumerate(tracks):
-        args += ["-map", f"0:{a.index}"]
-        want = codec
-        if want == "copy":
-            probe_key = enc.audio_key_from_probe(a.codec)
-            if probe_key and enc.audio_ok_for(container, probe_key):
-                args += [f"-c:a:{n}", "copy"]
-                continue
-            want = enc.default_audio_for(container)
-            notes.append(
-                f"Audio track {n + 1} ({a.codec}) can't be copied into {container.upper()} - "
-                f"converted to {want}."
-            )
-        elif not enc.audio_ok_for(container, want):
-            notes.append(
-                f"{label} doesn't fit {container.upper()} - using {enc.default_audio_for(container)}."
-            )
-            want = enc.default_audio_for(container)
-        spec = enc.audio(want, rate, container=container)
-        args += [f"{x}:{n}" if x in ("-c:a", "-b:a", "-q:a") else x for x in spec]
+        p = audio_keep.plan(
+            a, codec, container, surround=sound.surround, passthrough=sound.passthrough
+        )
+        args += ["-map", f"0:{a.index}", *audio_keep.track_args(p, n, container, rate)]
+        notes += [t("codec.track_note", n=n + 1, note=note) for note in p.notes]
     return args, notes
 
 
@@ -146,19 +146,18 @@ def crunch_cmd(
     out: str,
     info: ff.MediaInfo,
     venc: enc.VideoEncode | None,
-    audio_key: str,
+    sound: Sound,
     container: str,
     *,
-    keep_all: bool,
     window: tuple[float, float] | None = None,
 ) -> tuple[list[str], list[str]]:
-    """(command, notes for the user); *keep_all* keeps every sound and subtitle track;
-    *window* (start, length) encodes only that piece (a test encode)."""
+    """(command, notes for the user); *window* (start, length) encodes only that piece
+    (a test encode)."""
     pre, v_args, notes = video_args(info, venc, container)
-    a_args, a_notes = audio_args(info, audio_key, container, keep_all)
+    a_args, a_notes = audio_args(info, sound, container)
     piece = ["-ss", f"{window[0]:.3f}", "-t", f"{window[1]:.3f}"] if window else []
     cmd = [ff.ffmpeg_path(), "-y", *pre, *piece, "-i", src, *v_args, *a_args]
-    cmd += subtitle_args(info, container) if keep_all else []
+    cmd += subtitle_args(info, container) if sound.keep_all else []
     return [*cmd, "-map_metadata", "0", "-map_chapters", "0", out], [*a_notes, *notes]
 
 

@@ -7,10 +7,12 @@ Pure functions: values in, FFmpeg arguments out - no widgets, no Tk.
 from __future__ import annotations
 
 from collections.abc import Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
+from core import audio_keep
 from core import encoders as enc
 from core import ffmpeg as ff
+from core.audio_keep import SoundChoice, Surround
 from core.ops.batch_files import run_batch
 from core.queue_manager import TaskContext
 
@@ -108,29 +110,44 @@ def _copyable(smart: bool, fmt: str, key: str | None, fits: bool) -> bool:
     )
 
 
+#: a sound that already fits is copied unless it is to be mixed down (relabelling the
+#: layout for the Opus encoder isn't needed when nothing is encoded)
+_COPY_AS_IS = ("", audio_keep.OPUS_LAYOUTS)
+#: the codec (encoders' audio key) of each audio format
+_FORMAT_CODEC = {"mp3": "mp3", "m4a": "aac", "flac": "flac", "ogg": "vorbis", "opus": "opus"}
+
+
 def _audio_only(
-    audios: list[ff.Stream], fmt: str, smart: bool, quality: str = "standard"
+    audios: list[ff.Stream],
+    fmt: str,
+    smart: bool,
+    quality: str = "standard",
+    surround: Surround = Surround.KEEP,
 ) -> tuple[list[str], list[str], list[str], str]:
     if not audios:
         raise ValueError("no audio")
     a = audios[0]
     key = enc.audio_key_from_probe(a.codec)
     args = ["-map", f"0:{a.index}", "-vn"]
+    lossless = ("flac", "alac", "pcm_s24le", "pcm_s32le", "pcm_f32le")
+    deep = (a.bits_per_raw_sample or 16) > 16 or a.codec in lossless
+    codec = "pcm24" if deep else "pcm16"
+    p = audio_keep.plan(a, _FORMAT_CODEC.get(fmt, codec), fmt, surround=surround)
     if fmt == "wav":
-        lossless = ("flac", "alac", "pcm_s24le", "pcm_s32le", "pcm_f32le")
-        deep = (a.bits_per_raw_sample or 16) > 16 or a.codec in lossless
         args += ["-c:a", "pcm_s24le" if deep else "pcm_s16le"]
         action = "audio → WAV"
-    elif smart and key and enc.audio_ok_for(fmt, key):
+    elif smart and key and enc.audio_ok_for(fmt, key) and p.filters in _COPY_AS_IS:
         args += ["-c:a", "copy"]
         action = f"audio {a.codec} copied"
+        p = audio_keep.TrackPlan("copy")  # nothing to mix down or relabel
     else:
         encode = audio_encode(fmt, quality)
         args += encode
         action = f"audio {a.codec} → {encode[1]}"
+    args += ["-af", p.filters] if p.filters else []
     extra = len(audios) - 1
     notes = [f"{extra} extra audio track(s) left out (audio formats hold one)."] if extra else []
-    return [], [*args, "-map_metadata", "0"], notes, action
+    return [], [*args, "-map_metadata", "0"], [*notes, *p.notes], action
 
 
 def _video(v: ff.Stream, fmt: str, smart: bool) -> tuple[list[str], list[str], str]:
@@ -152,16 +169,29 @@ def _video(v: ff.Stream, fmt: str, smart: bool) -> tuple[list[str], list[str], s
 
 
 def _audio(
-    n: int, a: ff.Stream, fmt: str, smart: bool, quality: str = "standard"
-) -> tuple[list[str], str]:
-    """(output args, action) for audio track number *n*."""
+    n: int,
+    a: ff.Stream,
+    fmt: str,
+    smart: bool,
+    quality: str = "standard",
+    sound: SoundChoice | None = None,
+) -> tuple[list[str], str, tuple[str, ...]]:
+    """(output args, action, notes) for audio track number *n*: copied when *smart* and it
+    fits, otherwise encoded with the format's usual codec; surround kept or mixed down
+    and AC-3 / DTS passed through as *sound* says (core.audio_keep)."""
+    sound = sound or SoundChoice()
     key = enc.audio_key_from_probe(a.codec)
-    args = ["-map", f"0:{a.index}"]
-    if _copyable(smart, fmt, key, bool(key) and enc.audio_ok_for(fmt, key or "")):
-        return [*args, f"-c:a:{n}", "copy"], f"audio {a.codec} copied"
-    spec = enc.default_audio(fmt, _VIDEO_AUDIO_RATE.get(quality))
-    args += [f"{x}:{n}" if x in ("-c:a", "-b:a", "-q:a") else x for x in spec]
-    return args, f"audio {a.codec} → {spec[1]}"
+    copy = _copyable(smart, fmt, key, bool(key) and enc.audio_ok_for(fmt, key or ""))
+    want = "copy" if copy else enc.default_audio_for(fmt)
+    p = audio_keep.plan(a, want, fmt, surround=sound.surround, passthrough=sound.passthrough)
+    args = [
+        "-map",
+        f"0:{a.index}",
+        *audio_keep.track_args(p, n, fmt, _VIDEO_AUDIO_RATE.get(quality)),
+    ]
+    if p.copied:
+        return args, f"audio {a.codec} copied", p.notes
+    return args, f"audio {a.codec} → {enc.AUDIO_ENCODERS.get(p.codec, p.codec)}", p.notes
 
 
 def _subtitles(subs: list[ff.Stream], fmt: str) -> tuple[list[str], list[str], int]:
@@ -186,13 +216,19 @@ def _subtitles(subs: list[ff.Stream], fmt: str) -> tuple[list[str], list[str], i
 
 
 def stream_args(
-    info: ff.MediaInfo, fmt: str, smart: bool = True, quality: str = "standard"
+    info: ff.MediaInfo,
+    fmt: str,
+    smart: bool = True,
+    quality: str = "standard",
+    sound: SoundChoice | None = None,
 ) -> tuple[list[str], list[str], list[str], str]:
     """(pre-input args, output args, notes, summary) for converting *info* to *fmt*; sound
-    that is converted is encoded at *quality* (one of AUDIO_QUALITY)."""
+    that is converted is encoded at *quality* (one of AUDIO_QUALITY), surround kept or
+    mixed down and AC-3 / DTS passed through as *sound* says."""
     audios = [s for s in info.streams if s.type == "audio"]
+    sound = sound or SoundChoice()
     if FORMATS[fmt][1] == "audio":
-        return _audio_only(audios, fmt, smart, quality)
+        return _audio_only(audios, fmt, smart, quality, sound.surround)
     pre: list[str] = []
     args: list[str] = []
     notes: list[str] = []
@@ -204,9 +240,10 @@ def stream_args(
         if len(videos) > 1:
             notes.append(f"{len(videos) - 1} extra video stream(s) left out.")
     for n, a in enumerate(audios):
-        audio_args, action = _audio(n, a, fmt, smart, quality)
+        audio_args, action, audio_notes = _audio(n, a, fmt, smart, quality, sound)
         args += audio_args
         actions.append(action)
+        notes += audio_notes
     sub_args, sub_notes, kept_subs = _subtitles(
         [s for s in info.streams if s.type == "subtitle"], fmt
     )
@@ -232,10 +269,13 @@ class ConvertBatch:
     fmt: str
     smart: bool  # copy streams that already fit
     audio_quality: str = "standard"  # converted sound: one of AUDIO_QUALITY
+    sound: SoundChoice = field(default_factory=SoundChoice)  # surround, passthrough
 
     def _one(self, ctx: TaskContext, src: str, part: str) -> None:
         info = ff.probe(src)
-        pre, args, notes, summary = stream_args(info, self.fmt, self.smart, self.audio_quality)
+        pre, args, notes, summary = stream_args(
+            info, self.fmt, self.smart, self.audio_quality, self.sound
+        )
         for note in notes:
             ctx.log("  " + note)
         ctx.log(f"  {summary}")

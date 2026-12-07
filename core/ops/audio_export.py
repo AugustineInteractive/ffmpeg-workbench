@@ -11,10 +11,16 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from enum import StrEnum
 
+from core import audio_keep
 from core import ffmpeg as ff
 from core.filters import atempo_chain
 from core.i18n import Labels
 from core.queue_manager import TaskContext
+
+#: Export.channels that are a stereo mix made by a filter instead of ``-ac``: "2" keeps
+#: the dialogue of 5.1 / 7.1 sound clear, "dpl2" folds the surrounds into it (Pro Logic
+#: II); mono and stereo sources come out as ``-ac 2`` makes them (core.audio_keep)
+STEREO_MIXES = {"2": audio_keep.DIALOGUE_DOWNMIX, "dpl2": audio_keep.PROLOGIC_DOWNMIX}
 
 
 class AudioFormat(StrEnum):
@@ -213,7 +219,7 @@ class Export:
     strip_art: bool = False
     tags: Mapping[str, str] = field(default_factory=dict[str, str])
     sample_rate: str = ""  # "" keeps the source's
-    channels: str = ""
+    channels: str = ""  # how many ("" the source's), or a key of STEREO_MIXES
     size_bytes: float | None = None
     vbr: str | None = None
     bitrate: str | None = None
@@ -282,9 +288,10 @@ def codec_args(e: Export, seconds: float) -> list[str]:
 
 
 def base_chain(e: Export, length: float, keep: tuple[float, float] | None = None) -> list[str]:
-    """Filters before normalisation: silence trim, speed, volume, fades (no
-    full-file buffering)."""
-    chain: list[str] = []
+    """Filters before normalisation: a stereo mix-down, silence trim, speed, volume,
+    fades (no full-file buffering).  The mix-down comes first, so loudness is
+    measured on the sound that is written."""
+    chain = [STEREO_MIXES[e.channels]] if e.channels in STEREO_MIXES else []
     a, b = keep if keep else (0.0, length)
     if keep:
         chain += [f"atrim=start={a:.3f}:end={b:.3f}", "asetpts=PTS-STARTPTS"]
@@ -424,7 +431,7 @@ def _levelling(
 def _output_options(e: Export, chain: list[str], out: str) -> list[str]:
     """Sample rate, channels, filters, tags and container flags."""
     cmd = ["-ar", e.sample_rate] if e.sample_rate else []
-    cmd += ["-ac", e.channels] if e.channels else []
+    cmd += ["-ac", e.channels] if e.channels and e.channels not in STEREO_MIXES else []
     cmd += ["-af", ",".join(chain)] if chain else []
     cmd += ["-map_metadata", "-1"] if e.strip_meta else []
     for key, val in e.tags.items():

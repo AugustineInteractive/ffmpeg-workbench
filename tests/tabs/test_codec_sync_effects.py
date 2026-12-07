@@ -83,7 +83,7 @@ def test_cruncher_test_piece_is_only_that_piece(media, tmp_path):
     out = str(tmp_path / "piece.mp4")
     venc = enc.video("h264", "high", hw="off", container="mp4")
     cmd, _notes = co.crunch_cmd(
-        media["h264"], out, info, venc, "aac192", "mp4", keep_all=True, window=(2.0, 1.5)
+        media["h264"], out, info, venc, co.Sound("aac192"), "mp4", window=(2.0, 1.5)
     )
     assert cmd.index("-ss") < cmd.index("-i")
     subprocess.run(cmd, check=True, capture_output=True, timeout=120)

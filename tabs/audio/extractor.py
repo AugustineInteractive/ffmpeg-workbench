@@ -4,7 +4,9 @@ tabs/audio/extractor.py  -  Audio Extractor
 Pull the soundtrack out of a video: as-is (no re-encoding - the original
 codec in a matching file type), or converted to MP3, AAC, FLAC, WAV, Opus
 or Ogg Vorbis.  Choose the track - or every track at once, one file each -
-optionally trim and normalise loudness (two-pass EBU R128).
+optionally trim and normalise loudness (two-pass EBU R128).  5.1 / 7.1 sound
+that is converted is kept, or mixed down to stereo (dialogue kept clear, or
+Pro Logic II); MP3 always gets the clear-dialogue stereo mix.
 """
 
 from __future__ import annotations
@@ -19,6 +21,7 @@ from core.ops import extractor as xo
 from core.scaling import px
 from tabs import common
 from tabs.base_tab import BaseTab
+from tabs.kit.sound_options import SoundOptions
 from tabs.kit.time_fields import RangePicker
 from tabs.widgets import FileRow, save_section, scroll_body
 
@@ -72,6 +75,8 @@ class AudioExtractorTab(BaseTab):
             text=t("extractor.normalise_loudness_to_16_lufs_two_pass"),
             variable=self.norm_var,
         ).grid(row=3, column=1, sticky="w")
+        self.sound = SoundOptions(opt, passthrough=False)  # "Original" passes it through
+        self.sound.grid(row=4, column=0, columnspan=2, sticky="w", pady=px(4, 0))
         self.out_row = save_section(body, t("common.output_file"), kind="audio", ext=".m4a")
         self.btn_render = self.make_render_btn(
             body, t("extractor.extract_2"), self._render, width=20
@@ -115,6 +120,7 @@ class AudioExtractorTab(BaseTab):
             else []
         )
         every = [t("extractor.every_track")] if len(tracks) > 1 else []
+        self.sound.show_source(self._info)
         self.track_box.config(values=[*tracks, *every] or ["(no audio)"])
         self.track_var.set(tracks[0] if tracks else "(no audio)")
         self._suggest_name(force=True)
@@ -181,6 +187,7 @@ class AudioExtractorTab(BaseTab):
             normalise=norm,
             sample_rate=info.audio_streams[stream].sample_rate or 48000,
             seconds=(end if end is not None else info.duration) - start,
+            mix=xo.sound_filter(info.audio_streams[stream], key, self.sound.choice()),
         )
 
     def _render_all(self, src: str, info: ff.MediaInfo, start: float, end: float | None) -> None:
