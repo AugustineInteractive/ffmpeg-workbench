@@ -14,14 +14,23 @@ possible:
   the clips least.
 
 Clips stay in their order (left to right, top to bottom).
+
+A collage takes up to ``MAX_CLIPS`` clips.  FFmpeg itself would take more,
+but every clip is one more file open, one more decoder and one more branch
+of the graph: with that many, each input is scaled down to its space first
+thing in the graph, its decoder runs on fewer threads (``decoder_threads``),
+"re-arrange" happens at most ``MAX_STRETCHES`` times, and mixed sound is
+turned down so the clips together don't clip.  (A graph too long for the
+command line is passed to FFmpeg in a file by ``core.cmdline``.)
 """
 
 from __future__ import annotations
 
+import functools
 import itertools
 import math
 from collections.abc import Iterator, Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 from core import ass
 from core import encoders as enc
@@ -31,6 +40,13 @@ from core.ops.shared import graph_encode_cmd
 Rect = tuple[int, int, int, int]  # x, y, w, h
 Size = tuple[int, int]
 LayoutKey = tuple[int, ...] | str  # the clip indices a layout is for, or "all"
+
+#: the most clips one collage takes (each is one input, decoder and branch)
+MAX_CLIPS = 100
+#: "re-arrange the others" makes a new layout at most this many times (with many
+#: clips ending at different moments, some leave the background showing until
+#: the next one): each stretch is another branch of every clip still playing
+MAX_STRETCHES = 8
 
 
 @dataclass
@@ -183,10 +199,18 @@ def _partitions(n: int, limit_exhaustive: int = 14) -> Iterator[list[int]]:
 def best_layout(
     aspects: Sequence[float], W: int, H: int, *, gap: int = 0, mode: str = "fit"
 ) -> Layout:
-    """Best arrangement of clips with display aspect ratios *aspects* on W×H."""
+    """Best arrangement of clips with display aspect ratios *aspects* on W×H.
+    (Remembered: the picture, the names and the graph of one collage - and a
+    re-arranging one's every stretch - ask for the same layouts again.)"""
     if not aspects:
         raise ValueError("No clips to arrange.")
-    aspects = [max(0.05, min(20.0, float(a))) for a in aspects]
+    shapes = tuple(max(0.05, min(20.0, float(a))) for a in aspects)
+    lay = _best_layout(shapes, W, H, gap, mode)
+    return replace(lay, rects=list(lay.rects), crop=list(lay.crop) if lay.crop else None)
+
+
+@functools.lru_cache(maxsize=64)
+def _best_layout(aspects: tuple[float, ...], W: int, H: int, gap: int, mode: str) -> Layout:
     n = len(aspects)
     fill = mode == "fill"
     landscape = W >= H
@@ -264,9 +288,23 @@ class Timing:
     audio: str = "first"
 
 
-def _segments(clips: Sequence[Clip], total: float) -> list[tuple[float, float, list[Clip]]]:
-    """For "reflow": (from, to, the clips still playing) for each stretch."""
-    cuts = sorted({0.0, total, *[c.duration for c in clips if 0 < c.duration < total]})
+def _cut_points(ends: Sequence[float], limit: int) -> list[float]:
+    """At most *limit* of the moments clips end (*ends*, each once, sorted),
+    spread so that about as many clips end between one and the next; the
+    last always among them."""
+    if len(ends) <= limit:
+        return list(ends)
+    return sorted({ends[math.ceil((k + 1) * len(ends) / limit) - 1] for k in range(limit)})
+
+
+def _segments(
+    clips: Sequence[Clip], total: float, limit: int = MAX_STRETCHES
+) -> list[tuple[float, float, list[Clip]]]:
+    """For "reflow": (from, to, the clips still playing) for each stretch - one
+    per moment a clip ends, or (more than *limit* stretches) the clips ending
+    in a stretch leave their space empty until the next re-arrangement."""
+    ends = sorted({c.duration for c in clips if 0 < c.duration < total})
+    cuts = [0.0, *_cut_points(ends, max(1, limit - 1)), total]
     spans = [(a, b) for a, b in itertools.pairwise(cuts) if b - a > 0.02]
     return [(a, b, [c for c in clips if c.duration > a + 1e-3]) for a, b in spans]
 
@@ -368,11 +406,23 @@ def _collage_audio(clips: Sequence[Clip], audio: str, total: float) -> list[str]
     ]
     labels = "".join(f"[a{c.index}]" for c in with_audio)
     if len(with_audio) > 1:
+        gain = mix_gain(len(with_audio))
+        turn_down = f"volume={gain:.4f}," if gain < 1 else ""
         return [
             *parts,
-            f"{labels}amix=inputs={len(with_audio)}:duration=longest:normalize=0,alimiter=limit=0.95[a]",
+            f"{labels}amix=inputs={len(with_audio)}:duration=longest:normalize=0,"
+            f"{turn_down}alimiter=limit=0.95[a]",
         ]
     return [*parts, f"{labels}anull[a]"]
+
+
+def mix_gain(tracks: int) -> float:
+    """How much "mix all clips" turns the sum of *tracks* sounds down.  Up to
+    four play at full level (the limiter catches the peaks); past that, sounds
+    that aren't alike add up as the square root of their number, so the mix
+    is brought back to about twice one clip's loudness - a hundred clips
+    would otherwise be 20 dB too loud and the limiter would flatten them."""
+    return min(1.0, 2 / math.sqrt(max(1, tracks)))
 
 
 def collage_filter(
@@ -419,7 +469,11 @@ def where_shown(
         out: list[Placed] = []
         for a, b, group in _segments(clips, timing.total):
             lay = _group_layout(group, canvas, fixed) if group else None
-            out += [Placed(c.index, lay.rects[j], a, b) for j, c in enumerate(group) if lay]
+            out += [
+                Placed(c.index, lay.rects[j], a, min(b, max(a, c.duration)))
+                for j, c in enumerate(group)
+                if lay
+            ]
         return out
     lay = _fixed_layout(clips, canvas, fixed)
     gone = not timing.loop and timing.end == "background"  # a finished clip leaves its cell
@@ -512,5 +566,26 @@ def collage_cmd(
 ) -> list[str]:
     """The collage (*graph*: [v], and [a] with *audio*) of *paths*, *total* seconds;
     each input repeated to fill the time when *loop*."""
-    inputs = [a for p in paths for a in (*(["-stream_loop", "-1"] if loop else []), "-i", p)]
+    each = input_options(len(paths), loop=loop)
+    inputs = [a for p in paths for a in (*each, "-i", p)]
     return graph_encode_cmd(inputs, graph, venc, container, out, audio=audio, limit=total)
+
+
+def input_options(clips: int, *, loop: bool) -> list[str]:
+    """The options before each input of a collage of *clips* (looped: repeated
+    to fill the time)."""
+    threads = decoder_threads(clips)
+    return [
+        *(["-threads", str(threads)] if threads else []),
+        *(["-stream_loop", "-1"] if loop else []),
+    ]
+
+
+def decoder_threads(inputs: int) -> int | None:
+    """Threads for each input's decoder when *inputs* play at once (None: FFmpeg's
+    choice, one per core).  FFmpeg runs every decoder in a thread of its own, so
+    with many inputs the work is spread anyway - and a decoder keeps a frame per
+    thread, which with a hundred full-size clips would be gigabytes."""
+    if inputs <= 4:
+        return None
+    return max(1, 32 // inputs)
