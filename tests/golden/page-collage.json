@@ -187,6 +187,11 @@
          "1×3 (Triple tall)",
          "3×2 (Six pack)",
          "3×3 (Nine grid)",
+         "4×4 (16 clips)",
+         "5×5 (25 clips)",
+         "6×6 (36 clips)",
+         "8×8 (64 clips)",
+         "10×10 (100 clips)",
          "Main video + 2 picture-in-picture"
         ],
         "width": 40
@@ -522,7 +527,8 @@
        {
         "background": "#0A0A0A",
         "binds": [
-         "<Double-Button-1>"
+         "<Double-Button-1>",
+         "<Key-Delete>"
         ],
         "borderwidth": 0,
         "class": "Listbox",
@@ -546,7 +552,8 @@
         "relief": "flat",
         "rows": 0,
         "selectbackground": "#3A8EE6",
-        "selectforeground": "#FFFFFF"
+        "selectforeground": "#FFFFFF",
+        "selectmode": "extended"
        },
        {
         "class": "TScrollbar",

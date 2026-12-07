@@ -350,6 +350,8 @@ def op_collage(ctx: Ctx) -> Result:
     from core.ops.shared import frame_rate
 
     paths = ctx.args.inputs
+    if len(paths) > grid.MAX_CLIPS:
+        raise CliError(f"A collage takes at most {grid.MAX_CLIPS} clips ({len(paths)} given).")
     infos = [probe(x, video=True) for x in paths]
     W, H = (int(v) // 2 * 2 for v in ctx.args.size.lower().split("x"))
     clips: list[grid.Clip] = []
@@ -386,7 +388,7 @@ def op_collage(ctx: Ctx) -> Result:
         graph,
         has_audio=has_a,
         duration=total,
-        input_opts={i: ["-stream_loop", "-1"] for i in range(len(paths))} if loop else None,
+        input_opts={i: grid.input_options(len(paths), loop=loop) for i in range(len(paths))},
     )
     lay = grid.best_layout(
         [c.aspect for c in clips], W, H, gap=ctx.args.gap, mode="fill" if ctx.args.fill else "fit"

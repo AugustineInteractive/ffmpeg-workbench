@@ -38,6 +38,11 @@ def selected_rows(listbox: tk.Listbox) -> tuple[int, ...]:
     return tuple(int(i) for i in listbox.curselection())  # pyright: ignore[reportUnknownMemberType, reportUnknownVariableType, reportUnknownArgumentType] - stub gap
 
 
+def view_top(view: tk.YView) -> float:
+    """How far down *view* is scrolled: the share of its content above the top (0..1)."""
+    return float(view.yview()[0])  # pyright: ignore[reportUnknownMemberType, reportUnknownArgumentType, reportIndexIssue] - stub gap
+
+
 def raise_above(widget: tk.Misc, other: tk.Misc) -> None:
     """Stack *widget* above *other* (so a widget packed into *other* shows)."""
     widget.lift(other)  # pyright: ignore[reportUnknownMemberType] - stub gap
