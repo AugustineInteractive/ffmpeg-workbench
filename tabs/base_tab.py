@@ -102,6 +102,12 @@ def make_header(parent: tk.Misc, title: str, subtitle: str = "", icon: str = "")
     inner = tk.Frame(hdr, bg=CLR["panel"])
     inner.pack(fill="x", padx=px(22), pady=px(14, 12))
 
+    from tabs.kit.my_presets import PresetMenu  # (it reads pages: imported late)
+
+    presets = PresetMenu(inner, CLR["panel"], CLR["accent"], (UI_FONT, 9, "bold"))
+    presets.button.pack(side="right", anchor="n")
+    presets.button.after_idle(presets.settle)
+
     left = tk.Frame(inner, bg=CLR["panel"])
     left.pack(side="left", fill="both", expand=True)
 

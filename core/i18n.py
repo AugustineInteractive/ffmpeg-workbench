@@ -66,6 +66,11 @@ SUPPORTED_LANGUAGES: list[str] = [
     "hu_HU",
     "te_IN",
     "sv_SE",
+    "nb_NO",
+    "da_DK",
+    "fi_FI",
+    "he_IL",
+    "ca_ES",
 ]
 
 # Display names shown in the language selector
@@ -104,10 +109,15 @@ LANGUAGE_NAMES: dict[str, str] = {
     "hu_HU": "Magyar",
     "te_IN": "తెలుగు",
     "sv_SE": "Svenska",
+    "nb_NO": "Norsk bokmål",
+    "da_DK": "Dansk",
+    "fi_FI": "Suomi",
+    "he_IL": "עברית",
+    "ca_ES": "Català",
 }
 
 # RTL languages
-RTL_LANGUAGES: set[str] = {"ar_MSA", "ur_PK", "fa_IR"}
+RTL_LANGUAGES: set[str] = {"ar_MSA", "ur_PK", "fa_IR", "he_IL"}
 
 # ── OS locale → our language code ─────────────────────────────────────────────
 _OS_MAP: dict[str, str] = {
@@ -175,6 +185,16 @@ _OS_MAP: dict[str, str] = {
     "te_IN": "te_IN",
     "sv_SE": "sv_SE",
     "sv_FI": "sv_SE",
+    "nb_NO": "nb_NO",
+    "nb": "nb_NO",
+    "no_NO": "nb_NO",
+    "nn_NO": "nb_NO",
+    "da_DK": "da_DK",
+    "fi_FI": "fi_FI",
+    "he_IL": "he_IL",
+    "iw_IL": "he_IL",
+    "ca_ES": "ca_ES",
+    "ca_AD": "ca_ES",
 }
 
 
