@@ -190,10 +190,10 @@ def system_sound_source(sources: Iterable[tuple[str, str]]) -> str | None:
 
 def audio_input(source: str) -> list[str]:
     if IS_WIN:
-        return ["-thread_queue_size", "1024", "-f", "dshow", "-i", f"audio={source}"]
+        return ["-f", "dshow", "-i", f"audio={source}"]
     if IS_MAC:
         return ["-f", "avfoundation", "-i", source if source.startswith(":") else f":{source}"]
-    return ["-thread_queue_size", "1024", "-f", "pulse", "-i", source]
+    return ["-f", "pulse", "-i", source]
 
 
 # ── Capture commands ──────────────────────────────────────────────────────────
@@ -204,7 +204,7 @@ def screen_input(
 ) -> list[str]:
     """FFmpeg input arguments for the screen (Windows / macOS / X11)."""
     if IS_WIN:
-        args = ["-thread_queue_size", "1024", "-f", "gdigrab", "-framerate", str(fps)]
+        args = ["-f", "gdigrab", "-framerate", str(fps)]
         if not cursor:
             args += ["-draw_mouse", "0"]
         if window_title:
@@ -232,8 +232,6 @@ def screen_input(
             "1:none",
         ]
     args = [
-        "-thread_queue_size",
-        "1024",
         "-f",
         "x11grab",
         "-framerate",

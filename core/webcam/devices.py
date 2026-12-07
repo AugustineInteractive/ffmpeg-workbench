@@ -130,7 +130,7 @@ def camera_input(cam: Camera, width: int, height: int, fps: int) -> list[str]:
     fmt = ["-input_format", "mjpeg"] if cam.mjpeg and width * height > 640 * 480 else []
     return [
         "-f", "v4l2", *fmt, "-framerate", str(fps), "-video_size", f"{width}x{height}",
-        "-thread_queue_size", "64", "-i", cam.id,
+        "-i", cam.id,
     ]  # fmt: skip
 
 
