@@ -127,9 +127,11 @@ class Source:
             self.error = "No camera chosen"
             return
         w, h = devices.nearest_size(s.camera, s.width, s.height)
+        # every frame at full size (a recording keeps them); the studio makes
+        # the preview smaller, so 4K costs the preview little
         cmd = [
             ff.ffmpeg_path(), "-hide_banner", "-nostdin", "-v", "error",
-            *devices.camera_input(s.camera, w, h, s.fps),
+            *devices.camera_input(s.camera, w, h, devices.capture_fps(w, h, s.fps)),
             "-vf", f"scale={w}:{h}", "-pix_fmt", "bgr24", "-f", "rawvideo", "-",
         ]  # fmt: skip
         self._read(cmd, w, h)

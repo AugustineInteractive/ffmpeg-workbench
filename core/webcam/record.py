@@ -33,7 +33,7 @@ from core import recorder as rec
 from core import tasks
 from core.filters import exact_length
 from core.vision import cv2, frames
-from core.webcam import compose, sources
+from core.webcam import compose, devices, sources
 
 Image = npt.NDArray[np.uint8]
 
@@ -93,12 +93,18 @@ def mic_cmd(device: str, out: str) -> list[str]:
     ]
 
 
+def take_preset(width: int, height: int) -> str:
+    """How hard x264 works on an editable take's camera: above Full HD (4K)
+    the quickest, so it keeps up live on an ordinary computer (bigger files)."""
+    return "ultrafast" if width * height > 1920 * 1080 else "veryfast"
+
+
 def raw_cmd(width: int, height: int, fps: float, out: str) -> list[str]:
     """FFmpeg saving raw frames from stdin almost losslessly (an editable take's camera)."""
     return [
         ff.ffmpeg_path(), "-hide_banner", "-y", "-v", "error", "-f", "rawvideo", "-pix_fmt", "bgr24",
-        "-s", f"{width}x{height}", "-r", f"{fps:.3f}", "-i", "-", "-c:v", "libx264", "-preset", "veryfast",
-        "-crf", "14", "-pix_fmt", "yuv420p", out,
+        "-s", f"{width}x{height}", "-r", f"{fps:.3f}", "-i", "-", "-c:v", "libx264",
+        "-preset", take_preset(width, height), "-crf", "14", "-pix_fmt", "yuv420p", out,
     ]  # fmt: skip
 
 
@@ -234,7 +240,7 @@ class TakeRecorder:
             writer = self._writers.get(i)
             if writer is None:
                 h, w = image.shape[:2]
-                fps = float(src.spec.fps)
+                fps = float(devices.capture_fps(w, h, src.spec.fps))  # what the camera sends
                 proc = _proc.spawn(
                     raw_cmd(w, h, fps, os.path.join(self.folder, f"camera{i}.mkv")),
                     stdin=_proc.PIPE,
