@@ -111,9 +111,10 @@ def test_thumbnail_suggests_frames_across_the_video(ui, media):
 def test_collage(ui, media, outdir, layout, mode):
     ui.reset()
     tab = ui.open("Video Collage")
-    tab._clear_all()
+    tab.clips.clear()
     for key in ("h264", "vertical_noaudio", "hevc10", "vp9"):
         tab.load_file(media[key])
+    ui.wait_for(lambda: not tab.clips.reading())
     tab.layout.var.set(collage.LAYOUTS[layout].label)
     tab._length_var.set(collage.LENGTHS[mode])
     tab._loop_var.set(False)
@@ -157,10 +158,11 @@ def test_auto_layout_choices():
 def test_collage_auto_loops_to_longest(ui, media, outdir):
     ui.reset()
     tab = ui.open("Video Collage")
-    tab._clear_all()
+    tab.clips.clear()
     keys = ("h264", "h264_b", "vertical_noaudio", "vp9", "hevc10")
     for key in keys:
         tab.load_file(media[key])
+    ui.wait_for(lambda: not tab.clips.reading())
     tab.layout.var.set(collage.LAYOUTS["auto"].label)
     tab._length_var.set(collage.LENGTHS["longest"])
     tab._loop_var.set(True)
@@ -232,9 +234,10 @@ def test_collage_end_behaviours(ui, outdir, tmp_path, end, expect_left_after):
     _colour_clip(blue, "blue", 5)
     ui.reset()
     tab = ui.open("Video Collage")
-    tab._clear_all()
+    tab.clips.clear()
     tab.load_file(red)
     tab.load_file(blue)
+    ui.wait_for(lambda: not tab.clips.reading())
     tab.layout.var.set(collage.LAYOUTS["auto"].label)
     tab._length_var.set(collage.LENGTHS["longest"])
     tab.layout.mode.set("fit")
@@ -294,9 +297,10 @@ def test_auto_layout_any_canvas_any_clips(seed):
 def test_collage_odd_custom_canvas(ui, media, outdir):
     ui.reset()
     tab = ui.open("Video Collage")
-    tab._clear_all()
+    tab.clips.clear()
     for key in ("vertical_noaudio", "vp9", "h264_1080p25"):  # 1080x1920, 640x360, 1920x1080
         tab.load_file(media[key])
+    ui.wait_for(lambda: not tab.clips.reading())
     tab.layout.var.set(collage.LAYOUTS["auto"].label)
     tab._length_var.set(collage.LENGTHS["shortest"])
     tab.layout.mode.set("fill")

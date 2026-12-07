@@ -1,0 +1,10 @@
+{
+  "collage.layouts.4x4": "4×4 (16 clips)",
+  "collage.layouts.5x5": "5×5 (25 clips)",
+  "collage.layouts.6x6": "6×6 (36 clips)",
+  "collage.layouts.8x8": "8×8 (64 clips)",
+  "collage.layouts.10x10": "10×10 (100 clips)",
+  "collage.reading_clips": "(reading {count}…)",
+  "collage.still_reading": "Still reading {count} clip(s) - try again in a moment.",
+  "collage.command_too_long": "With this many clips in such long folder names, the command is too long for Windows. Move the clips to a folder with a shorter path (for example C:\\Clips) and try again."
+}
