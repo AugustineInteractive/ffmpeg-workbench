@@ -26,3 +26,6 @@
 *.dll  binary
 *.pyd  binary
 *.so   binary
+
+# Subtitle test files are kept byte for byte (BOMs, Windows line endings).
+tests/data/subtitles/* binary
