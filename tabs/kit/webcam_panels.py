@@ -18,9 +18,10 @@ from core import ass
 from core.i18n import Labels, t_or
 from core.ops import voice
 from core.scaling import px
-from core.webcam import names
+from core.webcam import devices, names
+from tabs.base_tab import CLR
 from tabs.kit import dialogs
-from tabs.kit.tktyped import raise_above
+from tabs.kit.tktyped import on_write, raise_above
 from tabs.kit.widgets import ColourButton
 
 KINDS = Labels(
@@ -31,6 +32,7 @@ CANVASES = Labels(
     {
         "1280x720": "1280 x 720 (HD, landscape)",
         "1920x1080": "1920 x 1080 (Full HD, landscape)",
+        "3840x2160": "3840 x 2160 (4K, landscape)",
         "1080x1920": "1080 x 1920 (vertical: Shorts, TikTok, Reels)",
         "1080x1080": "1080 x 1080 (square)",
         "720x1280": "720 x 1280 (vertical, lighter)",
@@ -102,6 +104,10 @@ class SourceRow(tk.LabelFrame):
         )
         _row(self, 1, t_or("webcam.camera", "Camera:"), self.camera_box)
         _row(self, 2, t_or("webcam.camera_size", "Size / frames a second:"), *self.camera_line)
+        # shown only when a USB 2 port is why the camera can't send the size chosen
+        self.usb_hint = tk.Label(
+            self, text="", anchor="w", fg=CLR["orange"], wraplength=px(330), justify="left"
+        )
         self.files = tk.Label(
             self, text="", anchor="w", fg="#888888", wraplength=px(330), justify="left"
         )
@@ -115,12 +121,36 @@ class SourceRow(tk.LabelFrame):
         tk.Checkbutton(
             buttons, text=t_or("webcam.loop", "Loop"), variable=self.loop, command=on_change
         ).pack(side="left", padx=px(6))
-        _row(self, 3, t_or("webcam.files", "File(s):"), buttons)
-        self.files.grid(row=4, column=0, columnspan=2, sticky="w")
+        _row(self, 4, t_or("webcam.files", "File(s):"), buttons)
+        self.files.grid(row=5, column=0, columnspan=2, sticky="w")
         self.cameras: list[Any] = []
+        for var in (self.kind, self.camera, self.size):
+            on_write(var, self._show_usb_hint)
 
     def _kind_changed(self) -> None:
         self._on_change()
+
+    def _show_usb_hint(self) -> None:
+        """Say so when the camera is on USB 2 and that's why it can't send the
+        size chosen (a 4K camera there only sends its smaller sizes)."""
+        v = self.values()
+        limit = (
+            devices.held_back_by_usb2(v["camera"], v["width"], v["height"])
+            if v["kind"] == "camera" and v["camera"] is not None
+            else None
+        )
+        if limit is None:
+            self.usb_hint.grid_remove()
+            return
+        self.usb_hint.config(
+            text=t_or(
+                "webcam.usb2_hint",
+                "This camera is connected over USB 2, so it sends at most {size} here. "
+                "If it can do more (such as 4K), plug it into a USB 3 port (often blue, "
+                "or marked SS) with a USB 3 cable.",
+            ).format(size=f"{limit[0]} x {limit[1]}")
+        )
+        self.usb_hint.grid(row=3, column=0, columnspan=2, sticky="w", pady=px(0, 2))
 
     @property
     def code(self) -> str:
@@ -133,6 +163,7 @@ class SourceRow(tk.LabelFrame):
         self.camera_box.configure(values=labels)
         if self.camera.get() not in labels:
             self.camera.set(labels[0])
+        self._show_usb_hint()  # the same name may now be a camera on another port
 
     def _choose(self) -> None:
         if self.code == "picture":
