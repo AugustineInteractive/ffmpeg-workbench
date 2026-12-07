@@ -110,7 +110,7 @@ PAGES: Final[Mapping[ToolId, LazyTab]] = {
     ToolId.FORMAT_CONVERTER: _lazy("tabs.transcoder.converter", "FormatConverterTab"),
     ToolId.RESOLUTION_SCALER: _lazy("tabs.transcoder.scaler", "ResolutionScalerTab"),
     ToolId.FRAMERATE_INTERPOLATOR: _lazy("tabs.transcoder.scaler", "FPSInterpolatorTab"),
-    ToolId.ENCODE_QUEUE: _lazy("tabs.transcoder.encode_queue", "EncodeQueueTab"),
+    ToolId.ENCODE_QUEUE: _lazy("tabs.transcoder.encode_queue.tab", "EncodeQueueTab"),
     ToolId.PRESET_MANAGER: _lazy("tabs.transcoder.presets", "PresetManagerTab"),
     ToolId.MEDIA_GENERATOR: _lazy("tabs.visuals.media_gen", "MediaGeneratorTab"),
     ToolId.SPECIAL_EFFECTS: _lazy("tabs.visuals.effects", "SpecialEffectsTab"),

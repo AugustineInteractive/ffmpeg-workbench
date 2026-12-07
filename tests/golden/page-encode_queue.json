@@ -11,7 +11,8 @@
   "job.editor[ed_vcodec_var]": "libx264",
   "job.out": "",
   "job.src": "",
-  "low_var": false
+  "low_var": false,
+  "when_done.box._text": "Do nothing"
  },
  "tree": {
   "binds": [
@@ -213,7 +214,7 @@
             "w"
            ]
           ],
-          "height": 14,
+          "height": 6,
           "pack": {
            "anchor": "center",
            "expand": "1",
@@ -434,6 +435,78 @@
         ]
        },
        {
+        "background": "#1A1A1A",
+        "children": [
+         {
+          "activebackground": "#1C1C1C",
+          "activeforeground": "#FFFFFF",
+          "background": "#212121",
+          "borderwidth": 0,
+          "class": "Button",
+          "cursor": "hand2",
+          "disabledforeground": "#2C2C2C",
+          "font": "<ui> 9",
+          "foreground": "#E2E2E2",
+          "has_command": true,
+          "has_image": false,
+          "highlightthickness": 0,
+          "pack": {
+           "anchor": "center",
+           "expand": "0",
+           "fill": "none",
+           "ipadx": "0",
+           "ipady": "0",
+           "padx": "4",
+           "pady": "0",
+           "side": "left"
+          },
+          "relief": "flat",
+          "text": "💾 Save queue…"
+         },
+         {
+          "activebackground": "#1C1C1C",
+          "activeforeground": "#FFFFFF",
+          "background": "#212121",
+          "borderwidth": 0,
+          "class": "Button",
+          "cursor": "hand2",
+          "disabledforeground": "#2C2C2C",
+          "font": "<ui> 9",
+          "foreground": "#E2E2E2",
+          "has_command": true,
+          "has_image": false,
+          "highlightthickness": 0,
+          "pack": {
+           "anchor": "center",
+           "expand": "0",
+           "fill": "none",
+           "ipadx": "0",
+           "ipady": "0",
+           "padx": "4",
+           "pady": "0",
+           "side": "left"
+          },
+          "relief": "flat",
+          "text": "📂 Load queue…"
+         }
+        ],
+        "class": "Frame",
+        "pack": {
+         "anchor": "center",
+         "expand": "0",
+         "fill": "x",
+         "ipadx": "0",
+         "ipady": "0",
+         "padx": "4",
+         "pady": "(0, 6)",
+         "side": "top"
+        },
+        "pack_order": [
+         0,
+         1
+        ]
+       },
+       {
         "activebackground": "#1A1A1A",
         "activeforeground": "#3A8EE6",
         "background": "#1A1A1A",
@@ -460,6 +533,107 @@
          "var0",
          0
         ]
+       },
+       {
+        "background": "#1A1A1A",
+        "children": [
+         {
+          "activebackground": "#E2E2E2",
+          "activeforeground": "#1A1A1A",
+          "background": "#1A1A1A",
+          "borderwidth": 0,
+          "class": "Label",
+          "disabledforeground": "#2C2C2C",
+          "font": "<ui> 10",
+          "foreground": "#E2E2E2",
+          "has_image": false,
+          "pack": {
+           "anchor": "center",
+           "expand": "0",
+           "fill": "none",
+           "ipadx": "0",
+           "ipady": "0",
+           "padx": "0",
+           "pady": "0",
+           "side": "left"
+          },
+          "text": "When the queue finishes:"
+         },
+         {
+          "binds": [
+           "<<ComboboxSelected>>"
+          ],
+          "class": "TCombobox",
+          "font": "<ui> 10",
+          "has_postcommand": false,
+          "has_validatecommand": false,
+          "has_xscrollcommand": false,
+          "pack": {
+           "anchor": "center",
+           "expand": "0",
+           "fill": "none",
+           "ipadx": "0",
+           "ipady": "0",
+           "padx": "6",
+           "pady": "0",
+           "side": "left"
+          },
+          "state": "readonly",
+          "textvariable": [
+           "var1",
+           "Do nothing"
+          ],
+          "ttk_state": [
+           "readonly"
+          ],
+          "values": [
+           "Do nothing",
+           "Quit the app",
+           "Sleep the computer",
+           "Shut down the computer"
+          ],
+          "width": 24
+         }
+        ],
+        "class": "Frame",
+        "pack": {
+         "anchor": "center",
+         "expand": "0",
+         "fill": "x",
+         "ipadx": "0",
+         "ipady": "0",
+         "padx": "8",
+         "pady": "(2, 0)",
+         "side": "top"
+        },
+        "pack_order": [
+         0,
+         1
+        ]
+       },
+       {
+        "activebackground": "#E2E2E2",
+        "activeforeground": "#1A1A1A",
+        "background": "#1A1A1A",
+        "borderwidth": 0,
+        "class": "Label",
+        "disabledforeground": "#2C2C2C",
+        "font": "<ui> 8",
+        "foreground": "#7A7A7A",
+        "has_image": false,
+        "justify": "left",
+        "pack": {
+         "anchor": "w",
+         "expand": "0",
+         "fill": "none",
+         "ipadx": "0",
+         "ipady": "0",
+         "padx": "8",
+         "pady": "0",
+         "side": "top"
+        },
+        "text": "Only when every job succeeded, after a 60-second countdown you can cancel. Goes back to Do nothing once used.",
+        "wraplength": 420
        },
        {
         "activebackground": "#E2E2E2",
@@ -577,7 +751,10 @@
        4,
        5,
        6,
-       7
+       7,
+       8,
+       9,
+       10
       ],
       "panedwindow": {},
       "width": 540
@@ -700,7 +877,7 @@
                 "selectbackground": "#3A8EE6",
                 "selectforeground": "#FFFFFF",
                 "textvariable": [
-                 "var1",
+                 "var2",
                  ""
                 ],
                 "width": 16
@@ -800,7 +977,7 @@
                 "selectbackground": "#3A8EE6",
                 "selectforeground": "#FFFFFF",
                 "textvariable": [
-                 "var2",
+                 "var3",
                  ""
                 ],
                 "width": 12
@@ -895,7 +1072,7 @@
                 },
                 "state": "readonly",
                 "textvariable": [
-                 "var3",
+                 "var4",
                  "libx264"
                 ],
                 "ttk_state": [
@@ -980,7 +1157,7 @@
                 "selectbackground": "#3A8EE6",
                 "selectforeground": "#FFFFFF",
                 "textvariable": [
-                 "var4",
+                 "var5",
                  "18"
                 ],
                 "width": 8
@@ -1047,7 +1224,7 @@
                 },
                 "state": "readonly",
                 "textvariable": [
-                 "var5",
+                 "var6",
                  "fast"
                 ],
                 "ttk_state": [
@@ -1128,7 +1305,7 @@
                 },
                 "state": "readonly",
                 "textvariable": [
-                 "var6",
+                 "var7",
                  "Source"
                 ],
                 "ttk_state": [
@@ -1207,7 +1384,7 @@
                 },
                 "state": "readonly",
                 "textvariable": [
-                 "var7",
+                 "var8",
                  "Source"
                 ],
                 "ttk_state": [
@@ -1287,7 +1464,7 @@
                 },
                 "state": "readonly",
                 "textvariable": [
-                 "var8",
+                 "var9",
                  "aac"
                 ],
                 "ttk_state": [
@@ -1367,7 +1544,7 @@
                 },
                 "state": "readonly",
                 "textvariable": [
-                 "var9",
+                 "var10",
                  "192k"
                 ],
                 "ttk_state": [
@@ -1451,7 +1628,7 @@
                 "selectbackground": "#3A8EE6",
                 "selectforeground": "#FFFFFF",
                 "textvariable": [
-                 "var10",
+                 "var11",
                  ""
                 ],
                 "width": 22
@@ -1524,7 +1701,7 @@
                 "selectbackground": "#3A8EE6",
                 "selectforeground": "#FFFFFF",
                 "textvariable": [
-                 "var11",
+                 "var12",
                  ""
                 ],
                 "width": 22

@@ -103,6 +103,7 @@ _KINDS = {
     "font": ("Fonts", FONT_EXTS),
     "preset": ("Presets", PRESET_EXTS),
     "recipe": ("Recipes", ("json",)),
+    "queue": (t_or("dialogs.queues", "Saved queues"), ("json",)),
     "text": ("Text files", ("txt",)),
     "edl": ("Edit decision lists", ("edl",)),
     "any": ("All files", ()),
