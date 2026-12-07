@@ -269,6 +269,12 @@ def ffmpeg_exe() -> str | None:
     return shutil.which("ffmpeg")
 
 
+def _part(path: str) -> str:
+    """Where this process writes *path* first (same extension, so FFmpeg knows the format)."""
+    root, ext = os.path.splitext(path)
+    return f"{root}.part{os.getpid()}{ext}"
+
+
 def build_media(directory: str) -> dict[str, str]:
     """Create (or reuse) every fixture in *directory*; return name -> path."""
     os.makedirs(directory, exist_ok=True)
@@ -279,29 +285,37 @@ def build_media(directory: str) -> dict[str, str]:
         if not os.path.isfile(path) or os.path.getsize(path) == 0:
             if ff is None:
                 raise RuntimeError("ffmpeg is required to build test media")
-            subprocess.run(
-                [ff, "-hide_banner", "-loglevel", "error", "-nostdin", "-y", *args, path],
+            part = _part(path)  # parallel test workers may build the same file:
+            subprocess.run(  # each writes its own copy, then puts it in place whole
+                [ff, "-hide_banner", "-loglevel", "error", "-nostdin", "-y", *args, part],
                 check=True,
                 stdin=subprocess.DEVNULL,
             )
+            os.replace(part, path)
         out[name] = path
 
     srt = os.path.join(directory, "subs.srt")
     if not os.path.isfile(srt):
-        with open(srt, "w", encoding="utf-8") as fh:
+        part = _part(srt)
+        with open(part, "w", encoding="utf-8") as fh:
             fh.write(_SRT)
+        os.replace(part, srt)
     out["srt"] = srt
 
     cube = os.path.join(directory, "warm.cube")
     if not os.path.isfile(cube):
-        _write_cube(cube)
+        part = _part(cube)
+        _write_cube(part)
+        os.replace(part, cube)
     out["cube"] = cube
 
     # A copy whose name contains every character that breaks naive quoting
     # in shell strings, concat lists and filtergraph arguments.
     nasty = os.path.join(directory, "name with spaces & 'quotes' [x], 50%.mp4")
     if not os.path.isfile(nasty):
-        shutil.copyfile(out["h264"], nasty)
+        part = _part(nasty)
+        shutil.copyfile(out["h264"], part)
+        os.replace(part, nasty)
     out["nasty"] = nasty
     return out
 

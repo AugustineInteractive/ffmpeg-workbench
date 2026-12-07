@@ -26,8 +26,15 @@ if ROOT not in sys.path:
 # settings, caches or logs (a folder made under the app's name would also stop
 # that person's own upgrade from bringing their old folders over).
 _HOME = tempfile.mkdtemp(prefix="workbench-tests-")
+# Parallel workers (pytest -n, pytest-xdist) inherit the first process's folders:
+# each gets its own, so no two share settings or a cache.
+_WORKER = bool(os.environ.get("PYTEST_XDIST_WORKER"))
 for _kind in ("config", "data", "cache", "log"):
-    os.environ.setdefault(f"CROSSFADER_{_kind.upper()}_DIR", os.path.join(_HOME, _kind))
+    _key = f"CROSSFADER_{_kind.upper()}_DIR"
+    if _WORKER and os.environ.get(_key, "").startswith(tempfile.gettempdir()):
+        os.environ[_key] = os.path.join(_HOME, _kind)
+    else:
+        os.environ.setdefault(_key, os.path.join(_HOME, _kind))
 if os.environ.get("GOLDEN") or os.environ.get("GOLDEN_UPDATE"):
     # the page snapshots measure text with the app's own fonts only (tests/fonts.conf)
     os.environ["FONTCONFIG_FILE"] = os.path.join(ROOT, "tests", "fonts.conf")
@@ -153,3 +160,16 @@ def _collect_on_the_main_thread():
 
     if not gc.isenabled():
         gc.collect(1)
+
+
+def pytest_terminal_summary(terminalreporter):
+    """Say how many Tk objects a worker thread let go of (made safe by core/ui, but
+    each one is a page value or picture a background job held on to)."""
+    from core import ui
+
+    n = ui.released_off_thread()
+    if n:
+        terminalreporter.write_line(
+            f"note: {n} Tk variable(s)/picture(s) were let go of on a worker thread "
+            "and freed on the Tk thread instead (core/ui._guard)"
+        )
