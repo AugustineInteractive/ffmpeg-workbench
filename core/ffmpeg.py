@@ -34,8 +34,9 @@ from dataclasses import dataclass, field, replace
 from functools import partial
 from typing import IO, Any, Literal, cast, overload
 
-from core import errors, proc, tasks
+from core import errors, hwdecode, proc, tasks
 from core.hardware import get_binary_path
+from core.i18n import t
 from core.timecode import Timecode
 
 _IS_WIN = sys.platform.startswith("win")
@@ -836,7 +837,8 @@ def prepare_ffmpeg_cmd(cmd: Sequence[str]) -> list[str]:
         extra += ["-progress", target, "-nostats", "-stats_period", "0.5"]
     from core import hdr_keep  # HDR sources: kept in 10-bit, or converted to SDR properly
 
-    return head + extra + hdr_keep.adapt(rest, _hdr_transfer)
+    # and the video decoded on the graphics card when it can be
+    return head + extra + hwdecode.adapt(hdr_keep.adapt(rest, _hdr_transfer), try_probe)
 
 
 def _hdr_transfer(path: str) -> str | None:
@@ -1134,9 +1136,57 @@ def run(
     * *on_line(str)* receives each log line (stderr; stdout for non-FFmpeg
       tools such as yt-dlp).  *on_progress(Progress)* receives progress updates.
     * *cancel()* is polled; when it returns True the process tree is killed.
+    * Video decoded on the graphics card (core/hwdecode.py) that fails is decoded
+      on the processor instead: the command runs once more, by itself.
     * Never raises for a failing command - inspect ``RunResult``.
     """
     argv = prepare_ffmpeg_cmd(cmd)
+    once = partial(
+        _run_once,
+        duration=duration,
+        on_line=on_line,
+        on_progress=on_progress,
+        cancel=cancel,
+        timeout=timeout,
+        cwd=cwd,
+        tail=tail,
+    )
+    result = once(argv)
+    if result.cancelled or result.timed_out:
+        return result
+    retry = hwdecode.cpu_retry(cmd, argv, result.returncode, result.log_tail)
+    if retry is None:
+        return result
+    notice = t("hwdecode.retry_cpu")
+    why = result.error_summary.replace("\n", " | ")
+    logger.warning("GPU decoding failed (%s): running it again on the CPU", why)
+    _tell(on_line, notice)
+    second = once(retry)
+    second.log_tail.insert(0, notice)
+    second.elapsed += result.elapsed
+    return second
+
+
+def _tell(on_line: Callable[[str], None] | None, text: str) -> None:
+    if on_line is not None:
+        try:
+            on_line(text)
+        except Exception:  # a bug in the caller's callback: log, keep running
+            logger.exception("on_line callback failed")
+
+
+def _run_once(
+    argv: list[str],
+    *,
+    duration: float | None,
+    on_line: Callable[[str], None] | None,
+    on_progress: Callable[[Progress], None] | None,
+    cancel: Callable[[], bool] | None,
+    timeout: float | None,
+    cwd: str | None,
+    tail: int,
+) -> RunResult:
+    """One run of an already prepared command (see :func:`run`)."""
     ffmpeg_mode = bool(argv) and is_ffmpeg(argv[0])
     progress_on_stderr = ffmpeg_mode and "pipe:2" in argv
     reader = _Reader(tail, _expected_duration(argv, duration), on_line, on_progress)

@@ -1,8 +1,8 @@
 """
 tabs/kit/settings_panels.py - two pages of Settings (tabs/system/settings/):
 
-* Behaviour - how the app works: the size of everything, hardware encoding,
-  existing files, jobs at once, notifications, sounds, file dialogs, updates;
+* Behaviour - how the app works: the size of everything, hardware encoding and
+  decoding, existing files, jobs at once, notifications, sounds, file dialogs, updates;
 * Storage - what it keeps on disk (core/storage.py): sizes, emptying the
   temporary files, cache and old logs, removing downloaded models and add-ons.
 
@@ -19,8 +19,9 @@ from typing import TypeVar
 from core import settings, storage, tasks
 from core.errors import InputError
 from core.hardware import open_in_explorer
-from core.i18n import Labels, t_or
+from core.i18n import Labels, t, t_or
 from core.scaling import px
+from tabs.kit.decode_choice import DecodeChoice
 from tabs.kit.tktyped import linked_scrollbar
 
 _T = TypeVar("_T")
@@ -97,6 +98,10 @@ class BehaviourPanel(ttk.Frame):
                 settings.HW_ENCODE.get(),
                 lambda v: self._save(settings.HW_ENCODE, v),
             ),
+        )
+        add(
+            t("behaviour.decode"),
+            DecodeChoice(body, lambda v: self._save(settings.HW_DECODE, v)),
         )
         add(
             t_or("behaviour.existing_file", "When the output file already exists:"),

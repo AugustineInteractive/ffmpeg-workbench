@@ -335,6 +335,26 @@ DEFAULT_AUDIO_BITRATE: Final = Setting("default_audio_bitrate", "192k")
 HW_ENCODE: Final = Setting(
     "hw_encode", "auto", ("auto", "off", "nvenc", "qsv", "vaapi", "amf", "videotoolbox")
 )
+
+
+class VideoDecode(StrEnum):
+    """What decodes the video every tool reads (core/hwdecode.py): the graphics card
+    when one works (AUTO), the processor only (CPU), or one way of using the card."""
+
+    AUTO = "auto"
+    CPU = "cpu"
+    CUDA = "cuda"  # NVIDIA (NVDEC)
+    VAAPI = "vaapi"  # Linux: Intel, AMD
+    QSV = "qsv"  # Intel Quick Sync
+    AMF = "amf"  # AMD
+    D3D11VA = "d3d11va"  # Windows: any card
+    D3D12VA = "d3d12va"
+    DXVA2 = "dxva2"
+    VIDEOTOOLBOX = "videotoolbox"  # Apple
+    VULKAN = "vulkan"
+
+
+HW_DECODE: Final = Setting("hw_decode", VideoDecode.AUTO)
 OVERWRITE_POLICY: Final = Setting("overwrite_policy", "ask", ("ask", "rename", "overwrite"))
 DEFAULT_OUTPUT_FOLDER: Final = Setting("default_output_folder", "")
 AUTO_OPEN_OUTPUT: Final = Setting("auto_open_output", False)
@@ -416,6 +436,7 @@ REGISTRY: Final[Mapping[str, Setting[Any]]] = {
         DEFAULT_PRESET,
         DEFAULT_AUDIO_BITRATE,
         HW_ENCODE,
+        HW_DECODE,
         OVERWRITE_POLICY,
         DEFAULT_OUTPUT_FOLDER,
         AUTO_OPEN_OUTPUT,
