@@ -74,7 +74,7 @@ class FileOpener:
         if tool not in _NOT_TOOLS and isinstance(page, AcceptsFiles):
             for path in files:
                 try:
-                    if isinstance(page, tk.Misc) and drop_route.route(page, path):
+                    if drop_route.route(page, path):
                         accepted = True  # its own box (subtitles, a picture, music...)
                         continue
                     accepted = bool(page.load_file(path)) or accepted
