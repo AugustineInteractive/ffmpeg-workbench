@@ -65,7 +65,10 @@ def measure_cmd(
     stream: int = 0,
     start: float = 0.0,
     duration: float | None = None,
+    before: str = "",
 ) -> list[str]:
+    """The loudness measurement of sound track *stream*, after the filters *before*
+    (a mix-down: the loudness of what will be written)."""
     cmd = [ff.ffmpeg_path(), "-hide_banner", "-nostdin"]
     if start > 0:
         cmd += ["-ss", ff.ts(start)]
@@ -81,7 +84,7 @@ def measure_cmd(
         "-sn",
         "-dn",
         "-af",
-        f"loudnorm=I={i}:TP={tp}:LRA={lra}:print_format=json",
+        ",".join(x for x in (before, f"loudnorm=I={i}:TP={tp}:LRA={lra}:print_format=json") if x),
         "-f",
         "null",
         "-",
@@ -130,9 +133,11 @@ def measure(
     stream: int = 0,
     cancel: Callable[[], bool] | None = None,
     ctx: TaskContext | None = None,
+    before: str = "",
 ) -> Measurement:
-    """Run the measurement pass (through *ctx* when inside a queue job)."""
-    cmd = measure_cmd(path, i, tp, lra, stream=stream)
+    """Run the measurement pass (through *ctx* when inside a queue job), after the
+    filters *before*."""
+    cmd = measure_cmd(path, i, tp, lra, stream=stream, before=before)
     if ctx is not None:
         res = ctx.run(cmd, duration=ff.duration_of(path) or None)
     else:

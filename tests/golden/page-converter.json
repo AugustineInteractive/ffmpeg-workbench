@@ -3,7 +3,9 @@
   "audio_quality_var": "Standard",
   "copy_var": true,
   "fmt_var": "MP4 - plays everywhere",
-  "out_dir_var": ""
+  "out_dir_var": "",
+  "sound.passthrough": false,
+  "sound.surround._text": "Keep it (5.1 / 7.1) when the format can"
  },
  "tree": {
   "children": [
@@ -520,6 +522,150 @@
       "background": "#1A1A1A",
       "children": [
        {
+        "background": "#1A1A1A",
+        "children": [
+         {
+          "activebackground": "#E2E2E2",
+          "activeforeground": "#1A1A1A",
+          "background": "#1A1A1A",
+          "borderwidth": 0,
+          "class": "Label",
+          "disabledforeground": "#2C2C2C",
+          "font": "<ui> 10",
+          "foreground": "#E2E2E2",
+          "has_image": false,
+          "pack": {
+           "anchor": "center",
+           "expand": "0",
+           "fill": "none",
+           "ipadx": "0",
+           "ipady": "0",
+           "padx": "0",
+           "pady": "0",
+           "side": "left"
+          },
+          "text": "Surround sound:"
+         },
+         {
+          "class": "TCombobox",
+          "font": "<ui> 10",
+          "has_postcommand": false,
+          "has_validatecommand": false,
+          "has_xscrollcommand": false,
+          "pack": {
+           "anchor": "center",
+           "expand": "0",
+           "fill": "none",
+           "ipadx": "0",
+           "ipady": "0",
+           "padx": "6",
+           "pady": "0",
+           "side": "left"
+          },
+          "state": "readonly",
+          "textvariable": [
+           "var3",
+           "Keep it (5.1 / 7.1) when the format can"
+          ],
+          "ttk_state": [
+           "readonly"
+          ],
+          "values": [
+           "Keep it (5.1 / 7.1) when the format can",
+           "Stereo, dialogue kept clear",
+           "Stereo, Pro Logic II (surround in the stereo)"
+          ],
+          "width": 40
+         },
+         {
+          "activebackground": "#E2E2E2",
+          "activeforeground": "#1A1A1A",
+          "background": "#1A1A1A",
+          "borderwidth": 0,
+          "class": "Label",
+          "disabledforeground": "#2C2C2C",
+          "font": "<ui> 9",
+          "foreground": "#7A7A7A",
+          "has_image": false,
+          "pack": {
+           "anchor": "center",
+           "expand": "0",
+           "fill": "none",
+           "ipadx": "0",
+           "ipady": "0",
+           "padx": "6",
+           "pady": "0",
+           "side": "left"
+          }
+         }
+        ],
+        "class": "Frame",
+        "pack": {
+         "anchor": "center",
+         "expand": "0",
+         "fill": "x",
+         "ipadx": "0",
+         "ipady": "0",
+         "padx": "0",
+         "pady": "0",
+         "side": "top"
+        },
+        "pack_order": [
+         0,
+         1,
+         2
+        ]
+       },
+       {
+        "activebackground": "#1A1A1A",
+        "activeforeground": "#3A8EE6",
+        "anchor": "w",
+        "background": "#1A1A1A",
+        "class": "Checkbutton",
+        "disabledforeground": "#2C2C2C",
+        "font": "<ui> 10",
+        "foreground": "#E2E2E2",
+        "has_command": false,
+        "has_image": false,
+        "highlightthickness": 0,
+        "pack": {
+         "anchor": "w",
+         "expand": "0",
+         "fill": "none",
+         "ipadx": "0",
+         "ipady": "0",
+         "padx": "0",
+         "pady": "(2, 0)",
+         "side": "top"
+        },
+        "selectcolor": "#212121",
+        "text": "Keep AC-3, E-AC-3, DTS and TrueHD sound untouched when the format can hold it (passthrough)",
+        "variable": [
+         "var4",
+         0
+        ]
+       }
+      ],
+      "class": "Frame",
+      "pack": {
+       "anchor": "w",
+       "expand": "0",
+       "fill": "x",
+       "ipadx": "0",
+       "ipady": "0",
+       "padx": "0",
+       "pady": "(4, 0)",
+       "side": "top"
+      },
+      "pack_order": [
+       0,
+       1
+      ]
+     },
+     {
+      "background": "#1A1A1A",
+      "children": [
+       {
         "activebackground": "#E2E2E2",
         "activeforeground": "#1A1A1A",
         "anchor": "w",
@@ -593,7 +739,7 @@
         "selectbackground": "#3A8EE6",
         "selectforeground": "#FFFFFF",
         "textvariable": [
-         "var3",
+         "var5",
          ""
         ],
         "width": 50
@@ -685,7 +831,8 @@
      0,
      1,
      2,
-     3
+     3,
+     4
     ],
     "padx": 15,
     "pady": 8,

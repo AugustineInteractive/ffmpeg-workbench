@@ -12,6 +12,17 @@ players and sites.  Every FFmpeg command the app runs passes through
 * otherwise (H.264, MPEG-4...): convert it to normal SDR video with proper
   tone mapping, labelled BT.709, the HDR information removed.
 
+The mastering display colour volume and MaxCLL/MaxFALL need nothing more: FFmpeg
+(9.1) hands the source's to the encoder whatever the filters, and every encoder
+here writes them - in the bitstream (libx265, hevc_nvenc, hevc_vaapi, libsvtav1)
+and in the container (MP4 ``mdcv``/``clli``, MKV/WebM colour elements).  libaom,
+rav1e and av1_nvenc write them only in the container, and VP9 has nowhere else
+to keep them (tests/test_hdr_keep.py checks each with a real HDR10 clip).
+The colour tags are another matter: FFmpeg 9.1 takes the transfer and primaries
+from the frames and ignores ``-color_trc`` / ``-color_primaries``, and filters
+that join several pictures (hstack, xstack...) leave them unset - an HDR10
+file read as SDR.  So the kept video is tagged in its filters (``setparams``).
+
 Commands that already deal with HDR (the HDR to SDR tool, Codec, Downsizer,
 Snapshot: tone mapping in their filters, or a 10-bit format already) are
 left as they are, as are stream copies, audio-only jobs and anything without
@@ -110,6 +121,11 @@ def adapt(cmd: list[str], is_hdr: Callable[[str], str | None]) -> list[str]:
     return _to_sdr(out, pix, chain, graph)
 
 
+def hdr_tags(transfer: str) -> str:
+    """The filter that labels frames as HDR (BT.2020 with *transfer*)."""
+    return f"setparams=color_primaries=bt2020:color_trc={transfer}:colorspace=bt2020nc"
+
+
 def _keep(
     cmd: list[str],
     encoder: str,
@@ -128,11 +144,59 @@ def _keep(
             cmd[-1:-1] = ["-pix_fmt", ten]
     if chain and "format=nv12,hwupload" in chain[1]:  # VAAPI
         cmd[chain[0] + 1] = chain[1].replace("format=nv12,hwupload", "format=p010,hwupload")
-    if "-color_trc" not in cmd:
+    _add_video_filter(
+        cmd,
+        _value(cmd, "-vf", "-filter:v"),
+        _value(cmd, "-filter_complex", "-lavfi"),
+        hdr_tags(transfer),
+        "_hdr",
+    )
+    if "-color_trc" not in cmd:  # for an FFmpeg that still reads them
         cmd[-1:-1] = [
             "-color_primaries", "bt2020", "-color_trc", transfer, "-colorspace", "bt2020nc",
         ]  # fmt: skip
     return cmd
+
+
+def _add_video_filter(
+    cmd: list[str],
+    chain: tuple[int, str] | None,
+    graph: tuple[int, str] | None,
+    filt: str,
+    suffix: str,
+) -> bool:
+    """Put *filt* at the end of the picture's filters, in place: after the
+    ``-vf`` chain (before a VAAPI upload), on the mapped output of a
+    ``-filter_complex`` graph (renamed with *suffix*), or as a new ``-vf``.
+    False when the video comes straight from an input of a graph."""
+    if graph is not None:
+        mapped = next(
+            (
+                (i, cmd[i + 1])
+                for i in range(len(cmd) - 1)
+                if cmd[i] == "-map" and cmd[i + 1].startswith("[")
+            ),
+            None,
+        )
+        if mapped is None:
+            return False
+        i, label = mapped
+        renamed = label[:-1] + suffix + "]"
+        cmd[graph[0] + 1] = f"{graph[1]};{label}{filt}{renamed}"
+        cmd[i + 1] = renamed
+    elif chain is not None:
+        vf = chain[1]
+        for upload in ("format=nv12,hwupload", "format=p010,hwupload"):  # VAAPI uploads last
+            if vf.endswith(upload):
+                head = vf[: -len(upload)].rstrip(",")
+                vf = f"{head},{filt},{upload}" if head else f"{filt},{upload}"
+                break
+        else:
+            vf = f"{vf},{filt}" if vf else filt
+        cmd[chain[0] + 1] = vf
+    else:
+        cmd[-1:-1] = ["-vf", filt]
+    return True
 
 
 def _to_sdr(
@@ -148,33 +212,8 @@ def _to_sdr(
     if pix and pix[1] in ("yuv422p", "yuv444p"):
         out_fmt = pix[1]
     tone = hdr_to_sdr_chain(out_fmt=out_fmt)
-    if graph is not None:
-        mapped = next(
-            (
-                (i, cmd[i + 1])
-                for i in range(len(cmd) - 1)
-                if cmd[i] == "-map" and cmd[i + 1].startswith("[")
-            ),
-            None,
-        )
-        if mapped is None:
-            return cmd  # the video comes straight from an input: nothing to hang it on
-        i, label = mapped
-        sdr = label[:-1] + "_sdr]"
-        cmd[graph[0] + 1] = f"{graph[1]};{label}{tone}{sdr}"
-        cmd[i + 1] = sdr
-    elif chain is not None:
-        vf = chain[1]
-        for upload in ("format=nv12,hwupload", "format=p010,hwupload"):  # VAAPI uploads last
-            if vf.endswith(upload):
-                head = vf[: -len(upload)].rstrip(",")
-                vf = f"{head},{tone},{upload}" if head else f"{tone},{upload}"
-                break
-        else:
-            vf = f"{vf},{tone}" if vf else tone
-        cmd[chain[0] + 1] = vf
-    else:
-        cmd[-1:-1] = ["-vf", tone]
+    if not _add_video_filter(cmd, chain, graph, tone, "_sdr"):
+        return cmd  # the video comes straight from an input: nothing to hang it on
     for flag in ("-color_primaries", "-color_trc", "-colorspace"):
         found = _value(cmd, flag)
         if found:

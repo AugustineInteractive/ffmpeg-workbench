@@ -4,8 +4,9 @@ tabs/transcoder/codec.py  -  Codec Cruncher
 Re-encode a video with any codec - H.264, HEVC, AV1, VP9, ProRes, DNxHR,
 FFV1 - on the GPU when available, at a chosen quality and speed.  The
 container follows the codec (or your choice when it can hold it), every
-audio track and subtitle can be kept, HDR is kept for 10-bit HEVC/AV1 and
-tone-mapped for 8-bit outputs.  "Test 10 seconds first" encodes a piece from
+audio track and subtitle can be kept (5.1 / 7.1 kept or mixed down to stereo,
+AC-3 / DTS passed through untouched when asked), HDR is kept for 10-bit HEVC/AV1
+and tone-mapped for 8-bit outputs.  "Test 10 seconds first" encodes a piece from
 the middle with the same settings and says how big the whole file will be and
 how long it will take.
 """
@@ -25,6 +26,7 @@ from core.ops import codec as co
 from core.scaling import px
 from tabs import common
 from tabs.base_tab import CLR, BaseTab
+from tabs.kit.sound_options import SoundOptions
 from tabs.widgets import EncoderPanel, FileRow, save_section, scroll_body
 
 if TYPE_CHECKING:
@@ -85,6 +87,8 @@ class CodecCruncherTab(BaseTab):
 
         ac = tk.LabelFrame(body, text=t("section.audio_codec"), padx=px(12), pady=px(8))
         ac.pack(fill="x", padx=px(20), pady=px(5))
+        self.sound = SoundOptions(ac)  # under the codec's row
+        self.sound.pack(side="bottom", fill="x", pady=px(6, 0))
         self.audio_var = tk.StringVar(value=AUDIO_LABELS["aac256"])
         ttk.Combobox(
             ac,
@@ -161,6 +165,7 @@ class CodecCruncherTab(BaseTab):
             )
         else:
             self.info_lbl.config(text="")
+        self.sound.show_source(info)
         if not self.out_row.path:
             self.out_row.set(self.suggest_output(path, "encoded", self._ext()))
         else:
@@ -180,10 +185,8 @@ class CodecCruncherTab(BaseTab):
         if not out:
             return
         self.out_row.set(out)
-        key, venc = self._encodes(container)
-        cmd, notes = co.crunch_cmd(
-            src, out, info, venc, key, container, keep_all=self.keep_all.get()
-        )
+        sound, venc = self._encodes(container)
+        cmd, notes = co.crunch_cmd(src, out, info, venc, sound, container)
         label = "copy" if venc is None else venc.label
         for note in notes:
             self.log(self.console, "  " + note)
@@ -202,11 +205,16 @@ class CodecCruncherTab(BaseTab):
             name="Codec Cruncher",
         )
 
-    def _encodes(self, container: str) -> tuple[str, enc.VideoEncode | None]:
-        """(the audio choice, the video encode - None to copy) the page is set to."""
-        key = AUDIO_LABELS.code_of(self.audio_var.get(), "aac256")
+    def _encodes(self, container: str) -> tuple[co.Sound, enc.VideoEncode | None]:
+        """(the sound, the video encode - None to copy) the page is set to."""
+        sound = co.Sound(
+            key=AUDIO_LABELS.code_of(self.audio_var.get(), "aac256"),
+            keep_all=self.keep_all.get(),
+            surround=self.sound.choice(),
+            passthrough=self.sound.pass_through(),
+        )
         venc = None if self.copy_video.get() else self.encoder.video_encode(container)
-        return key, venc
+        return sound, venc
 
     # ── Test encode ───────────────────────────────────────────────────
     def _sample(self) -> None:
@@ -218,15 +226,14 @@ class CodecCruncherTab(BaseTab):
             return
         self._info = info
         container = self._container()
-        key, venc = self._encodes(container)
-        keep_all = self.keep_all.get()
+        sound, venc = self._encodes(container)
         start, length = co.sample_window(info.duration)
         self.sample_lbl.config(text=t("codec.testing", seconds=round(length)), fg=CLR["fgdim"])
 
         def work(_p: object, _c: object, ctx: TaskContext) -> int:
             out = os.path.join(ctx.tempdir(), "test." + container)
             cmd, _notes = co.crunch_cmd(
-                src, out, info, venc, key, container, keep_all=keep_all, window=(start, length)
+                src, out, info, venc, sound, container, window=(start, length)
             )
             est = co.run_sample(ctx, cmd, length, info.duration)
             self.call_ui(self._show_sample, est, info.size)

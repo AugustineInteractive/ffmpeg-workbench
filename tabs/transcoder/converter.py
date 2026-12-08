@@ -12,7 +12,9 @@ All audio tracks, subtitles, chapters and metadata are kept when the format
 allows; outputs never overwrite anything (a free name is chosen) and each
 file's result is checked - failures are reported, not counted as done.
 The sound that is converted can be made smaller or better than usual (up to
-320 kb/s), and a whole folder can be added at once.
+320 kb/s); 5.1 / 7.1 sound is kept or mixed down to stereo, and AC-3 / DTS can
+pass through untouched even when everything else is re-encoded.  A whole folder
+can be added at once.
 """
 
 from __future__ import annotations
@@ -22,6 +24,7 @@ import os
 import tkinter as tk
 from tkinter import messagebox, ttk
 
+from core.audio_keep import SoundChoice
 from core.i18n import Labels, t
 from core.ops.converter import AUDIO_QUALITY, FORMATS, ConvertBatch, quality_matters
 from core.outputs import free_name
@@ -29,6 +32,7 @@ from core.scaling import px
 from tabs import common
 from tabs.base_tab import CLR, MONO_FONT, UI_FONT, BaseTab
 from tabs.kit import dialogs
+from tabs.kit.sound_options import SoundOptions
 from tabs.kit.tktyped import linked_scrollbar, on_write, selected_rows, set_enabled
 from tabs.widgets import FolderRow
 
@@ -98,6 +102,8 @@ class FormatConverterTab(BaseTab):
             text=t("converter.smart_keep_streams_the_new_format_can"),
             variable=self.copy_var,
         ).pack(anchor="w")
+        self.sound = SoundOptions(opts)
+        self.sound.pack(anchor="w", fill="x", pady=px(4, 0))
         self.out_dir_var = tk.StringVar()
         out_row = FolderRow(
             opts,
@@ -206,7 +212,8 @@ class FormatConverterTab(BaseTab):
 
         by_label = {label: code for code, label in quality_labels().items()}
         quality = by_label.get(self.audio_quality_var.get(), "standard")
-        batch = ConvertBatch(jobs=jobs, fmt=fmt, smart=smart, audio_quality=quality)
+        sound = SoundChoice(self.sound.choice(), self.sound.pass_through())
+        batch = ConvertBatch(jobs=jobs, fmt=fmt, smart=smart, audio_quality=quality, sound=sound)
         out_label = jobs[0][1] if len(jobs) == 1 else os.path.dirname(jobs[0][1])
         common.queue_job(
             self,

@@ -11,8 +11,10 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from typing import NamedTuple
 
+from core import audio_keep
 from core import ffmpeg as ff
 from core import loudness as ln
+from core.audio_keep import Surround
 from core.ops.shared import audio_encoder_args
 from core.queue_manager import TaskContext
 
@@ -49,6 +51,27 @@ COPY_EXT = {
 }
 
 
+#: the codec (encoders' audio key) of each format that is encoded
+_CODEC = {
+    "mp3": "mp3",
+    "aac": "aac",
+    "flac": "flac",
+    "wav": "pcm24",
+    "opus": "opus",
+    "ogg": "vorbis",
+}
+
+
+def sound_filter(stream: ff.Stream, key: str, surround: Surround) -> str:
+    """What sound track *stream* goes through as format *key*: mixed down to stereo as
+    *surround* says, or fitted into what the format holds (MP3: stereo, mixed with
+    the dialogue kept clear) - core.audio_keep.  "" for none, and when it is copied."""
+    if key not in _CODEC:
+        return ""
+    container = (FORMATS[key].ext or ".m4a").lstrip(".")
+    return audio_keep.plan(stream, _CODEC[key], container, surround=surround).filters
+
+
 def copy_extension(codec: str) -> str:
     if codec.startswith("pcm_"):
         return ".wav"
@@ -82,13 +105,15 @@ class ExtractJob:
     normalise: bool
     sample_rate: int
     seconds: float  # of the result
+    mix: str = ""  # a mix-down first (sound_filter)
 
     def command(self, out: str, af: str | None = None) -> list[str]:
         cmd = [ff.ffmpeg_path(), "-y"]
         cmd += ["-ss", ff.ts(self.start)] if self.start else []
         cmd += ["-to", ff.ts(self.end)] if self.end is not None else []
         cmd += ["-i", self.src, "-map", f"0:a:{self.stream}", "-vn", "-sn", "-dn"]
-        cmd += ["-af", af] if af else []
+        chain = ",".join(x for x in (self.mix, af) if x)
+        cmd += ["-af", chain] if chain else []
         return [*cmd, *(self.encode if self.encode is not None else audio_encoder_args(out)), out]
 
     def run(self, _p: object, _c: object, ctx: TaskContext) -> int:
@@ -101,7 +126,9 @@ class ExtractJob:
             ctx.span(start, end).run(self.command(out), duration=self.seconds)
             return
         mid = start + (end - start) * 0.4
-        m = ln.measure(self.src, -16, -1.5, 11, stream=self.stream, ctx=ctx.span(start, mid))
+        m = ln.measure(
+            self.src, -16, -1.5, 11, stream=self.stream, ctx=ctx.span(start, mid), before=self.mix
+        )
         af = ln.normalise_filter(-16, -1.5, 11, m, self.sample_rate)
         ctx.span(mid, end).run(self.command(out, af), duration=self.seconds)
 

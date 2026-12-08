@@ -9,6 +9,7 @@ from fractions import Fraction
 from typing import TYPE_CHECKING
 
 from core import ffmpeg as ff
+from core.audio_keep import SoundChoice, Surround
 from core.cli.base import (
     CliError,
     Ctx,
@@ -123,6 +124,8 @@ def _convert_options(p: argparse.ArgumentParser) -> None:
         ],
     )
     p.add_argument("--reencode", action="store_true")
+    p.add_argument("--surround", default="keep", choices=[s.value for s in Surround])
+    p.add_argument("--passthrough", action="store_true")
 
 
 @operation(
@@ -139,7 +142,10 @@ def op_convert(ctx: Ctx) -> Result:
     out = output_path(ctx, [src], "converted", "." + ctx.args.to)
     part = part_of(out)
     try:
-        pre, args, notes, summary = stream_args(info, ctx.args.to, not ctx.args.reencode)
+        sound = SoundChoice(Surround(ctx.args.surround), ctx.args.passthrough)
+        pre, args, notes, summary = stream_args(
+            info, ctx.args.to, not ctx.args.reencode, sound=sound
+        )
     except ValueError as exc:
         raise CliError(str(exc)) from None
     ctx.run(

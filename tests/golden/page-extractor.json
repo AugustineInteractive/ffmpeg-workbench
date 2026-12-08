@@ -5,6 +5,8 @@
   "out_row.var": "",
   "part.end.var": "",
   "part.start.var": "",
+  "sound.passthrough": false,
+  "sound.surround._text": "Keep it (5.1 / 7.1) when the format can",
   "src_row.var": "",
   "track_var": ""
  },
@@ -625,6 +627,121 @@
              "var5",
              0
             ]
+           },
+           {
+            "background": "#1A1A1A",
+            "children": [
+             {
+              "background": "#1A1A1A",
+              "children": [
+               {
+                "activebackground": "#E2E2E2",
+                "activeforeground": "#1A1A1A",
+                "background": "#1A1A1A",
+                "borderwidth": 0,
+                "class": "Label",
+                "disabledforeground": "#2C2C2C",
+                "font": "<ui> 10",
+                "foreground": "#E2E2E2",
+                "has_image": false,
+                "pack": {
+                 "anchor": "center",
+                 "expand": "0",
+                 "fill": "none",
+                 "ipadx": "0",
+                 "ipady": "0",
+                 "padx": "0",
+                 "pady": "0",
+                 "side": "left"
+                },
+                "text": "Surround sound:"
+               },
+               {
+                "class": "TCombobox",
+                "font": "<ui> 10",
+                "has_postcommand": false,
+                "has_validatecommand": false,
+                "has_xscrollcommand": false,
+                "pack": {
+                 "anchor": "center",
+                 "expand": "0",
+                 "fill": "none",
+                 "ipadx": "0",
+                 "ipady": "0",
+                 "padx": "6",
+                 "pady": "0",
+                 "side": "left"
+                },
+                "state": "readonly",
+                "textvariable": [
+                 "var6",
+                 "Keep it (5.1 / 7.1) when the format can"
+                ],
+                "ttk_state": [
+                 "readonly"
+                ],
+                "values": [
+                 "Keep it (5.1 / 7.1) when the format can",
+                 "Stereo, dialogue kept clear",
+                 "Stereo, Pro Logic II (surround in the stereo)"
+                ],
+                "width": 40
+               },
+               {
+                "activebackground": "#E2E2E2",
+                "activeforeground": "#1A1A1A",
+                "background": "#1A1A1A",
+                "borderwidth": 0,
+                "class": "Label",
+                "disabledforeground": "#2C2C2C",
+                "font": "<ui> 9",
+                "foreground": "#7A7A7A",
+                "has_image": false,
+                "pack": {
+                 "anchor": "center",
+                 "expand": "0",
+                 "fill": "none",
+                 "ipadx": "0",
+                 "ipady": "0",
+                 "padx": "6",
+                 "pady": "0",
+                 "side": "left"
+                }
+               }
+              ],
+              "class": "Frame",
+              "pack": {
+               "anchor": "center",
+               "expand": "0",
+               "fill": "x",
+               "ipadx": "0",
+               "ipady": "0",
+               "padx": "0",
+               "pady": "0",
+               "side": "top"
+              },
+              "pack_order": [
+               0,
+               1,
+               2
+              ]
+             }
+            ],
+            "class": "Frame",
+            "grid": {
+             "column": "0",
+             "columnspan": "2",
+             "ipadx": "0",
+             "ipady": "0",
+             "padx": "0",
+             "pady": "(4, 0)",
+             "row": "4",
+             "rowspan": "1",
+             "sticky": "w"
+            },
+            "pack_order": [
+             0
+            ]
            }
           ],
           "class": "Labelframe",
@@ -725,7 +842,7 @@
               "selectbackground": "#3A8EE6",
               "selectforeground": "#FFFFFF",
               "textvariable": [
-               "var6",
+               "var7",
                ""
               ],
               "width": 56

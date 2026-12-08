@@ -708,8 +708,21 @@ CONTAINER_AUDIO = {
     "mp4": ("aac", "mp3", "opus", "flac", "alac", "ac3", "eac3"),
     "m4v": ("aac", "mp3", "ac3"),
     "m4a": ("aac", "alac"),
-    "mov": ("aac", "alac", "pcm16", "pcm24", "mp3", "ac3"),
-    "mkv": ("opus", "aac", "flac", "mp3", "vorbis", "ac3", "eac3", "pcm16", "pcm24", "alac"),
+    "mov": ("aac", "alac", "pcm16", "pcm24", "mp3", "ac3", "eac3"),
+    "mkv": (
+        "opus",
+        "aac",
+        "flac",
+        "mp3",
+        "vorbis",
+        "ac3",
+        "eac3",
+        "pcm16",
+        "pcm24",
+        "alac",
+        "dts",  # copied only (passthrough)
+        "truehd",
+    ),
     "webm": ("opus", "vorbis"),
     "avi": ("mp3", "pcm16", "ac3"),
     "ogg": ("vorbis", "opus", "flac"),
@@ -720,7 +733,7 @@ CONTAINER_AUDIO = {
     "aac": ("aac",),
     "ac3": ("ac3",),
     "mxf": ("pcm24", "pcm16"),
-    "ts": ("aac", "mp3", "ac3", "eac3", "opus"),
+    "ts": ("aac", "mp3", "ac3", "eac3", "opus", "dts", "truehd"),  # DTS, TrueHD: copied only
 }
 
 CONTAINER_VIDEO = {
@@ -747,6 +760,8 @@ _PROBED_AUDIO = {
     "eac3": "eac3",
     "pcm_s16le": "pcm16",
     "pcm_s24le": "pcm24",
+    "dts": "dts",  # copied only (passthrough): never encoded
+    "truehd": "truehd",
 }
 
 

@@ -14,6 +14,7 @@ CHANNEL_LAYOUTS = Choices(
         "Auto (keep original)": "",
         "Mono": "1",
         "Stereo": "2",
+        "Stereo - Pro Logic II (surround in the stereo)": "dpl2",
         "2.1 (3ch)": "3",
         "4.0 Quad": "4",
         "5.0 Surround": "5",
