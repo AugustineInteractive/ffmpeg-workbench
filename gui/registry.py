@@ -44,13 +44,18 @@ PAGES: dict[ToolId, PageSpec] = {
     ToolId.VOICE_CHANGER: _p("audio.voice_changer", "VoiceChangerPage", "audio/VoiceChanger.qml"),
     ToolId.AUDIO_DYNAMICS: _p("audio.dynamics", "AudioDynamicsPage", "audio/Dynamics.qml"),
     ToolId.AUDIO_MIXER: _p("audio.mixer.page", "AudioMixerPage", "audio/Mixer.qml"),
-    ToolId.VOICE_ISOLATION: _p("audio.voice_isolation", "VoiceIsolationPage", "audio/VoiceIsolation.qml"),
+    ToolId.VOICE_ISOLATION: _p(
+        "audio.voice_isolation", "VoiceIsolationPage", "audio/VoiceIsolation.qml"
+    ),
     ToolId.MUSIC_DUCKER: _p("audio.ducker", "MusicDuckerPage", "audio/Ducker.qml"),
     ToolId.KARAOKE_GENERATOR: _p("audio.karaoke", "KaraokePage", "audio/Karaoke.qml"),
     ToolId.MIDIFIER: _p("audio.midifier", "MidifierPage", "audio/Midifier.qml"),
     ToolId.AUDIO_CONVERTER: _p("audio.exporter.page", "AudioExporterPage", "audio/Exporter.qml"),
-    ToolId.LAUGH_TRACK_REMOVER: _p("audio.laugh_track.page", "LaughTrackPage", "audio/LaughTrack.qml"),
+    ToolId.LAUGH_TRACK_REMOVER: _p(
+        "audio.laugh_track.page", "LaughTrackPage", "audio/LaughTrack.qml"
+    ),
     ToolId.TTS_VOICE_OVER: _p("audio.tts.page", "TTSPage", "audio/Tts.qml"),
+    ToolId.WAVEFORM_EDITOR: _p("audio.waveform.page", "WaveformPage", "audio/Waveform.qml"),
     ToolId.SHARPEN: _p("visuals.sharpen", "SharpenPage", "visuals/Sharpen.qml"),
 }
 

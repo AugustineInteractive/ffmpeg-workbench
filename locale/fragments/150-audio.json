@@ -6,5 +6,7 @@
   "muter.remove_moment": "Remove this moment",
   "mixer.tracks": "Tracks",
   "ducker.music": "The music",
-  "tts.after": "After"
+  "tts.after": "After",
+  "waveform.choose_a_file": "Choose a file to see its waveform",
+  "waveform.remove_region": "Remove this region"
 }
