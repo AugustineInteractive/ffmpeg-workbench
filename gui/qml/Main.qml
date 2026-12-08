@@ -44,6 +44,14 @@ B.ApplicationWindow {
     function pageItem(key) { return _made[key] || null }
 
     Connections {
+        target: Popups
+        function onRequested(kind, model) {
+            var comp = Qt.createComponent("popups/" + kind + ".qml")
+            if (comp.status === Component.Ready) comp.createObject(win.contentItem, { model: model })
+            else console.warn("popup " + kind + ": " + comp.errorString())
+        }
+    }
+    Connections {
         target: App
         function onShowRequested(key) { win.open(key) }
         function onNotice(tone, text, path) { notice.show(tone, text, path) }

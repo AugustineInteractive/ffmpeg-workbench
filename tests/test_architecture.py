@@ -21,7 +21,7 @@ import re
 import tomllib
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-GUI_MODULES = ("tkinter", "tkinterdnd2", "tabs", "main", "shell")
+GUI_MODULES = ("tkinter", "tkinterdnd2", "tabs", "main", "shell", "gui", "PySide6", "shiboken6")
 
 
 def _py_files(*folders: str):
@@ -73,7 +73,7 @@ def _engine_breaks() -> dict[str, set[str]]:
 def _users(module_attr: tuple[str, str], *, allowed: tuple[str, ...]) -> set[str]:
     mod, attr = module_attr
     users: set[str] = set()
-    for rel, path in _py_files("main.py", "core", "tabs", "shell"):
+    for rel, path in _py_files("main.py", "core", "tabs", "shell", "gui"):
         if rel in allowed:
             continue
         src = open(path, encoding="utf-8").read()
@@ -132,7 +132,12 @@ def test_thread_pools_live_only_in_core_tasks():
     """A ThreadPoolExecutor elsewhere would start threads past the task service."""
     users = sorted(
         rel
-        for rel, path in [*_py_files("core"), *_py_files("shell"), *_py_files("tabs")]
+        for rel, path in [
+            *_py_files("core"),
+            *_py_files("shell"),
+            *_py_files("tabs"),
+            *_py_files("gui"),
+        ]
         if rel != "core/tasks.py" and "ThreadPoolExecutor" in open(path, encoding="utf-8").read()
     )
     assert not users, f"use core.tasks.submit / run_all: {users}"
@@ -180,7 +185,7 @@ def test_no_hidden_imports():
     """``__import__("subprocess")`` would slip past every rule above."""
     hits = [
         f"{rel}:{node.lineno}"
-        for rel, path in _py_files("main.py", "core", "tabs", "shell")
+        for rel, path in _py_files("main.py", "core", "tabs", "shell", "gui")
         for node in ast.walk(ast.parse(open(path, encoding="utf-8").read(), path))
         if isinstance(node, ast.Call)
         and isinstance(node.func, ast.Name)
@@ -386,7 +391,7 @@ def test_pages_never_build_commands():
     filters = _filter_syntax()
     hits = [
         f"{rel}:{line} {what!r}"
-        for rel, path in _py_files("tabs", "shell")
+        for rel, path in _py_files("tabs", "shell", "gui")
         for line, what in _command_parts(
             ast.parse(open(path, encoding="utf-8").read(), path), filters
         )
@@ -650,7 +655,7 @@ def test_no_function_is_longer_than_a_screen_or_two():
     """A function over 80 lines does too many things: split it into steps with
     names (ruff's PLR0915 also caps it at 35 statements)."""
     long: list[str] = []
-    for rel, path in _py_files("main.py", "core", "shell", "tabs", "scripts", "devtools"):
+    for rel, path in _py_files("main.py", "core", "shell", "tabs", "gui", "scripts", "devtools"):
         with open(path, encoding="utf-8") as fh:
             tree = ast.parse(fh.read())
         for node in ast.walk(tree):
@@ -669,7 +674,7 @@ def test_no_class_is_a_whole_program():
     parts, one file per job, each a plain class that builds its own widgets and
     owns its own settings (see tabs/social/youtube/)."""
     big: list[str] = []
-    for rel, path in _py_files("main.py", "core", "shell", "tabs", "scripts", "devtools"):
+    for rel, path in _py_files("main.py", "core", "shell", "tabs", "gui", "scripts", "devtools"):
         with open(path, encoding="utf-8") as fh:
             tree = ast.parse(fh.read())
         for node in ast.walk(tree):
@@ -723,7 +728,7 @@ def test_lambdas_do_one_thing():
     does several things, or runs over several lines, wants a name: a method,
     functools.partial, or ``after(0, fn, *args)``."""
     busy: list[str] = []
-    for rel, path in _py_files("main.py", "core", "shell", "tabs"):
+    for rel, path in _py_files("main.py", "core", "shell", "tabs", "gui"):
         with open(path, encoding="utf-8") as fh:
             tree = ast.parse(fh.read())
         for node in ast.walk(tree):
@@ -842,8 +847,41 @@ def test_the_account_is_named_in_one_place():
 
     account = APP_URL.split("/")[3].lower()
     found = []
-    for rel, path in _py_files("main.py", "core", "shell", "tabs", "scripts", "devtools"):
+    for rel, path in _py_files("main.py", "core", "shell", "tabs", "gui", "scripts", "devtools"):
         with open(path, encoding="utf-8") as fh:
             if account in fh.read().lower() and rel not in ACCOUNT_ALLOWED:
                 found.append(rel)
     assert not found, found
+
+
+def test_the_qt_window_never_imports_tk():
+    """gui/ (1.5's window) is Qt only: no tkinter, and nothing from the Tk window
+    (tabs/, shell/) - what both need lives in core."""
+    breaks = {
+        rel: bad
+        for rel, path in _py_files("gui")
+        if (
+            bad := {
+                _top(m)
+                for m in _imports(path)
+                if _top(m) in ("tkinter", "tkinterdnd2", "tabs", "shell")
+            }
+        )
+    }
+    assert not breaks, f"gui/ must not use the Tk window: {breaks}"
+
+
+def test_qt_pages_never_import_other_pages():
+    """What two Qt pages share lives in core or gui/kit."""
+    hits = []
+    for rel, path in _py_files("gui/pages"):
+        own = rel.split("/")[2] if rel.count("/") >= 3 else ""
+        for m in _imports(path):
+            parts = m.split(".")
+            if (
+                parts[:2] == ["gui", "pages"]
+                and len(parts) >= 3
+                and parts[2] != own.removesuffix(".py")
+            ):
+                hits.append(f"{rel}: {m}")
+    assert not hits, f"move what's shared to core or gui/kit: {hits}"

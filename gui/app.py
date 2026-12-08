@@ -17,13 +17,19 @@ from typing import Any
 import PySide6.QtQuick  # noqa: F401  # the root object is a QQuickWindow (grabWindow needs it)
 from PySide6.QtCore import QObject, Qt, QUrl
 from PySide6.QtGui import QFont, QGuiApplication, QIcon
-from PySide6.QtQml import QQmlApplicationEngine, QQmlEngine, qmlRegisterSingletonType
+from PySide6.QtQml import (
+    QQmlApplicationEngine,
+    QQmlEngine,
+    qmlRegisterSingletonType,
+    qmlRegisterType,
+)
 from PySide6.QtWidgets import QApplication
 
 from core import i18n, ui
 from gui.bridge import Icons, Language, Skin, Strings
 from gui.kit import dialogs
 from gui.kit.loop import QtLoop
+from gui.kit.popups import popups
 from gui.shell import Shell
 from gui.tools import Tools
 
@@ -94,19 +100,37 @@ def _singleton(name: str, obj: QObject) -> None:
         )
 
 
-def build(show: bool = True) -> Window:
-    """The window, made (and shown unless *show* is False) but not yet running."""
+def _types() -> None:
+    """The QML types made in Python (``import WbCore``)."""
+    if "FrameView" in _registered:
+        return
+    from gui.kit.frameview import FrameView
+
+    qmlRegisterType(FrameView, "WbCore", 1, 0, "FrameView")  # pyright: ignore[reportCallIssue, reportArgumentType]
+    _registered["FrameView"] = QObject()
+
+
+def build(show: bool = True, *, install_ui: bool = True) -> Window:
+    """The window, made (and shown unless *show* is False) but not yet running.
+    *install_ui* False: core.ui is left to the caller (tests host it per test)."""
     app = _application()
     i18n.init()
     loop = QtLoop()
-    ui.install(loop)
+    if install_ui:
+        ui.install(loop)
     strings = Strings()
     app.installTranslator(strings)
     skin = Skin()
     tools = Tools()
     shell = Shell()
     engine = QQmlApplicationEngine()
-    language = Language(on_change=lambda: (engine.retranslate(), tools.refresh()))
+
+    def relabel() -> None:
+        """A new language: every text again, in it."""
+        engine.retranslate()
+        tools.refresh()
+
+    language = Language(on_change=relabel)
     engine.addImageProvider("icon", Icons())
     engine.addImportPath(QML_DIR)
     singletons: tuple[tuple[str, QObject], ...] = (
@@ -115,9 +139,11 @@ def build(show: bool = True) -> Window:
         ("App", shell),
         ("Lang", language),
         ("Messages", dialogs.messages),
+        ("Popups", popups),
     )
     for name, obj in singletons:
         _singleton(name, obj)
+    _types()
     engine.setInitialProperties({"startVisible": show})
     engine.load(QUrl.fromLocalFile(os.path.join(QML_DIR, "Main.qml")))
     if not engine.rootObjects():

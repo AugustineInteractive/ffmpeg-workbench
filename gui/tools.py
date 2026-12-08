@@ -196,6 +196,13 @@ class Tools(QObject):
     def hide(self, key: str) -> None:
         sl.save(sl.hide(sl.load(), key))
 
+    @Slot(float, result=str)
+    def clock(self, seconds: float) -> str:
+        """1:02:03.4 / 2:03.4, as previews and time bars show a moment."""
+        from gui.kit.timeline import clock
+
+        return clock(seconds)
+
     @Slot()
     def showAll(self) -> None:
         sl.save(sl.show_all(sl.load()))

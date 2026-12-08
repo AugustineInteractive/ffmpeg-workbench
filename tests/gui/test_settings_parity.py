@@ -1,0 +1,64 @@
+"""Every page moved to Qt keeps its 1.4 settings: the same names and the same
+starting values as the Tk page had (tests/golden/page-<tool>.json), so presets,
+job files and Builder recipes saved by 1.4 open in 1.5 unchanged.
+
+A setting a page dropped on purpose is listed in DROPPED with why."""
+
+from __future__ import annotations
+
+import json
+import os
+from typing import Any
+
+import pytest
+
+pytestmark = [pytest.mark.qt]
+
+GOLDEN = os.path.join(os.path.dirname(os.path.dirname(__file__)), "golden")
+
+#: tool -> {setting: why it's gone} (settings the Qt page no longer has, on purpose)
+DROPPED: dict[str, dict[str, str]] = {}
+
+
+def _ported() -> list[str]:
+    from gui import registry
+
+    return sorted(t.value for t in registry.PAGES)
+
+
+def _settings(page: Any) -> dict[str, Any]:
+    """As tests/golden_pages.recipe_settings records them (one name per setting)."""
+    from gui.kit import capture
+    from tests.golden_pages import normalise_command
+
+    out: dict[str, Any] = {}
+    seen: set[int] = set()
+    for path, var in sorted(capture.variables(page).items()):
+        if id(var) in seen:
+            continue
+        seen.add(id(var))
+        value = var.get()
+        if isinstance(value, str):
+            value = normalise_command([value], {})[0]
+        out[path] = value
+    return out
+
+
+@pytest.mark.parametrize("tool", _ported())
+def test_the_qt_page_keeps_the_tk_pages_settings(qt, tool):
+    path = os.path.join(GOLDEN, f"page-{tool}.json")
+    if not os.path.exists(path):
+        pytest.skip(f"no 1.4 snapshot for {tool}")
+    with open(path, encoding="utf-8") as fh:
+        want: dict[str, Any] = json.load(fh).get("settings", {})
+    from core.tools import ToolId
+    from gui import registry
+
+    spec = registry.spec_of(ToolId(tool))
+    assert spec is not None
+    got = _settings(spec.load()(qt.shell))  # a new page: as the tool starts
+    dropped = DROPPED.get(tool, {})
+    missing = sorted(k for k in want if k not in got and k not in dropped)
+    assert not missing, f"{tool}: settings the 1.4 page had are gone: {missing}"
+    changed = {k: (want[k], got[k]) for k in want if k in got and str(want[k]) != str(got[k])}
+    assert not changed, f"{tool}: settings start differently (1.4, 1.5): {changed}"

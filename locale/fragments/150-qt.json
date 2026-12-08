@@ -15,5 +15,13 @@
   "dialogs.all_files": "All files",
   "app.page_broken": "This tool couldn't open",
   "app.page_coming": "On its way",
-  "app.page_coming_hint": "This tool's new page isn't finished yet."
+  "app.page_coming_hint": "This tool's new page isn't finished yet.",
+  "btn.play": "Play",
+  "btn.pause": "Pause",
+  "preview.side_by_side": "Side by side",
+  "preview.split": "Over each other, with a line to drag",
+  "time_fields.to": "to",
+  "time_fields.use_the_frame_shown": "Use the frame shown in the preview",
+  "time_fields.from_the_frame_shown": "From the frame shown (i)",
+  "time_fields.to_the_frame_shown": "To the frame shown (o)"
 }

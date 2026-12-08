@@ -22,8 +22,9 @@ def main() -> int:
     ap.add_argument("tool", nargs="?", default="")
     ap.add_argument("--size", default="1320x860")
     ap.add_argument("--skin", default="")
-    ap.add_argument("--lang", default="")
+    ap.add_argument("--lang", default="en_US")
     ap.add_argument("--wait", type=float, default=0.8)
+    ap.add_argument("--file", default="", help="a file for the page to open")
     args = ap.parse_args()
 
     from PySide6.QtCore import QEventLoop, QTimer
@@ -42,6 +43,8 @@ def main() -> int:
     root.setHeight(h)
     if args.tool:
         root.open(args.tool)
+        if args.file:
+            window.shell.page(args.tool).load_file(os.path.abspath(args.file))
 
     def pump(seconds: float) -> None:
         loop = QEventLoop()

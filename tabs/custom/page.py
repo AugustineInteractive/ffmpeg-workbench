@@ -16,12 +16,12 @@ from collections.abc import Callable
 from tkinter import messagebox, simpledialog
 from typing import Any, cast
 
+from core import custom_manage as manage
 from core import custom_tabs as ct
 from core import sidebar_layout
 from core.i18n import t
 from core.scaling import px
 from tabs.base_tab import CLR, UI_FONT, BaseTab, make_console_block
-from core import custom_manage as manage
 from tabs.custom.blocks import MENU, VIEWS, BlockView, Doing
 from tabs.custom.blocks.actions import ToolView
 from tabs.custom.context import TabContext

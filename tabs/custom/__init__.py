@@ -13,10 +13,10 @@ import tkinter as tk
 from collections.abc import Iterable
 from tkinter import simpledialog
 
+from core import custom_manage as manage
 from core import custom_tabs as ct
 from core.i18n import t
 from core.tools import Category, Key
-from core import custom_manage as manage
 
 
 def open_page(parent: tk.Misc, tab_id: str) -> tk.Widget:

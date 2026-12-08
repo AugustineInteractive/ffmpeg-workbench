@@ -3,8 +3,8 @@
 A page is a :class:`Page` (its settings, what its buttons do) and a QML file (how
 it looks).  The QML gets the page as ``page`` and binds to:
 
-* ``page.vars.<name>``  - every :class:`~gui.kit.var.Var` the page holds, by the
-  attribute name (``self.mode_var`` -> ``page.vars.mode_var``).  Those names are
+* ``page.vars.<name>``  - every :class:`~gui.kit.var.Var` the page holds (made in
+  its ``__init__``), by the attribute name (``self.mode_var`` -> ``page.vars.mode_var``).  Those names are
   also what presets, job files and Builder recipes save, as in 1.4.
 * ``page.parts.<name>`` - the page's other parts: file boxes (:class:`FileBox`),
   logs (:class:`Log`), jobs (:class:`Job`).
@@ -29,7 +29,6 @@ from dataclasses import replace
 from typing import TYPE_CHECKING, Any, ClassVar
 
 from PySide6.QtCore import Property, QObject, Signal, Slot
-from PySide6.QtQml import QQmlPropertyMap
 
 from core import ffmpeg as ff
 from core import filekinds, logs, outputs, proc, settings, tasks, ui
@@ -386,14 +385,14 @@ class Page(QObject):
     def __init__(self, shell: Any = None) -> None:
         super().__init__()
         self._shell = shell
-        self._vars = QQmlPropertyMap(self)
-        self._parts = QQmlPropertyMap(self)
+        self._vars: dict[str, QObject] = {}
+        self._parts: dict[str, QObject] = {}
         self._var_names: dict[str, Var[Any]] = {}
         self._active_tasks: set[str] = set()
         self.last_task: RenderTask | None = None
         self.preview_proc: proc.Popen[bytes] | None = None
-        self._log = Log()
-        self._job = Job(self.cancel_render)
+        self._page_log = Log()
+        self._page_job = Job(self.cancel_render)
         #: the page's main action (its big button, Ctrl+S); set by the page
         self.main_action: Callable[[], object] | None = None
 
@@ -404,31 +403,32 @@ class Page(QObject):
             return
         if isinstance(value, Var):
             self._var_names[name] = value
-            self._vars.insert(name, value)
+            self._vars[name] = value
         elif isinstance(value, (FileBox, Log, Job)) or (
             isinstance(value, QObject) and getattr(value, "page_part", False)
         ):
             parts = self.__dict__.get("_parts")
             if parts is not None:
-                parts.insert(name, value)
+                parts[name] = value
 
-    def _get_vars(self) -> QQmlPropertyMap:
+    def _get_vars(self) -> dict[str, QObject]:
         return self._vars
 
-    def _get_parts(self) -> QQmlPropertyMap:
+    def _get_parts(self) -> dict[str, QObject]:
         return self._parts
 
     def _get_log(self) -> Log:
-        return self._log
+        return self._page_log
 
     def _get_job(self) -> Job:
-        return self._job
+        return self._page_job
 
     def _get_tool(self) -> str:
         return self.TOOL.value if self.TOOL is not None else ""
 
-    vars = Property(QObject, _get_vars, constant=True)  # type: ignore[assignment]
-    parts = Property(QObject, _get_parts, constant=True)  # type: ignore[assignment]
+    # made in __init__, before the QML: a page's Vars and parts are fixed from then on
+    vars = Property("QVariantMap", _get_vars, constant=True)  # type: ignore[assignment]
+    parts = Property("QVariantMap", _get_parts, constant=True)  # type: ignore[assignment]
     if TYPE_CHECKING:  # what Python code sees; QML sees the Qt properties below
         log: Log
         job: Job
@@ -448,7 +448,7 @@ class Page(QObject):
     @Slot()
     def render(self) -> None:
         """The main action (the big button, Ctrl+S), unless a job is already running."""
-        if self.main_action is not None and not self._job.busy:
+        if self.main_action is not None and not self._page_job.busy:
             self.main_action()
 
     def transport(self) -> Any:
@@ -471,10 +471,10 @@ class Page(QObject):
 
     # ── logging ─────────────────────────────────────────────────────────────
     def log_line(self, msg: str, tag: str = "") -> None:
-        self._log.append(msg, tag)
+        self._page_log.append(msg, tag)
 
     def log_tagged(self, console: Log | None, msg: str, tag: str = "") -> None:
-        (console or self._log).append(msg, tag)
+        (console or self._page_log).append(msg, tag)
 
     def log_debug(self, msg: str) -> None:
         logs.get("tab").debug(msg)
@@ -588,7 +588,7 @@ class Page(QObject):
 
     @Slot()
     def cancel(self) -> None:
-        self._job.cancel()
+        self._page_job.cancel()
 
     def task(self, task_id: str) -> RenderTask | None:
         return RenderQueueManager.get_instance().get_task(task_id)
@@ -668,7 +668,10 @@ class Page(QObject):
         name: str | None = None,
     ) -> str | None:
         report = _JobReport(
-            self, console or self._log, on_done, btn if isinstance(btn, Job) else self._job
+            self,
+            console or self._page_log,
+            on_done,
+            btn if isinstance(btn, Job) else self._page_job,
         )
         report.task_id = self.enqueue_render(
             name or (self.TOOL.value if self.TOOL else "") or "Render",

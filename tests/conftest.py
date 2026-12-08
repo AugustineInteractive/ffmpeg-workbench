@@ -69,6 +69,7 @@ def pytest_configure(config):
     config.addinivalue_line("markers", "ffmpeg: needs ffmpeg/ffprobe on PATH or in bin/")
     config.addinivalue_line("markers", "gui: drives the Tk application headlessly")
     config.addinivalue_line("markers", "slow: long-running render test")
+    config.addinivalue_line("markers", "qt: drives the Qt window offscreen")
 
 
 def _have_ffmpeg() -> bool:
@@ -142,6 +143,24 @@ def no_leftover_processes():
     if left:
         ff.kill_all()
         pytest.fail(f"{left} child process(es) still running after the test")
+
+
+@pytest.fixture
+def qt():
+    """The Qt window (one per test session), offscreen; core.ui is the Qt loop's
+    during the test."""
+    pytest.importorskip("PySide6.QtQuick")
+    from core import ui as core_ui
+    from tests.qt_harness import QtHarness
+
+    h = QtHarness.instance()
+    h.reset()
+    with core_ui.hosted_by(h.window.loop):
+        yield h
+        try:
+            h.wait_idle(timeout=120)
+        except TimeoutError:
+            pass
 
 
 @pytest.fixture
