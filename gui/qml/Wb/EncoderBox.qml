@@ -11,7 +11,7 @@ ColumnLayout {
     spacing: Ui.s3
     GridLayout {
         Layout.fillWidth: true
-        columns: 2
+        columns: root.width < 720 ? 1 : 2
         columnSpacing: Ui.s4
         rowSpacing: Ui.s3
         ColumnLayout {
