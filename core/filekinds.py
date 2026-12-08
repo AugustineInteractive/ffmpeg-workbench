@@ -81,6 +81,7 @@ KINDS: dict[str, tuple[str, tuple[str, ...]]] = {
     "font": ("Fonts", FONT_EXTS),
     "preset": ("Presets", PRESET_EXTS),
     "recipe": ("Recipes", ("json",)),
+    "custom_tab": ("Custom tabs", ("ffwtab",)),
     "job": ("Job files", ("ffwjob", "json")),
     "queue": (t_or("dialogs.queues", "Saved queues"), ("json",)),
     "text": ("Text files", ("txt",)),

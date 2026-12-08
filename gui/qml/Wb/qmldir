@@ -35,5 +35,6 @@ Section 1.0 Section.qml
 Slider 1.0 Slider.qml
 SoundOptions 1.0 SoundOptions.qml
 SpanFields 1.0 SpanFields.qml
+StepPanel 1.0 StepPanel.qml
 Tag 1.0 Tag.qml
 singleton Ui 1.0 Ui.qml

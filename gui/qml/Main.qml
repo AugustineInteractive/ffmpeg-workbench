@@ -70,6 +70,11 @@ B.ApplicationWindow {
         function onFullScreenRequested() { win.visibility = win.visibility === Window.FullScreen ? Window.Windowed : Window.FullScreen }
         function onQuitRequested() { win.close() }
         function onNotice(tone, text, path) { notice.show(tone, text, path) }
+        function onPageClosed(key) {
+            var item = win._made[key]
+            if (item) { item.visible = false; item.destroy(); delete win._made[key] }
+            if (win.current === key) win.current = ""
+        }
     }
 
     Shortcut { sequence: "Ctrl+K"; onActivated: sidebar.focusSearch() }

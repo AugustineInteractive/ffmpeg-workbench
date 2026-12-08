@@ -236,3 +236,13 @@ class Tools(QObject):
         from gui.kit.timeline import clock
 
         return clock(seconds)
+
+    @Slot(str, str, result=str)
+    def newTab(self, name: str, section: str = "CUSTOM") -> str:
+        """A new custom tab called *name* in *section* (ready to use, open to change):
+        its id ("" for no name).  Open it with App's page(id)."""
+        if not name.strip():
+            return ""
+        design = ct.starter(name.strip(), category=section or "CUSTOM")
+        manage.put(design)
+        return design.id
