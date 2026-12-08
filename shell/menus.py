@@ -32,6 +32,7 @@ class MenuActions:
     open_logs: Callable[[], object]
     about: Callable[[], object]
     new_custom_tab: Callable[[], object] = lambda: None
+    customise_sidebar: Callable[[], object] = lambda: None
 
 
 @dataclass(slots=True)
@@ -159,6 +160,7 @@ def _view_menu(
     view.add_command(
         label=t("menu.collapse_all_categories"), command=lambda: actions.expand_sidebar(False)
     )
+    view.add_command(label=t("sidebar.customise"), command=actions.customise_sidebar)
     return theme_var
 
 

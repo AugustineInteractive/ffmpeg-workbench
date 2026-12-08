@@ -142,6 +142,7 @@ class App(tk.Tk):
                 open_logs=lambda: open_in_explorer(log_dir()),
                 about=self._show_about,
                 new_custom_tab=self.new_custom_tab,
+                customise_sidebar=self.sidebar.customise,
             ),
             debug_mode=self.debug_mode,
             theme=load_skin_name(),

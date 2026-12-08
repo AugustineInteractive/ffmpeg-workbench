@@ -1,39 +1,38 @@
 """
 shell/sidebar.py - the tool list down the left of the window.
 
-The wordmark, the pinned All-in-One Builder, a search box, then one
-collapsible section per category (core/tools.py), each tool a button.
+The wordmark, the pinned Timeline Editor and All-in-One Builder, a search box,
+then the sections (shell/sidebar_list.py) as the person laid them out: their
+favourites first, their names, order and sections, without the tools they hid
+(core/sidebar_layout.py).  Right-click a tool or a heading to change it
+(shell/sidebar_menus.py), or use "Customise sidebar…" (shell/sidebar_dialog.py).
 """
 
 from __future__ import annotations
 
 import tkinter as tk
 from collections.abc import Callable
-from dataclasses import dataclass
+from functools import partial
 
 from core import APP_VERSION
-from core.i18n import t, t_or
+from core import sidebar_layout as sl
+from core.i18n import t
 from core.paths import resource_path
 from core.scaling import px
+from core.sidebar_layout import Layout
 from core.skins import UI_FONT, Skin
-from core.tools import Category, Key, ToolId, sidebar
+from core.tools import Category, Key, ToolId, spec
+from shell import sidebar_edits as edits
+from shell import sidebar_menus
+from shell.sidebar_list import ButtonSet, ListActions, ToolList, make_button
 from shell.wheel import yview
-from tabs.kit import labels
-from tabs.kit.tktyped import draw_image, linked_scrollbar
+from tabs.kit.tktyped import draw_image, lift_above, linked_scrollbar
 
 WIDTH = 272  # design pixels
 _SEARCH_DELAY_MS = 80
 
 
-@dataclass(slots=True)
-class _Section:
-    header: tk.Frame
-    items: tk.Frame
-    arrow: tk.Label
-    expanded: bool = True
-
-
-PINNED_TOOLS = (ToolId.TIMELINE_EDITOR, ToolId.ALL_IN_ONE_BUILDER)
+PINNED_TOOLS = edits.PINNED_TOOLS
 
 
 class Sidebar(tk.Frame):
@@ -51,42 +50,63 @@ class Sidebar(tk.Frame):
         self.skin = skin
         self._on_select = on_select
         self._on_new = on_new  # "＋ New custom tab"
-        self.buttons: dict[Key, tk.Button] = {}
-        self.indicators: dict[Key, tk.Frame] = {}
-        self._rows: list[tuple[str, tk.Frame]] = []  # (search text, row) per tool
-        self._sections: dict[Category, _Section] = {}
-        self._listed: list[Key] = []  # the tools in the sections (not the pinned ones)
+        self._buttons = ButtonSet()
         self._active: Key | None = None
         self._search_job: str | None = None
+        self._dialog: tk.Toplevel | None = None
         self._build_header()
         self._build_list()
         _footer(self, self.skin, debug_mode)
+        sl.on_change(self.refresh)
+
+    @property
+    def buttons(self) -> dict[Key, tk.Button]:
+        """Each tool's button in its own place (the pinned ones and the sections)."""
+        return self._buttons.main
+
+    @property
+    def indicators(self) -> dict[Key, tk.Frame]:
+        return self._buttons.marks
+
+    @property
+    def _rows(self) -> list[tuple[str, tk.Frame]]:
+        """(search text, row) of every tool in the sections."""
+        return [(r.text, r.frame) for r in self._list.rows]
 
     # ── Building ──────────────────────────────────────────────────────────────
     def _build_header(self) -> None:
         top = tk.Frame(self, bg=self.skin["sb_bg"])
         top.pack(side="top", fill="x")
         self._badge = _logo(top, self.skin)
-        self._build_pinned(top)
+        self._pinned = tk.Frame(top, bg=self.skin["sb_bg"])
+        self._pinned.pack(fill="x", padx=px(6), pady=px(8, 5))
+        border = self.skin.get("border", "#2C2C2C")
+        tk.Frame(top, bg=border, height=px(1)).pack(fill="x", padx=px(14), pady=px(4, 0))
         self._build_search(top)
 
-    def _build_pinned(self, top: tk.Frame) -> None:
-        """The two flagship tools, above everything: Timeline Editor, All-in-One."""
-        skin = self.skin
-        bg = self.skin["sb_bg"]
-        border = self.skin.get("border", "#2C2C2C")
-        pinned = tk.Frame(top, bg=bg)
-        pinned.pack(fill="x", padx=px(6), pady=px(8, 5))
-        for tool, text in (
-            (ToolId.TIMELINE_EDITOR, f"   🎬  {t_or('tab.timeline_editor', 'Timeline Editor')}"),
-            (ToolId.ALL_IN_ONE_BUILDER, f"   ⚡  {t('tab.all_in_one')}"),
-        ):
-            row = tk.Frame(pinned, bg=bg)
+    def _fill_pinned(self, pinned: tuple[str, ...], layout: Layout) -> None:
+        """The flagship tools, above everything: Timeline Editor, All-in-One."""
+        for child in self._pinned.winfo_children():
+            child.destroy()
+        for value in pinned:
+            tool = edits.key_of(value)
+            row = tk.Frame(self._pinned, bg=self.skin["sb_bg"])
             row.pack(fill="x")
-            self._add_button(
-                row, tool, text, font=(UI_FONT, 10, "bold"), fg=skin["accent"], pady=px(5)
+            icon = spec(tool).icon if isinstance(tool, ToolId) else ""
+            look = make_button(
+                row,
+                self.skin,
+                f"   {icon}  {edits.tool_name(tool, layout)}",
+                font=(UI_FONT, 10, "bold"),
+                role="accent",
+                pady=px(5),
+                command=partial(self._picked, tool),
             )
-        tk.Frame(top, bg=border, height=px(1)).pack(fill="x", padx=px(14), pady=px(4, 0))
+            self._buttons.add(tool, look)
+            self._list.hover(look.button, tool)
+            for event in ("<Button-3>", "<Shift-F10>", "<KeyPress-Menu>"):
+                look.button.bind(event, lambda e, k=tool: self._tool_menu(e, k, sl.PINNED))
+        self._pinned.configure(height=1)  # shrinks to nothing when both are hidden
 
     def _build_search(self, top: tk.Frame) -> None:
         """The tool search box."""
@@ -145,142 +165,83 @@ class Sidebar(tk.Frame):
         self.canvas.unbind_class("Canvas", "<<FocusIn>>")
         bar.pack(side="right", fill="y")
         self.canvas.pack(side="left", fill="both", expand=True)
+        self._list = ToolList(
+            self.inner,
+            self.skin,
+            self._buttons,
+            ListActions(
+                pick=self._picked,
+                tool_menu=self._tool_menu,
+                section_menu=self._section_menu,
+                hidden_menu=self._hidden_menu,
+                customise=self.customise,
+                new_tab=self._on_new,
+                toggle=self.toggle,
+            ),
+        )
+        self._list.active = lambda: self._active
         self._fill_list()
 
     def _fill_list(self) -> None:
-        """The sections and their tools - the app's own and the person's custom
-        tabs (built again when a custom tab is made, moved or deleted)."""
-        from tabs import custom
-
-        for child in self.inner.winfo_children():
-            child.destroy()
-        for key in self._listed:
-            self.buttons.pop(key, None)
-            self.indicators.pop(key, None)
-        self._listed, self._rows = [], []
-        expanded = {c: s.expanded for c, s in self._sections.items()}
-        self._sections.clear()
-        for category in Category:
-            if category in (Category.PINNED, Category.HIDDEN):
-                continue
-            keys: list[Key] = [s.id for s in sidebar(category)]
-            keys += [d.id for d in custom.in_section(category)]
-            if keys or category is Category.CUSTOM:
-                self._build_section(category, keys)
-                if not expanded.get(category, True):
-                    self.expand(category, False)
-        tk.Frame(self.inner, bg=self.skin["sb_bg"], height=px(20)).pack()
+        """The pinned tools and the sections, as the person laid them out - the
+        app's tools and their custom tabs (built again after every change)."""
+        layout = sl.load()
+        now = edits.arranged(layout)
+        self._buttons.drop(set())
+        self._fill_pinned(now.pinned, layout)
+        self._list.fill(now, layout)
+        self._list.show(self._query())
         self.after_idle(self._update_scrollregion)  # once laid out: bbox() is empty before
 
     def refresh(self) -> None:
-        """A custom tab was made, renamed, moved or deleted: list them again."""
+        """The layout, the favourites or a custom tab changed: list them again."""
+        try:
+            if not self.winfo_exists():
+                return
+        except tk.TclError:  # the window was closed (a test's earlier window)
+            return
         self._fill_list()
         self.set_active(self._active)
-        self.filter()
 
-    def _build_section(self, category: Category, tools: list[Key]) -> None:
-        skin, bg = self.skin, self.skin["sb_bg"]
-        header = tk.Frame(self.inner, bg=bg, cursor="hand2")
-        header.pack(fill="x", pady=px(10, 0))
-        arrow = tk.Label(header, text="▾", bg=bg, fg="#484848", font=(UI_FONT, 7), cursor="hand2")
-        arrow.pack(side="left", padx=px(14, 0), pady=px(2))
-        title = tk.Label(
-            header,
-            text=labels.section(category),
-            font=(UI_FONT, 7, "bold"),
-            bg=bg,
-            fg=skin["sb_cat"],
-            anchor="w",
-            cursor="hand2",
-        )
-        title.pack(side="left", padx=px(5, 4), pady=px(2), fill="x", expand=True)
-        tk.Label(
-            header,
-            text=str(len(tools)),
-            bg=skin.get("input_bg", "#1E1E1E"),
-            fg="#4A4A4A",
-            font=(UI_FONT, 7),
-            padx=px(5),
-            pady=px(1),
-        ).pack(side="right", padx=px(0, 12), pady=px(4))
-        items = tk.Frame(self.inner, bg=bg)
-        items.pack(fill="x")
-        section = self._sections[category] = _Section(header, items, arrow)
-        for w in (header, title, arrow):
-            w.bind(
-                "<Button-1>", lambda _e, c=category: self.expand(c, not self._sections[c].expanded)
-            )
-        for tool in tools:
-            row = tk.Frame(section.items, bg=bg)
-            row.pack(fill="x", padx=px(6), pady=0)
-            label = labels.page(tool)
-            self._add_button(
-                row, tool, f"    {label}", font=(UI_FONT, 9), fg=skin["sb_btn"], pady=px(3)
-            )
-            self._listed.append(tool)
-            self._rows.append((f"{tool} {label.casefold()}", row))
-        if category is Category.CUSTOM:
-            _new_button(section.items, self.skin, self._on_new)
+    # ── Right-click menus and the Customise window ────────────────────────────
+    def _tool_menu(self, event: tk.Event[tk.Misc], tool: Key, section_id: str) -> str:
+        menu = sidebar_menus.tool_menu(self, self.skin, tool, section_id, self.customise)
+        self._post(menu, event)
+        return "break"
 
-    def _add_button(
-        self,
-        row: tk.Frame,
-        tool: Key,
-        text: str,
-        *,
-        font: tuple[str, int] | tuple[str, int, str],
-        fg: str,
-        pady: int,
-    ) -> None:
-        skin, bg = self.skin, self.skin["sb_bg"]
-        mark = tk.Frame(row, bg=bg, width=px(3))
-        mark.pack(side="left", fill="y")
-        mark.pack_propagate(False)
-        btn = tk.Button(
-            row,
-            text=text,
-            font=font,
-            bg=bg,
-            fg=fg,
-            relief="flat",
-            anchor="w",
-            cursor="hand2",
-            activebackground=skin["sb_hover"],
-            activeforeground="#FFFFFF",
-            command=lambda: self._picked(tool),
-            bd=0,
-            padx=0,
-            pady=pady,
-        )
-        btn.pack(side="left", fill="x", expand=True)
-        btn.bind("<Enter>", lambda _e: btn.config(bg=self.skin["sb_hover"]))
-        btn.bind(
-            "<Leave>",
-            lambda _e: btn.config(
-                bg=self.skin["sb_active"] if self._active is tool else self.skin["sb_bg"]
-            ),
-        )
-        self.buttons[tool] = btn
-        self.indicators[tool] = mark
+    def _section_menu(self, event: tk.Event[tk.Misc], section_id: str) -> str:
+        self._post(sidebar_menus.section_menu(self, self.skin, section_id, self.customise), event)
+        return "break"
+
+    def _hidden_menu(self, event: tk.Event[tk.Misc]) -> str:
+        self._post(sidebar_menus.hidden_menu(self, self.skin, self.customise), event)
+        return "break"
+
+    def _post(self, menu: tk.Menu, event: tk.Event[tk.Misc]) -> None:
+        """At the pointer - or, opened from the keyboard, under the widget."""
+        widget = event.widget
+        if str(event.type) == str(tk.EventType.KeyPress):
+            x, y = widget.winfo_rootx() + px(24), widget.winfo_rooty() + widget.winfo_height()
+        else:
+            x, y = event.x_root, event.y_root
+        sidebar_menus.post(menu, x, y)
+
+    def customise(self) -> None:
+        """ "Customise sidebar…": one window, brought forward if it is open."""
+        from shell.sidebar_dialog import CustomiseSidebar
+
+        if self._dialog is not None and self._dialog.winfo_exists():
+            lift_above(self._dialog, self.winfo_toplevel())
+            self._dialog.focus_set()
+            return
+        self._dialog = CustomiseSidebar(self.winfo_toplevel(), self.skin)
 
     # ── The active tool ───────────────────────────────────────────────────────
     def set_active(self, tool: Key | None) -> None:
-        skin = self.skin
-        previous = self._active
-        if previous is not None and previous in self.buttons:
-            pinned = previous in PINNED_TOOLS  # keep their own look when left
-            self.buttons[previous].config(
-                bg=skin["sb_bg"],
-                fg=skin["accent"] if pinned else skin["sb_btn"],
-                font=(UI_FONT, 10, "bold") if pinned else (UI_FONT, 9),
-            )
-            self.indicators[previous].config(bg=skin["sb_bg"])
+        self._buttons.light(self._active, self.skin, False)
         self._active = tool
-        if tool is not None and tool in self.buttons:
-            self.buttons[tool].config(
-                bg=skin["sb_active"], fg=skin["accent"], font=(UI_FONT, 9, "bold")
-            )
-            self.indicators[tool].config(bg=skin["accent"])
+        self._buttons.light(tool, self.skin, True)  # wherever it is listed
+        if tool is not None:
             self.scroll_to(tool)
 
     def scroll_to(self, tool: Key) -> None:
@@ -302,19 +263,22 @@ class Sidebar(tk.Frame):
         self.canvas.yview_moveto(0)
 
     # ── Sections ──────────────────────────────────────────────────────────────
-    def expand(self, category: Category, expanded: bool) -> None:
-        section = self._sections[category]
-        section.expanded = expanded
-        section.arrow.config(text="▾" if expanded else "▸")
-        if expanded:
-            section.items.pack(fill="x", after=section.header)
-        else:
-            section.items.pack_forget()
-        self._update_scrollregion()
+    def expand(self, section: Category | str, expanded: bool) -> None:
+        """Open or close a section (a Category, or a section's id)."""
+        found = self._list.sections.get(section.name if isinstance(section, Category) else section)
+        if found is not None:
+            found.expanded = expanded
+            self.filter()
+
+    def toggle(self, section_id: str) -> None:
+        found = self._list.sections.get(section_id)
+        if found is not None:
+            self.expand(section_id, not found.expanded)
 
     def expand_all(self, expanded: bool) -> None:
-        for category in self._sections:
-            self.expand(category, expanded)
+        for section in self._list.sections.values():
+            section.expanded = expanded
+        self.filter()
 
     def _update_scrollregion(self) -> None:
         self.inner.update_idletasks()
@@ -369,47 +333,29 @@ class Sidebar(tk.Frame):
             self.after_cancel(self._search_job)
         self._search_job = self.after(_SEARCH_DELAY_MS, self.filter)
 
+    def _query(self) -> str:
+        """What the search box holds, ready to compare ("" when nothing is typed)."""
+        query = self.search_var.get().strip().casefold()
+        return "" if query == self._placeholder.casefold() else query
+
     def filter(self) -> None:
         """Show only the tools whose names contain what was typed."""
         self._search_job = None
-        query = self.search_var.get().strip().casefold()
-        searching = bool(query) and query != self._placeholder.casefold()
-        if searching:
+        query = self._query()
+        if query:
             self._clear.pack(side="right", padx=px(0, 6))
         else:
             self._clear.pack_forget()
-        shown: set[tk.Misc] = set()
-        for text, row in self._rows:
-            if not searching or query in text:
-                row.pack(fill="x", padx=px(6), pady=0)
-                shown.add(row.master)
-            else:
-                row.pack_forget()
-        for section in self._sections.values():
-            visible = section.items in shown if searching else True
-            if visible:
-                section.header.pack(fill="x", pady=px(10, 0))
-            else:
-                section.header.pack_forget()
-            if visible and (searching or section.expanded):
-                section.items.pack(fill="x", after=section.header)
-            else:
-                section.items.pack_forget()
+        self._list.show(query)
         self._update_scrollregion()
 
     # ── Theme ─────────────────────────────────────────────────────────────────
     def recolour(self, skin: Skin) -> None:
+        """A new skin (the window has recoloured every widget): the tools' own looks."""
         self.skin = skin
-        for tool, btn in self.buttons.items():
-            btn.config(
-                bg=skin["sb_bg"],
-                fg=skin["accent"] if tool in PINNED_TOOLS else skin["sb_btn"],
-                activebackground=skin["sb_hover"],
-                activeforeground="#FFFFFF",
-            )
-        for mark in self.indicators.values():
-            mark.config(bg=skin["sb_bg"])
-        self.set_active(self._active)
+        self._list.skin = skin
+        for tool in self._buttons.looks:
+            self._buttons.light(tool, skin, tool == self._active)
 
 
 def _logo(top: tk.Frame, skin: Skin) -> tk.PhotoImage | None:
@@ -440,25 +386,6 @@ def _logo(top: tk.Frame, skin: Skin) -> tk.PhotoImage | None:
     )
     tk.Frame(top, bg=border, height=px(1)).pack(fill="x", padx=px(14), pady=px(16, 0))
     return badge_img
-
-
-def _new_button(items: tk.Frame, skin: Skin, on_new: Callable[[], object]) -> None:
-    """The "＋ New custom tab" button, under the person's own tabs."""
-    tk.Button(
-        items,
-        text=f"    {t('custom.add_tab')}",
-        font=(UI_FONT, 9, "italic"),
-        bg=skin["sb_bg"],
-        fg=skin["accent"],
-        relief="flat",
-        anchor="w",
-        cursor="hand2",
-        activebackground=skin["sb_hover"],
-        command=lambda: on_new(),
-        bd=0,
-        padx=px(9),
-        pady=px(3),
-    ).pack(fill="x", padx=px(6))
 
 
 def _footer(owner: tk.Frame, skin: Skin, debug_mode: tk.BooleanVar) -> None:

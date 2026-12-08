@@ -17,6 +17,7 @@ from tkinter import messagebox, simpledialog
 from typing import Any, cast
 
 from core import custom_tabs as ct
+from core import sidebar_layout
 from core.i18n import t
 from core.scaling import px
 from tabs.base_tab import CLR, UI_FONT, BaseTab, make_console_block
@@ -230,6 +231,8 @@ class CustomTab(BaseTab):
             t("custom.title"), t("custom.rename_ask"), initialvalue=self.design.name, parent=self
         )
         if name and name.strip():
+            tab_id = self.design.id
+            sidebar_layout.change(lambda layout: sidebar_layout.rename_tool(layout, tab_id, ""))
             self.design.name = name.strip()
             self.retitle()
 
