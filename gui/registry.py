@@ -44,6 +44,9 @@ PAGES: dict[ToolId, PageSpec] = {
     ToolId.DENOISE: _p("visuals.denoise", "DenoisePage", "visuals/Denoise.qml"),
     ToolId.GREEN_SCREEN_KEYER: _p("visuals.green_key", "GreenKeyerPage", "visuals/GreenKey.qml"),
     ToolId.PICTURE_IN_PICTURE: _p("visuals.pip", "PIPPage", "visuals/Pip.qml"),
+    ToolId.PRIVACY_BLUR: _p(
+        "visuals.region_blur.page", "RegionBlurPage", "visuals/region_blur/RegionBlur.qml"
+    ),
     ToolId.DEINTERLACE: _p("visuals.deinterlace", "DeinterlacePage", "visuals/Deinterlace.qml"),
 }
 
