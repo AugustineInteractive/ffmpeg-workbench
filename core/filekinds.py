@@ -85,6 +85,7 @@ KINDS: dict[str, tuple[str, tuple[str, ...]]] = {
     "queue": (t_or("dialogs.queues", "Saved queues"), ("json",)),
     "text": ("Text files", ("txt",)),
     "edl": ("Edit decision lists", ("edl",)),
+    "timeline": (t_or("timeline.projects", "Timeline projects"), ("ffwtl",)),
     "any": ("All files", ()),
 }
 
