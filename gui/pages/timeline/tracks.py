@@ -136,6 +136,7 @@ class Tracks(QObject):
     redrawn = Signal()
     playheadMoved = Signal()
     zoomChanged = Signal()
+    rowsChanged = Signal()
 
     def __init__(
         self,
@@ -154,6 +155,7 @@ class Tracks(QObject):
         self.view_width = 0.0  # the tracks' visible width, from the QML
         self._drag: _Drag | None = None
         self._snapped = -1.0
+        self._rows: list[dict[str, Any]] = []
         self.clips = ClipModel()
         self.looks = Looks()
         self.redraw()
@@ -162,6 +164,10 @@ class Tracks(QObject):
     def redraw(self) -> None:
         """Show the project as it is now."""
         self.clips.show(self.project, self.selected)
+        rows = self._track_rows()
+        if rows != self._rows:  # (a drag changes clips, not tracks: the headers stay)
+            self._rows = rows
+            self.rowsChanged.emit()
         self.redrawn.emit()
 
     def set_zoom(self, zoom: float) -> None:
@@ -195,6 +201,9 @@ class Tracks(QObject):
         return max(self.project.duration, self.playhead) + 10
 
     def _g_rows(self) -> list[dict[str, Any]]:
+        return self._rows
+
+    def _track_rows(self) -> list[dict[str, Any]]:
         return [
             {
                 "id": tr.id,
@@ -220,7 +229,7 @@ class Tracks(QObject):
     zoomValue = Property(float, _g_zoom, notify=zoomChanged)  # type: ignore[assignment]
     time = Property(float, _g_playhead, notify=playheadMoved)  # type: ignore[assignment]
     length = Property(float, _g_length, notify=redrawn)  # type: ignore[assignment]
-    rows = Property("QVariantList", _g_rows, notify=redrawn)  # type: ignore[assignment]
+    rows = Property("QVariantList", _g_rows, notify=rowsChanged)  # type: ignore[assignment]
     model = Property(QObject, _g_clips, constant=True)  # type: ignore[assignment]
     pictures = Property(QObject, _g_looks, constant=True)  # type: ignore[assignment]
     snapAt = Property(float, _g_snap, notify=redrawn)  # type: ignore[assignment]

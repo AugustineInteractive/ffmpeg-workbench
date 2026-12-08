@@ -15,10 +15,12 @@ Section {
     title: qsTr("timeline.clip")
     spacing: Ui.s2
 
-    component Numbers: ColumnLayout {
+    component Numbers: GridLayout {
         property var rows: []
         Layout.fillWidth: true
-        spacing: Ui.s2
+        columns: width >= 640 ? 2 : 1
+        columnSpacing: Ui.s5
+        rowSpacing: Ui.s2
         Repeater {
             model: parent.rows
             delegate: FormRow {
@@ -76,7 +78,11 @@ Section {
         FormRow {
             label: qsTr("timeline.field.font")
             labelWidth: root.labelWidth
-            Choice { variable: root.clip ? root.clip.fontVar : null; model: root.clip ? root.clip.fonts : []; Layout.fillWidth: true }
+            Choice { variable: root.clip ? root.clip.fontVar : null; model: root.clip ? root.clip.fonts : []; Layout.fillWidth: true; implicitWidth: 120 }
+        }
+        FormRow {
+            label: qsTr("fxlab.params.colour")
+            labelWidth: root.labelWidth
             ColourButton { colour: root.clip ? root.clip.colour : null }
         }
     }
@@ -91,7 +97,7 @@ Section {
         FormRow {
             label: qsTr("timeline.field.effect")
             labelWidth: root.labelWidth
-            Choice { variable: root.clip ? root.clip.effectVar : null; model: root.clip ? root.clip.effects : []; Layout.fillWidth: true }
+            Choice { variable: root.clip ? root.clip.effectVar : null; model: root.clip ? root.clip.effects : []; Layout.fillWidth: true; implicitWidth: 120 }
         }
         Repeater {
             model: root.clip ? root.clip.params : []
@@ -114,10 +120,22 @@ Section {
                     }
                     Component {
                         id: numberParam
-                        Slider {
-                            variable: param.modelData.var
-                            from: param.modelData.lo; to: param.modelData.hi; step: param.modelData.step
-                            implicitWidth: 200
+                        RowLayout {
+                            spacing: Ui.s2
+                            Slider {
+                                id: slider
+                                Layout.fillWidth: true
+                                variable: param.modelData.var
+                                from: param.modelData.lo; to: param.modelData.hi; step: param.modelData.step
+                                implicitWidth: 160
+                            }
+                            Text {
+                                text: Number(param.modelData.var.value).toFixed(slider.decimals)
+                                color: Skin.c.accent
+                                font.family: Ui.mono
+                                font.pixelSize: Ui.textSmall
+                                Layout.preferredWidth: 44
+                            }
                         }
                     }
                 }

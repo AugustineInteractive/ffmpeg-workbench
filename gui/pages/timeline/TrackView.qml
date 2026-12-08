@@ -215,6 +215,7 @@ Rectangle {
                 y: row * root.trackH + 4
                 width: Math.max(3, length * root.zoom)
                 height: root.trackH - 8
+                opacity: root.rows[row] && root.rows[row].off ? 0.4 : 1  // a hidden or muted track's
                 readonly property color tone: root.kindColour(kind)
                 // the part of the clip on screen
                 readonly property real visL: Math.max(0, flick.contentX - x)

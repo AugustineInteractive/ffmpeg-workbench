@@ -355,3 +355,47 @@ def test_hotkeys_and_transport(qt):
     assert ids <= set(actions)  # every key the tool has does something
     assert page.transport() is page
     assert "Ctrl+Z" in page.tip("undo")
+
+
+@pytest.mark.ffmpeg
+def test_the_mouse_on_the_tracks(qt, media):
+    """Through the QML: a clip pressed is chosen, dragged it moves."""
+    from PySide6.QtCore import QPointF, Qt
+    from PySide6.QtTest import QTest
+
+    page = _fresh(qt)
+    clip = page.edits.place(media["h264"], "main")
+    assert clip is not None
+    page.canvas.selected = None
+    page.canvas.set_zoom(60.0)
+    page.edits.refresh()
+    qt.pump(0.3)
+    item = qt.item("timeline")
+    view = next(i for i in qt.items(item) if i.metaObject().className().startswith("TrackView"))
+    flick = next(c for c in view.childItems() if c.metaObject().className() == "QQuickFlickable")
+    row = page.project.tracks.index(_main(page))
+    scroller = item.property("contentItem")
+    at = QPointF(1.0 * page.canvas.zoom, row * view.property("trackH") + 20)
+    scroller.setProperty("contentY", 0)
+    qt.pump(0.1)
+    scroller.setProperty("contentY", max(0.0, flick.mapToScene(at).y() - 400))
+    qt.pump(0.2)
+    p = flick.mapToScene(at).toPoint()
+    window = qt.root
+    QTest.mousePress(window, Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier, p)
+    qt.pump(0.05)
+    assert page.canvas.selected == clip.id
+    assert page.inspector.title == os.path.basename(media["h264"])
+    for dx in range(10, 61, 10):
+        QTest.mouseMove(window, p + QPointF(dx, 0).toPoint())
+        qt.pump(0.02)
+    QTest.mouseRelease(
+        window,
+        Qt.MouseButton.LeftButton,
+        Qt.KeyboardModifier.NoModifier,
+        p + QPointF(60, 0).toPoint(),
+    )
+    qt.pump(0.1)
+    assert clip.start == pytest.approx(1.0, abs=0.05)
+    page.act("undo")
+    assert _main(page).clips[0].start == 0.0
