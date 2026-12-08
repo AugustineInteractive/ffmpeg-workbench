@@ -14,6 +14,7 @@ Rectangle {
     signal chosen(string key)
     color: Skin.c.sidebar
 
+    SidebarMenus { id: menus; onCustomise: root.customise() }
     function focusSearch() { search.forceActiveFocus(); search.selectAll() }
     function expandAll(open) {
         var c = {}
@@ -136,10 +137,12 @@ Rectangle {
                         active: root.current === modelData.key
                         pinned: true
                         onClicked: root.chosen(modelData.key)
+                        onMenuAsked: menus.openTool(modelData.key, "PINNED")
                     }
                 }
 
                 Repeater {
+                    id: sectionsList
                     model: Tools.sidebar
                     delegate: Column {
                         id: sec
@@ -163,7 +166,9 @@ Rectangle {
                                 anchors.fill: parent
                                 hoverEnabled: true
                                 cursorShape: Qt.PointingHandCursor
-                                onClicked: {
+                                acceptedButtons: Qt.LeftButton | Qt.RightButton
+                                onClicked: function(m) {
+                                    if (m.button === Qt.RightButton) { menus.openSection(sec.modelData.id); return }
                                     var c = Object.assign({}, root.collapsed)
                                     c[sec.modelData.id] = !c[sec.modelData.id]
                                     root.collapsed = c
@@ -202,7 +207,32 @@ Rectangle {
                                 visible: root.matches(modelData)
                                 active: root.current === modelData.key
                                 onClicked: root.chosen(modelData.key)
+                                onMenuAsked: menus.openTool(modelData.key, sec.modelData.id)
                             }
+                        }
+                    }
+                }
+                // "Hidden tabs (n)": show them again
+                Item {
+                    width: list.width
+                    height: 34
+                    visible: Tools.hiddenCount > 0 && root.query === ""
+                    MouseArea {
+                        id: hiddenArea
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: menus.openHidden()
+                    }
+                    Row {
+                        anchors.verticalCenter: parent.verticalCenter
+                        x: Ui.s4 + 2
+                        spacing: Ui.s3
+                        Icon { name: "eye-off"; size: 14; color: hiddenArea.containsMouse ? Skin.c.text : Skin.c.sidebarSection }
+                        Text {
+                            text: Lang.t("sidebar.hidden_count").replace("{count}", Tools.hiddenCount)
+                            color: hiddenArea.containsMouse ? Skin.c.text : Skin.c.sidebarSection
+                            font.pixelSize: Ui.textSmall
                         }
                     }
                 }

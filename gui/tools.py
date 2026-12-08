@@ -113,6 +113,10 @@ class Tools(QObject):
         super().__init__()
         self._sidebar: list[dict[str, Any]] = []
         self._pinned: list[dict[str, Any]] = []
+        self._hidden_count = 0
+        from gui.sidebar_edits import SidebarEdits
+
+        self._edits = SidebarEdits()
         self.refresh()
         sl.on_change(self.refresh)
         manage.on_change(self.refresh)
@@ -157,6 +161,7 @@ class Tools(QObject):
                 }
             )
         self._sidebar = sections
+        self._hidden_count = len(a.hidden)
         self.changed.emit()
 
     def _get_sidebar(self) -> list[dict[str, Any]]:
@@ -165,6 +170,14 @@ class Tools(QObject):
     def _get_pinned(self) -> list[dict[str, Any]]:
         return self._pinned
 
+    def _get_edits(self) -> QObject:
+        return self._edits
+
+    def _get_hidden_count(self) -> int:
+        return self._hidden_count
+
+    edits = Property(QObject, _get_edits, constant=True)  # type: ignore[assignment]
+    hiddenCount = Property(int, _get_hidden_count, notify=changed)  # type: ignore[assignment]
     sidebar = Property("QVariantList", _get_sidebar, notify=changed)  # type: ignore[assignment]
     pinned = Property("QVariantList", _get_pinned, notify=changed)  # type: ignore[assignment]
 
@@ -217,21 +230,9 @@ class Tools(QObject):
     def isFavourite(self, key: str) -> bool:
         return key in sl.favourites()
 
-    @Slot(str)
-    def toggleFavourite(self, key: str) -> None:
-        sl.set_favourite(key, key not in sl.favourites())
-
-    @Slot(str)
-    def hide(self, key: str) -> None:
-        sl.save(sl.hide(sl.load(), key))
-
     @Slot(float, result=str)
     def clock(self, seconds: float) -> str:
         """1:02:03.4 / 2:03.4, as previews and time bars show a moment."""
         from gui.kit.timeline import clock
 
         return clock(seconds)
-
-    @Slot()
-    def showAll(self) -> None:
-        sl.save(sl.show_all(sl.load()))

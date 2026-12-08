@@ -44,6 +44,7 @@ B.ApplicationWindow {
         App.shown(key)
     }
     function pageItem(key) { return _made[key] || null }
+    function openCustomise() { customiseSidebar.open() }
 
     Connections {
         target: Popups
@@ -78,6 +79,7 @@ B.ApplicationWindow {
             Layout.preferredWidth: 260
             current: win.current
             onChosen: function(key) { win.open(key) }
+            onCustomiseAsked: customiseSidebar.open()
         }
         ColumnLayout {
             Layout.fillWidth: true
@@ -99,6 +101,7 @@ B.ApplicationWindow {
     }
 
     Notice { id: notice }
+    CustomiseSidebar { id: customiseSidebar }
     MessageBox { id: messageBox }
     Component.onCompleted: open(App.firstPage())
 }
