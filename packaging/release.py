@@ -47,7 +47,7 @@ from core import APP_VERSION, MAINTAINER  # noqa: E402
 PKG = "ffmpeg-workbench"
 APP_ID = _APP_ID
 OUT = os.path.join(ROOT, "dist", "release")
-SUMMARY = "Video and audio editing suite - 89 tools, all on your computer"
+SUMMARY = "Video and audio editing suite - many tools, all on your computer"
 DESCRIPTION = (
     "A free video and audio toolkit: cut, join, convert, compress, subtitle (offline speech\n"
     "recognition), upscale, colour-grade, stabilise, clean up sound, download, record the\n"
@@ -64,11 +64,12 @@ APP_FILES = [
     "THIRD_PARTY_NOTICES.md",
     "CHANGELOG.md",
     "core",
-    "shell",
-    "tabs",
+    "gui",
     "assets",
     "locale",
 ]
+#: shipped when present (a custom skin someone dropped next to the source)
+OPTIONAL_FILES = ("skin.zip",)
 SKIP = ("__pycache__", ".pyc", ".pyo", ".part", "settings.json", "skin.json")
 MTIME = int(time.time())
 #: Releases up to 1.16.0 used another numbering; with epoch 1, package managers treat 1.2.0 and later as
@@ -136,21 +137,32 @@ def vision_tree(plat: str, packed: bool) -> list:
     return out
 
 
-def app_tree(plat: str, *, packed_vision: bool = False) -> list:
-    """[(source path, path inside the app folder)] for every file to ship."""
-    out = vision_tree(plat, packed_vision)
+def _source_files() -> list[tuple[str, str]]:
+    """The app's own files (APP_FILES): [(source path, path inside the app folder)]."""
+    out: list[tuple[str, str]] = []
     for item in APP_FILES:
         src = os.path.join(ROOT, item)
         if os.path.isfile(src):
             out.append((src, item))
-        elif os.path.isdir(src):
-            for dirpath, dirs, files in os.walk(src):
-                dirs[:] = sorted(d for d in dirs if not any(s in d for s in SKIP))
-                for f in sorted(files):
-                    if any(f.endswith(s) or f == s for s in SKIP):
-                        continue
-                    full = os.path.join(dirpath, f)
-                    out.append((full, os.path.relpath(full, ROOT).replace(os.sep, "/")))
+            continue
+        if not os.path.isdir(src):
+            if item not in OPTIONAL_FILES:
+                raise SystemExit(f"{item}: listed in APP_FILES but not in the source tree")
+            continue
+        for dirpath, dirs, files in os.walk(src):
+            dirs[:] = sorted(d for d in dirs if not any(s in d for s in SKIP))
+            for f in sorted(files):
+                if any(f.endswith(s) or f == s for s in SKIP):
+                    continue
+                full = os.path.join(dirpath, f)
+                out.append((full, os.path.relpath(full, ROOT).replace(os.sep, "/")))
+    return out
+
+
+def app_tree(plat: str, *, packed_vision: bool = False) -> list:
+    """[(source path, path inside the app folder)] for every file to ship."""
+    out = vision_tree(plat, packed_vision)
+    out += _source_files()
     if plat.startswith("linux"):
         for folder, prefix in (
             (linux_libs(), "libs/"),
