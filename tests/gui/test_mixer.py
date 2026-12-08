@@ -71,6 +71,8 @@ def test_two_tracks_mixed(qt, media, tmp_path, fmt):
         qt.wait_idle()
     finally:
         page.out_fmt.value = MixOutput.AAC_256
+        for trk in page.tracks:
+            trk.enabled.set(True)
     assert not qt.messages("error") and not qt.messages("warning")
     info = ff.probe(out, use_cache=False)
     assert info.has_audio and info.require_audio().channels == 2
@@ -107,6 +109,9 @@ def test_the_music_ducks_under_the_voice(qt, media, talk, tmp_path):
     music = page.tracks[0]
     music.path_var.set(media["mp3"])
     music.type_var.set(TRACK_TYPES[1])
+    music.offset_var.set("0")  # (as a new page has them)
+    music.fadein_var.set("0")
+    music.pan_var.set(0.0)
     for extra in page.tracks[1:]:
         extra.enabled.set(False)
     page.out_fmt.value = MixOutput.WAV
