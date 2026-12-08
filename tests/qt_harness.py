@@ -74,6 +74,15 @@ class QtHarness:
         dialogs.picker = self._pick
         dialogs.text_handler = self._typed
         atexit.register(self._close)
+        from gui.queue_watch import QueueWatch
+
+        # the queue's "when done" is watched as in the app; last session's jobs aren't offered
+        self.shell.queue_watch = QueueWatch(
+            quit_app=self.shell.quitRequested.emit,
+            show_queue=lambda: self.open("encode_queue"),
+            set_status=self.shell.set_status,
+            start_after=None,
+        )
         self.root.setWidth(1320)
         self.root.setHeight(860)
         self.pump(0.2)

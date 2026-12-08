@@ -360,13 +360,24 @@ class Shell(QObject):
         """The Video Downloader found yt-dlp."""
         self._versions.set_ytdlp(version, path, force)
 
-    def started(self) -> None:
+    def started(self, *, watch_queue: bool = True) -> None:
         """The window is up: what's checked in the background starts."""
         self._versions.check_ffmpeg()
+        if watch_queue:
+            from gui.queue_watch import QueueWatch
+
+            self.queue_watch = QueueWatch(
+                quit_app=self.quitRequested.emit,
+                show_queue=partial(self.show_page, ToolId.ENCODE_QUEUE),
+                set_status=self.set_status,
+            )
 
     def closing(self) -> None:
         """The window is closing: what must be kept is kept."""
         self.visits.save_now()
+        watch = getattr(self, "queue_watch", None)
+        if watch is not None:
+            watch.closing()
 
     @Slot(str)
     def log(self, text: str) -> None:

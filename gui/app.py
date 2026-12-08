@@ -149,7 +149,7 @@ def build(show: bool = True, *, install_ui: bool = True) -> Window:
     if not engine.rootObjects():
         raise RuntimeError("the window's QML could not be loaded (see the log)")
     dialogs.messages.shown = True
-    shell.started()
+    shell.started(watch_queue=install_ui)
     return Window(app, engine, shell, skin, tools, language, strings, loop)
 
 
