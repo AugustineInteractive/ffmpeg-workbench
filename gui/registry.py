@@ -41,6 +41,20 @@ PAGES: dict[ToolId, PageSpec] = {
     ToolId.HOME: _p("system.home", "HomePage", "system/Home.qml"),
     ToolId.START: _p("system.start.page", "StartPage", "system/Start.qml"),
     ToolId.SETTINGS: _p("system.settings.page", "SettingsPage", "system/settings/Settings.qml"),
+    ToolId.BACKGROUND_REMOVER: _p(
+        "visuals.bg_remove", "BackgroundRemoverPage", "visuals/BgRemove.qml"
+    ),
+    ToolId.BEAUTY: _p("visuals.beauty", "BeautyPage", "visuals/Beauty.qml"),
+    ToolId.DENOISE: _p("visuals.denoise", "DenoisePage", "visuals/Denoise.qml"),
+    ToolId.GREEN_SCREEN_KEYER: _p("visuals.green_key", "GreenKeyerPage", "visuals/GreenKey.qml"),
+    ToolId.PICTURE_IN_PICTURE: _p("visuals.pip", "PIPPage", "visuals/Pip.qml"),
+    ToolId.PRIVACY_BLUR: _p(
+        "visuals.region_blur.page", "RegionBlurPage", "visuals/region_blur/RegionBlur.qml"
+    ),
+    ToolId.TEXT_BLURRER: _p(
+        "visuals.text_blur.page", "TextBlurPage", "visuals/text_blur/TextBlur.qml"
+    ),
+    ToolId.DEINTERLACE: _p("visuals.deinterlace", "DeinterlacePage", "visuals/Deinterlace.qml"),
 }
 
 
