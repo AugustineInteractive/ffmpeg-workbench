@@ -42,6 +42,7 @@ PAGES: dict[ToolId, PageSpec] = {
     ToolId.MANUAL_MULTI_SPLITTER: _p(
         "cutting.splitter", "MultiSplitterPage", "cutting/Splitter.qml"
     ),
+    ToolId.BATCH_JOINER: _p("cutting.batch_joiner", "BatchJoinerPage", "cutting/BatchJoiner.qml"),
     ToolId.ROTATE_AND_FLIP: _p("cutting.rotate_flip", "RotateFlipPage", "cutting/RotateFlip.qml"),
     ToolId.SMART_REFRAME: _p(
         "cutting.smart_reframe", "SmartReframePage", "cutting/SmartReframe.qml"
