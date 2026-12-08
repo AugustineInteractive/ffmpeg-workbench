@@ -237,7 +237,7 @@ class SpecialEffectsPage(EffectsHost):
         out: list[dict[str, object]] = []
         for attr, title, icon in GROUPS:
             items = [
-                {"key": e.key, "name": e.name, "words": f"{e.name} {e._names[1]} {e._names[2]}"}
+                {"key": e.key, "name": e.name, "words": e.words}
                 for e in getattr(self, attr).effects()
             ]
             out.append({"title": tidy(t(title).strip()), "icon": icon, "items": items})

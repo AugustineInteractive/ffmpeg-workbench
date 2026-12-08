@@ -146,7 +146,7 @@ class Vignette(Effect):
             "_vignette",
             t("effects.apply_vignette"),
         )
-        self.angle = StringVar("0.628")
+        self.angle = StringVar("0.63")
         self.crf = StringVar("18")
 
     def fields(self) -> list[Field]:

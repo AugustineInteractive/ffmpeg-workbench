@@ -86,9 +86,9 @@ class ZoomPunch(Effect):
         )
         self._at = self.time_box("5.0")
         self.at = self._at.var
-        self.zoom = StringVar("1.4")
-        self.attack = StringVar("0.1")
-        self.hold = StringVar("0.3")
+        self.zoom = StringVar("1.40")
+        self.attack = StringVar("0.10")
+        self.hold = StringVar("0.30")
         self.release = StringVar("0.5")
         self.crf = StringVar("18")
 
@@ -140,7 +140,7 @@ class KenBurns(Effect):
             "_kenburns",
             t("effects.apply_ken_burns"),
         )
-        self.zoom_start = StringVar("1.0")
+        self.zoom_start = StringVar("1.00")
         self.zoom_end = StringVar("1.15")
         self.dir = StringVar(next(iter(KB_PANS)))
         self.crf = StringVar("18")
@@ -196,7 +196,7 @@ class WhipPan(Effect):
         )
         self._at = self.time_box("5.0")
         self.at = self._at.var
-        self.dur = StringVar("0.3")
+        self.dur = StringVar("0.30")
         self.dir = StringVar("Horizontal")
         self.str = StringVar("40")
         self.crf = StringVar("18")

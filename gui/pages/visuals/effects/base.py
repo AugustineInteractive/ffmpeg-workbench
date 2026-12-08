@@ -100,7 +100,12 @@ class Effect(QObject):
 
     @property
     def name(self) -> str:
-        return self._names[0]
+        return tidy(self._names[0].strip())
+
+    @property
+    def words(self) -> str:
+        """What the browser's search looks through."""
+        return " ".join((self.name, *self._names[1:3]))
 
     def _source_chosen(self, src: str) -> None:
         """Name the output after a new source, unless one is already chosen; the
