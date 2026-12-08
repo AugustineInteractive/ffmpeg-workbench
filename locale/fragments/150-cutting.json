@@ -9,5 +9,15 @@
   "cutting.start_mark_hint": "Where the green handle is",
   "cutting.end_mark_hint": "Where the red handle is",
   "cutting.play_clip": "Play this clip in the preview",
-  "cutting.from_timeline": "From timeline"
+  "cutting.from_timeline": "From timeline",
+  "reverser.section_outside": "The section must lie inside the clip, with 'from' before 'to'.",
+  "cutting.how": "How",
+  "rotate_flip.flag_note": ", orientation flag: {deg}° clockwise",
+  "freeze_frame.inside_clip": "The freeze time must be inside the clip (0 - {end}).",
+  "freeze_frame.hold_for_s": "Hold for (s)",
+  "freeze_frame.follows": "follows the playhead",
+  "clip_looper.say_end": "Say where the section ends.",
+  "clip_looper.shorter_than_frame": "The section is shorter than one frame.",
+  "cutting.play_section": "Play the section",
+  "cutting.bar_keys_playhead": ", and . move a frame (Shift: a second)"
 }

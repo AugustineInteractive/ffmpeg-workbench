@@ -42,6 +42,10 @@ PAGES: dict[ToolId, PageSpec] = {
     ToolId.MANUAL_MULTI_SPLITTER: _p(
         "cutting.splitter", "MultiSplitterPage", "cutting/Splitter.qml"
     ),
+    ToolId.ROTATE_AND_FLIP: _p("cutting.rotate_flip", "RotateFlipPage", "cutting/RotateFlip.qml"),
+    ToolId.VIDEO_REVERSER: _p("cutting.reverser", "ReverserPage", "cutting/Reverser.qml"),
+    ToolId.FREEZE_FRAME: _p("cutting.freeze_frame", "FreezeFramePage", "cutting/FreezeFrame.qml"),
+    ToolId.CLIP_LOOPER: _p("cutting.clip_looper", "ClipLooperPage", "cutting/ClipLooper.qml"),
 }
 
 
