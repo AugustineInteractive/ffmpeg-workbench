@@ -137,9 +137,11 @@ class SideBySidePage(Page):
     audioChoices = Property("QVariantList", lambda _s: list(AUDIO.values()), constant=True)  # type: ignore[assignment]
     lengthChoices = Property("QVariantList", lambda _s: list(LENGTH.values()), constant=True)  # type: ignore[assignment]
     speedChoices = Property("QVariantList", lambda _s: SPEEDS, constant=True)  # type: ignore[assignment]
-    layoutCodes = Property(
-        "QVariantMap", lambda _s: {v: k for k, v in LAYOUTS.items()}, constant=True
-    )  # type: ignore[assignment]
+
+    def _g_codes(self) -> dict[str, str]:
+        return {v: k for k, v in LAYOUTS.items()}
+
+    layoutCodes = Property("QVariantMap", _g_codes, constant=True)  # type: ignore[assignment]
 
     # ────────────────────────────────────────────────────────────────────────
     @staticmethod

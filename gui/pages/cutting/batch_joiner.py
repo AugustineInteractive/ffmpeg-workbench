@@ -104,9 +104,11 @@ class BatchJoinerPage(Page):
 
     resChoices = Property("QVariantList", _g_res, constant=True)  # type: ignore[assignment]
     fpsChoices = Property("QVariantList", _g_fps, constant=True)  # type: ignore[assignment]
-    audioChoices = Property(
-        "QVariantList", lambda _s: ["96k", "128k", "192k", "256k", "320k"], constant=True
-    )  # type: ignore[assignment]
+
+    def _g_audio(self) -> list[str]:
+        return ["96k", "128k", "192k", "256k", "320k"]
+
+    audioChoices = Property("QVariantList", _g_audio, constant=True)  # type: ignore[assignment]
 
     @Slot(int)
     def choose(self, index: int) -> None:
