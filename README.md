@@ -222,7 +222,7 @@ Every tool has a screenshot in [Every tool, up close](#every-tool-up-close).
 | ✂ **Cutting room** | Quick Trimmer · Crossfader · Splicer · Batch Joiner · Multi-Splitter · Multi-Clip Sequencer · Scene Detector · Beat Sync Cutter · Smart Reframe · Side-by-Side · Manual Crop · Rotate & Flip · Video Reverser · Freeze Frame · Clip Looper |
 | 📱 **Social & format** | Shortifier (Shorts / TikTok / Reels) · Auto-Cropper · GIF Maker · WebM Maker · Watermarks · Auto-Subtitles · Hard-Subber · Subtitle Converter · Animated Titles · Intro/Outro Maker · Slideshow Maker · Frame Extractor · Contact Sheet · Snapshot · Thumbnail Maker · Chapter Markers · Video Collage · Video Downloader · Webcam Studio · Auto Highlights · Screen Recorder |
 | 🔊 **Audio** | Loudness Normalizer · Voice Isolation · Silence Remover · Audio Mixer · Music Ducker · Audio Replacer · Audio Sync Shifter · The Muter · Audio Dynamics · Voice Changer · TTS Voice-Over · Waveform Editor · Laugh Track Remover · Karaoke Generator · Audio Converter · Audio Extractor · MIDIfier |
-| ⚙ **Transcoder** | Universal Downsizer · Codec Cruncher · HDR to SDR · Tracks & Remux · Compare & Quality · Format Converter · Resolution Scaler (with FSR/NIS/AI upscaling) · Framerate Interpolator · Proxy Generator · Encode Queue · Preset Manager · Media Inspector · Metadata Cleaner · Batch Processor |
+| ⚙ **Transcoder** | Universal Downsizer · Codec Cruncher · HDR to SDR · Tracks & Remux · Compare & Quality · Format Converter · Resolution Scaler (with FSR/NIS/AI upscaling) · Framerate Interpolator · Proxy Generator · Encode Queue · Preset Manager · Media Inspector · Metadata Cleaner · Batch Processor · Watch Folder |
 | 🎨 **Colour & visuals** | Basic Color Corrector · LUT Applicator · Colour Match · Video Scopes · Special Effects · Background Remover · Beauty & Skin · Speed Ramper · Deshaker · Green Screen Keyer · Denoise · Sharpen · Deinterlace · Picture-in-Picture · Privacy Blur · Text Blurrer · Animated Zoom · Transition Studio · Media Generator |
 | 🧩 **My tabs** | Your own tabs, made from blocks - as many as you like |
 | ⚙ **Settings** | FFmpeg · Defaults · Behaviour · Hotkeys · Network · Skins (incl. Light and High Contrast) · Language (34) · Storage · Privacy · System Info · Developer |
@@ -599,7 +599,7 @@ Turn a recording into MIDI notes and play them back with instruments.
 </details>
 
 <details open>
-<summary><b>⚙ Transcoder</b> (14 tools)</summary>
+<summary><b>⚙ Transcoder</b> (15 tools)</summary>
 
 #### Universal Downsizer
 
@@ -684,10 +684,19 @@ anything you want to keep, and add your own tags.
 
 #### Batch Processor
 
-Do the same thing to a whole folder of videos - including any saved preset, or
-fitting every file under a size limit.
+Do the same thing to a whole folder of videos - including any saved preset,
+fitting every file under a size limit, or running any tool with your own preset,
+a job file or one of your custom tabs on every file (each its own job in the
+Encode Queue, named the way you choose).
 
 ![Batch Processor](screenshots/83_batch_processor.png)
+
+#### Watch Folder
+
+Choose a folder and what to do - a tool with one of its presets, a job file or a
+custom tab - and every new file that lands in it is processed automatically:
+files still being copied are waited for, and the originals can be moved into a
+"done" folder. It watches while the app is open.
 </details>
 
 <details open>
@@ -867,6 +876,17 @@ ffmpeg-workbench --cli compress clip.mp4 --size 10MB  # make a video fit Discord
 ffmpeg-workbench --cli subtitles talk.mp4 --burn      # subtitles from speech, burned in
 ffmpeg-workbench --cli hdr-to-sdr IMG_2087.MOV
 ```
+
+Settings saved from any tool as a **job file** (*★ My presets › Save as a job
+file…*) run from a terminal too, on the files the job names or on others:
+
+```sh
+ffmpeg-workbench --job turn.ffwjob                               # the job's own files
+ffmpeg-workbench --job turn.ffwjob --input a.mp4 b.mov --output results/
+```
+
+A job runs in the app itself with its window hidden, so it needs a desktop
+session; progress is printed, and the exit code is 0 when every file was made.
 
 On Windows, use `ffw-cli.bat` in the install folder. [AGENTS.md](AGENTS.md)
 tells AI assistants how to use the app safely: every operation, the rules (it

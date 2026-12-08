@@ -137,6 +137,7 @@ PAGES: Final[Mapping[ToolId, LazyTab]] = {
     ToolId.AUTO_HIGHLIGHTS: _lazy("tabs.social.highlights", "AutoHighlightsTab"),
     ToolId.SCREEN_RECORDER: _lazy("tabs.social.screen_recorder", "ScreenRecorderTab"),
     ToolId.BATCH_PROCESSOR: _lazy("tabs.transcoder.batch", "BatchTab"),
+    ToolId.WATCH_FOLDER: _lazy("tabs.transcoder.watch_folder", "WatchFolderTab"),
     ToolId.SETTINGS: _lazy("tabs.system.settings", "SettingsTab"),
     ToolId.HOME: _lazy("tabs.system.home", "HomeTab"),
     ToolId.START: _lazy("tabs.system.start", "StartTab"),
