@@ -23,10 +23,12 @@ def test_the_page_shows_its_settings(qt):
 def test_a_bad_size_is_explained(qt, media):
     page = qt.open("smart_reframe")
     page.src_row.set(media["h264"])
+    page.src_row.flush()
     page.ow_var.set("lots")
     page.render()
     assert qt.messages("warning")
     page.ow_var.set("1080")
+    qt.pump(0.5)  # the source box settles (its own timer) before the test ends
 
 
 @pytest.mark.ffmpeg
