@@ -71,6 +71,8 @@ def from_uri(text: str, *, windows: bool = sys.platform == "win32") -> str:
     parts = urlsplit(text)
     path = unquote(parts.path)
     host = parts.netloc
+    if len(host) == 2 and host[1] == ":" and host[0].isalpha():
+        return host + path  # file://C:/Clips/a.mp4 (no third slash): a drive, not a share
     if host and host.lower() != "localhost":
         return f"//{host}{path}"
     if windows and len(path) >= 3 and path[0] == "/" and path[2] == ":":

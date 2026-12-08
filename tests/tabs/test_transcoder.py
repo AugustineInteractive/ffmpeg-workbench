@@ -492,7 +492,10 @@ def test_fps_interpolator_makes_a_variable_rate_steady(ui, media, tmp_path):
     ui.pump(0.5)
     assert not tab.steady_row.winfo_ismapped()
     tab.src_row.set(src)
-    ui.pump(0.5)
+    for _ in range(60):  # the frames are read in the background: a slow machine takes a while
+        ui.pump(0.25)
+        if tab.steady_row.winfo_ismapped():
+            break
     assert tab.steady_row.winfo_ismapped()
     assert "30" in tab.steady_btn.cget("text")
     tab.slowmo_var.set(True)

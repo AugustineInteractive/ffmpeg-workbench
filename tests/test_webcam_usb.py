@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import os
 import subprocess
+import sys
 import time
 
 import pytest
@@ -38,15 +39,22 @@ def _usb_camera(sys_root, node: str, port: str, speed: str | None) -> None:
     (links / node).symlink_to(os.path.relpath(video, links))
 
 
+_LINUX_ONLY = pytest.mark.skipif(
+    sys.platform == "win32", reason="a camera's USB speed is read from Linux's /sys"
+)
+
+
 @pytest.mark.parametrize(
     ("speed", "expected"),
     [("480", 480.0), ("5000", 5000.0), ("10000", 10000.0), ("12", 12.0), ("fast", None)],
 )
+@_LINUX_ONLY
 def test_the_usb_speed_is_read_from_the_camera_s_usb_device(tmp_path, speed, expected):
     _usb_camera(tmp_path, "video0", "1-4", speed)
     assert devices.usb_speed("/dev/video0", str(tmp_path)) == expected
 
 
+@_LINUX_ONLY
 def test_no_usb_speed_for_a_camera_that_is_not_usb_or_not_there(tmp_path):
     virtual = tmp_path / "devices" / "virtual" / "video4linux" / "video7"
     virtual.mkdir(parents=True)  # a loopback camera: no device link

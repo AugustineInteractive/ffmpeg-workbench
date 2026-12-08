@@ -49,6 +49,7 @@ def test_an_empty_box_is_preferred(tmp_path):
         ("file:///C:/Clips/a%23b.mp4", True, "C:/Clips/a#b.mp4"),
         ("file://localhost/tmp/x.srt", False, "/tmp/x.srt"),
         ("file://server/share/a.mp4", True, "//server/share/a.mp4"),
+        ("file://D:/a/My%20Clip.mp4", True, "D:/a/My Clip.mp4"),
         ("/plain/path.mp4", False, "/plain/path.mp4"),
         ("file:///home/%C3%A9t%C3%A9.mp4", False, "/home/été.mp4"),
     ],
