@@ -29,5 +29,9 @@ GridLayout {
         id: holder
         spacing: Ui.s2
         Layout.fillWidth: true
+        // side by side, the controls' own minimum would make label + controls the
+        // row's minimum: it could never get narrow enough to stack and would push
+        // the page wider (``stacked`` already goes by what the controls want)
+        Layout.minimumWidth: root.stacked ? -1 : 0
     }
 }
