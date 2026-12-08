@@ -17,53 +17,17 @@ from tkinter import ttk
 
 from core import ass
 from core import timeline as tl
-from core.i18n import Labels, t_or
+from core import timeline_fields as tf
+from core.i18n import t_or
 from core.ops import fxlab as fl
 from core.scaling import px
 from tabs.kit.effect_lab import CHOICES, NAMES, PARAMS
 from tabs.kit.keyframes import KeyframePanel, NumberField
 from tabs.kit.widgets import ColourButton
 
-#: (attribute, label, low, high) of the number boxes, by what they apply to
-_TIMING = (NumberField("start", "Starts at (s):", 0.0, 36000.0),)
-_SOURCE = (
-    NumberField("src_in", "From (s, in the source):", 0.0, 36000.0),
-    NumberField("src_out", "To (s, 0 = the end):", 0.0, 36000.0),
-    NumberField("speed", "Speed (×):", 0.1, 16.0),
-    NumberField("volume", "Volume (1 = as it is):", 0.0, 4.0),
-)
-_LENGTH = (NumberField("length", "Length (s):", 0.1, 36000.0),)
-_FADES = (
-    NumberField("fade_in", "Fade in (s):", 0.0, 60.0),
-    NumberField("fade_out", "Fade out (s):", 0.0, 60.0),
-)
-_PLACE = (
-    NumberField("size", "Size (% of the width):", 1.0, 200.0),
-    NumberField("x", "Centre - across (%):", -50.0, 150.0),
-    NumberField("y", "Centre - down (%):", -50.0, 150.0),
-    NumberField("opacity", "Opacity (0-1):", 0.0, 1.0),
-)
-_TEXT_PLACE = tuple(f for f in _PLACE if f.attr != "size")
-#: the boxes' names, translated (the tables above keep the English)
-FIELD_NAMES = Labels(
-    "timeline.field",
-    {
-        "start": "Starts at (s):",
-        "src_in": "From (s, in the source):",
-        "src_out": "To (s, 0 = the end):",
-        "speed": "Speed (×):",
-        "volume": "Volume (1 = as it is):",
-        "length": "Length (s):",
-        "fade_in": "Fade in (s):",
-        "fade_out": "Fade out (s):",
-        "size": "Size (% of the width):",
-        "x": "Centre - across (%):",
-        "y": "Centre - down (%):",
-        "opacity": "Opacity (0-1):",
-        "crossfade": "Crossfade in (s):",
-        "font_size": "Text size:",
-    },
-)
+_TIMING, _SOURCE, _LENGTH, _FADES = tf.TIMING, tf.SOURCE, tf.LENGTH, tf.FADES
+_PLACE, _TEXT_PLACE = tf.PLACE, tf.TEXT_PLACE
+FIELD_NAMES = tf.FIELD_NAMES
 
 
 class ClipInspector(tk.Frame):
@@ -117,7 +81,7 @@ class ClipInspector(tk.Frame):
 
     # ── controls ─────────────────────────────────────────────────────────────
 
-    def _numbers(self, fields: tuple[NumberField, ...], row: int) -> int:
+    def _numbers(self, fields: tuple[NumberField | tf.NumberField, ...], row: int) -> int:
         assert self.clip is not None
         for attr, label, lo, hi in fields:
             var = tk.StringVar(value=f"{getattr(self.clip, attr):g}")
