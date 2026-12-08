@@ -77,6 +77,7 @@ PageView {
                         Layout.preferredWidth: root.cell
                         Layout.maximumWidth: root.cell
                         Layout.fillWidth: true
+                        Layout.fillHeight: true
                         tool: modelData
                         onActivated: modelData.new ? newTab.open() : root.page.openTool(modelData.key)
                         onStarred: root.page.toggleFavourite(modelData.key)
