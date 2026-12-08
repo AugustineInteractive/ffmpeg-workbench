@@ -30,5 +30,6 @@
   "sequencer.col_clip": "Clip",
   "sequencer.col_length": "Length",
   "sequencer.apply_trim": "Use this trim",
-  "sequencer.add": "Add"
+  "sequencer.add": "Add",
+  "beat_sync.beats_word": "beats"
 }
