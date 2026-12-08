@@ -42,6 +42,7 @@ PAGES: dict[ToolId, PageSpec] = {
     ),
     ToolId.COLOUR_MATCH: _p("visuals.color_match", "ColourMatchPage", "visuals/ColorMatch.qml"),
     ToolId.DESHAKER: _p("visuals.deshaker", "DeshakerPage", "visuals/Deshaker.qml"),
+    ToolId.MEDIA_GENERATOR: _p("visuals.media_gen", "MediaGeneratorPage", "visuals/MediaGen.qml"),
     ToolId.LUT_APPLICATOR: _p("visuals.lut", "LUTApplicatorPage", "visuals/Lut.qml"),
 }
 
