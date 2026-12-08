@@ -3,7 +3,9 @@ size, no text is cut short and nothing runs past the page's right edge (the page
 scrolls down, never sideways).
 
 Each language is checked in a process of its own, started in that language as the
-app would be (pages keep some translated text from when they're first loaded)."""
+app would be (pages keep some translated text from when they're first loaded), with
+the system's own font and with DejaVu Sans (wide, and the default on many Linux
+systems)."""
 
 from __future__ import annotations
 
@@ -33,6 +35,11 @@ _SCAN = textwrap.dedent("""
     from gui import registry
     qt = QtHarness.instance()
     ui.install(qt.window.loop)
+    if {font!r}:
+        from PySide6.QtGui import QFont, QGuiApplication
+        f = QGuiApplication.font()
+        f.setFamily({font!r})
+        QGuiApplication.setFont(f)
     qt.root.setWidth(980)
     qt.root.setHeight(700)
 
@@ -69,13 +76,25 @@ _SCAN = textwrap.dedent("""
 """)
 
 
+def _has_font(family: str) -> bool:
+    import shutil
+
+    if not shutil.which("fc-list"):
+        return False
+    out = subprocess.run(["fc-list", ":family"], capture_output=True, text=True).stdout
+    return any(family in line for line in out.splitlines())
+
+
+@pytest.mark.parametrize("font", ["", "DejaVu Sans"])
 @pytest.mark.parametrize("lang", ["de_DE", "ar_MSA"])
-def test_every_page_fits(lang, tmp_path):
+def test_every_page_fits(lang, font, tmp_path):
+    if font and not _has_font(font):
+        pytest.skip(f"{font} is not installed")
     env = dict(os.environ)
     for key in ("CONFIG", "DATA", "CACHE", "LOG"):
         env[f"CROSSFADER_{key}_DIR"] = str(tmp_path / key.lower())
     res = subprocess.run(
-        [sys.executable, "-c", _SCAN.format(root=ROOT, lang=lang)],
+        [sys.executable, "-c", _SCAN.format(root=ROOT, lang=lang, font=font)],
         capture_output=True, text=True, timeout=900, env=env, cwd=ROOT,
     )  # fmt: skip
     line = [ln for ln in res.stdout.splitlines() if ln.startswith("RESULT ")]
@@ -86,4 +105,6 @@ def test_every_page_fits(lang, tmp_path):
         for tool, bad in found.items()
     }
     problems = {k: v for k, v in problems.items() if v}
-    assert not problems, f"in {lang}:\n" + "\n".join(f"{k}: {v[:5]}" for k, v in problems.items())
+    assert not problems, f"in {lang} ({font or 'system font'}):\n" + "\n".join(
+        f"{k}: {v[:5]}" for k, v in problems.items()
+    )

@@ -5518,5 +5518,10 @@
   "effects.nothing_found": "Cap efecte no coincideix amb el que heu escrit.",
   "effects.effects": "Efectes",
   "green_key.eyedropper": "Agafa-ho de la imatge",
-  "pip.until": "fins a"
+  "pip.until": "fins a",
+  "toolinfo.timeline": "Edita un vídeo sencer en pistes: clips, imatges, títols, música, efectes i transicions.",
+  "toolinfo.webcam": "Enregistra't amb la càmera web amb efectes en directe, adhesius que et segueixen la cara, pantalla verda, canviador de veu i vídeos per acompanyar.",
+  "toolinfo.highlights": "Troba els millors moments d'un vídeo llarg (rialles, aclamacions, converses animades, acció) i converteix-los en vídeos curts.",
+  "toolinfo.watch_folder": "Cada fitxer nou que arriba a una carpeta es processa automàticament mentre l'aplicació és oberta.",
+  "toolinfo.bg_remove": "Retalla una persona o el subjecte principal, sense pantalla verda, i fes el fons transparent o substitueix-lo."
 }

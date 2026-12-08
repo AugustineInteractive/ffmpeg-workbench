@@ -5518,5 +5518,10 @@
   "effects.nothing_found": "Aucun effet ne correspond à votre saisie.",
   "effects.effects": "Effets",
   "green_key.eyedropper": "Prélever dans l'image",
-  "pip.until": "jusqu'à"
+  "pip.until": "jusqu'à",
+  "toolinfo.timeline": "Montez une vidéo entière sur des pistes : clips, images, titres, musique, effets et transitions.",
+  "toolinfo.webcam": "Filmez-vous avec la webcam, avec des effets en direct, des autocollants qui suivent votre visage, un fond vert, un changeur de voix et des vidéos en accompagnement.",
+  "toolinfo.highlights": "Trouvez les meilleurs moments d'une longue vidéo - rires, acclamations, discussions animées, action - et transformez-les en shorts.",
+  "toolinfo.watch_folder": "Chaque nouveau fichier déposé dans un dossier est traité automatiquement, tant que l'application est ouverte.",
+  "toolinfo.bg_remove": "Détourez une personne ou le sujet principal - sans fond vert - et rendez l'arrière-plan transparent ou remplacez-le."
 }

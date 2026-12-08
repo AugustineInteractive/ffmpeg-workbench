@@ -5518,5 +5518,10 @@
   "effects.nothing_found": "Ingen effekt passer til det du skrev.",
   "effects.effects": "Effekter",
   "green_key.eyedropper": "Velg fra bildet",
-  "pip.until": "til"
+  "pip.until": "til",
+  "toolinfo.timeline": "Rediger en hel video på spor: klipp, bilder, titler, musikk, effekter og overganger.",
+  "toolinfo.webcam": "Ta opp deg selv med webkameraet med direkteeffekter, ansiktsklistremerker som følger deg, green screen, stemmeforvrenger og videoer å spille sammen med.",
+  "toolinfo.highlights": "Finn de beste øyeblikkene i en lang video – latter, jubel, livlig prat, action – og gjør dem om til korte klipp.",
+  "toolinfo.watch_folder": "Hver ny fil som havner i en mappe, behandles automatisk mens appen er åpen.",
+  "toolinfo.bg_remove": "Klipp ut en person eller hovedmotivet – ingen green screen nødvendig – og gjør bakgrunnen gjennomsiktig eller bytt den ut."
 }

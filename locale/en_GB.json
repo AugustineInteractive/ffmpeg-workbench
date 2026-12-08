@@ -5518,5 +5518,10 @@
   "effects.nothing_found": "No effect matches what you typed.",
   "effects.effects": "Effects",
   "green_key.eyedropper": "Pick from the picture",
-  "pip.until": "until"
+  "pip.until": "until",
+  "toolinfo.timeline": "Edit a whole video on tracks: clips, pictures, titles, music, effects and transitions.",
+  "toolinfo.webcam": "Record yourself from the webcam with live effects, face stickers that follow you, green screen, a voice changer and videos to play along with.",
+  "toolinfo.highlights": "Find the best moments of a long video - laughs, cheers, lively talk, action - and turn them into shorts.",
+  "toolinfo.watch_folder": "Every new file that lands in a folder is processed automatically, while the app is open.",
+  "toolinfo.bg_remove": "Cut out a person or the main subject - no green screen needed - and make the background see-through or replace it."
 }

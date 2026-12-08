@@ -5518,5 +5518,10 @@
   "effects.nothing_found": "Geen effect komt overeen met wat je typte.",
   "effects.effects": "Effecten",
   "green_key.eyedropper": "Uit het beeld kiezen",
-  "pip.until": "tot"
+  "pip.until": "tot",
+  "toolinfo.timeline": "Een hele video op sporen bewerken: clips, afbeeldingen, titels, muziek, effecten en overgangen.",
+  "toolinfo.webcam": "Jezelf opnemen met de webcam, met live-effecten, gezichtsstickers die je volgen, greenscreen, stemvervormer en video's om mee te spelen.",
+  "toolinfo.highlights": "De beste momenten van een lange video vinden - gelach, gejuich, levendige gesprekken, actie - en er shorts van maken.",
+  "toolinfo.watch_folder": "Elk nieuw bestand dat in een map belandt, wordt automatisch verwerkt zolang de app open is.",
+  "toolinfo.bg_remove": "Een persoon of het hoofdonderwerp uitknippen - zonder greenscreen - en de achtergrond doorzichtig maken of vervangen."
 }

@@ -5518,5 +5518,10 @@
   "effects.nothing_found": "Hakuna athari inayolingana na ulichoandika.",
   "effects.effects": "Athari",
   "green_key.eyedropper": "Chagua kutoka kwenye picha",
-  "pip.until": "hadi"
+  "pip.until": "hadi",
+  "toolinfo.timeline": "Hariri video nzima kwenye nyimbo: klipu, picha, vichwa, muziki, athari na mipito.",
+  "toolinfo.webcam": "Jirekodi kutoka kwenye kamera ya wavuti ukiwa na athari za moja kwa moja, vibandiko vya uso vinavyokufuata, skrini ya kijani, kibadilisha sauti na video za kucheza pamoja nazo.",
+  "toolinfo.highlights": "Tafuta nyakati bora za video ndefu - vicheko, shangwe, mazungumzo changamfu, harakati - na uzigeuze kuwa video fupi.",
+  "toolinfo.watch_folder": "Kila faili mpya inayoingia kwenye folda huchakatwa kiotomatiki, wakati programu iko wazi.",
+  "toolinfo.bg_remove": "Kata mtu au kitu kikuu - hakuna haja ya skrini ya kijani - na ufanye mandharinyuma isionekane au uibadilishe."
 }

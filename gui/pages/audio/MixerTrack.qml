@@ -50,7 +50,7 @@ Rectangle {
                 font.pixelSize: Ui.textSmall
             }
             Button { iconName: "folder-open"; onClicked: root.track.browse(); B.ToolTip.text: qsTr("btn.browse") }
-            Choice { variable: root.v ? root.v.type : null; model: root.types; Layout.maximumWidth: Math.max(140, root.width * 0.3) }
+            Choice { variable: root.v ? root.v.type : null; model: root.types }
         }
         GridLayout {
             Layout.fillWidth: true

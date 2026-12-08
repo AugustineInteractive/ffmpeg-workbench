@@ -5518,5 +5518,10 @@
   "effects.nothing_found": "Egyik effekt sem felel meg a beírtaknak.",
   "effects.effects": "Effektek",
   "green_key.eyedropper": "Választás a képről",
-  "pip.until": "eddig"
+  "pip.until": "eddig",
+  "toolinfo.timeline": "Egy teljes videó szerkesztése sávokon: klipek, képek, feliratok, zene, effektek és átmenetek.",
+  "toolinfo.webcam": "Felvétel saját magunkról a webkamerával élő effektekkel, követő arcmatricákkal, zöld háttérrel, hangváltóval és videókkal, amelyekhez együtt játszhatunk.",
+  "toolinfo.highlights": "Egy hosszú videó legjobb pillanatainak megkeresése – nevetés, ujjongás, élénk beszélgetés, akció – és rövid videók készítése belőlük.",
+  "toolinfo.watch_folder": "Minden új fájlt, amely egy mappába kerül, az alkalmazás automatikusan feldolgoz, amíg nyitva van.",
+  "toolinfo.bg_remove": "Egy személy vagy a fő téma kivágása – zöld háttér nélkül – és a háttér átlátszóvá tétele vagy cseréje."
 }

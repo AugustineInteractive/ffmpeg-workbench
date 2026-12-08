@@ -5518,5 +5518,10 @@
   "effects.nothing_found": "Ingen effekt matchar det du skrev.",
   "effects.effects": "Effekter",
   "green_key.eyedropper": "Välj från bilden",
-  "pip.until": "till"
+  "pip.until": "till",
+  "toolinfo.timeline": "Redigera en hel video på spår: klipp, bilder, titlar, musik, effekter och övergångar.",
+  "toolinfo.webcam": "Spela in dig själv med webbkameran med liveeffekter, ansiktsdekaler som följer dig, green screen, röstförändrare och videor att spela med till.",
+  "toolinfo.highlights": "Hitta de bästa ögonblicken i en lång video - skratt, jubel, livligt prat, action - och gör korta klipp av dem.",
+  "toolinfo.watch_folder": "Varje ny fil som hamnar i en mapp bearbetas automatiskt medan appen är öppen.",
+  "toolinfo.bg_remove": "Klipp ut en person eller huvudmotivet - ingen green screen behövs - och gör bakgrunden genomskinlig eller byt ut den."
 }

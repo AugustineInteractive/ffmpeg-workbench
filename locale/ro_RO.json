@@ -5518,5 +5518,10 @@
   "effects.nothing_found": "Niciun efect nu se potrivește cu ce ați scris.",
   "effects.effects": "Efecte",
   "green_key.eyedropper": "Alege din imagine",
-  "pip.until": "până la"
+  "pip.until": "până la",
+  "toolinfo.timeline": "Editați un videoclip întreg pe piste: clipuri, imagini, titluri, muzică, efecte și tranziții.",
+  "toolinfo.webcam": "Înregistrați-vă cu camera web, cu efecte live, stickere care vă urmăresc fața, ecran verde, modificator de voce și videoclipuri pe care să le acompaniați.",
+  "toolinfo.highlights": "Găsiți cele mai bune momente dintr-un videoclip lung - râsete, ovații, discuții animate, acțiune - și transformați-le în shorts.",
+  "toolinfo.watch_folder": "Fiecare fișier nou care ajunge într-un folder este procesat automat, cât timp aplicația este deschisă.",
+  "toolinfo.bg_remove": "Decupați o persoană sau subiectul principal - fără ecran verde - și faceți fundalul transparent sau înlocuiți-l."
 }

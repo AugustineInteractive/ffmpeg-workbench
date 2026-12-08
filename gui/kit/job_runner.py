@@ -212,7 +212,7 @@ class PageHost:
             ("confirm_output", confirm_output),
             ("enqueue_render", enqueue_render),
         ):
-            object.__setattr__(page, attr, fn)
+            setattr(page, attr, fn)  # (object.__setattr__ is refused on Qt objects before 3.14)
 
     def _boxes(self) -> list[FileBox]:
         return [v for v in vars(self.page).values() if isinstance(v, FileBox)]

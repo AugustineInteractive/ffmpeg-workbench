@@ -39,7 +39,7 @@ PageView {
                     id: row
                     required property var modelData
                     width: ListView.view.width
-                    height: 44
+                    height: Math.max(44, words.implicitHeight + 12)  // as tall as its words
                     radius: Ui.radiusSmall - 2
                     color: modelData.selected ? Skin.c.accentSoft : (hover.hovered ? Skin.c.cardHover : "transparent")
                     HoverHandler { id: hover }
@@ -54,10 +54,11 @@ PageView {
                         spacing: Ui.s3
                         Icon { name: row.modelData.builtin ? "lock" : "bookmark"; size: 14; color: Skin.c.textDim }
                         ColumnLayout {
+                            id: words
                             Layout.fillWidth: true
                             spacing: 1
-                            Text { text: row.modelData.name; color: row.modelData.builtin ? Skin.c.textDim : Skin.c.text; font.pixelSize: Ui.text; elide: Text.ElideRight; Layout.fillWidth: true }
-                            Text { text: row.modelData.description; visible: text !== ""; color: Skin.c.textDim; font.pixelSize: Ui.textSmall; elide: Text.ElideRight; Layout.fillWidth: true }
+                            Text { text: row.modelData.name; color: row.modelData.builtin ? Skin.c.textDim : Skin.c.text; font.pixelSize: Ui.text; wrapMode: Text.Wrap; Layout.fillWidth: true }
+                            Text { text: row.modelData.description; visible: text !== ""; color: Skin.c.textDim; font.pixelSize: Ui.textSmall; wrapMode: Text.Wrap; Layout.fillWidth: true }
                         }
                         Text { text: row.modelData.category; color: Skin.c.textDim; font.pixelSize: Ui.textSmall }
                     }

@@ -15,6 +15,7 @@ pytestmark = [pytest.mark.qt]
 
 
 def _moments():
+    pytest.importorskip("numpy")  # (core.ops.highlights needs it; not installed for 3.11 on CI)
     from core.ops.highlights import Highlight
 
     return [

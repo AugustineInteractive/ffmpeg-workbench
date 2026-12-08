@@ -5518,5 +5518,10 @@
   "effects.nothing_found": "Ningún efecto coincide con lo que ha escrito.",
   "effects.effects": "Efectos",
   "green_key.eyedropper": "Tomar de la imagen",
-  "pip.until": "hasta"
+  "pip.until": "hasta",
+  "toolinfo.timeline": "Edite un vídeo completo en pistas: clips, imágenes, títulos, música, efectos y transiciones.",
+  "toolinfo.webcam": "Grábese con la webcam con efectos en directo, pegatinas faciales que le siguen, pantalla verde, un cambiador de voz y vídeos para acompañar.",
+  "toolinfo.highlights": "Encuentre los mejores momentos de un vídeo largo - risas, vítores, charla animada, acción - y conviértalos en shorts.",
+  "toolinfo.watch_folder": "Cada archivo nuevo que llega a una carpeta se procesa automáticamente mientras la aplicación está abierta.",
+  "toolinfo.bg_remove": "Recorte a una persona o al sujeto principal - sin pantalla verde - y haga el fondo transparente o sustitúyalo."
 }

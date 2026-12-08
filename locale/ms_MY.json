@@ -5518,5 +5518,10 @@
   "effects.nothing_found": "Tiada kesan yang sepadan dengan apa yang anda taip.",
   "effects.effects": "Kesan",
   "green_key.eyedropper": "Ambil daripada gambar",
-  "pip.until": "hingga"
+  "pip.until": "hingga",
+  "toolinfo.timeline": "Sunting keseluruhan video pada trek: klip, gambar, tajuk, muzik, kesan dan peralihan.",
+  "toolinfo.webcam": "Rakam diri anda dari kamera web dengan kesan langsung, pelekat muka yang mengikut anda, skrin hijau, pengubah suara dan video untuk dimainkan bersama.",
+  "toolinfo.highlights": "Cari detik terbaik dalam video panjang - gelak ketawa, sorakan, perbualan rancak, aksi - dan jadikannya video pendek.",
+  "toolinfo.watch_folder": "Setiap fail baharu yang masuk ke dalam folder diproses secara automatik, semasa aplikasi dibuka.",
+  "toolinfo.bg_remove": "Asingkan orang atau subjek utama - tanpa skrin hijau - dan jadikan latar belakang lut sinar atau gantikannya."
 }

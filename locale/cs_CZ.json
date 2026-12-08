@@ -5518,5 +5518,10 @@
   "effects.nothing_found": "Napsanému textu neodpovídá žádný efekt.",
   "effects.effects": "Efekty",
   "green_key.eyedropper": "Vybrat z obrazu",
-  "pip.until": "do"
+  "pip.until": "do",
+  "toolinfo.timeline": "Stříhejte celé video ve stopách: klipy, obrázky, titulky, hudba, efekty a přechody.",
+  "toolinfo.webcam": "Natáčejte se webkamerou s živými efekty, nálepkami na obličej, které vás sledují, zeleným pozadím, změnou hlasu a videi, ke kterým můžete hrát.",
+  "toolinfo.highlights": "Najděte nejlepší okamžiky dlouhého videa – smích, jásot, živý rozhovor, akci – a udělejte z nich krátká videa.",
+  "toolinfo.watch_folder": "Každý nový soubor, který se objeví ve složce, se automaticky zpracuje, dokud je aplikace otevřená.",
+  "toolinfo.bg_remove": "Vystřihněte osobu nebo hlavní objekt – bez zeleného pozadí – a pozadí zprůhledněte, nebo ho nahraďte."
 }

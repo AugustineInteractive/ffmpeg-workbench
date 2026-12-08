@@ -5518,5 +5518,10 @@
   "effects.nothing_found": "입력한 내용과 일치하는 효과가 없습니다.",
   "effects.effects": "효과",
   "green_key.eyedropper": "화면에서 고르기",
-  "pip.until": "~"
+  "pip.until": "~",
+  "toolinfo.timeline": "트랙 위에서 영상 전체를 편집 - 클립, 사진, 제목, 음악, 효과, 전환.",
+  "toolinfo.webcam": "웹캠으로 나를 녹화 - 실시간 효과, 얼굴을 따라다니는 스티커, 그린 스크린, 음성 변조, 함께 틀어 놓을 영상까지.",
+  "toolinfo.highlights": "긴 영상에서 가장 좋은 순간을 찾아 - 웃음, 환호, 활기찬 대화, 액션 - 쇼츠로 만들기.",
+  "toolinfo.watch_folder": "앱이 열려 있는 동안 폴더에 들어오는 새 파일을 모두 자동으로 처리.",
+  "toolinfo.bg_remove": "사람이나 주요 피사체를 오려내기 - 그린 스크린 필요 없음 - 배경을 투명하게 하거나 바꾸기."
 }

@@ -5518,5 +5518,10 @@
   "effects.nothing_found": "Walang effect na tumutugma sa tinype mo.",
   "effects.effects": "Mga effect",
   "green_key.eyedropper": "Pumili mula sa larawan",
-  "pip.until": "hanggang"
+  "pip.until": "hanggang",
+  "toolinfo.timeline": "I-edit ang buong video sa mga track: mga clip, larawan, title, musika, effect at transition.",
+  "toolinfo.webcam": "I-record ang sarili mo mula sa webcam na may live effect, mga face sticker na sumusunod sa iyo, green screen, voice changer at mga video na kasabay mong ipe-play.",
+  "toolinfo.highlights": "Hanapin ang pinakamagagandang sandali ng mahabang video - tawanan, hiyawan, masiglang usapan, aksyon - at gawin itong mga short.",
+  "toolinfo.watch_folder": "Awtomatikong pinoproseso ang bawat bagong file na pumapasok sa isang folder, habang bukas ang app.",
+  "toolinfo.bg_remove": "Ihiwalay ang tao o ang pangunahing subject - hindi kailangan ng green screen - at gawing see-through ang background o palitan ito."
 }

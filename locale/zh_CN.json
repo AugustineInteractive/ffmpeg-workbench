@@ -5518,5 +5518,10 @@
   "effects.nothing_found": "没有与你输入的内容匹配的效果。",
   "effects.effects": "效果",
   "green_key.eyedropper": "从画面中选取",
-  "pip.until": "至"
+  "pip.until": "至",
+  "toolinfo.timeline": "在轨道上剪辑整段视频：片段、图片、标题、音乐、效果和转场。",
+  "toolinfo.webcam": "用摄像头录制自己，带实时效果、跟随人脸的贴纸、绿幕、变声器，还能跟着视频一起录。",
+  "toolinfo.highlights": "找出长视频中最精彩的时刻 - 笑声、欢呼、热烈的对话、动作场面 - 并把它们做成短视频。",
+  "toolinfo.watch_folder": "应用打开时，放进文件夹的每个新文件都会被自动处理。",
+  "toolinfo.bg_remove": "抠出人物或主体 - 无需绿幕 - 让背景变透明或替换掉。"
 }

@@ -5518,5 +5518,10 @@
   "effects.nothing_found": "Kein Effekt passt zu Ihrer Eingabe.",
   "effects.effects": "Effekte",
   "green_key.eyedropper": "Aus dem Bild aufnehmen",
-  "pip.until": "bis"
+  "pip.until": "bis",
+  "toolinfo.timeline": "Ein ganzes Video auf Spuren bearbeiten: Clips, Bilder, Titel, Musik, Effekte und Übergänge.",
+  "toolinfo.webcam": "Sich selbst mit der Webcam aufnehmen - mit Live-Effekten, Gesichts-Stickern, die Ihnen folgen, Greenscreen, Stimmverzerrer und Videos zum Mitspielen.",
+  "toolinfo.highlights": "Die besten Momente eines langen Videos finden - Lacher, Jubel, lebhafte Gespräche, Action - und daraus Shorts machen.",
+  "toolinfo.watch_folder": "Jede neue Datei, die in einem Ordner landet, wird automatisch verarbeitet, solange die App geöffnet ist.",
+  "toolinfo.bg_remove": "Eine Person oder das Hauptmotiv freistellen - ganz ohne Greenscreen - und den Hintergrund durchsichtig machen oder ersetzen."
 }

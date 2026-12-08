@@ -34,7 +34,7 @@ Card {
                 color: root.isNew ? Skin.c.accent : Skin.c.text
                 font.pixelSize: Ui.text
                 font.weight: Font.DemiBold
-                elide: Text.ElideRight
+                wrapMode: Text.WrapAtWordBoundaryOrAnywhere  // a long name wraps, never cut short
                 Layout.fillWidth: true
             }
             Text {

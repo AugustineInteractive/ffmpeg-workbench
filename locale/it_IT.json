@@ -5518,5 +5518,10 @@
   "effects.nothing_found": "Nessun effetto corrisponde a ciò che hai scritto.",
   "effects.effects": "Effetti",
   "green_key.eyedropper": "Preleva dall'immagine",
-  "pip.until": "fino a"
+  "pip.until": "fino a",
+  "toolinfo.timeline": "Monta un video intero su tracce: clip, immagini, titoli, musica, effetti e transizioni.",
+  "toolinfo.webcam": "Registrati con la webcam con effetti dal vivo, adesivi che seguono il tuo viso, green screen, modificatore di voce e video da accompagnare.",
+  "toolinfo.highlights": "Trova i momenti migliori di un video lungo - risate, applausi, conversazioni vivaci, azione - e trasformali in short.",
+  "toolinfo.watch_folder": "Ogni nuovo file che arriva in una cartella viene elaborato automaticamente, finché l'app è aperta.",
+  "toolinfo.bg_remove": "Scontorna una persona o il soggetto principale - senza green screen - e rendi lo sfondo trasparente o sostituiscilo."
 }

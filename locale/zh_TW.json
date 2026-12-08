@@ -5518,5 +5518,10 @@
   "effects.nothing_found": "沒有符合你輸入內容的效果。",
   "effects.effects": "效果",
   "green_key.eyedropper": "從畫面中挑選",
-  "pip.until": "至"
+  "pip.until": "至",
+  "toolinfo.timeline": "在軌道上剪輯整部影片：片段、圖片、標題、音樂、效果與轉場。",
+  "toolinfo.webcam": "用網路攝影機錄下自己，搭配即時效果、跟著臉移動的貼圖、綠幕、變聲器，還能邊播影片邊錄。",
+  "toolinfo.highlights": "找出長影片中最精彩的時刻 - 笑聲、歡呼、熱烈的對話、動作場面 - 並做成短影片。",
+  "toolinfo.watch_folder": "應用程式開啟時，放進資料夾的每個新檔案都會自動處理。",
+  "toolinfo.bg_remove": "去背人物或主體 - 不需要綠幕 - 讓背景變透明或換掉。"
 }

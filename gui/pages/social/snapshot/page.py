@@ -152,7 +152,10 @@ class SnapshotPage(Page):
 
     # ── Loading ───────────────────────────────────────────────────────
     def _loaded_from_row(self, path: str) -> None:
-        self.load_file(path)
+        # (load_file fills the box itself, which calls back here a moment later:
+        # loading the same file again would send the picture back to its start)
+        if path != self.file_path:
+            self.load_file(path)
 
     def load_file(self, path: str) -> bool:
         info = ff.try_probe(path) if path else None

@@ -5518,5 +5518,10 @@
   "effects.nothing_found": "Mikään tehoste ei vastaa kirjoittamaasi.",
   "effects.effects": "Tehosteet",
   "green_key.eyedropper": "Poimi kuvasta",
-  "pip.until": "–"
+  "pip.until": "–",
+  "toolinfo.timeline": "Muokkaa kokonaista videota raidoilla: leikkeet, kuvat, otsikot, musiikki, tehosteet ja siirtymät.",
+  "toolinfo.webcam": "Kuvaa itseäsi verkkokameralla livetehosteiden, sinua seuraavien kasvotarrojen, vihreän taustan, äänenmuuntimen ja mukana soitettavien videoiden kanssa.",
+  "toolinfo.highlights": "Löydä pitkän videon parhaat hetket - naurut, hurraukset, vilkas puhe, toiminta - ja tee niistä lyhyitä videoita.",
+  "toolinfo.watch_folder": "Jokainen kansioon saapuva uusi tiedosto käsitellään automaattisesti, kun sovellus on auki.",
+  "toolinfo.bg_remove": "Leikkaa irti ihminen tai pääkohde - vihreää taustaa ei tarvita - ja tee taustasta läpinäkyvä tai vaihda se."
 }

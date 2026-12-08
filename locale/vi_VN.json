@@ -5518,5 +5518,10 @@
   "effects.nothing_found": "Không có hiệu ứng nào khớp với nội dung bạn gõ.",
   "effects.effects": "Hiệu ứng",
   "green_key.eyedropper": "Chọn từ hình",
-  "pip.until": "đến"
+  "pip.until": "đến",
+  "toolinfo.timeline": "Dựng cả một video trên các rãnh: clip, hình ảnh, tiêu đề, nhạc, hiệu ứng và chuyển cảnh.",
+  "toolinfo.webcam": "Quay chính bạn bằng webcam với hiệu ứng trực tiếp, nhãn dán bám theo khuôn mặt, màn xanh, bộ đổi giọng và video để phát kèm.",
+  "toolinfo.highlights": "Tìm những khoảnh khắc hay nhất của một video dài - tiếng cười, tiếng reo hò, trò chuyện sôi nổi, pha hành động - và biến chúng thành video ngắn.",
+  "toolinfo.watch_folder": "Mọi tệp mới được đưa vào thư mục đều được xử lý tự động, trong lúc ứng dụng đang mở.",
+  "toolinfo.bg_remove": "Tách người hoặc chủ thể chính - không cần màn xanh - rồi làm nền trong suốt hoặc thay nền khác."
 }

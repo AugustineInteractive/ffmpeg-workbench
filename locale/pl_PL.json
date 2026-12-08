@@ -5518,5 +5518,10 @@
   "effects.nothing_found": "Żaden efekt nie pasuje do wpisanego tekstu.",
   "effects.effects": "Efekty",
   "green_key.eyedropper": "Pobierz z obrazu",
-  "pip.until": "do"
+  "pip.until": "do",
+  "toolinfo.timeline": "Montuj całe wideo na ścieżkach: klipy, zdjęcia, napisy, muzyka, efekty i przejścia.",
+  "toolinfo.webcam": "Nagrywaj siebie kamerą z efektami na żywo, naklejkami na twarz, które podążają za Tobą, green screenem, zmieniaczem głosu i filmami do wspólnego odtwarzania.",
+  "toolinfo.highlights": "Znajdź najlepsze momenty długiego wideo - śmiech, wiwaty, ożywioną rozmowę, akcję - i zrób z nich krótkie filmy.",
+  "toolinfo.watch_folder": "Każdy nowy plik, który trafi do folderu, jest przetwarzany automatycznie, gdy aplikacja jest otwarta.",
+  "toolinfo.bg_remove": "Wytnij osobę lub główny obiekt - bez green screenu - i zrób tło przezroczyste albo je zastąp."
 }

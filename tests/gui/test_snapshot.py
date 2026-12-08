@@ -149,3 +149,15 @@ def test_sharpest_nearby_moves_to_a_sharp_frame(qt, mostly_blurred):
     page.findSharpest()  # already there
     qt.wait_for(lambda: not page.busy["sharp"], 60)
     assert "already" in page.texts["result"]
+
+
+@pytest.mark.ffmpeg
+def test_a_loaded_file_keeps_its_place_when_the_box_catches_up(qt, mostly_blurred):
+    """load_file fills the file box, which reports the file a moment later: that
+    must not load it again (it sent the picture back to the first frame)."""
+    page = qt.open("snapshot")
+    assert page.load_file(mostly_blurred)
+    for _ in range(10):
+        page.step(1, 0)
+    qt.pump(0.8)  # past the box's pause
+    assert page._frame() == 10

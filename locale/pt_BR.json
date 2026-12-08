@@ -5518,5 +5518,10 @@
   "effects.nothing_found": "Nenhum efeito corresponde ao que você digitou.",
   "effects.effects": "Efeitos",
   "green_key.eyedropper": "Pegar da imagem",
-  "pip.until": "até"
+  "pip.until": "até",
+  "toolinfo.timeline": "Edite um vídeo inteiro em faixas: clipes, imagens, títulos, música, efeitos e transições.",
+  "toolinfo.webcam": "Grave a si mesmo pela webcam com efeitos ao vivo, adesivos que seguem seu rosto, tela verde, modificador de voz e vídeos para acompanhar.",
+  "toolinfo.highlights": "Encontre os melhores momentos de um vídeo longo - risadas, aplausos, conversa animada, ação - e transforme-os em shorts.",
+  "toolinfo.watch_folder": "Todo arquivo novo que chega a uma pasta é processado automaticamente, enquanto o app está aberto.",
+  "toolinfo.bg_remove": "Recorte uma pessoa ou o objeto principal - sem precisar de tela verde - e deixe o fundo transparente ou substitua-o."
 }

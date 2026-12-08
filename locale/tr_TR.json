@@ -5518,5 +5518,10 @@
   "effects.nothing_found": "Yazdığınızla eşleşen efekt yok.",
   "effects.effects": "Efektler",
   "green_key.eyedropper": "Görüntüden seç",
-  "pip.until": "bitiş"
+  "pip.until": "bitiş",
+  "toolinfo.timeline": "Tüm bir videoyu parçalar üzerinde düzenleyin: klipler, resimler, başlıklar, müzik, efektler ve geçişler.",
+  "toolinfo.webcam": "Canlı efektler, sizi takip eden yüz çıkartmaları, yeşil ekran, ses değiştirici ve eşliğinde oynatılacak videolarla kendinizi webcam'den kaydedin.",
+  "toolinfo.highlights": "Uzun bir videonun en iyi anlarını bulun - kahkahalar, alkışlar, hareketli sohbetler, aksiyon - ve onları kısa videolara dönüştürün.",
+  "toolinfo.watch_folder": "Bir klasöre gelen her yeni dosya, uygulama açıkken otomatik olarak işlenir.",
+  "toolinfo.bg_remove": "Bir kişiyi veya ana nesneyi kesip çıkarın - yeşil ekran gerekmez - ve arka planı saydam yapın ya da değiştirin."
 }

@@ -5518,5 +5518,10 @@
   "effects.nothing_found": "Tidak ada efek yang cocok dengan ketikan Anda.",
   "effects.effects": "Efek",
   "green_key.eyedropper": "Ambil dari gambar",
-  "pip.until": "sampai"
+  "pip.until": "sampai",
+  "toolinfo.timeline": "Sunting seluruh video di trek: klip, gambar, judul, musik, efek, dan transisi.",
+  "toolinfo.webcam": "Rekam diri Anda dari webcam dengan efek langsung, stiker wajah yang mengikuti Anda, green screen, pengubah suara, dan video untuk diputar bersamaan.",
+  "toolinfo.highlights": "Temukan momen terbaik dari video panjang - tawa, sorakan, obrolan seru, aksi - dan jadikan video pendek.",
+  "toolinfo.watch_folder": "Setiap file baru yang masuk ke folder diproses otomatis, selama aplikasi terbuka.",
+  "toolinfo.bg_remove": "Pisahkan orang atau subjek utama - tanpa perlu green screen - lalu buat latarnya tembus pandang atau ganti."
 }
