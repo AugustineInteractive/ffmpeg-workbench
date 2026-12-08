@@ -25,6 +25,11 @@ class EffectsHost(Page):
         super().__init__(shell)
         self.sources: list[StringVar] = []  # every effect page's source video
 
+    def source_chosen(self, path: str) -> None:
+        """*path* chosen for one effect: every effect gets it."""
+        for var in self.sources:
+            var.set(path)
+
     def run_ffmpeg(
         self,
         cmd: Sequence[object],

@@ -328,9 +328,8 @@ class SpecialEffectsPage(EffectsHost):
         return True
 
     def source_chosen(self, path: str) -> None:
-        """*path* chosen for one effect: every effect gets it."""
-        for var in self.sources:
-            var.set(path)
+        """*path* chosen for one effect: every effect gets it, the preview shows it."""
+        super().source_chosen(path)
         if path != self.preview.path:
             self.preview.load(path)
 

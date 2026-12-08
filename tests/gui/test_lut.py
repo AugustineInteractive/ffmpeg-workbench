@@ -57,9 +57,9 @@ def test_lut_render(qt, media, tmp_path, which):
         else:
             path = folder / "hald.png"
             ff.check(
-                [ff.ffmpeg_path(), "-y", "-f", "lavfi", "-i", "haldclutsrc=8"]
-                + ["-vf", "hue=h=40", "-frames:v", "1", str(path)]
-            )
+                [ff.ffmpeg_path(), "-y", "-f", "lavfi", "-i", "haldclutsrc=8",
+                 "-vf", "hue=h=40", "-frames:v", "1", str(path)]
+            )  # fmt: skip
         page.look_var.set(page.lookChoices[0])
         page.lut_row.set(str(path))
     out = str(tmp_path / f"lut_{which}.mp4")
