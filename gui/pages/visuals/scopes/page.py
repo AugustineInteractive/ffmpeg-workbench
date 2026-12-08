@@ -124,12 +124,6 @@ class VideoScopesPage(Page):
     def snapshot(self) -> None:
         self._snapshot()
 
-    @Slot(int)
-    def stepFrames(self, frames: int) -> None:
-        """, and . on the slider: a frame back or on (Shift: a second)."""
-        at = float(self.pos_var.get()) + frames / self._g_rate()
-        self.pos_var.set(max(0.0, min(at, self._g_length())))
-
     # ── behaviour ───────────────────────────────────────────────────────────
     def _source_changed(self, path: str) -> None:
         self._info = ff.try_probe(path)

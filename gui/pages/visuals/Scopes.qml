@@ -3,6 +3,7 @@ import QtQuick.Controls.Basic as B
 import QtQuick.Layouts
 import WbCore
 import Wb
+import "."
 
 // Video Scopes: the picture and its scope side by side, at any moment.
 PageView {
@@ -54,40 +55,10 @@ PageView {
                 }
             }
         }
-        RowLayout {
-            Layout.fillWidth: true
-            spacing: Ui.s2
-            B.Slider {
-                id: pos
-                Layout.fillWidth: true
-                from: 0
-                to: Math.max(0.01, page.length)
-                value: Number(page.vars.pos_var.value)
-                enabled: page.length > 0
-                onMoved: page.vars.pos_var.value = value
-                Keys.onPressed: function(e) {
-                    var n = (e.modifiers & Qt.ShiftModifier) ? Math.round(page.rate) : 1
-                    if (e.key === Qt.Key_Period || e.key === Qt.Key_Greater) { page.stepFrames(n); e.accepted = true }
-                    else if (e.key === Qt.Key_Comma || e.key === Qt.Key_Less) { page.stepFrames(-n); e.accepted = true }
-                }
-                background: Rectangle {
-                    x: pos.leftPadding; y: pos.topPadding + pos.availableHeight / 2 - 2
-                    width: pos.availableWidth; height: 4; radius: 2; color: Skin.c.line
-                    Rectangle { width: pos.visualPosition * parent.width; height: 4; radius: 2; color: Skin.c.accent }
-                }
-                handle: Rectangle {
-                    x: pos.leftPadding + pos.visualPosition * (pos.availableWidth - width)
-                    y: pos.topPadding + pos.availableHeight / 2 - 7
-                    width: 14; height: 14; radius: 7; color: Skin.c.text
-                    border.width: pos.visualFocus ? 2 : 0; border.color: Skin.c.focus
-                }
-            }
-            Text {
-                text: Tools.clock(Number(page.vars.pos_var.value))
-                color: Skin.c.textDim
-                font.family: Ui.mono
-                font.pixelSize: Ui.textSmall
-            }
+        ScrubBar {
+            variable: page.vars.pos_var
+            length: page.length
+            rate: page.rate
             Button { iconName: "camera"; text: qsTr("scopes.save_snapshot"); onClicked: page.snapshot() }
         }
         Hint { text: page.helpFor(page.vars.scope_var.value); Layout.fillWidth: true }
