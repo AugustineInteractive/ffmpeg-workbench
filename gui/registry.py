@@ -42,6 +42,9 @@ PAGES: dict[ToolId, PageSpec] = {
     ToolId.AUTO_CROPPER: _p("social.auto_cropper", "AutoCropperPage", "social/AutoCropper.qml"),
     ToolId.PRO_GIF_MAKER: _p("social.gif_maker", "GifMakerPage", "social/GifMaker.qml"),
     ToolId.WATERMARKER: _p("social.watermark", "WatermarkPage", "social/Watermark.qml"),
+    ToolId.IMAGE_WATERMARK: _p(
+        "social.image_watermark", "ImageWatermarkPage", "social/ImageWatermark.qml"
+    ),
 }
 
 
