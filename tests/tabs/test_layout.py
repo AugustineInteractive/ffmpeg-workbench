@@ -65,6 +65,13 @@ def _covered(ui, w: tk.Misc) -> str:
     return "" if hit is None or _inside(hit, w) else hit.winfo_class()
 
 
+def _laid_out_in(w: tk.Misc) -> tk.Misc:
+    """The widget *w* is packed or gridded into (its parent unless placed with ``in_=``)."""
+    info = w.pack_info() if w.winfo_manager() == "pack" else w.grid_info()
+    holder = info.get("in")
+    return w.nametowidget(str(holder)) if holder else w.master
+
+
 def _squashed(w: tk.Misc) -> bool:
     """Given far less height than it needs, or none at all: a page taller than the
     window squeezes what it packed last (laid out, its box showing, yet unmapped)."""
@@ -75,9 +82,10 @@ def _squashed(w: tk.Misc) -> bool:
         # up to the box that was pushed out: laid out, unmapped, inside something shown
         # (a notebook's other pages, a forgotten box or a scrolled canvas stop the walk)
         while node.master is not None and node.winfo_manager() in ("pack", "grid"):
-            if node.master.winfo_ismapped():
+            holder = _laid_out_in(node)  # where it is packed or gridded (in_= may differ)
+            if holder.winfo_ismapped():
                 return True
-            node = node.master
+            node = holder
         return False
     except tk.TclError:
         return False

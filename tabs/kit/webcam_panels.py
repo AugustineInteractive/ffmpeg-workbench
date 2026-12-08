@@ -71,13 +71,20 @@ def _row(box: tk.Misc, row: int, label: str, *widgets: tk.Widget) -> None:
         raise_above(w, holder)  # made before the holder: would be drawn behind it
 
 
+_PLACES: dict[str, dict[str, Any]] = {}  # where each widget taken off view was gridded
+
+
 def _on_view(widgets: list[tk.Widget], shown: bool) -> None:
-    """Put gridded *widgets* back in their places, or take them off view."""
+    """Put gridded *widgets* back in their places, or take them off view (forgotten,
+    so nothing counts them as laid out: the page's layout checks rely on that)."""
     for w in widgets:
+        key = str(w)
         if shown:
-            w.grid()
-        else:
-            w.grid_remove()
+            if key in _PLACES and not w.winfo_manager():
+                w.grid(**_PLACES[key])
+        elif w.winfo_manager() == "grid":
+            _PLACES[key] = {k: v for k, v in w.grid_info().items() if k != "in"}
+            w.grid_forget()
 
 
 def _combo(

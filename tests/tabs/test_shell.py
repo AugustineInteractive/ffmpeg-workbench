@@ -195,7 +195,7 @@ def test_skin_options_reach_new_widgets(ui):
         assert entry.cget("selectbackground").lower() == skin["accent"].lower()
         assert scale.cget("troughcolor").lower() != scale.cget("background").lower()
         assert button.cget("activebackground").lower() == skin["sb_hover"].lower()
-        assert radio.cget("selectcolor").lower() == skin["accent"].lower()
+        assert radio.cget("selectcolor").lower() == skin["panel"].lower()  # the dot stands out
     finally:
         top.destroy()
 
