@@ -14,6 +14,7 @@ ColumnLayout {
     property bool split: true
     property real divide: 0.5
     property int viewHeight: 340
+    property bool playable: true        // false: frames made one at a time (no Play)
     Layout.fillWidth: true
     spacing: Ui.s2
 
@@ -82,6 +83,7 @@ ColumnLayout {
         Button {
             iconName: root.compare && root.compare.isPlaying ? "square" : "play"
             text: root.compare && root.compare.isPlaying ? qsTr("preview.stop_live") : qsTr("preview.play_live")
+            visible: root.playable
             enabled: root.compare && root.compare.length > 0
             onClicked: root.compare.toggle_play()
         }
