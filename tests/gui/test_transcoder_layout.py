@@ -6,7 +6,7 @@ import pytest
 
 pytestmark = [pytest.mark.qt]
 
-TOOLS = ["downsizer", "proxy", "codec", "converter"]
+TOOLS = ["downsizer", "proxy", "codec", "converter", "hdr"]
 
 
 def _too_wide(qt, key: str) -> list[str]:

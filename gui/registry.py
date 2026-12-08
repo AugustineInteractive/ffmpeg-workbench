@@ -42,6 +42,7 @@ PAGES: dict[ToolId, PageSpec] = {
     ),
     ToolId.PROXY_GENERATOR: _p("transcoder.proxy", "ProxyGenPage", "transcoder/Proxy.qml"),
     ToolId.CODEC_CRUNCHER: _p("transcoder.codec", "CodecCruncherPage", "transcoder/Codec.qml"),
+    ToolId.HDR_TO_SDR: _p("transcoder.hdr", "HdrToSdrPage", "transcoder/Hdr.qml"),
     ToolId.FORMAT_CONVERTER: _p(
         "transcoder.converter", "FormatConverterPage", "transcoder/Converter.qml"
     ),
