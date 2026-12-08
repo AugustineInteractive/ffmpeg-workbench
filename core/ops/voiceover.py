@@ -1,5 +1,5 @@
 """
-core/ops/voiceover.py - the TTS Voice-Over's mix (tabs/audio/tts.py): the spoken
+core/ops/voiceover.py - the TTS Voice-Over's mix (gui/pages/audio/tts/): the spoken
 track placed, levelled and saved alone, or laid over (or replacing) a video's sound -
 or ducking it: the video's sound lowered only while the voice speaks.
 """

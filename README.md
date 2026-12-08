@@ -1,5 +1,12 @@
 # FFmpeg Workbench
 
+> **1.5 is the new, modern look** - the whole window rebuilt on Qt, for Windows 10
+> (1809 or newer) / 11 and Linux distributions from 2022 on.
+>
+> **On an older system?** Use **[1.4.7 Classic](../../releases/tag/v1.4.7)**: the same
+> tools in the earlier look, for Windows 10 / 11 and Linux from 2018 on, which will
+> still get fixes if anyone reports any issues with it.
+
 **Many video and audio tools in one free application.** Edit on a timeline, record
 yourself with live effects, remove backgrounds without a green screen, find
 the best moments of a long video, cut, join, convert, compress, subtitle,
@@ -20,8 +27,8 @@ stick...) and run it. No administrator password needed.
 
 | System | Download | Run |
 |---|---|---|
-| **Windows 10 / 11** (64-bit) | `FFmpeg-Workbench_1.4.7_Windows_Portable.zip` | Unzip it, then double-click **Start FFmpeg Workbench** in the folder. |
-| **Linux** (any distribution from 2018 on, 64-bit) | `ffmpeg-workbench-1.4.7-linux-x86_64-portable.tar.gz` | Extract it, then run `./ffmpeg-workbench` in the folder. `./add-to-menu.sh` adds it to your applications menu. |
+| **Windows 10 (1809 or newer) / 11** (64-bit) | `FFmpeg-Workbench_1.5.0_Windows_Portable.zip` | Unzip it, then double-click **Start FFmpeg Workbench** in the folder. |
+| **Linux** (any distribution from 2022 on, 64-bit: Ubuntu 22.04, Debian 12, Fedora 36 or newer) | `ffmpeg-workbench-1.5.0-linux-x86_64-portable.tar.gz` | Extract it, then run `./ffmpeg-workbench` in the folder. `./add-to-menu.sh` adds it to your applications menu. |
 
 Everything is included: FFmpeg, the downloader, offline speech recognition, the
 upscalers and the app's own Python. Nothing else needs to be set up. The portable
@@ -33,11 +40,11 @@ between computers.
 
 | System | Download | Install |
 |---|---|---|
-| **Windows 10 / 11** (64-bit) | `FFmpeg-Workbench_1.4.7_Windows_Setup.exe` | Run it. An earlier version is upgraded in place. |
-| **Ubuntu** | `ffmpeg-workbench_1.4.7_ubuntu_amd64.deb` | `sudo apt install ./ffmpeg-workbench_1.4.7_ubuntu_amd64.deb` |
-| **Debian** | `ffmpeg-workbench_1.4.7_debian_amd64.deb` | `sudo apt install ./ffmpeg-workbench_1.4.7_debian_amd64.deb` |
-| **Fedora** | `ffmpeg-workbench-1.4.7-fedora.tar.gz` | Extract it, then run `./install.sh` |
-| **Arch** | `ffmpeg-workbench-1.4.7-arch.tar.gz` | Extract it, then run `makepkg -si` (or `./install.sh`) |
+| **Windows 10 (1809 or newer) / 11** (64-bit) | `FFmpeg-Workbench_1.5.0_Windows_Setup.exe` | Run it. An earlier version is upgraded in place. |
+| **Ubuntu** | `ffmpeg-workbench_1.5.0_ubuntu_amd64.deb` | `sudo apt install ./ffmpeg-workbench_1.5.0_ubuntu_amd64.deb` |
+| **Debian** | `ffmpeg-workbench_1.5.0_debian_amd64.deb` | `sudo apt install ./ffmpeg-workbench_1.5.0_debian_amd64.deb` |
+| **Fedora** | `ffmpeg-workbench-1.5.0-fedora.tar.gz` | Extract it, then run `./install.sh` |
+| **Arch** | `ffmpeg-workbench-1.5.0-arch.tar.gz` | Extract it, then run `makepkg -si` (or `./install.sh`) |
 
 </details>
 
@@ -947,12 +954,13 @@ With the installers, your settings stay in your user folder in case you come bac
 
 ## Under the hood
 
-The app is written in Python with Tkinter. The work is done by bundled, pinned
-copies of:
+The app is written in Python; its window is Qt Quick (through PySide6). The work
+is done by bundled, pinned copies of:
 
 | Tool | Version | Used for |
 |---|---|---|
-| [Python](https://www.python.org/) with Tk | 3.14.10 (Tk 9.0.4) | Runs the app; included, so it doesn't need to be installed |
+| [Python](https://www.python.org/) | 3.14.10 | Runs the app; included, so it doesn't need to be installed |
+| [Qt](https://www.qt.io/) through [PySide6](https://doc.qt.io/qtforpython-6/) | 6.12.1 | The window; included |
 | [FFmpeg](https://ffmpeg.org/) | 9.1 | All video and audio processing, with libplacebo, libvmaf, rubberband and more |
 | [yt-dlp](https://github.com/yt-dlp/yt-dlp) | 2026.11.23 | Video Downloader |
 | [Deno](https://deno.com/) | 2.9.8 | A JavaScript runtime yt-dlp uses for some sites |
@@ -973,9 +981,10 @@ python -m pytest -q                                     # the test suite renders
 python packaging/release.py --linux                     # build the release packages
 ```
 
-The code is organised in three layers - the engine (`core/`, no window
-code), the tool pages (`tabs/`) and the window (`shell/`) - with the rules
-that keep them apart checked by the tests. [ARCHITECTURE.md](ARCHITECTURE.md)
+The code is organised in two layers - the engine (`core/`, no window code)
+and the window (`gui/`: the shell, the shared parts in `gui/kit` and `gui/qml`,
+and every tool's page in `gui/pages`) - with the rules that keep them apart
+checked by the tests. [ARCHITECTURE.md](ARCHITECTURE.md)
 is the map, [CONVENTIONS.md](CONVENTIONS.md) the house rules and
 [docs/DEVELOPING.md](docs/DEVELOPING.md) the cheat sheet.
 
@@ -995,7 +1004,7 @@ non-commercial licence, not an open-source one.
 
 The bundled third-party tools keep their own licences (FFmpeg: GPL, yt-dlp:
 Unlicense, the Video Downloader's bot-check plugin and gpu-screen-recorder: GPL-3.0,
-FluidSynth: LGPL-2.1, whisper.cpp and Deno: MIT, upscaling shaders: MIT; see
+Qt and PySide6: LGPL-3.0, FluidSynth: LGPL-2.1, whisper.cpp and Deno: MIT, upscaling shaders: MIT; see
 THIRD_PARTY_NOTICES.md).
 
 **FFmpeg Workbench is a tool; what you do with it is your responsibility.**

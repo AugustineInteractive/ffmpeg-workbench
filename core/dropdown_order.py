@@ -18,7 +18,7 @@ When the app later gains a choice the order doesn't know, it goes where it
 stands in the tool's own order (straight after the entry it follows there);
 a choice the app no longer has is passed over.
 
-This file stays GUI-free; tabs/kit/reorder.py is the ⇅ and its dialog.
+This file stays GUI-free; gui/kit/reorder.py is the ⇅ and its dialog.
 """
 
 from __future__ import annotations

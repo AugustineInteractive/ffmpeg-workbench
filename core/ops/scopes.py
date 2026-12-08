@@ -1,5 +1,5 @@
 """
-core/ops/scopes.py - Video Scopes (tabs/visuals/scopes.py): waveform, RGB parade,
+core/ops/scopes.py - Video Scopes (gui/pages/visuals/scopes/): waveform, RGB parade,
 histogram, vectorscope and false colour, beside or below the picture (or all four
 in a grid), as a video or one snapshot; and a check of the whole video for
 blown highlights, very dark stretches and levels outside broadcast range.

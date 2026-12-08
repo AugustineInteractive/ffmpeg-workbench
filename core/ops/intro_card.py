@@ -1,8 +1,8 @@
 """
-core/ops/intro_card.py - title cards (intros and outros), for tabs/social/intro_maker.py.
+core/ops/intro_card.py - title cards (intros and outros), for gui/pages/social/intro_maker/.
 
 Pure functions: values in, a subtitle script and FFmpeg arguments out - no
-widgets, no Tk.
+widgets, no window code.
 """
 
 from __future__ import annotations

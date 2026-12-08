@@ -1,6 +1,6 @@
 """
 core/ops/green_key.py - chroma, colour and luma keying for the Green Screen
-Keyer (tabs/visuals/green_key.py).
+Keyer (gui/pages/visuals/green_key.py).
 
 Values in, filter graphs and FFmpeg arguments out (two samplers read a
 frame to find the screen's colour).

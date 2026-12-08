@@ -2,7 +2,7 @@
 core/webcam/timer.py - Webcam Studio's recording timer: a countdown before the
 recording starts, and a length after which it stops by itself.
 
-Plain values and functions (no Tk): the page asks, every moment, how long is
+Plain values and functions (no window code): the page asks, every moment, how long is
 left, and stops the recording when nothing is.
 """
 

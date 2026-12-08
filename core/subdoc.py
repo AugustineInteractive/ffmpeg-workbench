@@ -1,6 +1,6 @@
 """
 core/subdoc.py - a subtitle file as a document to edit (the Subtitle Editor,
-tabs/social/subtitle_editor/): SRT, WebVTT and ASS/SSA read into lines
+gui/pages/social/subtitle_editor/): SRT, WebVTT and ASS/SSA read into lines
 (:class:`Cue`: start, end, text) and written back in the same format.
 
 What the editor doesn't change is written back as it was read: an ASS file's

@@ -1,5 +1,5 @@
 """
-core/ops/pip.py - Picture-in-Picture (tabs/visuals/pip.py): the inset's size and
+core/ops/pip.py - Picture-in-Picture (gui/pages/visuals/pip.py): the inset's size and
 place, its look and entrance, and the sound (either video's, or both mixed).
 """
 

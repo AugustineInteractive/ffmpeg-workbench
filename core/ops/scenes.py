@@ -1,6 +1,6 @@
 """
 core/ops/scenes.py - finding scenes (shot changes) and cutting at them: the
-Scene Detector (tabs/cutting/scene_detect.py) and the Frame Extractor's
+Scene Detector (gui/pages/cutting/scene_detect/) and the Frame Extractor's
 scene frames.
 """
 

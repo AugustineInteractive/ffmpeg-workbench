@@ -1,7 +1,7 @@
 """
-core/ops/downsizer.py - command builders for tabs/transcoder/downsizer.py (also used by core/cli/).
+core/ops/downsizer.py - command builders for gui/pages/transcoder/downsizer.py (also used by core/cli/).
 
-Pure functions: values in, FFmpeg arguments out - no widgets, no Tk.
+Pure functions: values in, FFmpeg arguments out - no widgets, no window.
 """
 
 from __future__ import annotations

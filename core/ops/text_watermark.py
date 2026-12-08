@@ -1,8 +1,8 @@
 """
-core/ops/text_watermark.py - the text watermark for tabs/social/watermark.py.
+core/ops/text_watermark.py - the text watermark for gui/pages/social/watermark.py.
 
 Pure functions: values in, a libass subtitle script out (core/ass.py) - no
-widgets, no Tk.  Places, time ranges, the bouncing (DVD style) path and the
+widgets, no window code.  Places, time ranges, the bouncing (DVD style) path and the
 jumping spots.
 """
 

@@ -1,15 +1,12 @@
 """
-core/ui.py - Hand work to the Tk main thread safely.
+core/ui.py - Hand work to the UI thread safely.
 
-Tk is single-threaded.  Calling ``widget.after()`` (or any widget method)
-from a worker thread works only by accident: it raises "main thread is not in
-main loop" before the loop starts and can dead-lock when the main thread is
-waiting on that worker.  Instead, workers put callables on a queue which the
-main thread drains every few milliseconds.
+The window may only be touched from its own thread.  Workers put callables on
+a queue which the UI thread drains every few milliseconds.
 
     from core import ui
-    ui.install(root)                      # once, in App.__init__
-    ui.call_soon(label.config, text="Done")   # from any thread
+    ui.install(loop)                      # once, when the window is made (gui/app.py)
+    ui.call_soon(page.show_text, "Done")  # from any thread
 
 Background work itself goes through core.tasks.submit, which delivers its
 result here.
@@ -21,7 +18,6 @@ import contextlib
 import gc
 import logging
 import queue
-import sys
 import threading
 from collections.abc import Callable, Generator
 from dataclasses import dataclass
@@ -29,7 +25,8 @@ from typing import Any, Protocol
 
 
 class EventLoop(Protocol):
-    """What the engine needs from a window: Tk's ``after`` and ``after_cancel``."""
+    """What the engine needs from a window: ``after`` and ``after_cancel``
+    (gui/kit/loop.py's QtLoop)."""
 
     def after(self, ms: int, func: Callable[[], object], /) -> str: ...
     def after_cancel(self, id: str, /) -> None: ...
@@ -50,7 +47,7 @@ class _State:
     main_ident: int | None = None
     poll_ms: int = 15
     quiet_ms: int = 0
-    collecting: bool = False  # the cycle collector runs on the Tk thread (_collect)
+    collecting: bool = False  # the cycle collector runs on the UI thread (_collect)
 
 
 _state = _State()
@@ -61,7 +58,7 @@ _FULL_EVERY = 15  # and everything, every this many times (30 s)
 
 
 def install(root: EventLoop, poll_ms: int = 15) -> None:
-    """Start draining the queue on *root*'s event loop (call on the Tk thread)."""
+    """Start draining the queue on *root*'s event loop (call on the UI thread)."""
     _state.root = root
     _state.main_ident = threading.get_ident()
     _state.poll_ms = max(5, int(poll_ms))
@@ -73,9 +70,9 @@ def install(root: EventLoop, poll_ms: int = 15) -> None:
 
 
 def _collect(n: int = 0) -> None:
-    """Python's cycle collector, on the Tk thread only.  Left to itself it runs on
-    whichever thread happens to allocate - a worker, often - and a Tk object
-    freed there (a closed page's variable, a picture) aborts the whole program.
+    """Python's cycle collector, on the UI thread only.  Left to itself it runs on
+    whichever thread happens to allocate - a worker, often - and a Qt object
+    freed there (a closed page's variable, a picture) can crash the program.
     So it is switched off and run here, a little every couple of seconds and in
     full now and then."""
     root = _state.root
@@ -86,20 +83,6 @@ def _collect(n: int = 0) -> None:
     gc.collect(1 if n % _FULL_EVERY else 2)
     with contextlib.suppress(Exception):  # the window is closing
         root.after(_COLLECT_MS, lambda: _collect(n + 1))
-
-
-def tk_error() -> type[Exception]:
-    """tkinter.TclError, without importing Tk here."""
-    tkinter = sys.modules.get("tkinter")
-    return tkinter.TclError if tkinter is not None else RuntimeError
-
-
-def tk_default_root() -> Any:
-    """Tk's default root window, if Tk is loaded and has one (without loading Tk)."""
-    tkinter = sys.modules.get("tkinter")
-    return getattr(
-        tkinter, "_default_root", None
-    )  # Tk keeps it private; this is the one place we read it
 
 
 def installed() -> bool:
@@ -141,13 +124,8 @@ def _drain() -> None:
             did_work = True
             try:
                 fn(*args, **kwargs)
-            except Exception as exc:  # never let one bad callback stop the pump
-                name = getattr(fn, "__name__", fn)
-                if isinstance(exc, tk_error()) and "invalid command name" in str(exc):
-                    # background work finishing after its page was closed: nothing to update
-                    logger.debug("UI callback %r: its widget is gone", name)
-                else:
-                    logger.exception("UI callback %r failed", name)
+            except Exception:  # never let one bad callback stop the pump
+                logger.exception("UI callback %r failed", getattr(fn, "__name__", fn))
     finally:
         root = _state.root
         if root is not None:
@@ -156,21 +134,17 @@ def _drain() -> None:
             _state.quiet_ms = 0 if did_work else min(_IDLE_MS, _state.quiet_ms + _state.poll_ms)
             try:
                 root.after(max(_state.poll_ms, _state.quiet_ms), _drain)
-            except tk_error():
+            except RuntimeError:
                 logger.debug("_drain: the window is gone", exc_info=True)
 
 
 def call_soon(fn: Callable[..., object], *args: Any, **kwargs: Any) -> None:
-    """Run ``fn(*args, **kwargs)`` on the Tk thread as soon as possible.
+    """Run ``fn(*args, **kwargs)`` on the UI thread as soon as possible.
     Safe to call from any thread."""
     if _state.root is None:
-        # Not installed (e.g. a tab built in isolation): best effort.
+        # Not installed (e.g. a page built in isolation): best effort.
         if on_main_thread():
             fn(*args, **kwargs)
-            return
-        r = tk_default_root()
-        if r is not None:
-            r.after(0, lambda: fn(*args, **kwargs))
             return
         logger.warning("ui.call_soon before install(); dropping %r", fn)
         return
@@ -205,7 +179,7 @@ def debounce(widget: EventLoop, delay_ms: int, fn: Callable[[], None]) -> Callab
         if pending is not None:
             try:
                 widget.after_cancel(pending)
-            except tk_error():
+            except RuntimeError:
                 logger.debug("trigger: best-effort step failed", exc_info=True)
         state["after"] = widget.after(delay_ms, _fire)
 

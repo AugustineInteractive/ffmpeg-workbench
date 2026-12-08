@@ -63,23 +63,21 @@ least three years from the date of each release.
 ## Python components in the packaged builds
 
 The Windows and Linux builds both include their own Python 3.14, so it doesn't
-have to be installed. On Windows it is python.org's embeddable package with
-python.org's Tcl/Tk files (licence texts in `python\LICENSE.txt`). On Linux it is
-CPython from python-build-standalone
-(https://github.com/astral-sh/python-build-standalone); its Tk was rebuilt from
-the official Tcl/Tk sources with anti-aliased font support
-(`packaging/linux/build-tk.sh`). The licence texts of everything built into it
-are in `/opt/ffmpeg-workbench/python/licenses/`.
+have to be installed. On Windows it is python.org's embeddable package (licence
+texts in `python\LICENSE.txt`). On Linux it is CPython from python-build-standalone
+(https://github.com/astral-sh/python-build-standalone); the licence texts of
+everything built into it are in `/opt/ffmpeg-workbench/python/licenses/`. On Linux,
+`python/lib/fallback` holds X11 libraries Qt needs (libxcb-cursor, libxcb-icccm,
+libxcb-image, libxcb-keysyms, libxcb-render-util, libxcb-util, libxcb-xkb,
+libxkbcommon-x11; MIT/X11 licence, unmodified Debian 11 builds), used only on a
+system that doesn't have its own.
 
 | Component | Licence |
 |-----------|---------|
 | CPython runtime | Python Software Foundation License |
-| Tcl/Tk 9.0 | Tcl/Tk licence (BSD-style) |
 | OpenSSL 3 (built into Python) | Apache-2.0 |
 | SQLite, libffi, XZ, bzip2, zlib, Zstandard, mpdecimal, Expat (built into Python) | public domain, MIT, 0BSD, bzip2 licence, zlib, BSD-3-Clause, BSD-2-Clause and MIT respectively |
 | libedit, ncurses, libuuid (built into the Linux Python) | BSD-3-Clause, X11 (MIT) and BSD-3-Clause |
-| tkinterdnd2 | MIT |
-| tkdnd (native drag-and-drop extension used by tkinterdnd2) | BSD-style (tkdnd licence) |
 | PyInstaller bootloader (only in builds made with `packaging/build.py`, not in the released packages) | GPL-2.0 with the PyInstaller bootloader exception, which allows use in any program |
 
 These packages are loaded at run time from the `libs` folder next to the app
@@ -96,6 +94,7 @@ files. Their licence texts are in each package's `*.dist-info` folder there:
 | truststore (uses the operating system's own certificate checks) | MIT |
 | PySocks (SOCKS proxy support for the app's own downloads) | BSD-3-Clause |
 | certifi (CA certificates) | MPL-2.0 |
+| Qt 6.12.1 and PySide6 / Shiboken6 6.12.1 (the window), from the official PySide6-Essentials and PySide6-Addons wheels with the modules the app doesn't use left out | LGPL-3.0 (some Qt parts are under more permissive licences, listed in Qt's own notices). They are unmodified shared libraries in `libs/PySide6` and `libs/shiboken6`, and you may replace them with your own build of the same version. Source: https://download.qt.io/official_releases/qt/6.12/ and https://download.qt.io/official_releases/QtForPython/ |
 
 ## Fonts (`assets/fonts`)
 

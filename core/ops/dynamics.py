@@ -1,5 +1,5 @@
 """
-core/ops/dynamics.py - Audio Dynamics (tabs/audio/dynamics.py): rumble and hiss
+core/ops/dynamics.py - Audio Dynamics (gui/pages/audio/dynamics.py): rumble and hiss
 filters, gate, EQ, compressor, de-esser, stereo width and limiter, in that order.
 """
 

@@ -1,5 +1,5 @@
 """
-core/ops/mute.py - the Muter (tabs/audio/muter.py): moments silenced or bleeped.
+core/ops/mute.py - the Muter (gui/pages/audio/muter.py): moments silenced or bleeped.
 """
 
 from __future__ import annotations

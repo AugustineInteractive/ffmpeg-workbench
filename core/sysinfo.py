@@ -213,13 +213,13 @@ def _network() -> list[str]:
     return ["  Proxy:        none set in the app (system settings apply)"]
 
 
-def _python(tk_version: str) -> list[str]:
+def _python(toolkit: str) -> list[str]:
     from core import APP_VERSION
     from core.paths import APP_ROOT
 
     return [
         f"  Python:       {platform.python_version()}  ({sys.executable[:60]})",
-        f"  tkinter:      {tk_version}",
+        f"  Window:       {toolkit}",
         f"  App version:  {APP_VERSION}",
         f"  App root:     {APP_ROOT}",
     ]
@@ -247,7 +247,7 @@ def _ffmpeg() -> list[str]:
         return [*lines, "  Could not query codecs."]
 
 
-def report(tk_version: str = "") -> str:
+def report(toolkit: str = "") -> str:
     """The whole report, section by section."""
     sections: list[tuple[str, str, Callable[[], list[str]]]] = [
         ("OPERATING SYSTEM", "", _os),
@@ -256,7 +256,7 @@ def report(tk_version: str = "") -> str:
         ("DISK / STORAGE", "Disk", _disk),
         ("GRAPHICS (GPU)", "GPU", _gpu),
         ("NETWORK", "Network settings", _network),
-        ("PYTHON & APPLICATION", "", lambda: _python(tk_version)),
+        ("PYTHON & APPLICATION", "", lambda: _python(toolkit)),
         ("FFMPEG", "", _ffmpeg),
     ]
     lines: list[str] = []

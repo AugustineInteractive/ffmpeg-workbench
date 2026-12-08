@@ -48,30 +48,6 @@ def test_every_action_has_a_name_and_a_real_place():
             assert f"go.{spec.id.value}" in jumps
 
 
-@pytest.mark.parametrize(
-    ("keysym", "state", "key"),
-    [
-        ("s", 0, "S"),
-        ("S", 0x1, "Shift+S"),
-        ("s", 0x4, "Ctrl+S"),
-        ("S", 0x5, "Ctrl+Shift+S"),
-        ("S", 0x2, "S"),  # Caps Lock alone changes nothing
-        ("comma", 0x4, "Ctrl+,"),
-        ("less", 0x1, "<"),  # Shift+, on most keyboards: the character says it
-        ("Left", 0x8 if os.name != "nt" else 0x20000, "Alt+Left"),
-        ("ISO_Left_Tab", 0x1, "Shift+Tab"),
-        ("KP_1", 0x10, "Num 1"),
-        ("F5", 0, "F5"),
-        ("Shift_L", 0x1, ""),
-        ("Control_R", 0x4, ""),
-        ("space", 0, "Space"),
-        ("Return", 0x4, "Ctrl+Enter"),
-    ],
-)
-def test_key_presses_are_named_the_way_people_read_them(keysym, state, key):
-    assert hk.from_event(keysym, state) == key
-
-
 def test_typed_names_are_tidied():
     assert hk.normalise("shift+ctrl+s") == "Ctrl+Shift+S"
     assert hk.normalise("ctrl++") == "Ctrl++"

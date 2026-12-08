@@ -1,5 +1,5 @@
 """
-core/ops/voice.py - the Voice Changer (tabs/audio/voice_changer.py): pitch shifts
+core/ops/voice.py - the Voice Changer (gui/pages/audio/voice_changer.py): pitch shifts
 (rubberband, keeping formants when asked, or resampling) and character effects.
 """
 

@@ -4,7 +4,7 @@ core/logs.py - Application logging and crash reporting.
 * :func:`setup` configures the ``crossfader`` logger with a rotating log file
   in the per-user log folder (see core/paths.py) and console output.
 * :func:`install_excepthooks` routes uncaught exceptions from the main thread,
-  worker threads and Tk callbacks to the log, and to the presenter the window
+  worker threads and UI callbacks to the log, and to the presenter the window
   installs (:func:`set_presenter`): a friendly dialog with the details and a
   button to open the log folder.
 """
@@ -133,7 +133,7 @@ def _format(exc_type: type[BaseException], exc: BaseException, tb: TracebackType
 
 
 #: Shows a crash to the person: (title, summary, details).  The window installs
-#: one (tabs/kit/crash.py); without a window, crashes are only logged.
+#: one (gui/kit/crash.py); without a window, crashes are only logged.
 Presenter = Callable[[str, str, str], object]
 
 

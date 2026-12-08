@@ -3,12 +3,15 @@ core/notify.py - Tell the user when a long job finishes while they are away.
 
 Only fires when the main window is not focused and the ``notify_on_complete``
 setting is on.  Linux: ``notify-send`` (any freedesktop notification server);
-macOS: ``osascript``; Windows: flashes the taskbar button.
+macOS: ``osascript``; Windows: flashes the taskbar button.  The window says
+whether it has focus, and flashes itself, through :data:`window`.
 """
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Any
+from collections.abc import Callable
+from dataclasses import dataclass
+from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
     from core.queue_manager import RenderTask
@@ -30,15 +33,22 @@ def _enabled() -> bool:
     return settings.NOTIFY_ON_COMPLETE.get()
 
 
-def _root() -> Any:
-    from core import ui
+@dataclass
+class Window:
+    """What the window tells this module: whether it is in front, and how to
+    draw the eye to itself (a flashing taskbar button)."""
 
-    return ui.tk_default_root()
+    focused: Callable[[], bool] = lambda: False
+    alert: Callable[[], None] = lambda: None
 
 
-def _window_focused(root: Any) -> bool:
+#: set by the window when it opens (gui/app.py); without one, nothing is in front
+window = Window()
+
+
+def _window_focused() -> bool:
     try:
-        return root is not None and root.focus_displayof() is not None
+        return window.focused()
     except Exception:  # a notification is a nicety: never let it affect the job
         logger.debug("_window_focused: best-effort step failed", exc_info=True)
         return True
@@ -81,23 +91,7 @@ def desktop_notify(title: str, body: str, *, urgency: str = "normal") -> None:
                 stderr=_proc.DEVNULL,
             )
         elif sys.platform.startswith("win"):
-            root = _root()
-            if root is not None:
-                import ctypes
-                from ctypes import wintypes
-
-                class FLASHWINFO(ctypes.Structure):
-                    _fields_ = [
-                        ("cbSize", wintypes.UINT),
-                        ("hwnd", wintypes.HWND),
-                        ("dwFlags", wintypes.DWORD),
-                        ("uCount", wintypes.UINT),
-                        ("dwTimeout", wintypes.DWORD),
-                    ]
-
-                hwnd = int(root.wm_frame(), 16)
-                info = FLASHWINFO(ctypes.sizeof(FLASHWINFO), hwnd, 0x3 | 0xC, 3, 0)
-                ctypes.windll.user32.FlashWindowEx(ctypes.byref(info))  # type: ignore[attr-defined]
+            window.alert()
     except Exception as exc:  # a notification is a nicety: never let it affect the job
         logger.debug("notification failed: %s", exc, exc_info=True)
 
@@ -106,10 +100,9 @@ def job_finished(task: RenderTask) -> None:
     """Called by the render queue (on a worker thread) when a task ends."""
     if not _enabled() or task.status == "cancelled":
         return
-    root = _root()
 
     def _go() -> None:
-        if _window_focused(root):
+        if _window_focused():
             return
         name = os.path.basename(task.output_path) if task.output_path else task.name
         if task.status == "done":

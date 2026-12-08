@@ -1,5 +1,5 @@
 """
-core/ops/color_match.py - Colour Match (tabs/visuals/color_match.py): each RGB
+core/ops/color_match.py - Colour Match (gui/pages/visuals/color_match.py): each RGB
 channel's mean and spread measured on sampled frames of two videos, and a lutrgb
 that moves one towards the other.
 """

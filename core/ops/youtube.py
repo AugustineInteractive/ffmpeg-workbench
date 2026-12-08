@@ -1,5 +1,5 @@
 """
-core/ops/youtube.py - the commands of the Video Downloader (tabs/social/youtube/):
+core/ops/youtube.py - the commands of the Video Downloader (gui/pages/social/youtube/):
 yt-dlp's (fetch, download, record, subtitles) and FFmpeg's (re-encode after
 download, the thumbnail).
 

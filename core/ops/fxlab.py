@@ -1,6 +1,6 @@
 """
 core/ops/fxlab.py - the effect engine behind Special Effects' "Stylize" and
-"Distort & time" pages (tabs/kit/effect_lab.py).
+"Distort & time" pages (gui/kit/).
 
 Every effect is one filter chain on one video, the same size in and out, built
 from a few settings (:class:`Param`).  That one shape gives every effect the

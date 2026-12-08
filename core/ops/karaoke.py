@@ -1,5 +1,5 @@
 """
-core/ops/karaoke.py - the Karaoke Maker (tabs/audio/karaoke.py): lyrics heard by
+core/ops/karaoke.py - the Karaoke Maker (gui/pages/audio/karaoke.py): lyrics heard by
 whisper.cpp, timed word by word into an ASS file that fills in as they're sung,
 burnt over the (darkened) video or a plain background, vocals optionally removed.
 One line at a time, or two (the next line shown while this one is sung, as on a

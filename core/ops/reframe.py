@@ -1,5 +1,5 @@
 """
-core/ops/reframe.py - Smart Reframe (tabs/cutting/smart_reframe.py): a virtual
+core/ops/reframe.py - Smart Reframe (gui/pages/cutting/smart_reframe.py): a virtual
 camera that follows the motion, a fixed centre crop, or the whole picture over a
 blurred copy of itself.
 

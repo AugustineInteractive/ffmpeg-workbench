@@ -1,5 +1,5 @@
 """
-core/ops/duck.py - the Music Ducker (tabs/audio/ducker.py): music under a video's
+core/ops/duck.py - the Music Ducker (gui/pages/audio/ducker.py): music under a video's
 voice, turned down whenever the voice speaks (side-chain compression), started
 from any point of the track and faded in and out.
 """

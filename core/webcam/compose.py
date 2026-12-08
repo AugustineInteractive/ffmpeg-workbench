@@ -7,7 +7,7 @@ The same code makes the live preview, a live recording and - from an
 editable take - the final render, so what is seen is what is saved.
 
 * :class:`Layer` / :class:`Scene`: the settings - plain frozen values, made
-  on the Tk thread and handed whole to the studio's loop;
+  on the UI thread and handed whole to the studio's loop;
 * :class:`Compositor`: the per-layer things that remember (face finders,
   cut-out models, effect memories, sticker reactions) and :meth:`compose`.
 """

@@ -4,9 +4,9 @@ choosing each one: which files of a folder, what each result is called, when a
 file still being copied into a watched folder is ready, and what a job file run
 from the command line works on.
 
-The window's parts (tabs/kit/job_runner.py, the Batch Processor, Watch Folder)
-and ``--job`` (shell/job_cli.py) read their fields and ask here; nothing in
-this file touches Tk.
+The window's parts (gui/kit/job_runner.py, the Batch Processor, Watch Folder)
+and ``--job`` (gui/job_cli.py) read their fields and ask here; nothing in
+this file touches the window.
 """
 
 from __future__ import annotations

@@ -2,7 +2,7 @@
 language: the themes' names and descriptions, the network situations, what the
 app starts on, the Behaviour and Storage choices, the custom skin's colours.
 
-GUI-free, so both windows (the Tk one and 1.5's Qt one) read the same words."""
+GUI-free, so the window and the command line read the same words."""
 
 from __future__ import annotations
 

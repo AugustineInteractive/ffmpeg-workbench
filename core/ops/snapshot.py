@@ -1,7 +1,7 @@
 """
-core/ops/snapshot.py - one frame as a faithful picture, for tabs/social/snapshot.py.
+core/ops/snapshot.py - one frame as a faithful picture, for gui/pages/social/snapshot/.
 
-Pure functions: values in, FFmpeg arguments out - no widgets, no Tk.
+Pure functions: values in, FFmpeg arguments out - no widgets, no window.
 """
 
 from __future__ import annotations

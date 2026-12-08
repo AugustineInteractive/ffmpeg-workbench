@@ -8,19 +8,22 @@ test changes. The structure and its reasons are in
 ## Layout
 
 ```
-main.py                 entry point: --cli -> core/cli/, otherwise shell/app.py
-core/                   the engine - no Tk (see below); core/ops = command builders
-shell/                  the window: sidebar, pages, menus, status bar, shortcuts
-tabs/base_tab.py        BaseTab + UI helpers that every tool tab inherits
-tabs/kit/               page contracts (Protocols), ChoiceBox, theme, labels
-tabs/widgets.py         FramePreview (in-app frame viewer), EncoderPanel
-tabs/<category>/*.py    one module per tool
+main.py                 entry point: --cli -> core/cli/, --job -> gui/job_cli.py, otherwise gui/app.py
+core/                   the engine - no window code (see below); core/ops = command builders
 core/tools.py           every tool's id, name, section and search words
-tabs/registry.py        which page class builds each tool
+gui/app.py              starts Qt: services, the QML singletons (App, Tools, Skin, Lang...), the window
+gui/shell.py            the window's brain (QML's App): pages, status, files, keys, closing
+gui/registry.py         which page class and QML file build each tool
+gui/kit/                what pages are made of: Var, Page and its parts (FileBox, SaveBox, Log,
+                        Job), EncoderBox, Compare, Preview, TimeRange, dialogs, popups
+gui/qml/Main.qml        the window: sidebar, page area, status bar
+gui/qml/Wb/             the QML library every page uses (Section, FormRow, Choice, Slider,
+                        FileRow, OutputSection, RenderButton, LogView... - see its qmldir)
+gui/pages/<section>/    one tool = foo.py (a Page subclass) + Foo.qml (its layout)
 locale/<lang>.json      UI strings; locale/fragments/*.json = new English strings
 bin/<platform>/         bundled tools (scripts/fetch_binaries.py); never committed
-tests/                  pytest suite + tests/gui_harness.py (headless Tk driver)
-packaging/              PyInstaller spec, build script, Linux/Windows installers
+tests/                  pytest; tests/qt_harness.py drives the real window offscreen
+packaging/              release.py (all packages), qt.py (the trimmed Qt), installers
 ```
 
 ## Golden rules for tools
@@ -29,9 +32,10 @@ packaging/              PyInstaller spec, build script, Linux/Windows installers
    - `core.ffmpeg` for probing, timing, and running commands.
    - `core.encoders` for codec arguments.
    - `core.filters` for escaping paths and text inside filtergraphs.
-2. **Never touch Tk from a worker thread, never run a program on the UI
+2. **Never touch the window from a worker thread, never run a program on the UI
    thread.** Background work goes through `core.tasks.submit(fn, on_done=...,
-   on_error=...)`; read widgets first and pass values in. Programs start only
+   on_error=...)` (`on_done` runs on the UI thread); read values first and pass
+   them in. Setting a `Var` from a worker is safe: it hands the change over. Programs start only
    through `core.proc` (tests enforce both).
 3. **Every render goes through the queue**: `self.run_ffmpeg(...)` or
    `self.enqueue_render(...)`. That gives the user progress, a Cancel
@@ -115,13 +119,50 @@ core.paths.temp_dir(), cache_dir(), data_dir(), config_dir(), models_dir()
 File kinds: video, audio, media, image, visual, subtitle, lut, midi,
 soundfont, font, preset, text, any.
 
-### Rendering from a tab
+### A tool page
+
+A tool is a `Page` (gui/kit/page.py) and a QML file, joined in `gui/registry.py`.
+The Python side holds the values and does the work; the QML only lays them out:
+
 ```python
-self.run_ffmpeg(cmd, self.console, on_done=lambda rc: self.show_result(rc, out),
-                btn=self.render_btn, btn_label=t("x.render"),
-                duration=expected_output_seconds, output=out, inputs=[src])
+class SharpenPage(Page):
+    TOOL = ToolId.SHARPEN
+
+    def __init__(self, shell: object = None) -> None:
+        super().__init__(shell)
+        self.src_var = StringVar()                         # every Var is page.vars.src_var in QML
+        self.src_row = FileBox(self.src_var, on_change=self._source_changed)  # page.parts.src_row
+        self.amount_var = DoubleVar(0.45)
+        self.encoder = EncoderBox(codecs=("h264", "hevc", "av1"))
+        self.out_row = SaveBox(suggest=lambda: self.suggest_output(self.src_row.path, "sharp"))
+        self.main_action = self._render                    # Ctrl+S, the Render button
 ```
-- While the job runs, `btn` shows progress and works as a Cancel button.
+```qml
+PageView {
+    subtitle: qsTr("toolinfo.sharpen")
+    Section {
+        FileRow { box: page.parts.src_row; label: qsTr("common.source_video") }
+        Slider { label: qsTr("sharpen.amount"); variable: page.vars.amount_var; from: 0.05; to: 1 }
+    }
+    OutputSection { encoder: page.parts.encoder; box: page.parts.out_row }
+    RenderButton { page: root.page; text: qsTr("sharpen.sharpen_2") }
+    LogView { Layout.fillWidth: true; log: page.log }
+}
+```
+- `Var`s (`StringVar`, `IntVar`, `DoubleVar`, `BooleanVar`) have `get`/`set`/`trace_add`;
+  QML binds to `.value`. Anything else QML needs is a Qt `Property` or `Slot` on the page.
+- Lay out with the Wb library only (`Section`, `FormRow`, `Choice`, ...): it keeps every
+  page fitting a small window in long languages and right-to-left (`tests/gui/test_layout.py`).
+- `qsTr("key")` looks the key up in `locale/` (gui/bridge.py); build text in JS with `Lang.t`.
+
+### Rendering from a page
+```python
+self.run_ffmpeg(cmd, on_done=lambda rc: self.show_result(rc, out),
+                duration=expected_output_seconds, output=out, inputs=[src])
+# (gui/kit/common.py's render() does this for a page with one source and an EncoderBox)
+```
+- While the job runs, the page's `RenderButton` shows progress and works as a Cancel button;
+  `page.log` gets FFmpeg's output.
 - `on_done(rc)` gets 0 on success. After a cancel it gets a non-zero value,
   but `show_result` stays quiet.
 - `show_result` shows FFmpeg's actual error text.
@@ -133,38 +174,32 @@ def job(progress_cb, cancel_fn, ctx):
     ctx.span(0.0, 0.5).run(cmd1, duration=d)              # raises on failure/cancel
     ctx.span(0.5, 1.0).run(cmd2, duration=d)
     return 0
-self.enqueue_render("Crossfader", out, worker_fn=job, inputs=[...],
-                    on_complete=lambda tid, rc: ...)
+self.enqueue_render("Crossfader", out, work=job, inputs=[...],
+                    hooks=Hooks(on_complete=lambda tid, rc: ...))   # core.queue_manager.Hooks
 ```
 
 ### Threads and the UI
 ```python
-self.call_ui(label.config, text="Done")             # from any thread
 tasks.submit(partial(work, path), on_done=show, on_error=fail)   # core.tasks
-capabilities.peek("vulkan", False)                  # never blocks (core.capabilities)
-core.ui.debounce(widget, 120, regenerate_preview)   # for sliders
-proc.run([exe, "--version"], timeout=10)            # core.proc: a ProcResult
+core.ui.call_soon(fn)                                # run fn on the UI thread, from any thread
+self.after(250, fn); core.ui.after_cancel(job)       # timers (debounce a slider)
+capabilities.peek("vulkan", False)                   # never blocks (core.capabilities)
+proc.run([exe, "--version"], timeout=10)             # core.proc: a ProcResult
 ```
 
-### Widgets
-```python
-from tabs.widgets import FramePreview, EncoderPanel
-pv = FramePreview(parent, width=480, height=270); pv.load(path); pv.show(t)
-ep = EncoderPanel(parent, codecs=("h264", "hevc", "av1")); v = ep.video_encode("mp4")
-```
-
-### Loading files: the tab protocol
-Override `load_file(path) -> bool`, or implement `on_source_loaded(path)`.
-The shell calls it for drag-and-drop and File > Open. Accept the file only
-if your tab can use it.
+### Loading files
+Override `load_file(path) -> bool`. The window calls it for drag-and-drop,
+File > Open and recent files; accept the file only if your page can use it.
+A page with a second file box (subtitles, music) says so with the box's `kind`
+and `drops`, and `gui/kit/drop_route.py` sends a dropped file to the right box.
 
 ### Choices: display labels vs internal values
 ```python
-MODES = [("normal", "crossfader.mode_normal"), ("hq", "crossfader.mode_hq")]
-labels = [t(k) for _, k in MODES]
-var = tk.StringVar(value=labels[0])
-key = dict(zip(labels, (m for m, _ in MODES)))[var.get()]   # compare keys, never labels
+METHODS = Labels("sharpen.methods", {"cas": "Smart sharpen (CAS)", "unsharp": "Unsharp mask"})
+self.method_var = StringVar(METHODS["cas"])               # shows the translated label
+key = next(k for k, v in METHODS.items() if v == self.method_var.get())   # compare keys
 ```
+`Labels` and `Choices` (core.i18n) are translated and checked by `scripts/harvest_strings.py`.
 
 ## Strings
 
@@ -178,17 +213,18 @@ those files.
 
 ```bash
 python -m venv .venv && .venv/bin/pip install -r requirements-dev.txt
-.venv/bin/python -m pytest -q                      # everything
-.venv/bin/python -m pytest -q tests/tabs/test_trimmer.py
-.venv/bin/python -m tests.gui_harness "Quick Trimmer"   # inspect a tab's variables/buttons
+.venv/bin/python -m pytest -q -n auto               # everything (the window runs offscreen)
+.venv/bin/python -m pytest -q tests/gui/test_sharpen.py
+.venv/bin/python devtools/qt_shot.py shot.png sharpen --file clip.mp4   # a screenshot of a page
 ```
-- `tests/gui_harness.py` starts a private Xvfb display, stubs every dialog and
-  records every subprocess. See its docstring.
-- Fixtures in `tests/conftest.py` give you `media` (synthetic test clips) and
-  `ui` (the harness), and `outdir`.
-- Every tab should have an end-to-end test. It loads a file through Browse,
-  sets options, clicks Render, waits with `ui.wait_idle()`, and checks the
-  output with `ui.assert_media(...)`.
+- `tests/qt_harness.py` builds the real window offscreen with Qt's software renderer,
+  stubs every dialog and records every message. See its docstring.
+- Fixtures in `tests/conftest.py`: `media` (synthetic test clips), `qt` (the harness:
+  `qt.open(tool)`, `qt.click(...)`, `qt.wait_idle()`, `qt.messages(...)`) and `outdir`.
+- Every page should have an end-to-end test: open it, load a file, set options,
+  render, wait with `qt.wait_idle()`, and check the output with `ff.probe`.
+- `tests/gui/test_settings_parity.py` checks each page still has 1.4's settings
+  (recorded in `tests/settings_14/`).
 
 ## Making a release
 
@@ -199,24 +235,20 @@ python -m venv .venv && .venv/bin/pip install -r requirements-dev.txt
    `--refresh` resolves newer versions into the lock file first.
 3. Linux packages (Debian and Ubuntu `.deb`, Arch and Fedora `.tar.gz`):
    `python packaging/release.py --linux` (needs Python 3.14+ to run, and podman or docker).
-   They include `bin/linux-x64`, the add-ons from `packaging/bundled-libs.txt`, and their own
-   Python in `/opt/ffmpeg-workbench/python`: CPython from python-build-standalone (pinned
-   with SHA-256 in `LINUX_PYTHON` in `release.py`). Its Tk only knows the X server's bitmap fonts,
-   so `packaging/linux/build-tk.sh` rebuilds the same Tk version with Xft in an AlmaLinux 8
-   container (glibc 2.28) the first time; the result is kept in `build/tk-<version>-xft`. To move
-   to a newer Python, update `LINUX_PYTHON` and `LINUX_PYTHON_LICENSES`, and set `TK_VERSION` and
-   `TK_SOURCES` to the Tcl/Tk that python-build-standalone release uses (its
-   `pythonbuild/downloads.json`). Try the packages in containers before publishing, including
-   ones with no Python at all, e.g.
+   They include `bin/linux-x64`, the add-ons from `packaging/bundled-libs.txt`, Qt (PySide6,
+   trimmed to what the app uses by `packaging/qt.py`: the wheels' files are listed in
+   `packaging/qt-libs-*.txt` and `qt-addons-*.txt`; when moving to a newer PySide6 run the app's
+   tests and update those lists) and their own Python in `/opt/ffmpeg-workbench/python`: CPython
+   from python-build-standalone (pinned with SHA-256 in `LINUX_PYTHON` in `release.py`). X11
+   libraries Qt needs that older or minimal systems lack go into `python/lib/fallback` (from
+   Debian 11 packages, SHA-pinned in `qt.py`) and are used only when the system has none.
+   Qt needs glibc 2.34, so the packages run on distributions from 2022 on. Try them in
+   containers before publishing, including ones with no Python at all, e.g.
    `podman run --rm -v ./dist/release:/r:Z debian:12 sh -c "apt update && apt install -y /r/*debian*.deb && ffmpeg-workbench --cli tools"`.
 4. Windows installer: `python packaging/release.py --windows --python-embed DIR --iscc "ISCC.exe"`.
    DIR is python.org's embeddable package (`python-3.14.x-embed-amd64.zip`, checked against the
-   SHA-256 python.org publishes) with tkinter added from the same version's `amd64/tcltk.msi`
-   (on python.org next to the installer, and identical to the copy inside it). Unpack that with
-   `msiexec /a tcltk.msi /qn TARGETDIR=<folder>` (on Linux: `wine msiexec ...`), then copy its
-   `DLLs\*` next to `python.exe`, `Lib\tkinter` to `Lib\tkinter`, and `libtcl9.*.zip`,
-   `libtk9.*.zip`, `tk9.0`, `dde1.4` and `registry1.3` into a `tcl` folder. Replace
-   `python314._pth` with these lines: `python314.zip`, `.`, `Lib`, `../libs`, `..`, `import site`.
+   SHA-256 python.org publishes). Replace `python314._pth` with these lines: `python314.zip`, `.`,
+   `Lib`, `../libs`, `..`, `import site`. Qt for Windows goes into `app\libs`.
    On Linux, Inno Setup runs under Wine:
    `--iscc "wine '<prefix>/drive_c/users/<you>/AppData/Local/Programs/Inno Setup 7/ISCC.exe'"`.
    The installer keeps the AppId of earlier releases, so it upgrades them in place, and it

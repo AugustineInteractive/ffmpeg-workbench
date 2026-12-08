@@ -1,5 +1,5 @@
 """
-core/ops/subconvert.py - the Subtitle Converter (tabs/social/subtitle_converter.py):
+core/ops/subconvert.py - the Subtitle Converter (gui/pages/social/subtitle_converter.py):
 SRT, WebVTT, ASS and LRC (song lyrics) into each other, from a file or a
 text subtitle track inside a video, optionally moved earlier / later or
 re-timed for another frame rate.

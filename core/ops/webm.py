@@ -1,5 +1,5 @@
 """
-core/ops/webm.py - WebM encoding for the WebM Maker (tabs/social/webm_maker.py).
+core/ops/webm.py - WebM encoding for the WebM Maker (gui/pages/social/webm_maker/).
 
 Values in, FFmpeg arguments out; the queued job (WebmEncode) runs one or two
 passes and, under a size limit, re-encodes at a lower bitrate until the file

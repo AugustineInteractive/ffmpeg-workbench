@@ -1,5 +1,5 @@
 """
-core/ops/zoom.py - Animated Zoom (tabs/visuals/zoom.py): punch-ins, pulses, Ken
+core/ops/zoom.py - Animated Zoom (gui/pages/visuals/zoom.py): punch-ins, pulses, Ken
 Burns moves and keyframed pans as expressions of time, drawn with zoompan (or
 libplacebo on the GPU).
 """

@@ -1,5 +1,5 @@
 """
-core/ops/proxy.py - the Proxy Generator (tabs/transcoder/proxy.py): editing
+core/ops/proxy.py - the Proxy Generator (gui/pages/transcoder/proxy.py): editing
 proxies in the codecs editors expect, every audio track and the timecode kept,
 each file written to a .part name and renamed only when it's complete.
 """

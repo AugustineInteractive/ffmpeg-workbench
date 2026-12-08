@@ -1,7 +1,7 @@
 """
 core/ops/shared.py - argument builders many tools share (audio encoding, frame rates).
 
-Pure functions: values in, FFmpeg arguments out - no widgets, no Tk.
+Pure functions: values in, FFmpeg arguments out - no widgets, no window.
 """
 
 from __future__ import annotations

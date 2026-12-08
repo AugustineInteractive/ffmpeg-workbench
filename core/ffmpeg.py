@@ -15,7 +15,7 @@ Highlights
 * :func:`summarize_error` turns FFmpeg's log into a one-paragraph message
   suitable for an error dialog.
 
-The module has no Tk dependency and is safe to use from worker threads.
+The module has no window dependency and is safe to use from worker threads.
 """
 
 from __future__ import annotations
@@ -1356,7 +1356,7 @@ def grab_frame_png(
         h = height or -2
         chain.append(f"scale={w}:{h}:force_original_aspect_ratio=decrease:force_divisible_by=2")
     # 8-bit RGB: a 10-bit source would otherwise give a 16-bit PNG, ~4x bigger and ~3x
-    # slower for Tk to decode on the UI thread (High Performance Python findings, R5)
+    # slower to decode on the UI thread (High Performance Python findings, R5)
     chain.append("format=rgb24")
     gpu = any(
         "libplacebo" in f or "_vulkan" in f for f in chain

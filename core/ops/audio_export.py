@@ -1,5 +1,5 @@
 """
-core/ops/audio_export.py - the Audio Converter (tabs/audio/exporter.py): formats,
+core/ops/audio_export.py - the Audio Converter (gui/pages/audio/exporter/): formats,
 codec arguments, the filter chain (trim, silence, speed, volume, fades, ReplayGain,
 loudness or peak normalisation) and the export job.
 """

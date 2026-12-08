@@ -1,8 +1,8 @@
 """
 core/ops/side_by_side.py - comparison, reaction and before/after layouts, for
-tabs/cutting/side_by_side.py.
+gui/pages/cutting/side_by_side.py.
 
-Pure functions: values in, a filter graph out - no widgets, no Tk.
+Pure functions: values in, a filter graph out - no widgets, no window.
 """
 
 from __future__ import annotations

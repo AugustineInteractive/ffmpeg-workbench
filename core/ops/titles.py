@@ -1,9 +1,9 @@
 """
-core/ops/titles.py - animated title cards (tabs/social/titles.py): lower thirds,
+core/ops/titles.py - animated title cards (gui/pages/social/titles.py): lower thirds,
 chapter titles, name tags, kinetic pop-ups and subtitle strips.
 
 Pure functions: cards in, a libass subtitle script out (core/ass.py) - no
-widgets, no Tk.  Layout scales with the video size, so 720p, 4K and vertical
+widgets, no window code.  Layout scales with the video size, so 720p, 4K and vertical
 videos all look right.
 """
 

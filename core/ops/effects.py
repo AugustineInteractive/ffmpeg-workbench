@@ -1,7 +1,7 @@
 """
-core/ops/effects.py - the filters and commands of Special Effects (tabs/visuals/effects/).
+core/ops/effects.py - the filters and commands of Special Effects (gui/pages/visuals/effects/).
 
-Values in, filter graphs and FFmpeg arguments out - no widgets, no Tk (one
+Values in, filter graphs and FFmpeg arguments out - no widgets, no window (one
 probe, first_visible_time, runs FFmpeg to find the end of a black opening).
 """
 

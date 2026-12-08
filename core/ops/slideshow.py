@@ -1,9 +1,9 @@
 """
 core/ops/slideshow.py - photos, animated GIFs, video clips and title cards into
-one video, for tabs/social/slideshow.py.
+one video, for gui/pages/social/slideshow/.
 
 Pure functions: values in, FFmpeg arguments and subtitle scripts out - no
-widgets, no Tk.  How a slideshow is made:
+widgets, no window code.  How a slideshow is made:
 
 1. every slide becomes a clip of its own length (``slide_cmd``): a photo is
    framed and moved Ken Burns style, a GIF plays (looping to fill its time), a

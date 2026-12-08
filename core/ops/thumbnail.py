@@ -1,5 +1,5 @@
 """
-core/ops/thumbnail.py - the Thumbnail Maker (tabs/social/thumbnail/): one
+core/ops/thumbnail.py - the Thumbnail Maker (gui/pages/social/thumbnail/): one
 frame (or one every few seconds) sized for a platform, adjusted, captioned.
 """
 

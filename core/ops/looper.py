@@ -1,5 +1,5 @@
 """
-core/ops/looper.py - the Clip Looper (tabs/cutting/clip_looper.py): a section
+core/ops/looper.py - the Clip Looper (gui/pages/cutting/clip_looper.py): a section
 repeated (plainly, faster each time, or fading), with the rest kept around it.
 """
 

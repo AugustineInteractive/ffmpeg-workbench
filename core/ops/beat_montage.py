@@ -1,5 +1,5 @@
 """
-core/ops/beat_montage.py - the Beat Sync Cutter (tabs/cutting/beat_sync.py): clips
+core/ops/beat_montage.py - the Beat Sync Cutter (gui/pages/cutting/beat_sync.py): clips
 cut on the music's beats (in order or shuffled), each cut frame-exact, joined
 under the music.
 """

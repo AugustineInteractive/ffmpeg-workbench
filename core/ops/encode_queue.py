@@ -1,5 +1,5 @@
 """
-core/ops/encode_queue.py - the Encode Queue's jobs (tabs/transcoder/encode_queue/):
+core/ops/encode_queue.py - the Encode Queue's jobs (gui/pages/transcoder/encode_queue/):
 codec, quality, size, frame rate and sound, checked against the output type,
 turned into one FFmpeg command.
 """

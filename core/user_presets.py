@@ -15,7 +15,7 @@ so a preset saved today still loads after an update that moves a setting
 (pages map old names with ``RECIPE_KEYS``).  Files the settings happened to
 point at - the video, where it was saved - are never part of a preset.
 
-This file stays GUI-free; tabs/kit/my_presets.py is the menu on every page.
+This file stays GUI-free; gui/kit/my_presets.py is the menu on every page.
 """
 
 from __future__ import annotations

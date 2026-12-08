@@ -1,5 +1,5 @@
 """
-core/ops/audio_replace.py - the Audio Replacer (tabs/audio/replacer.py): a video
+core/ops/audio_replace.py - the Audio Replacer (gui/pages/audio/replacer.py): a video
 with new sound (replacing or mixed with its own), or with its sound removed.
 """
 

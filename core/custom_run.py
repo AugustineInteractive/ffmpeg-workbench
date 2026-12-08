@@ -13,7 +13,7 @@ the render queue (core/ops/chain_run.py):
   unchanged;
 * the person's own Python code runs in a Python of its own (never inside the
   app), given the file to read, the file to write and the tab's values;
-* a tool of the app is a step captured from the tool itself (tabs/custom/).
+* a tool of the app is a step captured from the tool itself (gui/pages/custom/).
 """
 
 from __future__ import annotations

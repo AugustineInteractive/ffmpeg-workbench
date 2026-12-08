@@ -1,5 +1,5 @@
 """
-core/ops/trim.py - the Quick Trimmer (tabs/cutting/trimmer.py): keyframes, the
+core/ops/trim.py - the Quick Trimmer (gui/pages/cutting/trimmer/): keyframes, the
 preview player, and the lossless (stream copy) and frame-exact cuts.
 """
 

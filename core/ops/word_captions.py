@@ -1,6 +1,6 @@
 """
 core/ops/word_captions.py - animated word-by-word captions (TikTok / Reels
-style) for Auto-Subtitles (tabs/social/auto_subs.py) and the command line.
+style) for Auto-Subtitles (gui/pages/social/auto_subs/) and the command line.
 
 whisper.cpp's word times (core/ops/karaoke.py reads them) are cut into short
 captions of a few words, and each caption is written to an ASS script in one

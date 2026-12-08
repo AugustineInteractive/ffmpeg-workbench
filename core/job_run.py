@@ -1,7 +1,7 @@
 """
 core/job_run.py - one tool's settings, run on one file through the render queue.
 
-A tool set up on a file (tabs/kit/job_runner.py does that, as the All-in-One
+A tool set up on a file (gui/kit/job_runner.py does that, as the All-in-One
 Builder sets up a step) says what it would queue: FFmpeg commands, or its own
 Python job.  :func:`work` makes that a render-queue job writing the result
 somewhere else: the commands with the result's path put in, or the Python job

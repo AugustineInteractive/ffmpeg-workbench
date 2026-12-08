@@ -1,5 +1,5 @@
 """
-core/ops/speed_ramp.py - the Speed Ramper (tabs/visuals/speed_ramp.py): a constant
+core/ops/speed_ramp.py - the Speed Ramper (gui/pages/visuals/speed_ramp/): a constant
 speed, or a curve through (time, speed) points, for the picture (setpts with the
 exact integral of the curve) and the sound (tempo commands following it).
 """

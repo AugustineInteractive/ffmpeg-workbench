@@ -14,8 +14,9 @@ but never a ``global`` one.  Each action has up to two keys (a main one and
 an alternative).
 
 Keys are written the way people read them - ``Ctrl+Shift+S``, ``F5``,
-``Space``, ``,`` - in the order Ctrl, Alt, Shift.  :func:`from_event` turns a
-Tk key press into the same text, so matching is plain comparison.
+``Space``, ``,`` - in the order Ctrl, Alt, Shift.  The window turns a key
+press into the same text (gui/shortcuts.py's ``key_text``), so matching is
+plain comparison.
 
 The defaults stay away from the number pad and the Insert / Home / End /
 Page Up / Page Down / Delete block: compact keyboards don't have them.
@@ -23,7 +24,6 @@ Page Up / Page Down / Delete block: compact keyboards don't have them.
 
 from __future__ import annotations
 
-import sys
 from collections.abc import Iterable
 from dataclasses import dataclass
 from typing import Final
@@ -297,6 +297,7 @@ def tool_scopes() -> list[str]:
 
 # ── key names ─────────────────────────────────────────────────────────────────
 
+#: names of keys, for tidying typed ones (normalise)
 _NAMES: Final = {
     "comma": ",", "period": ".", "less": "<", "greater": ">", "semicolon": ";",
     "colon": ":", "slash": "/", "question": "?", "minus": "-", "underscore": "_",
@@ -313,29 +314,10 @@ _NAMES: Final = {
 }  # fmt: skip
 #: typed with Shift on most keyboards: the character says it, so "Shift" isn't added
 _SHIFTED: Final = frozenset('<>:?_+{}|"~!@#$%^&*()')
-_MODIFIERS: Final = frozenset(
-    (
-        "Shift_L", "Shift_R", "Control_L", "Control_R", "Alt_L", "Alt_R", "Meta_L",
-        "Meta_R", "Super_L", "Super_R", "Hyper_L", "Hyper_R", "ISO_Level3_Shift",
-        "ISO_Level5_Shift", "Caps_Lock", "Num_Lock", "Scroll_Lock", "Mode_switch",
-    )
-)  # fmt: skip
 #: keys a compact keyboard may not have: never a default
 AWKWARD: Final = frozenset(
     ("Insert", "Delete", "Home", "End", "PageUp", "PageDown", "Pause", "PrintScreen")
 )
-
-
-def key_name(keysym: str) -> str:
-    """Tk's name for a key -> the name shown ("" for Shift, Ctrl and the like)."""
-    if keysym in _MODIFIERS:
-        return ""
-    if keysym.startswith("KP_"):
-        rest = keysym[3:]
-        return "Num " + _NAMES.get(rest, rest)
-    if len(keysym) == 1:
-        return keysym.upper()
-    return _NAMES.get(keysym, keysym)
 
 
 def compose(name: str, *, ctrl: bool = False, alt: bool = False, shift: bool = False) -> str:
@@ -345,13 +327,6 @@ def compose(name: str, *, ctrl: bool = False, alt: bool = False, shift: bool = F
         shift = False
     mods = [m for m, on in (("Ctrl", ctrl), ("Alt", alt), ("Shift", shift)) if on]
     return "+".join((*mods, name))
-
-
-def from_event(keysym: str, state: int) -> str:
-    """A key press as text ("Ctrl+Shift+S"); "" for a modifier on its own."""
-    alt_bit = 0x20000 if sys.platform == "win32" else 0x8
-    shift = bool(state & 0x1) or keysym == "ISO_Left_Tab"
-    return compose(key_name(keysym), ctrl=bool(state & 0x4), alt=bool(state & alt_bit), shift=shift)
 
 
 def normalise(key: str) -> str:

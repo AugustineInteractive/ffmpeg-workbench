@@ -1,5 +1,5 @@
 """
-core/ops/presets.py - FFmpeg command presets (tabs/transcoder/presets.py, and the
+core/ops/presets.py - FFmpeg command presets (gui/pages/transcoder/presets.py, and the
 Encode Queue's extra arguments): the built-in ones, the user's saved ones, and
 turning a template ("-i {INPUT} ... {OUTPUT}") into a command - no shell involved.
 """

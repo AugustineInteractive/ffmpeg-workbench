@@ -1,8 +1,8 @@
 """
-core/ops/loudness.py - command builders for tabs/audio/loudness.py (the
+core/ops/loudness.py - command builders for gui/pages/audio/loudness.py (the
 measuring and the filter itself are core/loudness.py).
 
-Pure functions: values in, FFmpeg arguments out - no widgets, no Tk.
+Pure functions: values in, FFmpeg arguments out - no widgets, no window.
 """
 
 from __future__ import annotations

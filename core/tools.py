@@ -8,7 +8,7 @@ recent lists and favourites store - and described by a frozen
 the Start page searches.  Display names can change (or be translated)
 without breaking anything a person has saved.
 
-The GUI side (which module builds each page) is tabs/registry.py; this file
+The GUI side (which module builds each page) is gui/registry.py; this file
 stays GUI-free so the engine and the command line can name tools too.
 """
 

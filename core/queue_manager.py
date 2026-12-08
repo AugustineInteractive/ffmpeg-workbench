@@ -19,7 +19,7 @@ Highlights
   for jobs cancelled while still waiting.  ``returncode`` is 0 on success,
   ``-1`` when cancelled; look up :meth:`get_task` for ``status`` and
   ``error`` (a human-readable summary of what went wrong).
-* All UI callbacks run on the Tk thread via :mod:`core.ui`.
+* All UI callbacks run on the UI thread via :mod:`core.ui`.
 
 ``worker_fn(progress_cb, cancel_fn)`` jobs remain supported; a worker that
 accepts a third parameter receives a :class:`TaskContext` with ``run()``
@@ -86,7 +86,7 @@ Work = Sequence[Sequence[object]] | WorkerFn
 
 @dataclass(frozen=True, slots=True)
 class Hooks:
-    """What a job tells the page that queued it - always on the Tk thread."""
+    """What a job tells the page that queued it - always on the UI thread."""
 
     on_start: OnStart | None = None
     on_progress: OnProgress | None = None

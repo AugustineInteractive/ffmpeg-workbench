@@ -1,5 +1,5 @@
 """
-core/ops/subedit.py - the Subtitle Editor's edits (tabs/social/subtitle_editor/):
+core/ops/subedit.py - the Subtitle Editor's edits (gui/pages/social/subtitle_editor/):
 changing a line's words or times, adding, deleting, splitting and joining
 lines, moving a part (or all) of them earlier or later; undo / redo; whether
 there are unsaved changes; and the preview that draws them on the video.

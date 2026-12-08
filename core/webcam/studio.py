@@ -1,7 +1,7 @@
 """
 core/webcam/studio.py - Webcam Studio running: the layers' sources open, the
 picture composed again and again in a background loop, the newest one kept
-for the page to show (as PPM bytes, ready for Tk), and recordings fed.
+for the page to show (as PPM bytes), and recordings fed.
 
 The page hands over a new :class:`~core.webcam.compose.Scene` whenever a
 setting changes.  A source follows its layer: when the layers change order
@@ -278,7 +278,7 @@ def _ready(spec: sources.Spec) -> bool:
 
 
 def ppm(image: Image | None, size: tuple[int, int]) -> bytes:
-    """*image* fitted in *size* as PPM bytes (what Tk shows), b"" for none."""
+    """*image* fitted in *size* as PPM bytes, b"" for none."""
     if image is None:
         return b""
     cv = cv2()

@@ -8,7 +8,7 @@ to the caller.  Fluent Python ch. 20: let ``submit`` make the futures.
 
     future = tasks.submit(partial(ff.probe, path), on_done=self._show, on_error=self._failed)
 
-* ``fn`` runs on a worker thread.  It must not touch Tk widgets or Tk
+* ``fn`` runs on a worker thread.  It must not touch the window or its
   variables: read what it needs on the UI thread first (into a frozen
   dataclass) and pass that in.
 * ``on_done(result)`` / ``on_error(exc)`` run on the UI thread (through
@@ -24,7 +24,6 @@ a recorder's reader) are not jobs; start those with :func:`start_service`.
 from __future__ import annotations
 
 import logging
-import sys
 import threading
 from collections.abc import Callable, Sequence
 from concurrent.futures import CancelledError, Future, ThreadPoolExecutor
@@ -53,12 +52,11 @@ def _pool(kind: Pool) -> ThreadPoolExecutor:
 
 
 def _post(fn: Callable[..., object], arg: object) -> None:
-    """To the UI thread when there is a window.  Without Tk at all (the command
-    line, tests of the engine) straight away, on this thread."""
+    """To the UI thread when there is a window.  Without one (the command line,
+    tests of the engine) straight away, on this thread."""
     from core import ui
 
-    tkinter = sys.modules.get("tkinter")
-    if ui.installed() or getattr(tkinter, "_default_root", None) is not None:
+    if ui.installed():
         ui.call_soon(fn, arg)
     else:
         fn(arg)

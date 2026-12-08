@@ -1,5 +1,5 @@
 """
-core/ops/midify.py - the MIDIfier (tabs/audio/midifier.py): notes found in a
+core/ops/midify.py - the MIDIfier (gui/pages/audio/midifier.py): notes found in a
 recording (or a MIDI file as it is), played with FluidSynth, encoded.
 """
 

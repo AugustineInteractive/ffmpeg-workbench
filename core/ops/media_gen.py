@@ -1,9 +1,9 @@
 """
 core/ops/media_gen.py - test patterns, countdown leaders and line-up signals,
-for tabs/visuals/media_gen.py.
+for gui/pages/visuals/media_gen.py.
 
 Pure functions: values in, lavfi sources and an FFmpeg command out - no
-widgets, no Tk.
+widgets, no window code.
 """
 
 from __future__ import annotations

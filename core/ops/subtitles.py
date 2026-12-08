@@ -1,8 +1,8 @@
 """
 core/ops/subtitles.py - subtitle tracks added to a video as they are (soft
-subtitles, switchable in the player): Auto Subtitles (tabs/social/auto_subs.py);
+subtitles, switchable in the player): Auto Subtitles (gui/pages/social/auto_subs/);
 and subtitles burnt into the picture: the Hard-Subber's style and its UTF-8
-copy of the file (tabs/social/hard_subber.py).
+copy of the file (gui/pages/social/hard_subber.py).
 """
 
 from __future__ import annotations

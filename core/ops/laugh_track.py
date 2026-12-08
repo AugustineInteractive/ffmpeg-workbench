@@ -1,5 +1,5 @@
 """
-core/ops/laugh_track.py - the Laugh Track Remover (tabs/audio/laugh_track.py):
+core/ops/laugh_track.py - the Laugh Track Remover (gui/pages/audio/laugh_track/):
 the FFmpeg engine's filter chain and commands, and the AI engine's job
 (audio-separator splits the sound; the dialogue stem goes back in).
 """

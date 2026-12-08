@@ -142,6 +142,26 @@ def _types() -> None:
     _registered["FrameView"] = QObject()
 
 
+def _notify_hooks(engine: QQmlApplicationEngine) -> None:
+    """core.notify asks the window whether it's in front, and has it flash its
+    taskbar button (Windows) when a job ends while it isn't."""
+    from PySide6.QtGui import QGuiApplication, QWindow
+
+    from core import notify
+
+    def main_window() -> QWindow | None:
+        roots = engine.rootObjects()
+        return roots[0] if roots and isinstance(roots[0], QWindow) else None
+
+    def alert() -> None:
+        if (win := main_window()) is not None:
+            win.alert(0)  # until the window is next in front
+
+    notify.window = notify.Window(
+        focused=lambda: QGuiApplication.focusWindow() is not None, alert=alert
+    )
+
+
 def build(show: bool = True, *, install_ui: bool = True) -> Window:
     """The window, made (and shown unless *show* is False) but not yet running.
     *install_ui* False: core.ui is left to the caller (tests host it per test)."""
@@ -182,6 +202,7 @@ def build(show: bool = True, *, install_ui: bool = True) -> Window:
     if not engine.rootObjects():
         raise RuntimeError("the window's QML could not be loaded (see the log)")
     dialogs.messages.shown = True
+    _notify_hooks(engine)
     shell.started(watch_queue=install_ui)
     return Window(app, engine, shell, skin, tools, language, strings, loop)
 

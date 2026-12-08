@@ -1,6 +1,6 @@
 """
 core/ops/chapters.py  -  Chapter lists: reading them from text, YouTube's rules,
-and the timestamps they are written with (tabs/social/chapter_markers.py).
+and the timestamps they are written with (gui/pages/social/chapter_markers/).
 """
 
 from __future__ import annotations

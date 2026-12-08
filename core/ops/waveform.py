@@ -1,5 +1,5 @@
 """
-core/ops/waveform.py - the Waveform Editor (tabs/audio/waveform.py): peak levels to
+core/ops/waveform.py - the Waveform Editor (gui/pages/audio/waveform/): peak levels to
 draw, and regions muted, boosted, ducked or bleeped (a tone over a muted word)
 with short ramps at their edges; a selection to listen to with its regions.
 """

@@ -1,5 +1,5 @@
 """
-core/ops/reverse.py - the Reverser (tabs/cutting/reverser.py): a clip, a section,
+core/ops/reverse.py - the Reverser (gui/pages/cutting/reverser.py): a clip, a section,
 a boomerang or a ping-pong loop played backwards, reversed in slices small enough
 for the reverse filter to hold in memory.
 """

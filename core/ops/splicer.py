@@ -1,8 +1,8 @@
 """
-core/ops/splicer.py - what the Splicer's segment times mean (tabs/cutting/splicer.py);
+core/ops/splicer.py - what the Splicer's segment times mean (gui/pages/cutting/splicer/);
 the join itself is core/concat.py.
 
-Pure functions: values in, values out - no widgets, no Tk.
+Pure functions: values in, values out - no widgets, no window.
 """
 
 from __future__ import annotations

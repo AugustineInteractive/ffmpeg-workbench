@@ -1,6 +1,7 @@
 """devtools/qt_shot.py - a picture of the Qt window, without a screen.
 
     python devtools/qt_shot.py OUT.png [tool] [--size 1320x860] [--skin Classic] [--lang en_US]
+                               [--file F [--file F2 ...]] [--exec CODE]
 
 Runs offscreen (software drawing), opens *tool*, waits for it to settle, saves
 the window as OUT.png."""
@@ -24,7 +25,12 @@ def main() -> int:
     ap.add_argument("--skin", default="")
     ap.add_argument("--lang", default="en_US")
     ap.add_argument("--wait", type=float, default=0.8)
-    ap.add_argument("--file", default="", help="a file for the page to open")
+    ap.add_argument(
+        "--file", action="append", default=[], help="a file for the page (again: the next one)"
+    )
+    ap.add_argument(
+        "--exec", default="", help="Python run before the picture (page, shell, root, pump)"
+    )
     args = ap.parse_args()
 
     from PySide6.QtCore import QEventLoop, QTimer
@@ -41,16 +47,21 @@ def main() -> int:
     w, h = (int(v) for v in args.size.split("x"))
     root.setWidth(w)
     root.setHeight(h)
-    if args.tool:
-        root.open(args.tool)
-        if args.file:
-            window.shell.page(args.tool).load_file(os.path.abspath(args.file))
 
     def pump(seconds: float) -> None:
         loop = QEventLoop()
         QTimer.singleShot(int(seconds * 1000), loop.quit)
         loop.exec()
 
+    page = None
+    if args.tool:
+        root.open(args.tool)
+        page = window.shell.page(args.tool)
+        for f in args.file:
+            window.shell.open_paths([os.path.abspath(f)])
+            pump(0.4)
+    if args.exec:
+        exec(args.exec, {"page": page, "shell": window.shell, "root": root, "pump": pump})
     pump(args.wait)
     image = root.grabWindow()
     image.save(args.out)

@@ -16,7 +16,7 @@ them over the app's own list, so
 
 The favourites (settings ``favourite_tabs``, the same list Home stars) are a
 section pinned at the top.  The sidebar shows and edits all this
-(shell/sidebar*.py); this file stays GUI-free.
+(gui/shell.py); this file stays GUI-free.
 """
 
 from __future__ import annotations

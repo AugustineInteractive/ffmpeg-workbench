@@ -4,7 +4,7 @@ bottom first (as the scene draws them), each layer with what it shows (a
 camera, videos, a picture or nothing), its look and a key that stays with it
 when the layers change order.
 
-Plain values only (no Tk, no Vision pack): the page shows the stack and edits
+Plain values only (no window code, no Vision pack): the page shows the stack and edits
 the chosen layer; :func:`scene_of` makes the studio's scene from it.
 """
 

@@ -1,5 +1,5 @@
 """
-core/ops/codec.py - the Codec Cruncher (tabs/transcoder/codec.py): re-encode (or
+core/ops/codec.py - the Codec Cruncher (gui/pages/transcoder/codec.py): re-encode (or
 copy) the picture, convert or copy every sound and subtitle track that fits the
 container (surround kept or mixed down, AC-3 / DTS passed through: core.audio_keep),
 tone-map HDR for 8-bit outputs; metadata and chapters kept.

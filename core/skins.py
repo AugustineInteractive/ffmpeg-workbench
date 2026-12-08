@@ -3,7 +3,7 @@ core/skins.py  -  the colour themes, as data.
 
 Each skin is a palette (a dict of named colours); which one is in use is the
 ``theme`` setting.  Applying a palette to the window is GUI work and lives in
-tabs/kit/theme.py - the engine never imports tkinter.
+the window (gui/bridge.py's Skin) - the engine never imports it.
 """
 
 from __future__ import annotations
@@ -309,7 +309,7 @@ SKINS: dict[str, Skin] = {
 
 #: skins whose text is checked against its background as pages are built: on a
 #: light or high-contrast palette, text a page draws in a fixed colour (white on a
-#: button) is changed to whichever of black or white reads (tabs/kit/theme.py)
+#: button) is changed to whichever of black or white reads (gui/kit/)
 CHECK_CONTRAST: frozenset[str] = frozenset({"Light", "High Contrast"})
 
 

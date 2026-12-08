@@ -1,5 +1,5 @@
 """
-core/ops/deshake.py - the Deshaker (tabs/visuals/deshaker.py): two-pass vid.stab
+core/ops/deshake.py - the Deshaker (gui/pages/visuals/deshaker.py): two-pass vid.stab
 (analyse the camera's motion, then smooth it), or the single-pass deshake filter
 on builds without vid.stab; optionally side by side with the original.  The
 motion analysis is kept, so trying other smoothing, zoom or edges re-renders

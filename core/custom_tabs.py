@@ -14,7 +14,7 @@ Designs are kept in ``custom_tabs.json`` in the settings folder.  A tab's id
 (``custom:<letters>``) is what favourites, recent tools and the Builder store,
 so renaming a tab or moving it to another section never loses it.
 
-The page that shows a design is tabs/custom/; this file stays GUI-free.
+The page that shows a design is gui/pages/custom/; this file stays GUI-free.
 """
 
 from __future__ import annotations

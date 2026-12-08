@@ -6,7 +6,7 @@ video through Python one frame at a time.
 
 The pack's modules are imported only when one of these is used, so the app
 starts as fast as ever and runs fine without the pack.  Modules here import
-NumPy at the top: pages import them only after tabs/kit/vision_gate.py has
+NumPy at the top: pages import them only after gui/kit/vision_gate.py has
 made sure the pack is ready.
 """
 

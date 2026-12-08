@@ -1,7 +1,7 @@
 """
-core/ops/batch.py - what the Batch Processor (tabs/transcoder/batch.py) does to each file.
+core/ops/batch.py - what the Batch Processor (gui/pages/transcoder/batch.py) does to each file.
 
-Pure functions: values in, FFmpeg arguments out - no widgets, no Tk.  Each
+Pure functions: values in, FFmpeg arguments out - no widgets, no window.  Each
 operation is one planner; a plan is (output path, steps) or the reason the
 file is skipped.  '{OUT}' in a step stands for the temporary output file.
 """

@@ -1,6 +1,6 @@
 """
 core/timeline.py - the Timeline Editor's project and its rendering
-(tabs/timeline/editor.py is the page).
+(gui/pages/timeline/page.py is the page).
 
 A project is tracks of clips laid out in time:
 

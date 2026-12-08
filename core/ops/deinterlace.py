@@ -1,7 +1,7 @@
 """
-core/ops/deinterlace.py - command builders for tabs/visuals/deinterlace.py (also used by core/cli/).
+core/ops/deinterlace.py - command builders for gui/pages/visuals/deinterlace.py (also used by core/cli/).
 
-Pure functions: values in, FFmpeg arguments out - no widgets, no Tk; and
+Pure functions: values in, FFmpeg arguments out - no widgets, no window; and
 :func:`scan_fields`, which watches a stretch of the video with ``idet`` to
 say whether it really is interlaced (files often say otherwise).
 """

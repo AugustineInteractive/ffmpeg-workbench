@@ -1,9 +1,9 @@
 """
 core/ops/all_in_one.py - one FFmpeg command from every enabled section of
-tabs/all_in_one.py (trim, rotate, scale, speed, frame rate, colour, denoise,
+gui/pages/builder/all_in_one.py (trim, rotate, scale, speed, frame rate, colour, denoise,
 sharpen, caption, fades, volume, codecs).
 
-Pure functions: a Recipe in, an argv out - no widgets, no Tk.  Order matters:
+Pure functions: a Recipe in, an argv out - no widgets, no window.  Order matters:
 trim on the INPUT side (source time), then rotate, scale, speed, frame rate,
 colour, denoise, sharpen, text and fades (fade times are in OUTPUT time, i.e.
 after the speed change).

@@ -75,10 +75,8 @@ MTIME = int(time.time())
 #: newer than those (an upgrade, not a downgrade).  Shown as "1:1.2.0" by apt/pacman/dnf.
 EPOCH = 1
 
-#: Python bundled with the Linux packages: CPython from python-build-standalone, which runs on any
-#: distribution with glibc 2.17 or newer and has OpenSSL 3, SQLite and the rest built in.  Its Tk
-#: draws only the X server's old bitmap fonts, so linux_python() swaps in the same Tk version built
-#: with Xft (packaging/linux/build-tk.sh); the licence texts come from the same build's full archive.
+#: Python bundled with the Linux packages: CPython from python-build-standalone, with OpenSSL 3,
+#: SQLite and the rest built in; the licence texts come from the same build's full archive.
 PBS = "https://github.com/astral-sh/python-build-standalone/releases/download/20261110/"
 LINUX_PYTHON = (
     "cpython-3.14.10+20261110-x86_64-unknown-linux-gnu-install_only_stripped.tar.gz",
@@ -88,20 +86,7 @@ LINUX_PYTHON_LICENSES = (
     "cpython-3.14.10+20261110-x86_64-unknown-linux-gnu-pgo+lto-full.tar.zst",
     "4730c0dc79e7eecbe54a323d587fdeaab621094fe09b5827167d69045115fcbc",
 )
-#: The Tk that Python was built with (python-build-standalone's pythonbuild/downloads.json).
-TK_VERSION = "9.0.4"
-TK_SOURCES = {
-    f"tcl{TK_VERSION}-src.tar.gz": "d0aed49230bc02a65c1e0229e65f34590a4b037ec40d546f32573b467f7551ea",
-    f"tk{TK_VERSION}-src.tar.gz": "d7a146d2917eb8b5cc95276dbf0e3d03c7464d2b19c1675357857c989301dbb4",
-}
-#: libXft for systems without one (only the portable download uses it): built from source,
-#: because versions before 2.3.5 crash on colour emoji.  Signed by the X.org release manager.
-XFT_VERSION = "2.3.8"
-XFT_SOURCE = (
-    f"libXft-{XFT_VERSION}.tar.xz",
-    "5e8c3c4bc2d4c0a40aef6b4b38ed2fb74301640da29f6528154b5009b1c6dd49",
-)
-#: The X11 libraries the portable download brings along, used only if the system lacks one.
+#: The X11 libraries Qt needs that the packages bring along, used only if the system lacks one.
 def _xcb_libs() -> tuple[str, ...]:
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
     import qt

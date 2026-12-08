@@ -1,5 +1,5 @@
 """
-core/ops/sync.py - Audio Sync (tabs/audio/sync.py): one sound track moved earlier
+core/ops/sync.py - Audio Sync (gui/pages/audio/sync.py): one sound track moved earlier
 or later against the picture, copied (by input offset) or re-encoded (exact),
 and - re-encoded - stretched or squeezed to cancel a drift that grows over time.
 """

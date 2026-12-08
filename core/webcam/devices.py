@@ -130,7 +130,7 @@ def _mac() -> list[Camera]:
 
 
 def cameras() -> list[Camera]:
-    """Every camera found (it takes a moment: call it off the Tk thread)."""
+    """Every camera found (it takes a moment: call it off the UI thread)."""
     if IS_WIN:
         return _windows()
     if IS_MAC:

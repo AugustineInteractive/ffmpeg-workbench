@@ -1,7 +1,7 @@
 """
-core/ops/freeze_frame.py - pausing the picture on a moment, for tabs/cutting/freeze_frame.py.
+core/ops/freeze_frame.py - pausing the picture on a moment, for gui/pages/cutting/freeze_frame.py.
 
-Pure functions: values in, a filter graph out - no widgets, no Tk.
+Pure functions: values in, a filter graph out - no widgets, no window.
 """
 
 from __future__ import annotations

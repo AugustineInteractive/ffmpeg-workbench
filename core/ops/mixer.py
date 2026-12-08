@@ -1,7 +1,7 @@
 """
-core/ops/mixer.py - the Audio Mixer's filter graph (tabs/audio/mixer.py).
+core/ops/mixer.py - the Audio Mixer's filter graph (gui/pages/audio/mixer/).
 
-Pure functions: values in, a filter graph out - no widgets, no Tk.
+Pure functions: values in, a filter graph out - no widgets, no window.
 """
 
 from __future__ import annotations

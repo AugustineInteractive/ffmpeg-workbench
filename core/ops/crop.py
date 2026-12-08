@@ -1,7 +1,7 @@
 """
-core/ops/crop.py - command builders for tabs/cutting/crop.py (also used by core/cli/).
+core/ops/crop.py - command builders for gui/pages/cutting/crop/ (also used by core/cli/).
 
-Pure functions: values in, FFmpeg arguments out - no widgets, no Tk.
+Pure functions: values in, FFmpeg arguments out - no widgets, no window.
 """
 
 from __future__ import annotations

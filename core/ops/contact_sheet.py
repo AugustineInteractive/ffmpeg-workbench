@@ -1,9 +1,9 @@
 """
-core/ops/contact_sheet.py - contact sheets (tabs/social/contact_sheet.py and
+core/ops/contact_sheet.py - contact sheets (gui/pages/social/contact_sheet/ and
 the CLI): a grid of frames from a video with its details on top.
 
 Pure functions: values in, times, FFmpeg commands and a libass script out -
-no widgets, no Tk.  How a sheet is made:
+no widgets, no window.  How a sheet is made:
 
 1. ``sample_times`` picks one moment per tile (evenly spread, or at shot
    changes found by ``scene_cmd``).  *variant* moves every pick by a

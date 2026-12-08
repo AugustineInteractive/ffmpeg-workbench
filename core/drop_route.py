@@ -10,7 +10,7 @@ already loaded goes to the page's own sound box when it has one (the music
 for the Music Ducker, the new audio for the Audio Replacer), rather than
 replacing the video.
 
-The page side (tabs/kit/drop_route.py) lists the boxes; this decides.
+The page side (gui/kit/drop_route.py) lists the boxes; this decides.
 """
 
 from __future__ import annotations
@@ -27,7 +27,7 @@ BROAD_KINDS = frozenset({"media", "video", "media_photos", "any", "subtitle_sour
 
 @dataclass(frozen=True)
 class Box:
-    """A file box on a page: its *kind* (tabs/kit/dialogs kinds), what it holds now."""
+    """A file box on a page: its *kind* (gui/kit/ kinds), what it holds now."""
 
     key: str
     kind: str

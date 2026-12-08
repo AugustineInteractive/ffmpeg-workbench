@@ -1,7 +1,7 @@
 """
-core/ops/splitter.py - one clip of the Multi-Splitter (tabs/cutting/splitter.py).
+core/ops/splitter.py - one clip of the Multi-Splitter (gui/pages/cutting/splitter/).
 
-Pure functions: values in, FFmpeg arguments out - no widgets, no Tk.
+Pure functions: values in, FFmpeg arguments out - no widgets, no window.
 """
 
 from __future__ import annotations

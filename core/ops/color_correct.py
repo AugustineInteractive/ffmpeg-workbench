@@ -1,5 +1,5 @@
 """
-core/ops/color_correct.py - the Colour Corrector (tabs/visuals/color_correct.py):
+core/ops/color_correct.py - the Colour Corrector (gui/pages/visuals/color_correct.py):
 light, tone, colour and detail sliders (and ready-made looks) as one filter chain.
 """
 
