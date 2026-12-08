@@ -1,4 +1,5 @@
 module Wb
+BoxOverlay 1.0 BoxOverlay.qml
 Button 1.0 Button.qml
 Check 1.0 Check.qml
 Choice 1.0 Choice.qml
@@ -12,6 +13,7 @@ FramePicker 1.0 FramePicker.qml
 Heading 1.0 Heading.qml
 Hint 1.0 Hint.qml
 Icon 1.0 Icon.qml
+KeyframePanel 1.0 KeyframePanel.qml
 Label 1.0 Label.qml
 LogView 1.0 LogView.qml
 MomentField 1.0 MomentField.qml

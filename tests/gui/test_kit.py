@@ -77,3 +77,32 @@ def test_a_countdown_acts_or_is_called_off(qt):
     )
     c2.cancel()
     assert done == ["done", "off"]
+
+
+def test_keyframes_start_where_the_overlay_is_and_follow_edits(qt):
+    from core import keyframes as kf
+    from gui.kit.keyframes import KeyframePanel
+
+    edits: list[int] = []
+    panel = KeyframePanel(
+        here=lambda: 2.0, start=lambda: kf.Key(0, 10, 20), on_change=lambda: edits.append(1)
+    )
+    panel.on_var.set(True)
+    assert panel.active and panel.key_list[0].x == 10
+    panel.add_here()
+    assert [k.t for k in panel.key_list] == [0, 2.0]
+    panel.vars["x"].set("55")
+    panel.apply()
+    assert panel.key_list[panel.property("chosen")].x == 55
+    panel.remove()
+    assert len(panel.key_list) == 1 and edits
+
+
+def test_a_box_drags_from_an_edge_and_moves_from_inside():
+    from gui.kit.boxes import BoxDrag
+
+    d = BoxDrag()
+    assert d.begin((100, 100, 200, 100), 300, 150, grab=8, bounds=(640, 360)) == "r"
+    assert d.to(340, 170) == (100, 100, 240, 100)  # only the right edge moved
+    assert d.begin((100, 100, 200, 100), 200, 150, grab=8, bounds=(640, 360)) == "move"
+    assert d.to(600, 150) == (440, 100, 200, 100)  # kept inside the picture
