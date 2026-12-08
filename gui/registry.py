@@ -39,6 +39,9 @@ PAGES: dict[ToolId, PageSpec] = {
     ToolId.SHARPEN: _p("visuals.sharpen", "SharpenPage", "visuals/Sharpen.qml"),
     # the Cutting Room
     ToolId.QUICK_TRIMMER: _p("cutting.trimmer", "TrimmerPage", "cutting/Trimmer.qml"),
+    ToolId.MANUAL_MULTI_SPLITTER: _p(
+        "cutting.splitter", "MultiSplitterPage", "cutting/Splitter.qml"
+    ),
 }
 
 

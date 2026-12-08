@@ -7,5 +7,7 @@
   "cutting.play_selection": "Play the selection",
   "cutting.play_selection_tip": "Play the part you keep in the preview (Space)",
   "cutting.start_mark_hint": "Where the green handle is",
-  "cutting.end_mark_hint": "Where the red handle is"
+  "cutting.end_mark_hint": "Where the red handle is",
+  "cutting.play_clip": "Play this clip in the preview",
+  "cutting.from_timeline": "From timeline"
 }
