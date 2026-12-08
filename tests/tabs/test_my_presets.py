@@ -113,3 +113,23 @@ def test_job_file_round_trip(ui, store, tmp_path, monkeypatch):
     assert job.tool == ToolId.UNIVERSAL_DOWNSIZER.value
     assert job.settings == up.normalise(sc.snapshot(page))
     assert mp.open_job_file(page, str(job_path))
+
+
+def test_encoder_speed_lists_are_not_preset_lists():
+    from tabs.kit.my_presets import is_speed_list
+
+    assert is_speed_list(["ultrafast", "superfast", "veryfast", "faster", "fast", "medium"])
+    assert is_speed_list(["fast (smaller)", "medium (default)", "slow"])
+    assert not is_speed_list(["Standard (YouTube)", "Podcast", "Strong ducking"])
+    assert not is_speed_list([])
+
+
+@pytest.mark.gui
+def test_speed_lists_get_no_presets_of_mine(ui):
+    from tabs.kit import my_presets as mp
+
+    for tool in (ToolId.SCREEN_RECORDER, ToolId.ENCODE_QUEUE, ToolId.BATCH_PROCESSOR):
+        page = ui.open(tool)
+        ui.pump(0.05)
+        for combo in mp.preset_dropdowns(page):
+            assert not mp.is_speed_list([str(v) for v in combo.cget("values")]), tool

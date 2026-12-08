@@ -273,9 +273,34 @@ def preset_dropdowns(page: tk.Misc) -> list[ttk.Combobox]:
                 if (
                     str(w.cget("textvariable")) in preset_vars
                     and str(w.cget("state")) == "readonly"
+                    and not is_speed_list([str(v) for v in w.cget("values") or ()])
                 ):
                     out.append(w)
     return out
+
+
+#: An encoder's speed presets (x264/x265 and friends): a "preset" drop-down that
+#: isn't a list of a tool's settings, so the person's own presets don't belong in it.
+_SPEEDS = frozenset(
+    [
+        "ultrafast",
+        "superfast",
+        "veryfast",
+        "faster",
+        "fast",
+        "medium",
+        "slow",
+        "slower",
+        "veryslow",
+        "placebo",
+    ]
+)
+
+
+def is_speed_list(values: list[str]) -> bool:
+    """True when most of *values* are encoder speed presets ("fast", "medium (default)"...)."""
+    words = [v.split()[0].strip("()").lower() for v in values if v.split()]
+    return bool(words) and sum(w in _SPEEDS for w in words) * 2 > len(words)
 
 
 #: Pages whose own preset drop-down lists the person's presets: what refreshes them.
