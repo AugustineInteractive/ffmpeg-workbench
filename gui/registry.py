@@ -40,6 +40,7 @@ PAGES: dict[ToolId, PageSpec] = {
     ToolId.BASIC_COLOUR_CORRECTOR: _p(
         "visuals.color_correct", "ColourCorrectorPage", "visuals/ColorCorrect.qml"
     ),
+    ToolId.COLOUR_MATCH: _p("visuals.color_match", "ColourMatchPage", "visuals/ColorMatch.qml"),
     ToolId.LUT_APPLICATOR: _p("visuals.lut", "LUTApplicatorPage", "visuals/Lut.qml"),
 }
 
