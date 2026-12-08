@@ -1,7 +1,5 @@
 # FFmpeg Workbench
 
-[![Found it useful? Buy me a coffee](https://img.shields.io/badge/Found_it_useful%3F-Buy_me_a_coffee-FF5E5B?logo=kofi&logoColor=white)](https://ko-fi.com/wyldveil)
-
 **Many video and audio tools in one free application.** Edit on a timeline, record
 yourself with live effects, remove backgrounds without a green screen, find
 the best moments of a long video, cut, join, convert, compress, subtitle,
