@@ -956,7 +956,6 @@ copies of:
 | [FFmpeg](https://ffmpeg.org/) | 9.1 | All video and audio processing, with libplacebo, libvmaf, rubberband and more |
 | [yt-dlp](https://github.com/yt-dlp/yt-dlp) | 2026.11.23 | Video Downloader |
 | [Deno](https://deno.com/) | 2.9.8 | A JavaScript runtime yt-dlp uses for some sites |
-| [bgutil-ytdlp-pot-provider](https://github.com/Brainicism/bgutil-ytdlp-pot-provider) | 2.0.2 | The Video Downloader's bot checks (run by Deno) |
 | [whisper.cpp](https://github.com/ggml-org/whisper.cpp) | b5907 | Offline speech-to-text (Auto-Subtitles, Karaoke) |
 | [FluidSynth](https://www.fluidsynth.org/) + GeneralUser GS SoundFont | 2.6.3 on Windows (Linux uses the system's copy) | MIDIfier playback |
 | FSR, NIS, ArtCNN, Anime4K shaders | | Upscaling in the Resolution Scaler |
@@ -995,7 +994,7 @@ ask through the GitHub page. The source code is public, but this is a
 non-commercial licence, not an open-source one.
 
 The bundled third-party tools keep their own licences (FFmpeg: GPL, yt-dlp:
-Unlicense, bgutil-ytdlp-pot-provider: GPL-3.0, gpu-screen-recorder: GPL-3.0,
+Unlicense, the Video Downloader's bot-check plugin and gpu-screen-recorder: GPL-3.0,
 FluidSynth: LGPL-2.1, whisper.cpp and Deno: MIT, upscaling shaders: MIT; see
 THIRD_PARTY_NOTICES.md).
 
