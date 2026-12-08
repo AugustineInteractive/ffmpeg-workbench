@@ -149,8 +149,8 @@ BACKGROUNDS: dict[str, str] = {
     # water: always moving
     "water": f"perlin=s={W}x{H}:octaves=4:persistence=0.6:xscale=6:yscale=12:tscale=0.9:"
     f"random_mode=seed:seed=11,{_tint(0.2, 0.5, 0.95)}",
-    "cellauto": f"cellauto=s={W}x{H}:rule=110:r=25,format=rgb24",
-    "life": f"life=s={W}x{H}:mold=10:ratio=0.12:r=25:life_color=#90ff90:death_color=#203020:"
+    "cellauto": f"cellauto=s={W}x{H}:rule=110:r=25:seed=7,format=rgb24",
+    "life": f"life=s={W}x{H}:mold=10:ratio=0.12:r=25:seed=7:life_color=#90ff90:death_color=#203020:"
     "mold_color=#406040,format=rgb24",
     "mandelbrot": f"mandelbrot=s={W}x{H}:r=25:start_scale=1.5:end_scale=0.05,format=rgb24",
     "gradients": f"gradients=s={W}x{H}:r=25:n=5:speed=0.02:seed=5,format=rgb24",
