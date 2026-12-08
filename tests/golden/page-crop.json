@@ -433,7 +433,7 @@
                  "pady": "0",
                  "side": "top"
                 },
-                "selectcolor": "#3A8EE6",
+                "selectcolor": "#212121",
                 "text": "Free",
                 "value": "free",
                 "variable": [
@@ -462,7 +462,7 @@
                  "pady": "0",
                  "side": "top"
                 },
-                "selectcolor": "#3A8EE6",
+                "selectcolor": "#212121",
                 "text": "16:9 (YouTube)",
                 "value": "16:9",
                 "variable": [
@@ -491,7 +491,7 @@
                  "pady": "0",
                  "side": "top"
                 },
-                "selectcolor": "#3A8EE6",
+                "selectcolor": "#212121",
                 "text": "9:16 (Shorts / Reels)",
                 "value": "9:16",
                 "variable": [
@@ -520,7 +520,7 @@
                  "pady": "0",
                  "side": "top"
                 },
-                "selectcolor": "#3A8EE6",
+                "selectcolor": "#212121",
                 "text": "1:1 (square)",
                 "value": "1:1",
                 "variable": [
@@ -549,7 +549,7 @@
                  "pady": "0",
                  "side": "top"
                 },
-                "selectcolor": "#3A8EE6",
+                "selectcolor": "#212121",
                 "text": "4:5 (Instagram)",
                 "value": "4:5",
                 "variable": [
@@ -578,7 +578,7 @@
                  "pady": "0",
                  "side": "top"
                 },
-                "selectcolor": "#3A8EE6",
+                "selectcolor": "#212121",
                 "text": "4:3 (classic)",
                 "value": "4:3",
                 "variable": [
@@ -607,7 +607,7 @@
                  "pady": "0",
                  "side": "top"
                 },
-                "selectcolor": "#3A8EE6",
+                "selectcolor": "#212121",
                 "text": "21:9 (cinema)",
                 "value": "21:9",
                 "variable": [
@@ -1074,7 +1074,7 @@
                  "pady": "0",
                  "side": "top"
                 },
-                "selectcolor": "#3A8EE6",
+                "selectcolor": "#212121",
                 "text": "Keep the cropped size",
                 "value": "keep",
                 "variable": [
@@ -1106,7 +1106,7 @@
                    "pady": "0",
                    "side": "left"
                   },
-                  "selectcolor": "#3A8EE6",
+                  "selectcolor": "#212121",
                   "text": "Scale to",
                   "value": "scale",
                   "variable": [
@@ -1315,7 +1315,7 @@
                    "pady": "0",
                    "side": "left"
                   },
-                  "selectcolor": "#3A8EE6",
+                  "selectcolor": "#212121",
                   "text": "Start",
                   "value": "start",
                   "variable": [
@@ -1344,7 +1344,7 @@
                    "pady": "0",
                    "side": "left"
                   },
-                  "selectcolor": "#3A8EE6",
+                  "selectcolor": "#212121",
                   "text": "End",
                   "value": "end",
                   "variable": [

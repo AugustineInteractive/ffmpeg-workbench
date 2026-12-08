@@ -443,7 +443,7 @@
                "pady": "0",
                "side": "left"
               },
-              "selectcolor": "#3A8EE6",
+              "selectcolor": "#212121",
               "text": "Insert a freeze",
               "value": "insert",
               "variable": [
@@ -516,7 +516,7 @@
                "pady": "0",
                "side": "left"
               },
-              "selectcolor": "#3A8EE6",
+              "selectcolor": "#212121",
               "text": "Freeze the ending",
               "value": "end",
               "variable": [
@@ -589,7 +589,7 @@
                "pady": "0",
                "side": "left"
               },
-              "selectcolor": "#3A8EE6",
+              "selectcolor": "#212121",
               "text": "Freeze only",
               "value": "only",
               "variable": [

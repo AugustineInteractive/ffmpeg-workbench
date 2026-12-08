@@ -391,7 +391,7 @@
                  "pady": "0",
                  "side": "top"
                 },
-                "selectcolor": "#3A8EE6",
+                "selectcolor": "#212121",
                 "text": "<size> · audio · up to 6m 40s",
                 "value": "6mb_audio",
                 "variable": [
@@ -420,7 +420,7 @@
                  "pady": "0",
                  "side": "top"
                 },
-                "selectcolor": "#3A8EE6",
+                "selectcolor": "#212121",
                 "text": "<size> · audio · up to 5m 00s",
                 "value": "4mb_audio",
                 "variable": [
@@ -449,7 +449,7 @@
                  "pady": "0",
                  "side": "top"
                 },
-                "selectcolor": "#3A8EE6",
+                "selectcolor": "#212121",
                 "text": "<size> · silent · up to 2m 00s",
                 "value": "4mb_silent",
                 "variable": [
@@ -1494,7 +1494,7 @@
                      "pady": "1",
                      "side": "top"
                     },
-                    "selectcolor": "#3A8EE6",
+                    "selectcolor": "#212121",
                     "text": "VP9  (better compression, recommended)",
                     "value": "VP9",
                     "variable": [
@@ -1523,7 +1523,7 @@
                      "pady": "1",
                      "side": "top"
                     },
-                    "selectcolor": "#3A8EE6",
+                    "selectcolor": "#212121",
                     "text": "VP8  (wider legacy compatibility)",
                     "value": "VP8",
                     "variable": [
@@ -1552,7 +1552,7 @@
                      "pady": "1",
                      "side": "top"
                     },
-                    "selectcolor": "#3A8EE6",
+                    "selectcolor": "#212121",
                     "text": "AV1  (smallest files at the same quality; newer browsers and players)",
                     "value": "AV1",
                     "variable": [

@@ -997,7 +997,7 @@
        "pady": "0",
        "side": "left"
       },
-      "selectcolor": "#3A8EE6",
+      "selectcolor": "#212121",
       "text": "Export as video (with modified audio)",
       "value": "video",
       "variable": [
@@ -1026,7 +1026,7 @@
        "pady": "0",
        "side": "left"
       },
-      "selectcolor": "#3A8EE6",
+      "selectcolor": "#212121",
       "text": "Export audio only",
       "value": "audio",
       "variable": [

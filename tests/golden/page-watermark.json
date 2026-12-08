@@ -1302,7 +1302,7 @@
             "has_command": true,
             "has_image": false,
             "highlightthickness": 0,
-            "selectcolor": "#3A8EE6",
+            "selectcolor": "#212121",
             "text": "The whole video",
             "value": 1,
             "variable": [
@@ -1332,7 +1332,7 @@
             "has_command": true,
             "has_image": false,
             "highlightthickness": 0,
-            "selectcolor": "#3A8EE6",
+            "selectcolor": "#212121",
             "text": "Only at:",
             "value": 0,
             "variable": [

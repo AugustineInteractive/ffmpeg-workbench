@@ -411,7 +411,7 @@
              "pady": "0",
              "side": "top"
             },
-            "selectcolor": "#3A8EE6",
+            "selectcolor": "#212121",
             "text": "SRT (works almost everywhere)",
             "value": "srt",
             "variable": [
@@ -440,7 +440,7 @@
              "pady": "0",
              "side": "top"
             },
-            "selectcolor": "#3A8EE6",
+            "selectcolor": "#212121",
             "text": "WebVTT (web players, YouTube)",
             "value": "vtt",
             "variable": [
@@ -469,7 +469,7 @@
              "pady": "0",
              "side": "top"
             },
-            "selectcolor": "#3A8EE6",
+            "selectcolor": "#212121",
             "text": "ASS (styled subtitles)",
             "value": "ass",
             "variable": [
@@ -498,7 +498,7 @@
              "pady": "0",
              "side": "top"
             },
-            "selectcolor": "#3A8EE6",
+            "selectcolor": "#212121",
             "text": "LRC (song lyrics)",
             "value": "lrc",
             "variable": [

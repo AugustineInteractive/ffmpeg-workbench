@@ -536,7 +536,7 @@
                "pady": "0",
                "side": "left"
               },
-              "selectcolor": "#3A8EE6",
+              "selectcolor": "#212121",
               "text": "Best quality (two-pass, CPU)",
               "value": "quality",
               "variable": [
@@ -565,7 +565,7 @@
                "pady": "0",
                "side": "left"
               },
-              "selectcolor": "#3A8EE6",
+              "selectcolor": "#212121",
               "text": "Fast (GPU when available)",
               "value": "fast",
               "variable": [

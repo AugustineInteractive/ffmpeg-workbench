@@ -316,7 +316,7 @@
              "pady": "0",
              "side": "top"
             },
-            "selectcolor": "#3A8EE6",
+            "selectcolor": "#212121",
             "text": "Neural network (RNNoise) - recommended",
             "value": "neural",
             "variable": [
@@ -345,7 +345,7 @@
              "pady": "0",
              "side": "top"
             },
-            "selectcolor": "#3A8EE6",
+            "selectcolor": "#212121",
             "text": "Spectral noise reduction (FFT)",
             "value": "fft",
             "variable": [
@@ -374,7 +374,7 @@
              "pady": "0",
              "side": "top"
             },
-            "selectcolor": "#3A8EE6",
+            "selectcolor": "#212121",
             "text": "Non-local means",
             "value": "nlm",
             "variable": [

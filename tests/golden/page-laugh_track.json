@@ -356,7 +356,7 @@
        "pady": "0",
        "side": "left"
       },
-      "selectcolor": "#3A8EE6",
+      "selectcolor": "#212121",
       "text": "FFmpeg Filters (Fast, Low Quality)",
       "value": "ffmpeg",
       "variable": [
@@ -385,7 +385,7 @@
        "pady": "0",
        "side": "left"
       },
-      "selectcolor": "#3A8EE6",
+      "selectcolor": "#212121",
       "text": "AI Stem Separation (Slow, High Quality)",
       "value": "ai",
       "variable": [
@@ -2044,7 +2044,7 @@
          "pady": "0",
          "side": "left"
         },
-        "selectcolor": "#3A8EE6",
+        "selectcolor": "#212121",
         "text": "Video with cleaned audio",
         "value": "video",
         "variable": [
@@ -2073,7 +2073,7 @@
          "pady": "0",
          "side": "left"
         },
-        "selectcolor": "#3A8EE6",
+        "selectcolor": "#212121",
         "text": "Audio only (cleaned)",
         "value": "audio",
         "variable": [

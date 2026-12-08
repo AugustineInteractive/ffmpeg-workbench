@@ -1166,34 +1166,68 @@
               ]
              },
              {
-              "class": "TCombobox",
+              "activebackground": "#1A1A1A",
+              "activeforeground": "#3A8EE6",
+              "anchor": "w",
+              "background": "#1A1A1A",
+              "class": "Radiobutton",
+              "disabledforeground": "#2C2C2C",
               "font": "<ui> 10",
-              "has_postcommand": false,
-              "has_validatecommand": false,
-              "has_xscrollcommand": false,
+              "foreground": "#E2E2E2",
+              "has_command": false,
+              "has_image": false,
+              "highlightthickness": 0,
+              "justify": "left",
               "pack": {
                "anchor": "w",
                "expand": "0",
-               "fill": "none",
+               "fill": "x",
                "ipadx": "0",
                "ipady": "0",
                "padx": "0",
-               "pady": "(4, 0)",
+               "pady": "(2, 0)",
                "side": "top"
               },
-              "state": "readonly",
-              "textvariable": [
+              "selectcolor": "#212121",
+              "text": "Editable - change the look after recording (smooth at any setting)",
+              "value": "Editable - change the look after recording (smooth at any setting)",
+              "variable": [
                "var3",
                "Editable - change the look after recording (smooth at any setting)"
               ],
-              "ttk_state": [
-               "readonly"
+              "wraplength": 420
+             },
+             {
+              "activebackground": "#1A1A1A",
+              "activeforeground": "#3A8EE6",
+              "anchor": "w",
+              "background": "#1A1A1A",
+              "class": "Radiobutton",
+              "disabledforeground": "#2C2C2C",
+              "font": "<ui> 10",
+              "foreground": "#E2E2E2",
+              "has_command": false,
+              "has_image": false,
+              "highlightthickness": 0,
+              "justify": "left",
+              "pack": {
+               "anchor": "w",
+               "expand": "0",
+               "fill": "x",
+               "ipadx": "0",
+               "ipady": "0",
+               "padx": "0",
+               "pady": "(2, 0)",
+               "side": "top"
+              },
+              "selectcolor": "#212121",
+              "text": "Instant - save exactly what the preview shows",
+              "value": "Instant - save exactly what the preview shows",
+              "variable": [
+               "var3",
+               "Editable - change the look after recording (smooth at any setting)"
               ],
-              "values": [
-               "Editable - change the look after recording (smooth at any setting)",
-               "Instant - save exactly what the preview shows"
-              ],
-              "width": 40
+              "wraplength": 420
              },
              {
               "background": "#1A1A1A",
@@ -1321,7 +1355,8 @@
             "pack_order": [
              0,
              1,
-             2
+             2,
+             3
             ]
            }
           ],
@@ -2611,7 +2646,7 @@
                   "has_command": false,
                   "has_image": false,
                   "highlightthickness": 0,
-                  "selectcolor": "#3A8EE6",
+                  "selectcolor": "#212121",
                   "text": "None",
                   "value": "none",
                   "variable": [
@@ -2642,7 +2677,7 @@
                   "has_command": false,
                   "has_image": false,
                   "highlightthickness": 0,
-                  "selectcolor": "#3A8EE6",
+                  "selectcolor": "#212121",
                   "text": "Black & white",
                   "value": "mono",
                   "variable": [
@@ -2673,7 +2708,7 @@
                   "has_command": false,
                   "has_image": false,
                   "highlightthickness": 0,
-                  "selectcolor": "#3A8EE6",
+                  "selectcolor": "#212121",
                   "text": "Sepia",
                   "value": "sepia",
                   "variable": [
@@ -2704,7 +2739,7 @@
                   "has_command": false,
                   "has_image": false,
                   "highlightthickness": 0,
-                  "selectcolor": "#3A8EE6",
+                  "selectcolor": "#212121",
                   "text": "Vintage film",
                   "value": "vintage",
                   "variable": [
@@ -2735,7 +2770,7 @@
                   "has_command": false,
                   "has_image": false,
                   "highlightthickness": 0,
-                  "selectcolor": "#3A8EE6",
+                  "selectcolor": "#212121",
                   "text": "Cool blue",
                   "value": "cool",
                   "variable": [
@@ -2766,7 +2801,7 @@
                   "has_command": false,
                   "has_image": false,
                   "highlightthickness": 0,
-                  "selectcolor": "#3A8EE6",
+                  "selectcolor": "#212121",
                   "text": "Golden hour",
                   "value": "warm",
                   "variable": [
@@ -2797,7 +2832,7 @@
                   "has_command": false,
                   "has_image": false,
                   "highlightthickness": 0,
-                  "selectcolor": "#3A8EE6",
+                  "selectcolor": "#212121",
                   "text": "Film noir",
                   "value": "noir",
                   "variable": [
@@ -2828,7 +2863,7 @@
                   "has_command": false,
                   "has_image": false,
                   "highlightthickness": 0,
-                  "selectcolor": "#3A8EE6",
+                  "selectcolor": "#212121",
                   "text": "Cartoon",
                   "value": "cartoon",
                   "variable": [
@@ -2859,7 +2894,7 @@
                   "has_command": false,
                   "has_image": false,
                   "highlightthickness": 0,
-                  "selectcolor": "#3A8EE6",
+                  "selectcolor": "#212121",
                   "text": "Pencil sketch",
                   "value": "sketch",
                   "variable": [
@@ -2890,7 +2925,7 @@
                   "has_command": false,
                   "has_image": false,
                   "highlightthickness": 0,
-                  "selectcolor": "#3A8EE6",
+                  "selectcolor": "#212121",
                   "text": "Comic book",
                   "value": "comic",
                   "variable": [
@@ -2921,7 +2956,7 @@
                   "has_command": false,
                   "has_image": false,
                   "highlightthickness": 0,
-                  "selectcolor": "#3A8EE6",
+                  "selectcolor": "#212121",
                   "text": "Neon edges",
                   "value": "neon",
                   "variable": [
@@ -2952,7 +2987,7 @@
                   "has_command": false,
                   "has_image": false,
                   "highlightthickness": 0,
-                  "selectcolor": "#3A8EE6",
+                  "selectcolor": "#212121",
                   "text": "Pixel art",
                   "value": "pixel",
                   "variable": [
@@ -2983,7 +3018,7 @@
                   "has_command": false,
                   "has_image": false,
                   "highlightthickness": 0,
-                  "selectcolor": "#3A8EE6",
+                  "selectcolor": "#212121",
                   "text": "Pop poster",
                   "value": "posterize",
                   "variable": [
@@ -3014,7 +3049,7 @@
                   "has_command": false,
                   "has_image": false,
                   "highlightthickness": 0,
-                  "selectcolor": "#3A8EE6",
+                  "selectcolor": "#212121",
                   "text": "Thermal camera",
                   "value": "thermal",
                   "variable": [
@@ -3045,7 +3080,7 @@
                   "has_command": false,
                   "has_image": false,
                   "highlightthickness": 0,
-                  "selectcolor": "#3A8EE6",
+                  "selectcolor": "#212121",
                   "text": "Night vision",
                   "value": "night",
                   "variable": [
@@ -3076,7 +3111,7 @@
                   "has_command": false,
                   "has_image": false,
                   "highlightthickness": 0,
-                  "selectcolor": "#3A8EE6",
+                  "selectcolor": "#212121",
                   "text": "VHS tape",
                   "value": "vhs",
                   "variable": [
@@ -3107,7 +3142,7 @@
                   "has_command": false,
                   "has_image": false,
                   "highlightthickness": 0,
-                  "selectcolor": "#3A8EE6",
+                  "selectcolor": "#212121",
                   "text": "Glitch",
                   "value": "glitch",
                   "variable": [
@@ -3138,7 +3173,7 @@
                   "has_command": false,
                   "has_image": false,
                   "highlightthickness": 0,
-                  "selectcolor": "#3A8EE6",
+                  "selectcolor": "#212121",
                   "text": "Mirror world",
                   "value": "mirror",
                   "variable": [
@@ -3169,7 +3204,7 @@
                   "has_command": false,
                   "has_image": false,
                   "highlightthickness": 0,
-                  "selectcolor": "#3A8EE6",
+                  "selectcolor": "#212121",
                   "text": "Kaleidoscope",
                   "value": "kaleido",
                   "variable": [
@@ -3200,7 +3235,7 @@
                   "has_command": false,
                   "has_image": false,
                   "highlightthickness": 0,
-                  "selectcolor": "#3A8EE6",
+                  "selectcolor": "#212121",
                   "text": "Ghost trails",
                   "value": "trails",
                   "variable": [
@@ -3231,7 +3266,7 @@
                   "has_command": false,
                   "has_image": false,
                   "highlightthickness": 0,
-                  "selectcolor": "#3A8EE6",
+                  "selectcolor": "#212121",
                   "text": "Time warp scan",
                   "value": "timewarp",
                   "variable": [
@@ -3262,7 +3297,7 @@
                   "has_command": false,
                   "has_image": false,
                   "highlightthickness": 0,
-                  "selectcolor": "#3A8EE6",
+                  "selectcolor": "#212121",
                   "text": "Negative",
                   "value": "invert",
                   "variable": [
@@ -3293,7 +3328,7 @@
                   "has_command": false,
                   "has_image": false,
                   "highlightthickness": 0,
-                  "selectcolor": "#3A8EE6",
+                  "selectcolor": "#212121",
                   "text": "Emboss",
                   "value": "emboss",
                   "variable": [
@@ -3324,7 +3359,7 @@
                   "has_command": false,
                   "has_image": false,
                   "highlightthickness": 0,
-                  "selectcolor": "#3A8EE6",
+                  "selectcolor": "#212121",
                   "text": "Dreamy blur",
                   "value": "blur",
                   "variable": [

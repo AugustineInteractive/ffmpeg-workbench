@@ -632,7 +632,7 @@
                "pady": "0",
                "side": "left"
               },
-              "selectcolor": "#3A8EE6",
+              "selectcolor": "#212121",
               "text": "crossfade",
               "value": "normal",
               "variable": [
@@ -661,7 +661,7 @@
                "pady": "0",
                "side": "left"
               },
-              "selectcolor": "#3A8EE6",
+              "selectcolor": "#212121",
               "text": "no sound",
               "value": "none",
               "variable": [

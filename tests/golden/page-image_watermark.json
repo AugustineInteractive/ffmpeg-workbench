@@ -1346,7 +1346,7 @@
                "pady": "0",
                "side": "left"
               },
-              "selectcolor": "#3A8EE6",
+              "selectcolor": "#212121",
               "text": "None",
               "variable": [
                "var13",
@@ -1374,7 +1374,7 @@
                "pady": "0",
                "side": "left"
               },
-              "selectcolor": "#3A8EE6",
+              "selectcolor": "#212121",
               "text": "White (a logo on white)",
               "value": "white",
               "variable": [
@@ -1403,7 +1403,7 @@
                "pady": "0",
                "side": "left"
               },
-              "selectcolor": "#3A8EE6",
+              "selectcolor": "#212121",
               "text": "Black (a logo on black)",
               "value": "black",
               "variable": [

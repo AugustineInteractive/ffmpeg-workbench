@@ -207,7 +207,7 @@
            "pady": "0",
            "side": "left"
           },
-          "selectcolor": "#3A8EE6",
+          "selectcolor": "#212121",
           "text": "A tool or custom tab",
           "value": "tool",
           "variable": [
@@ -236,7 +236,7 @@
            "pady": "0",
            "side": "left"
           },
-          "selectcolor": "#3A8EE6",
+          "selectcolor": "#212121",
           "text": "A job file",
           "value": "job",
           "variable": [

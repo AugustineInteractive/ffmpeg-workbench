@@ -593,7 +593,7 @@
          "pady": "0",
          "side": "top"
         },
-        "selectcolor": "#3A8EE6",
+        "selectcolor": "#212121",
         "text": "Same name in a “Proxy” folder next to each file (easy relinking)",
         "value": "folder",
         "variable": [
@@ -625,7 +625,7 @@
            "pady": "0",
            "side": "left"
           },
-          "selectcolor": "#3A8EE6",
+          "selectcolor": "#212121",
           "text": "Next to the originals, with the suffix",
           "value": "suffix",
           "variable": [
@@ -704,7 +704,7 @@
            "pady": "0",
            "side": "left"
           },
-          "selectcolor": "#3A8EE6",
+          "selectcolor": "#212121",
           "text": "In this folder:",
           "value": "dir",
           "variable": [

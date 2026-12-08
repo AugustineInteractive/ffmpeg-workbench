@@ -681,7 +681,7 @@
                "pady": "0",
                "side": "left"
               },
-              "selectcolor": "#3A8EE6",
+              "selectcolor": "#212121",
               "state": "disabled",
               "text": "slow it down too (same pitch)",
               "value": "slow",
@@ -711,7 +711,7 @@
                "pady": "0",
                "side": "left"
               },
-              "selectcolor": "#3A8EE6",
+              "selectcolor": "#212121",
               "state": "disabled",
               "text": "remove it",
               "value": "none",

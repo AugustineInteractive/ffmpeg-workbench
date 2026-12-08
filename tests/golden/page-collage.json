@@ -257,7 +257,7 @@
          "pady": "(6, 0)",
          "side": "top"
         },
-        "selectcolor": "#3A8EE6",
+        "selectcolor": "#212121",
         "text": "Show whole clips (bars where shapes differ)",
         "value": "fit",
         "variable": [
@@ -286,7 +286,7 @@
          "pady": "0",
          "side": "top"
         },
-        "selectcolor": "#3A8EE6",
+        "selectcolor": "#212121",
         "text": "Fill each space (crop the edges)",
         "value": "fill",
         "variable": [

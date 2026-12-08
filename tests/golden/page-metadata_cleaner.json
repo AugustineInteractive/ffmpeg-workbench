@@ -1121,7 +1121,7 @@
        "pady": "0",
        "side": "left"
       },
-      "selectcolor": "#3A8EE6",
+      "selectcolor": "#212121",
       "text": "Save next to each original as “name (clean)”",
       "value": "next",
       "variable": [
@@ -1150,7 +1150,7 @@
        "pady": "0",
        "side": "left"
       },
-      "selectcolor": "#3A8EE6",
+      "selectcolor": "#212121",
       "text": "Into folder:",
       "value": "folder",
       "variable": [

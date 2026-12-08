@@ -515,7 +515,7 @@
                "pady": "0",
                "side": "left"
               },
-              "selectcolor": "#3A8EE6",
+              "selectcolor": "#212121",
               "text": "Repeat",
               "value": "simple",
               "variable": [
@@ -588,7 +588,7 @@
                "pady": "0",
                "side": "left"
               },
-              "selectcolor": "#3A8EE6",
+              "selectcolor": "#212121",
               "text": "Stutter",
               "value": "stutter",
               "variable": [
@@ -661,7 +661,7 @@
                "pady": "0",
                "side": "left"
               },
-              "selectcolor": "#3A8EE6",
+              "selectcolor": "#212121",
               "text": "Speed up each time",
               "value": "accel",
               "variable": [
@@ -734,7 +734,7 @@
                "pady": "0",
                "side": "left"
               },
-              "selectcolor": "#3A8EE6",
+              "selectcolor": "#212121",
               "text": "Echo",
               "value": "echo",
               "variable": [

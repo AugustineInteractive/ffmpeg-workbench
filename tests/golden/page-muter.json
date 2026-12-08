@@ -795,7 +795,7 @@
              "pady": "0",
              "side": "top"
             },
-            "selectcolor": "#3A8EE6",
+            "selectcolor": "#212121",
             "text": "Silence the chosen moments",
             "value": "silence",
             "variable": [
@@ -824,7 +824,7 @@
              "pady": "0",
              "side": "top"
             },
-            "selectcolor": "#3A8EE6",
+            "selectcolor": "#212121",
             "text": "Bleep the chosen moments (1 kHz tone)",
             "value": "bleep",
             "variable": [
@@ -853,7 +853,7 @@
              "pady": "0",
              "side": "top"
             },
-            "selectcolor": "#3A8EE6",
+            "selectcolor": "#212121",
             "text": "Turn the chosen moments down (keep some sound)",
             "value": "lower",
             "variable": [
@@ -882,7 +882,7 @@
              "pady": "0",
              "side": "top"
             },
-            "selectcolor": "#3A8EE6",
+            "selectcolor": "#212121",
             "text": "Replace all sound with silence (keeps a silent track)",
             "value": "silent_track",
             "variable": [
@@ -911,7 +911,7 @@
              "pady": "0",
              "side": "top"
             },
-            "selectcolor": "#3A8EE6",
+            "selectcolor": "#212121",
             "text": "Remove the audio track completely",
             "value": "remove",
             "variable": [

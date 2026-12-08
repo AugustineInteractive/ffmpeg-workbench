@@ -340,7 +340,7 @@
              "pady": "0",
              "side": "left"
             },
-            "selectcolor": "#3A8EE6",
+            "selectcolor": "#212121",
             "text": "Scene changes",
             "value": "cuts",
             "variable": [
@@ -369,7 +369,7 @@
              "pady": "0",
              "side": "left"
             },
-            "selectcolor": "#3A8EE6",
+            "selectcolor": "#212121",
             "text": "Black parts",
             "value": "black",
             "variable": [
@@ -398,7 +398,7 @@
              "pady": "0",
              "side": "left"
             },
-            "selectcolor": "#3A8EE6",
+            "selectcolor": "#212121",
             "text": "Frozen picture",
             "value": "frozen",
             "variable": [

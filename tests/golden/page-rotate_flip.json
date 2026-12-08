@@ -1037,7 +1037,7 @@
              "pady": "0",
              "side": "top"
             },
-            "selectcolor": "#3A8EE6",
+            "selectcolor": "#212121",
             "text": "Lossless - change the orientation flag only (instant, keeps quality and all tracks)",
             "value": 1,
             "variable": [
@@ -1066,7 +1066,7 @@
              "pady": "0",
              "side": "top"
             },
-            "selectcolor": "#3A8EE6",
+            "selectcolor": "#212121",
             "text": "Re-encode - rotate the pixels (for software that ignores orientation)",
             "value": 0,
             "variable": [

@@ -326,7 +326,7 @@
                "pady": "0",
                "side": "left"
               },
-              "selectcolor": "#3A8EE6",
+              "selectcolor": "#212121",
               "text": "Beat grid (steady tempo)",
               "value": "grid",
               "variable": [
@@ -355,7 +355,7 @@
                "pady": "0",
                "side": "left"
               },
-              "selectcolor": "#3A8EE6",
+              "selectcolor": "#212121",
               "text": "Every hit",
               "value": "hits",
               "variable": [

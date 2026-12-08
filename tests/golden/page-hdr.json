@@ -657,7 +657,7 @@
             "has_command": true,
             "has_image": false,
             "highlightthickness": 0,
-            "selectcolor": "#3A8EE6",
+            "selectcolor": "#212121",
             "state": "disabled",
             "text": "GPU - best quality, understands Dolby Vision",
             "value": "gpu",
@@ -688,7 +688,7 @@
             "has_command": true,
             "has_image": false,
             "highlightthickness": 0,
-            "selectcolor": "#3A8EE6",
+            "selectcolor": "#212121",
             "text": "CPU - works on any computer",
             "value": "cpu",
             "variable": [

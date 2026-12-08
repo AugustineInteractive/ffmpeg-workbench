@@ -902,7 +902,7 @@
          "pady": "0",
          "side": "left"
         },
-        "selectcolor": "#3A8EE6",
+        "selectcolor": "#212121",
         "text": "Keep the selection",
         "value": 0,
         "variable": [
@@ -931,7 +931,7 @@
          "pady": "0",
          "side": "left"
         },
-        "selectcolor": "#3A8EE6",
+        "selectcolor": "#212121",
         "text": "Cut the selection out (keep the rest)",
         "value": 1,
         "variable": [

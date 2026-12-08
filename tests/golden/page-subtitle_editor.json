@@ -1456,7 +1456,7 @@
                  "pady": "0",
                  "side": "top"
                 },
-                "selectcolor": "#3A8EE6",
+                "selectcolor": "#212121",
                 "text": "The chosen lines",
                 "value": "selected",
                 "variable": [
@@ -1485,7 +1485,7 @@
                  "pady": "0",
                  "side": "top"
                 },
-                "selectcolor": "#3A8EE6",
+                "selectcolor": "#212121",
                 "text": "From the chosen line to the end",
                 "value": "from_here",
                 "variable": [
@@ -1514,7 +1514,7 @@
                  "pady": "0",
                  "side": "top"
                 },
-                "selectcolor": "#3A8EE6",
+                "selectcolor": "#212121",
                 "text": "Every line",
                 "value": "all",
                 "variable": [

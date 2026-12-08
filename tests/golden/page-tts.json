@@ -1118,7 +1118,7 @@
                "pady": "0",
                "side": "left"
               },
-              "selectcolor": "#3A8EE6",
+              "selectcolor": "#212121",
               "text": "Standalone audio file",
               "value": "standalone",
               "variable": [
@@ -1147,7 +1147,7 @@
                "pady": "0",
                "side": "left"
               },
-              "selectcolor": "#3A8EE6",
+              "selectcolor": "#212121",
               "text": "Burn into video",
               "value": "video",
               "variable": [
@@ -1665,7 +1665,7 @@
                "pady": "0",
                "side": "left"
               },
-              "selectcolor": "#3A8EE6",
+              "selectcolor": "#212121",
               "text": "Mix with original audio",
               "value": "mix",
               "variable": [
@@ -1694,7 +1694,7 @@
                "pady": "0",
                "side": "left"
               },
-              "selectcolor": "#3A8EE6",
+              "selectcolor": "#212121",
               "text": "Replace original audio",
               "value": "replace",
               "variable": [
@@ -1723,7 +1723,7 @@
                "pady": "0",
                "side": "left"
               },
-              "selectcolor": "#3A8EE6",
+              "selectcolor": "#212121",
               "text": "Lower it while the voice speaks",
               "value": "duck",
               "variable": [

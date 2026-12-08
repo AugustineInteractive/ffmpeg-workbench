@@ -345,7 +345,7 @@
                "pady": "0",
                "side": "left"
               },
-              "selectcolor": "#3A8EE6",
+              "selectcolor": "#212121",
               "text": "Reverse the whole clip",
               "value": "full",
               "variable": [
@@ -418,7 +418,7 @@
                "pady": "0",
                "side": "left"
               },
-              "selectcolor": "#3A8EE6",
+              "selectcolor": "#212121",
               "text": "Reverse one section",
               "value": "range",
               "variable": [
@@ -491,7 +491,7 @@
                "pady": "0",
                "side": "left"
               },
-              "selectcolor": "#3A8EE6",
+              "selectcolor": "#212121",
               "text": "Boomerang",
               "value": "boomerang",
               "variable": [
@@ -564,7 +564,7 @@
                "pady": "0",
                "side": "left"
               },
-              "selectcolor": "#3A8EE6",
+              "selectcolor": "#212121",
               "text": "Ping-pong loop",
               "value": "pingpong",
               "variable": [

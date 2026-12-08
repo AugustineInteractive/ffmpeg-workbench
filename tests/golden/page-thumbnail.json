@@ -789,7 +789,7 @@
                "pady": "0",
                "side": "top"
               },
-              "selectcolor": "#3A8EE6",
+              "selectcolor": "#212121",
               "text": "YouTube (1280×720)",
               "value": "yt",
               "variable": [
@@ -818,7 +818,7 @@
                "pady": "0",
                "side": "top"
               },
-              "selectcolor": "#3A8EE6",
+              "selectcolor": "#212121",
               "text": "YouTube HD (1920×1080)",
               "value": "yt_hd",
               "variable": [
@@ -847,7 +847,7 @@
                "pady": "0",
                "side": "top"
               },
-              "selectcolor": "#3A8EE6",
+              "selectcolor": "#212121",
               "text": "TikTok / Shorts (1080×1920)",
               "value": "vertical",
               "variable": [
@@ -876,7 +876,7 @@
                "pady": "0",
                "side": "top"
               },
-              "selectcolor": "#3A8EE6",
+              "selectcolor": "#212121",
               "text": "Instagram (1080×1080)",
               "value": "square",
               "variable": [
@@ -905,7 +905,7 @@
                "pady": "0",
                "side": "top"
               },
-              "selectcolor": "#3A8EE6",
+              "selectcolor": "#212121",
               "text": "X / Twitter (1200×675)",
               "value": "x",
               "variable": [
@@ -934,7 +934,7 @@
                "pady": "0",
                "side": "top"
               },
-              "selectcolor": "#3A8EE6",
+              "selectcolor": "#212121",
               "text": "Original resolution",
               "value": "original",
               "variable": [
@@ -1947,7 +1947,7 @@
              "pady": "0",
              "side": "left"
             },
-            "selectcolor": "#3A8EE6",
+            "selectcolor": "#212121",
             "text": "PNG",
             "value": "png",
             "variable": [
@@ -1976,7 +1976,7 @@
              "pady": "0",
              "side": "left"
             },
-            "selectcolor": "#3A8EE6",
+            "selectcolor": "#212121",
             "text": "JPEG (q95)",
             "value": "jpg95",
             "variable": [
@@ -2005,7 +2005,7 @@
              "pady": "0",
              "side": "left"
             },
-            "selectcolor": "#3A8EE6",
+            "selectcolor": "#212121",
             "text": "JPEG (q85)",
             "value": "jpg85",
             "variable": [
@@ -2034,7 +2034,7 @@
              "pady": "0",
              "side": "left"
             },
-            "selectcolor": "#3A8EE6",
+            "selectcolor": "#212121",
             "text": "WebP",
             "value": "webp",
             "variable": [

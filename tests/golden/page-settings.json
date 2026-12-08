@@ -2202,7 +2202,7 @@
                      "pady": "0",
                      "side": "left"
                     },
-                    "selectcolor": "#3A8EE6",
+                    "selectcolor": "#212121",
                     "text": "Automatic - follow this computer's settings",
                     "value": "auto",
                     "variable": [
@@ -2294,7 +2294,7 @@
                      "pady": "0",
                      "side": "left"
                     },
-                    "selectcolor": "#3A8EE6",
+                    "selectcolor": "#212121",
                     "text": "No proxy - connect directly",
                     "value": "direct",
                     "variable": [
@@ -2386,7 +2386,7 @@
                      "pady": "0",
                      "side": "left"
                     },
-                    "selectcolor": "#3A8EE6",
+                    "selectcolor": "#212121",
                     "text": "A proxy app on this computer:",
                     "value": "app",
                     "variable": [
@@ -2545,7 +2545,7 @@
                      "pady": "0",
                      "side": "left"
                     },
-                    "selectcolor": "#3A8EE6",
+                    "selectcolor": "#212121",
                     "text": "Tor:",
                     "value": "tor",
                     "variable": [
@@ -2671,7 +2671,7 @@
                      "pady": "0",
                      "side": "left"
                     },
-                    "selectcolor": "#3A8EE6",
+                    "selectcolor": "#212121",
                     "text": "My own proxy (details below)",
                     "value": "custom",
                     "variable": [
@@ -2738,7 +2738,7 @@
                      "pady": "0",
                      "side": "left"
                     },
-                    "selectcolor": "#3A8EE6",
+                    "selectcolor": "#212121",
                     "text": "Offline - never use the network",
                     "value": "offline",
                     "variable": [
