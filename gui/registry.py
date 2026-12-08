@@ -46,6 +46,9 @@ PAGES: dict[ToolId, PageSpec] = {
     ToolId.VIDEO_SCOPES: _p("visuals.scopes", "VideoScopesPage", "visuals/Scopes.qml"),
     ToolId.SPEED_RAMPER: _p("visuals.speed_ramp", "SpeedRamperPage", "visuals/SpeedRamp.qml"),
     ToolId.ANIMATED_ZOOM: _p("visuals.zoom", "AnimatedZoomPage", "visuals/Zoom.qml"),
+    ToolId.TRANSITION_STUDIO: _p(
+        "visuals.transitions", "TransitionStudioPage", "visuals/Transitions.qml"
+    ),
     ToolId.LUT_APPLICATOR: _p("visuals.lut", "LUTApplicatorPage", "visuals/Lut.qml"),
 }
 
