@@ -11,21 +11,25 @@ Hard-Subber or added as a soft subtitle track.
 from __future__ import annotations
 
 import os
-import re
-import shutil
 import tkinter as tk
 from collections.abc import Callable
-from dataclasses import dataclass, field
 from functools import partial
 from tkinter import messagebox, ttk
 
 from core import ass, tasks, whisper
 from core import ffmpeg as ff
-from core.encoders import VideoEncode
 from core.i18n import Labels, t, t_or
 from core.ops import subtitles as subs_ops
 from core.ops import word_captions as wc
-from core.queue_manager import Hooks, TaskContext
+from core.ops.auto_subs import (
+    FORMAT_EXTS,
+    Options,
+    Transcription,
+    WordCaptions,
+    iso639_2,
+    whisper_formats,
+)
+from core.queue_manager import Hooks
 from core.scaling import px
 from core.tools import ToolId
 from tabs import common
@@ -57,128 +61,6 @@ WORD_STYLES = Labels(
 WORD_POSITIONS = Labels(
     "auto_subs.word_positions", {"bottom": "Bottom", "middle": "Middle", "top": "Top"}
 )
-
-
-@dataclass(frozen=True)
-class _Options:
-    language: str  # "auto" or a code
-    translate: bool
-    max_len: int
-    prompt: str
-    start: float = 0.0  # only from here...
-    end: float | None = None  # ...to here (None: the end)
-
-
-@dataclass
-class _Transcription:
-    """Speech to subtitles: the model (downloaded once), the sound as 16 kHz
-    WAV, whisper-cli, then the files copied to their places."""
-
-    src: str
-    model: str
-    stream: int
-    duration: float | None
-    formats: tuple[str, ...]
-    outputs: list[str]
-    opts: _Options
-    detected: str = ""
-    share: float = 1.0  # how much of the progress bar the speech recognition fills
-
-    def __post_init__(self) -> None:
-        self.detected = self.opts.language if self.opts.language != "auto" else ""
-
-    def run(self, _p: object, cancelled: Callable[[], bool], ctx: TaskContext) -> int:
-        out_base = self.transcribe(ctx, cancelled)
-        for fmt_, final in zip(self.formats, self.outputs, strict=False):
-            produced = f"{out_base}.{fmt_}"
-            if not os.path.isfile(produced) or os.path.getsize(produced) == 0:
-                raise RuntimeError("No speech was recognised in this file.")
-            shutil.copyfile(produced, ctx.output(final))
-        return 0
-
-    def transcribe(self, ctx: TaskContext, cancelled: Callable[[], bool]) -> str:
-        """Run whisper; returns the base path its files (base.srt, base.json...) are at."""
-        if not whisper.is_installed(self.model):
-            ctx.log(
-                t(
-                    "auto_subs.downloading_the_label_model_one_time",
-                    label=whisper.MODEL_LABELS[self.model],
-                )
-            )
-            whisper.download_model(self.model, lambda f: ctx.progress(0.25 * f), cancelled)
-        tmp = ctx.tempdir()
-        wav = os.path.join(tmp, "audio.wav")
-        o = self.opts
-        ctx.span(0.25, 0.3).run(  # up to the end of the part: whisper skips to its start
-            whisper.audio_extract_cmd(self.src, wav, duration=o.end, stream=self.stream),
-            duration=o.end or self.duration,
-        )
-        out_base = os.path.join(tmp, "subs")
-        cmd = whisper.transcribe_cmd(
-            wav,
-            whisper.model_path(self.model),
-            out_base,
-            language=o.language,
-            translate=o.translate,
-            max_len=o.max_len,
-            formats=self.formats,
-            prompt=o.prompt,
-        )
-        cmd += whisper.offset_args(o.start)
-        ctx.log("$ " + ff.format_cmd(cmd))
-        res = ff.run(cmd, on_line=partial(self._line, ctx), cancel=cancelled)
-        if res.cancelled:
-            raise ff.CancelledError("cancelled")
-        if res.returncode != 0:
-            ctx.task.log_tail = res.log_tail[-40:]
-            raise RuntimeError("Speech recognition failed:\n" + "\n".join(res.log_tail[-6:]))
-        return out_base
-
-    def _line(self, ctx: TaskContext, line: str) -> None:
-        m = re.search(r"auto-detected language:\s*([a-z]{2,3})", line)
-        if m:
-            self.detected = m.group(1)
-        frac = whisper.parse_progress(line)
-        if frac is not None:
-            ctx.progress(0.3 + (self.share - 0.3) * frac)
-        elif line.startswith("[") or "auto-detected language" in line:
-            ctx.log(line)
-
-
-@dataclass
-class _WordCaptions(_Transcription):
-    """Speech to animated word captions burned into the video: whisper's word
-    times (JSON), an ASS script in the chosen style (kept next to the video,
-    to edit or reuse), then one encode."""
-
-    style: wc.CaptionStyle = field(default_factory=wc.CaptionStyle)
-    venc: VideoEncode | None = None
-    info: ff.MediaInfo | None = None
-
-    def run(self, _p: object, cancelled: Callable[[], bool], ctx: TaskContext) -> int:
-        from core.ops.karaoke import segments_from_whispercpp
-        from core.ops.shared import RenderJob
-
-        base = self.transcribe(ctx, cancelled)
-        if not os.path.isfile(base + ".json"):
-            raise RuntimeError("No speech was recognised in this file.")
-        lines = segments_from_whispercpp(base + ".json")
-        if not lines:
-            raise RuntimeError("No speech was recognised in this file.")
-        assert self.info is not None and self.venc is not None
-        final = self.outputs[0]
-        script = wc.script(lines, common.even_size(self.info), self.style)
-        ass_path = script.write(os.path.splitext(final)[0] + ".ass")
-        ctx.log(t_or("auto_subs.captions_file", "Captions: {path}").format(path=ass_path))
-        job = RenderJob(
-            src=self.src,
-            info=self.info,
-            out=ctx.output(final),
-            chain=ass.subtitles_filter(ass_path),
-            name="Word captions",
-        )
-        ctx.span(0.6, 1.0).run(job.command(self.venc), duration=self.duration)
-        return 0
 
 
 class WordStyle:
@@ -623,7 +505,7 @@ class AutoSubsTab(BaseTab):
         except ValueError as exc:
             messagebox.showwarning(t("common.warning"), str(exc), parent=self)
             return
-        opts = _Options(
+        opts = Options(
             lang,
             self.translate_var.get(),
             int(self.maxlen_var.get()),
@@ -631,7 +513,7 @@ class AutoSubsTab(BaseTab):
             start,
             end,
         )
-        formats = {"both": ("srt", "vtt"), "words": ("json",)}.get(fmt, (fmt,))
+        formats = whisper_formats(fmt)
         duration = info.duration or None
         if fmt == "words":
             if not info.has_video:
@@ -642,7 +524,7 @@ class AutoSubsTab(BaseTab):
                 )
                 return
             container = common.container_of(outputs[0])
-            job: _Transcription = _WordCaptions(
+            job: Transcription = WordCaptions(
                 src,
                 key,
                 stream,
@@ -656,7 +538,7 @@ class AutoSubsTab(BaseTab):
                 info=info,
             )
         else:
-            job = _Transcription(src, key, stream, duration, formats, outputs, opts)
+            job = Transcription(src, key, stream, duration, formats, outputs, opts)
         tid = self.enqueue_render(
             "Auto-Subtitles",
             outputs[0],
@@ -680,13 +562,7 @@ class AutoSubsTab(BaseTab):
 
     def _outputs(self, src: str, fmt: str) -> list[str] | None:
         """The subtitle files to write (two for SRT + VTT); None if the user backs out."""
-        exts = {
-            "srt": [".srt"],
-            "vtt": [".vtt"],
-            "both": [".srt", ".vtt"],
-            "txt": [".txt"],
-            "words": [".mp4"],
-        }[fmt]
+        exts = FORMAT_EXTS[fmt]
         base = os.path.splitext(self.out_row.path or self._suggest())[0]
         first = self.confirm_output(base + exts[0], [src], default_ext=exts[0])
         if not first:
@@ -696,7 +572,7 @@ class AutoSubsTab(BaseTab):
         self.out_row.set(outputs[0])
         return outputs
 
-    def _transcribed(self, job: _Transcription, key: str, tid: str, rc: int) -> None:
+    def _transcribed(self, job: Transcription, key: str, tid: str, rc: int) -> None:
         """Back to ready; on success, the follow-up buttons light up."""
         self.btn_render.config(
             text=t("auto_subs.generate_subtitles_2"), command=self._run, state="normal"
@@ -736,7 +612,7 @@ class AutoSubsTab(BaseTab):
         )
         if not out:
             return
-        lang = _iso639_2(getattr(self, "_last_lang", "") or "")
+        lang = iso639_2(getattr(self, "_last_lang", "") or "")
         n = len([st for st in info.streams if st.type == "subtitle"])  # new track goes after these
         cmd = subs_ops.add_track_cmd(src, subs, out, lang, after=n)
         self.run_ffmpeg(
@@ -749,45 +625,3 @@ class AutoSubsTab(BaseTab):
             inputs=[src, subs],
             name="Add subtitle track",
         )
-
-
-_ISO2_TO_3 = {
-    "en": "eng",
-    "es": "spa",
-    "fr": "fra",
-    "de": "deu",
-    "it": "ita",
-    "pt": "por",
-    "nl": "nld",
-    "pl": "pol",
-    "ru": "rus",
-    "uk": "ukr",
-    "tr": "tur",
-    "ar": "ara",
-    "fa": "fas",
-    "hi": "hin",
-    "bn": "ben",
-    "ur": "urd",
-    "ja": "jpn",
-    "ko": "kor",
-    "zh": "zho",
-    "vi": "vie",
-    "th": "tha",
-    "id": "ind",
-    "ms": "msa",
-    "tl": "tgl",
-    "sw": "swa",
-    "ro": "ron",
-    "el": "ell",
-    "cs": "ces",
-    "sv": "swe",
-    "da": "dan",
-    "no": "nor",
-    "fi": "fin",
-    "hu": "hun",
-    "he": "heb",
-}
-
-
-def _iso639_2(code: str) -> str:
-    return _ISO2_TO_3.get(code, "und")

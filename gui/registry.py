@@ -148,6 +148,26 @@ PAGES: dict[ToolId, PageSpec] = {
     ),
     ToolId.FORMAT_CONVERTER: _p(
         "transcoder.converter", "FormatConverterPage", "transcoder/Converter.qml"
+    ToolId.AUTO_SUBTITLES: _p("social.auto_subs.page", "AutoSubsPage", "social/AutoSubs.qml"),
+    ToolId.CHAPTER_MARKERS: _p(
+        "social.chapter_markers.page", "ChapterMarkersPage", "social/ChapterMarkers.qml"
+    ),
+    ToolId.FRAME_EXTRACTOR: _p(
+        "social.frame_extractor", "FrameExtractorPage", "social/FrameExtractor.qml"
+    ),
+    ToolId.ANIMATED_TITLES: _p("social.titles", "TitlesPage", "social/Titles.qml"),
+    ToolId.HARD_SUBBER: _p("social.hard_subber", "HardSubberPage", "social/HardSubber.qml"),
+    ToolId.INTRO_OUTRO_MAKER: _p(
+        "social.intro_maker.page", "IntroMakerPage", "social/IntroMaker.qml"
+    ),
+    ToolId.VIDEO_DOWNLOADER: _p(
+        "social.youtube.page", "DownloaderPage", "social/VideoDownloader.qml"
+    ),
+    ToolId.SUBTITLE_EDITOR: _p(
+        "social.subtitle_editor.page", "SubtitleEditorPage", "social/SubtitleEditor.qml"
+    ),
+    ToolId.SUBTITLE_CONVERTER: _p(
+        "social.subtitle_converter", "SubtitleConverterPage", "social/SubtitleConverter.qml"
     ),
 }
 
