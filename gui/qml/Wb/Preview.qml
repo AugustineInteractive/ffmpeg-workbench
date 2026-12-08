@@ -1,6 +1,5 @@
 import QtQuick
 import QtQuick.Layouts
-import QtMultimedia
 import WbCore
 
 // A video's picture (gui.kit.preview.Preview): frames FFmpeg makes, or the file
@@ -22,15 +21,14 @@ Rectangle {
         if (!preview || preview.source === "") return
         if (playing) { stop(); return }
         if (preview.filtered || !canPlayNative) { preview.play(); return }
-        player.source = preview.url
-        player.position = Math.round(preview.time * 1000)
-        player.play()
+        nativeOn = true
+        native.item.play(preview.url, preview.time)
         preview.setNativePlaying(true)
     }
     function stop() {
-        if (player.playbackState !== MediaPlayer.StoppedState) {
-            var at = player.position / 1000
-            player.stop()
+        if (nativeOn && native.item) {
+            var at = native.item.stop()
+            nativeOn = false
             preview.setNativePlaying(false)
             preview.show(at)
         } else if (preview) {
@@ -43,32 +41,26 @@ Rectangle {
         anchors.fill: parent
         anchors.margins: 1
         preview: root.preview
-        visible: !root.nativePlaying
+        visible: !root.nativeOn
     }
-    // the file itself playing, with sound (Qt's player; needs a graphics card)
-    VideoOutput {
-        id: out
+    // the file itself playing, with sound - when Qt's player can run here
+    property bool nativeOn: false
+    readonly property bool canPlayNative: GraphicsInfo.api !== GraphicsInfo.Software && native.status === Loader.Ready
+    Loader {
+        id: native
         anchors.fill: parent
         anchors.margins: 1
-        fillMode: VideoOutput.PreserveAspectFit
-        visible: root.nativePlaying
+        visible: root.nativeOn
+        active: root.preview !== null && GraphicsInfo.api !== GraphicsInfo.Software
+        source: "NativePlayer.qml"
     }
-    readonly property bool nativePlaying: player.playbackState !== MediaPlayer.StoppedState
-    readonly property bool canPlayNative: GraphicsInfo.api !== GraphicsInfo.Software
-    onWidthChanged: sizeTimer.restart()
-    onHeightChanged: sizeTimer.restart()
-    Timer {
-        id: sizeTimer
-        interval: 150
-        onTriggered: if (root.preview) root.preview.setViewSize(Math.round(root.width * Screen.devicePixelRatio),
-                                                                Math.round(root.height * Screen.devicePixelRatio))
-    }
-    MediaPlayer {
-        id: player
-        videoOutput: out
-        audioOutput: AudioOutput {}
-        onPositionChanged: if (playbackState === MediaPlayer.PlayingState && root.preview) root.preview.nativeAt(position / 1000)
-        onPlaybackStateChanged: if (playbackState === MediaPlayer.StoppedState && root.preview && root.preview.isPlaying && !root.preview.filtered) root.preview.setNativePlaying(false)
+    Connections {
+        target: native.item
+        ignoreUnknownSignals: true
+        function onMoved(seconds) { if (root.preview) root.preview.nativeAt(seconds) }
+        function onEnded() {
+            if (root.nativeOn) { root.nativeOn = false; if (root.preview) root.preview.setNativePlaying(false) }
+        }
     }
 
     // what's going on when there's no picture

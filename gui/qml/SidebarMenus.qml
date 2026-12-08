@@ -22,7 +22,7 @@ Item {
         Menu {
             id: moveTo
             title: qsTr("sidebar.move_to")
-            enabled: root.edits.canMove(root.key)
+            enabled: root.edits ? root.edits.canMove(root.key) : false
             property var made: []
             function fill() {
                 for (var i = 0; i < made.length; ++i) { removeItem(made[i]); made[i].destroy() }
@@ -44,8 +44,8 @@ Item {
             MenuSeparator {}
             MenuItem { text: qsTr("sidebar.new_section"); iconName: "folder-plus"; onTriggered: root.edits.newSection(root.key) }
         }
-        MenuItem { text: qsTr("sidebar.move_up"); iconName: "arrow-up"; enabled: root.edits.canMove(root.key); onTriggered: root.edits.shiftTool(root.key, root.sectionId, -1) }
-        MenuItem { text: qsTr("sidebar.move_down"); iconName: "arrow-down"; enabled: root.edits.canMove(root.key); onTriggered: root.edits.shiftTool(root.key, root.sectionId, 1) }
+        MenuItem { text: qsTr("sidebar.move_up"); iconName: "arrow-up"; enabled: root.edits ? root.edits.canMove(root.key) : false; onTriggered: root.edits.shiftTool(root.key, root.sectionId, -1) }
+        MenuItem { text: qsTr("sidebar.move_down"); iconName: "arrow-down"; enabled: root.edits ? root.edits.canMove(root.key) : false; onTriggered: root.edits.shiftTool(root.key, root.sectionId, 1) }
         MenuItem {
             text: Tools.isFavourite(root.key) ? qsTr("sidebar.unfavourite") : qsTr("sidebar.favourite")
             iconName: Tools.isFavourite(root.key) ? "star-off" : "star"
@@ -61,7 +61,7 @@ Item {
         MenuItem { text: qsTr("sidebar.move_up"); iconName: "arrow-up"; enabled: root.sectionId !== "FAVOURITES"; onTriggered: root.edits.shiftSection(root.sectionId, -1) }
         MenuItem { text: qsTr("sidebar.move_down"); iconName: "arrow-down"; enabled: root.sectionId !== "FAVOURITES"; onTriggered: root.edits.shiftSection(root.sectionId, 1) }
         MenuItem { text: qsTr("sidebar.new_section"); iconName: "folder-plus"; onTriggered: root.edits.newSection("") }
-        MenuItem { text: qsTr("sidebar.delete_section"); iconName: "trash-2"; enabled: root.edits.ownSection(root.sectionId); onTriggered: root.edits.deleteSection(root.sectionId) }
+        MenuItem { text: qsTr("sidebar.delete_section"); iconName: "trash-2"; enabled: root.edits ? root.edits.ownSection(root.sectionId) : false; onTriggered: root.edits.deleteSection(root.sectionId) }
         MenuSeparator {}
         MenuItem { text: qsTr("sidebar.customise"); iconName: "list-tree"; onTriggered: root.customise() }
         MenuItem { text: qsTr("sidebar.reset"); iconName: "rotate-ccw"; onTriggered: root.edits.reset() }
