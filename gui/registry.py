@@ -49,6 +49,7 @@ PAGES: dict[ToolId, PageSpec] = {
     ToolId.TRANSITION_STUDIO: _p(
         "visuals.transitions", "TransitionStudioPage", "visuals/Transitions.qml"
     ),
+    ToolId.SPECIAL_EFFECTS: _p("visuals.effects", "SpecialEffectsPage", "visuals/Effects.qml"),
     ToolId.LUT_APPLICATOR: _p("visuals.lut", "LUTApplicatorPage", "visuals/Lut.qml"),
 }
 

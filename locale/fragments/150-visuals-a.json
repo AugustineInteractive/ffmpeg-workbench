@@ -7,5 +7,10 @@
   "zoom.y_percent": "Y %",
   "zoom.at": "at",
   "zoom.at_start": "At",
-  "zoom.lasting": "lasting"
+  "zoom.lasting": "lasting",
+  "effects.find_an_effect": "Find an effect…",
+  "effects.n_effects": "{n} effects",
+  "effects.every_kind": "Every kind",
+  "effects.nothing_found": "No effect matches what you typed.",
+  "effects.effects": "Effects"
 }
