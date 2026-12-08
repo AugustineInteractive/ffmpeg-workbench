@@ -116,14 +116,19 @@ class Countdown(QObject):
 
 class Busy(QObject):
     """A progress bar while something gets ready: ``busy = Busy(title, text)``,
-    ``busy.set(0.4)`` (any thread), ``busy.close()``."""
+    ``busy.set(0.4)`` (any thread), ``busy.close()``.  With *on_cancel*, a Cancel
+    button calls it (``cancelled`` is True from then on, for a worker to read)."""
 
     changed = Signal()
     closing = Signal()
 
-    def __init__(self, title: str, text: str) -> None:
+    def __init__(
+        self, title: str, text: str, on_cancel: Callable[[], object] | None = None
+    ) -> None:
         super().__init__()
         self._title, self._text, self._fraction = title, text, -1.0
+        self._on_cancel = on_cancel
+        self.cancelled = False
         popups.show("Busy", self)
 
     def _g_title(self) -> str:
@@ -135,9 +140,19 @@ class Busy(QObject):
     def _g_fraction(self) -> float:
         return self._fraction
 
+    def _g_cancellable(self) -> bool:
+        return self._on_cancel is not None
+
     title = Property(str, _g_title, constant=True)  # type: ignore[assignment]
     text = Property(str, _g_text, constant=True)  # type: ignore[assignment]
     fraction = Property(float, _g_fraction, notify=changed)  # type: ignore[assignment]
+    cancellable = Property(bool, _g_cancellable, constant=True)  # type: ignore[assignment]
+
+    @Slot()
+    def cancel(self) -> None:
+        if self._on_cancel is not None and not self.cancelled:
+            self.cancelled = True
+            self._on_cancel()
 
     def set(self, fraction: float) -> None:
         if not ui.on_main_thread():

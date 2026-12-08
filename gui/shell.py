@@ -19,7 +19,7 @@ from PySide6.QtCore import Property, QObject, QUrl, Signal, Slot
 from core import logs
 from core.hardware import open_in_explorer, reveal_file
 from core.i18n import t
-from core.tools import Key, ToolId, parse
+from core.tools import Key, ToolId
 from gui import registry
 from gui.kit.page import Page, _local_path
 
@@ -69,12 +69,11 @@ class Shell(QObject):
         return made
 
     def _make(self, key: str) -> Page:
-        tool = parse(key)
-        spec = registry.spec_of(tool) if tool is not None else None
+        spec = registry.spec_for(key)
         if spec is None:
             return BrokenPage(self, key, "")  # not made yet: the "on its way" page
         try:
-            return spec.load()(self)
+            return spec.make(self, key)
         except Exception:
             logger.exception("the page for %s could not be made", key)
             return BrokenPage(self, key, traceback.format_exc(limit=6))
@@ -82,8 +81,7 @@ class Shell(QObject):
     @Slot(str, result=str)
     def pageQml(self, key: str) -> str:
         page = self.page(key)
-        tool = parse(key)
-        spec = registry.spec_of(tool) if tool is not None else None
+        spec = registry.spec_for(key)
         if isinstance(page, BrokenPage) or spec is None:
             return QUrl.fromLocalFile(os.path.join(registry.QML, "Missing.qml")).toString()
         return QUrl.fromLocalFile(spec.qml_path).toString()

@@ -25,6 +25,12 @@ B.Popup {
             value: root.model ? Math.max(0, root.model.fraction) : 0
             busy: root.model ? root.model.fraction < 0 : true
         }
+        Button {
+            visible: root.model ? root.model.cancellable : false
+            Layout.alignment: Qt.AlignRight
+            text: qsTr("btn.cancel")
+            onClicked: root.model.cancel()
+        }
     }
     Component.onCompleted: open()
 }
