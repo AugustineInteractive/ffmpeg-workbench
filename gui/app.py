@@ -209,10 +209,16 @@ def build(show: bool = True, *, install_ui: bool = True) -> Window:
 
 
 def shut(window: Window) -> None:
-    """The QML goes first, while the pages its bindings read still exist (else, as
-    Python frees the pages at exit, every binding to one complains)."""
+    """Before the program ends: queued background work is dropped and running
+    programs stopped (else Python waits for them at exit - a stuck probe would keep
+    it open), then the QML goes, while the pages its bindings read still exist (else,
+    as Python frees the pages at exit, every binding to one complains)."""
     import shiboken6
 
+    from core import proc, tasks
+
+    tasks.shutdown()
+    proc.kill_all()
     if shiboken6.isValid(window.engine):
         shiboken6.delete(window.engine)
 
