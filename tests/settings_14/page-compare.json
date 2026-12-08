@@ -1,0 +1,16 @@
+{
+ "settings": {
+  "ab.pos": 0.0,
+  "dist_row.var": "",
+  "limit_on": false,
+  "limit_var": "30",
+  "metric_vars[psnr]": true,
+  "metric_vars[ssim]": true,
+  "metric_vars[vmaf]": true,
+  "model_var": "Standard - HD screens and laptops",
+  "ref_row.var": "",
+  "skip_dist_var": "0",
+  "skip_ref_var": "0",
+  "speed_var": "Every frame (most exact)"
+ }
+}

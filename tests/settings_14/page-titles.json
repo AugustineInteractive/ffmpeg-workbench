@@ -1,0 +1,20 @@
+{
+ "settings": {
+  "_active.duration": "4",
+  "_active.line1": "Chapter One",
+  "_active.line2": "The beginning",
+  "_active.start": "6",
+  "_active.style": "Chapter title (dimmed frame)",
+  "anim_var": "0.35",
+  "encoder._codec_var": "H.264 / AVC (most compatible)",
+  "encoder._hw_var": "Auto (use GPU if available)",
+  "encoder._quality_var": "High",
+  "encoder._speed_var": "Balanced",
+  "encoder._ten_bit": false,
+  "font_var": "Montserrat",
+  "out_row.var": "",
+  "pos_var": 0.0,
+  "size_var": "Medium",
+  "src_row.var": ""
+ }
+}

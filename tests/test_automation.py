@@ -305,16 +305,14 @@ def test_a_job_never_writes_over_its_source():
 # ── --job, for real ──────────────────────────────────────────────────────────
 
 
-@pytest.mark.gui
 @pytest.mark.ffmpeg
 def test_job_file_runs_from_the_command_line(media, tmp_path):
-    """A Rotate & Flip job file run with --job on a tiny clip: progress on stderr,
-    the result's path on stdout, exit code 0 - and the picture really turned."""
+    """A Rotate & Flip job file run with --job on a tiny clip - with no display:
+    progress on stderr, the result's path on stdout, exit code 0, and the picture
+    really turned."""
     from core import ffmpeg as ff
     from core import user_presets as up
-    from tests.gui_harness import ensure_display
 
-    ensure_display()
     job = up.Job(
         tool="rotate_flip", settings={"vars": {"lossless_var": 0, "rot_var": 90}, "extra": {}}
     )
@@ -323,7 +321,7 @@ def test_job_file_runs_from_the_command_line(media, tmp_path):
     clip = tmp_path / "clip.mp4"
     clip.write_bytes(open(media["h264"], "rb").read())
     out_dir = tmp_path / "results"
-    env = dict(os.environ)
+    env = {k: v for k, v in os.environ.items() if k not in ("DISPLAY", "WAYLAND_DISPLAY")}
     for key, sub in (("CONFIG", "cfg"), ("DATA", "data"), ("CACHE", "cache"), ("LOG", "logs")):
         env[f"CROSSFADER_{key}_DIR"] = str(tmp_path / sub)
     res = subprocess.run(
@@ -340,12 +338,9 @@ def test_job_file_runs_from_the_command_line(media, tmp_path):
     assert not [n for n in os.listdir(out_dir) if ".part" in n]
 
 
-@pytest.mark.gui
 def test_job_for_a_tool_that_cannot_run_says_so(tmp_path, media):
     from core import user_presets as up
-    from tests.gui_harness import ensure_display
 
-    ensure_display()
     job_path = tmp_path / "join.ffwjob"
     up.write_job(up.Job(tool="batch_joiner", settings={}, inputs=[media["h264"]]), str(job_path))
     env = dict(os.environ, CROSSFADER_CONFIG_DIR=str(tmp_path / "cfg"),

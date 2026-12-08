@@ -1,0 +1,35 @@
+{
+ "cmds": [
+  [
+   "ffmpeg",
+   "-y",
+   "-i",
+   "<input>",
+   "-map",
+   "0:v:0",
+   "-map",
+   "0:a?",
+   "-af",
+   "volume=0.80,loudnorm=I=-16:TP=-1:LRA=11,aresample=48000,asetnsamples=n=4096:p=0",
+   "-c:v",
+   "libx264",
+   "-crf",
+   "18",
+   "-preset",
+   "fast",
+   "-pix_fmt",
+   "yuv420p",
+   "-c:a",
+   "aac",
+   "-b:a",
+   "192k",
+   "-map_metadata",
+   "0",
+   "-map_chapters",
+   "0",
+   "-movflags",
+   "+faststart",
+   "<work>/g-out.mp4"
+  ]
+ ]
+}

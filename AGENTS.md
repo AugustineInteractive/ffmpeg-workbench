@@ -39,10 +39,10 @@ On Windows the `ffw` part is the `ffw-cli.bat` in the install folder, and the
   one or more files instead. `--output` is a folder (it ends with `/` or
   exists) or, for one input, a file name; without it each result goes next to
   its input as `name_<tool>.<ext>`. The tool decides the kind of file.
-- It runs the tool itself in the app with the window hidden, so it **needs a
-  display** (a desktop session; `xvfb-run` on a server). Only tools that take
-  one file and make one file can run this way (the All-in-One Builder's steps,
-  and custom tabs with one input); others are refused with a message.
+- It runs the tool itself in the app, out of sight, so it needs no display.
+  Only tools that take one file and make one file can run this way (the
+  All-in-One Builder's steps, and custom tabs with one input); others are
+  refused with a message.
 - Progress goes to stderr as `progress 45%` lines, each result's path to stdout;
   the exit code is 0 when every file was made, else 1. Existing files are never
   replaced. Ctrl+C cancels.
@@ -180,32 +180,28 @@ to get round it.
 - Start with `ARCHITECTURE.md` (the map and the reasons) and `CONVENTIONS.md`
   (the house rules; most are enforced by tests).
 - `main.py` only decides: `--cli` goes to `core/cli/` before any window code
-  loads; anything else opens the window from `shell/`.
-- `core/` is the engine and never imports Tk: `proc.py` (the only place
+  loads; anything else opens the window from `gui/` (Qt Quick, PySide6).
+- `core/` is the engine and never imports the window: `proc.py` (the only place
   programs start), `tasks.py` (the only place threads start), `errors.py`,
   `settings.py` (every setting declared with its type), `tools.py` (every
   tool's id), `ffmpeg.py` (probing, running, progress), `encoders.py`,
   `filters.py`, `network.py`, `whisper.py`, `tts.py`...
 - `core/ops/<tool>.py` builds the FFmpeg commands as pure functions. Both the
   window and `core/cli/` use them, so a fix in one place fixes both.
-- `tabs/<category>/<tool>.py` has one tool page per file; `tabs/registry.py`
-  says which class builds each tool. The window talks to pages only through
-  the protocols in `tabs/kit/contracts.py`. Visible text lives in
-  `locale/*.json`.
-- **Sizes scale with the screen.** The UI is designed at 96 DPI. Fonts are in
-  points and grow on their own; every size in pixels goes through
-  `px()` from `core/scaling.py` (`padx=px(12)`, `pady=px(0, 8)`, canvas
-  offsets, fixed widths and heights, line widths, dash patterns). Never apply it to
-  sizes measured from the screen (`winfo_width()`, `event.width`), which are
-  already screen pixels. Drawings at fixed design coordinates can be grown
-  in one go with `scale_drawing(canvas)`. `tests/test_scaling.py` starts
-  the app at 200 %.
+- `gui/pages/<section>/<tool>.py` + `<Tool>.qml` is one tool page: the Python
+  half (a `gui.kit.page.Page`: settings as `Var`s, what the buttons do) and the
+  QML half (built from the `Wb` components in `gui/qml/Wb`). `gui/registry.py`
+  says which page each tool opens. Visible text lives in `locale/*.json`
+  (`qsTr("key")` in QML, `t("key")` in Python).
+- **Sizes scale with the screen by themselves** (Qt): sizes in QML are design
+  pixels; `Ui.qml` holds the shared spacing, radii and text sizes. Check a page
+  with `python devtools/qt_shot.py OUT.png <tool> [--file F] [--lang de_DE]`.
 - **To add an operation:** write a function in the right file of `core/cli/` (one per kind) with `@operation`
   and `@options`, reusing the builders in `core/ops/`. Add a test to
   `tests/test_cli.py` and a row to the table above. A test fails if any
   operation is missing from this file.
 - **Tests:** `python -m pytest -q`. They need FFmpeg, either on PATH or in `bin/`.
-  GUI tests drive the window without showing it. Lint with `ruff check`; types
+  Page tests drive the Qt window offscreen (`tests/qt_harness.py`). Lint with `ruff check`; types
   with `python scripts/check_types.py` (pyright; it may not get worse).
 - **Bundled programs** are pinned with SHA-256 checksums in `binaries.lock.json`
   and fetched by `scripts/fetch_binaries.py`. Their licences are in

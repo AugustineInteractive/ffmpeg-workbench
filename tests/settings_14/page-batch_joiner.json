@@ -1,0 +1,12 @@
+{
+ "settings": {
+  "audio_var": "192k",
+  "chapters_var": false,
+  "crf_var": "18",
+  "fps_var": "Same as first clip",
+  "level_var": false,
+  "out_var": "",
+  "reencode_var": false,
+  "res_var": "Same as first clip"
+ }
+}

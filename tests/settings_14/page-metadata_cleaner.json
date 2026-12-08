@@ -1,0 +1,20 @@
+{
+ "settings": {
+  "_folder_row.var": "",
+  "deep": false,
+  "keep_chapters": false,
+  "keep_cover": false,
+  "keep_lang": true,
+  "keep_subs": true,
+  "tag_vars[album]": "",
+  "tag_vars[artist]": "",
+  "tag_vars[comment]": "",
+  "tag_vars[copyright]": "",
+  "tag_vars[date]": "",
+  "tag_vars[description]": "",
+  "tag_vars[genre]": "",
+  "tag_vars[title]": "",
+  "tags_on": false,
+  "where_var": "next"
+ }
+}

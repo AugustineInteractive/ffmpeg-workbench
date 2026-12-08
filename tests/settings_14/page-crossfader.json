@@ -1,0 +1,17 @@
+{
+ "settings": {
+  "audio_curve_var": "tri",
+  "audio_var": "Normal Audio",
+  "encoder._codec_var": "H.264 / AVC (most compatible)",
+  "encoder._hw_var": "Auto (use GPU if available)",
+  "encoder._quality_var": "High",
+  "encoder._speed_var": "Balanced",
+  "encoder._ten_bit": false,
+  "out_var": "",
+  "per_clip_trans": false,
+  "trans_behavior_var": "overlap",
+  "trans_dur_var": "1.0",
+  "trans_type_var": "fade",
+  "transition.ends_var": "0.0"
+ }
+}

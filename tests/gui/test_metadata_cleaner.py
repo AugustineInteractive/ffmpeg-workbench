@@ -6,7 +6,7 @@ import pytest
 
 from core import ffmpeg as ff
 from core import metaclean as mc
-from tests.tabs.test_metadata_cleaner import phone_video  # noqa: F401 - the fixture
+from tests.engine.test_metadata_cleaner import phone_video  # noqa: F401 - the fixture
 
 pytestmark = [pytest.mark.qt]
 

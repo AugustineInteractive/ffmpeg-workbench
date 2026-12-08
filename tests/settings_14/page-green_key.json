@@ -1,0 +1,21 @@
+{
+ "settings": {
+  "bg_mode": "Video or image file",
+  "bg_row.var": "",
+  "blend_var": 0.08,
+  "compare._pos": 0.0,
+  "despill_var": true,
+  "encoder._codec_var": "H.264 / AVC (most compatible)",
+  "encoder._hw_var": "Auto (use GPU if available)",
+  "encoder._quality_var": "High",
+  "encoder._speed_var": "Balanced",
+  "encoder._ten_bit": false,
+  "loop_var": true,
+  "method_var": "Chroma key (green / blue screens)",
+  "out_row.var": "",
+  "shrink_var": 0,
+  "sim_var": 0.12,
+  "soften_var": 0.0,
+  "src_row.var": ""
+ }
+}

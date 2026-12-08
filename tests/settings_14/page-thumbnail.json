@@ -1,0 +1,21 @@
+{
+ "settings": {
+  "_batch_interval": "10",
+  "_batch_mode": false,
+  "_brightness": 0.0,
+  "_contrast": 1.0,
+  "_fmt_var": "png",
+  "_out_row.var": "",
+  "_saturation": 1.0,
+  "_scrub_var": 0.0,
+  "_size.fit._text": "Whole frame, black bars",
+  "_size_var": "yt_hd",
+  "_src_var": "",
+  "_text_colour": "white",
+  "_text_pos": "center",
+  "_text_size": "64",
+  "_text_stroke": true,
+  "_text_var": "",
+  "_use_text": false
+ }
+}

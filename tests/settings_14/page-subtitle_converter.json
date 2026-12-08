@@ -1,0 +1,11 @@
+{
+ "settings": {
+  "clean_var": false,
+  "fmt_var": "srt",
+  "out_row.var": "",
+  "rate_var": "No change",
+  "shift_var": "0",
+  "src_row.var": "",
+  "track_var": ""
+ }
+}

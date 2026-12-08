@@ -1,0 +1,32 @@
+{
+ "settings": {
+  "clear_var": "",
+  "compare._pos": 0.0,
+  "cx_var": "50",
+  "cy_var": "50",
+  "encoder._codec_var": "H.264 / AVC (most compatible)",
+  "encoder._hw_var": "Auto (use GPU if available)",
+  "encoder._quality_var": "High",
+  "encoder._speed_var": "Balanced",
+  "encoder._ten_bit": false,
+  "fade_var": "0.5",
+  "logo_row.var": "",
+  "margin_var": 3.0,
+  "motion.ease_var": "Smooth (ease in and out)",
+  "motion.on_var": false,
+  "motion.vars[angle]": "",
+  "motion.vars[opacity]": "",
+  "motion.vars[scale]": "",
+  "motion.vars[t]": "",
+  "motion.vars[x]": "",
+  "motion.vars[y]": "",
+  "opacity_var": 0.85,
+  "out_row.var": "",
+  "place_var": "Bottom right",
+  "size_var": 15.0,
+  "src_row.var": "",
+  "window.end.var": "10",
+  "window.start.var": "0",
+  "window_var": false
+ }
+}

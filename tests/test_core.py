@@ -5,8 +5,6 @@ tests/test_core.py  -  Tests for core utilities (no GUI required).
 import os
 import sys
 
-import pytest
-
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 
@@ -44,25 +42,6 @@ def test_settings_roundtrip(tmp_path, monkeypatch):
     with open(fake_path, "w", encoding="utf-8") as fh:
         fh.write("{ not json")
     assert s.load_settings()["theme"] in ("Classic", "Mystical")
-
-
-@pytest.mark.gui
-def test_mystical_star_canvas_stays_behind_the_ui():
-    from tabs.kit import stars
-    from tests.gui_harness import Harness
-
-    app = Harness.instance().app
-    from core.skins import get_skin
-
-    stars.start_stars(app, get_skin("Mystical"))
-    try:
-        field = stars.running()
-        canvas = field.canvas if field is not None else None
-        if canvas is not None and canvas.master is app:
-            stack = app.tk.splitlist(app.tk.call("winfo", "children", str(app)))
-            assert stack[0] == str(canvas)  # lowest in stacking order, under every panel
-    finally:
-        stars.stop_stars()
 
 
 def test_deps_import_has_no_side_effects(tmp_path, monkeypatch):

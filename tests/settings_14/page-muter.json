@@ -1,0 +1,12 @@
+{
+ "settings": {
+  "fade_var": "0.05",
+  "level_var": "20",
+  "mode_var": "silence",
+  "out_row.var": "",
+  "pos_var": 0.0,
+  "span.end.var": "",
+  "span.start.var": "",
+  "src_row.var": ""
+ }
+}

@@ -1,0 +1,22 @@
+{
+ "settings": {
+  "_audio_mode": "Audio from clip 1",
+  "_bg_colour": "Black",
+  "_custom_len": "30",
+  "_end_var": "hold its last frame",
+  "_length_var": "As long as the longest clip",
+  "_loop_var": true,
+  "_out_h": "1080",
+  "_out_var": "",
+  "_out_w": "1920",
+  "_pad_var": "4",
+  "encoder._codec_var": "H.264 / AVC (most compatible)",
+  "encoder._hw_var": "Auto (use GPU if available)",
+  "encoder._quality_var": "High",
+  "encoder._speed_var": "Balanced",
+  "encoder._ten_bit": false,
+  "layout.mode": "fit",
+  "layout.var": "Auto - best fit for any number of clips",
+  "names.on": false
+ }
+}

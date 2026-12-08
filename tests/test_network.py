@@ -443,19 +443,3 @@ def test_tails_wrap_mirrors_tails_launcher(monkeypatch):
     assert argv[-2:] == ["/opt/yt-dlp", "--version"]
     monkeypatch.setattr(sp, "special_system", lambda: "")
     assert tails.problems() == ["This is only for Tails."]
-
-
-def test_downloader_banner_follows_tails_route(monkeypatch):
-    pytest.importorskip("tkinter")
-    from tests.gui_harness import Harness
-
-    ui = Harness.instance()
-    tab = ui.open("Video Downloader")
-    from core import tails
-
-    monkeypatch.setattr(tails, "direct_enabled", lambda: True)
-    ui.pump(2.0)
-    assert tab.route_banner.winfo_ismapped()
-    monkeypatch.setattr(tails, "direct_enabled", lambda: False)
-    ui.pump(2.0)
-    assert not tab.route_banner.winfo_ismapped()

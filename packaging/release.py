@@ -13,10 +13,9 @@ packaging/release.py  -  Build the release files (same formats as earlier releas
         FFmpeg-Workbench_<v>_Windows_Portable.zip (unpack anywhere and run)
 
 Both bring their own Python, so nothing else has to be installed first:
-Linux packages get CPython from python-build-standalone with its Tk rebuilt
-for anti-aliased fonts (see linux_python(); needs podman or docker once),
-Windows gets an embeddable Python (DIR: python.exe, python3XX.dll, Lib,
-tcl/tk and _tkinter - the layout earlier releases used).  Both include the
+Linux packages get CPython from python-build-standalone (see linux_python()),
+Windows gets an embeddable Python (DIR: python.exe, pythonw.exe, python3XX.dll,
+Lib).  Both include the window's Qt (PySide6, trimmed: packaging/qt.py), the
 pinned tools fetched by scripts/fetch_binaries.py (FFmpeg, yt-dlp, Deno,
 whisper.cpp, FluidSynth, upscaling shaders, SoundFont) and the Python add-ons
 in packaging/bundled-libs.txt, so every system runs the tested versions.
@@ -103,7 +102,14 @@ XFT_SOURCE = (
     "5e8c3c4bc2d4c0a40aef6b4b38ed2fb74301640da29f6528154b5009b1c6dd49",
 )
 #: The X11 libraries the portable download brings along, used only if the system lacks one.
-FALLBACK_LIBS = ("libXft.so.2", "libXrender.so.1", "libXcursor.so.1", "libXfixes.so.3")
+def _xcb_libs() -> tuple[str, ...]:
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import qt
+
+    return qt.XCB_LIBS
+
+
+FALLBACK_LIBS = _xcb_libs()
 #: Tar format for every archive: dpkg can't read the PAX headers Python's default format uses for
 #: long paths (the bundled Python has plenty), and GNU tar, bsdtar and dpkg all read GNU format.
 TAR_FORMAT = tarfile.GNU_FORMAT
@@ -159,7 +165,7 @@ def app_tree(plat: str, *, packed_vision: bool = False) -> list:
                     full = os.path.join(dirpath, f)
                     out.append((full, os.path.relpath(full, ROOT).replace(os.sep, "/")))
     if plat.startswith("linux"):
-        for folder, prefix in ((linux_libs(), "libs/"), (linux_python(), "python/")):
+        for folder, prefix in ((linux_libs(), "libs/"), (qt_libs("linux"), "libs/"), (linux_python(), "python/")):
             for dirpath, dirs, files in os.walk(folder):
                 dirs.sort()
                 for f in sorted(files):
@@ -195,8 +201,8 @@ DOWNLOADS = os.path.join(ROOT, "build", "downloads")
 
 def linux_python() -> str:
     """The Python folder the Linux packages ship (as /opt/<pkg>/python): python-build-standalone's
-    CPython with its Tk replaced by one that draws anti-aliased fonts.  Building that Tk takes a
-    minute in an AlmaLinux 8 container (podman or docker) and is kept in build/ for next time."""
+    CPython, without what the app doesn't use (Tk among it: the window is Qt), with the X11
+    libraries Qt needs that a system may lack in lib/fallback (used only then)."""
     global _LINUX_PYTHON
     if _LINUX_PYTHON is not None:
         return _LINUX_PYTHON
@@ -234,6 +240,14 @@ def linux_python() -> str:
         "licenses/LICENSE.libX11.txt",
         "licenses/LICENSE.libXau.txt",
         "licenses/LICENSE.libxcb.txt",
+        "licenses/LICENSE.tcl.txt",
+        "licenses/LICENSE.tk.txt",
+        "lib/python3.14/tkinter",
+        "lib/tcl9",
+        "lib/tcl9.0",
+        "lib/tk9.0",
+        "lib/itcl4.3.2",
+        "lib/thread3.0.1",
     ):
         target = os.path.join(py, rel)
         if os.path.isdir(target):
@@ -243,83 +257,48 @@ def linux_python() -> str:
     for folder, prefixes in (
         ("lib", ("libpython3",)),
         ("bin", ("idle3", "pydoc3", "python3.14-config", "python3-config")),
-        ("lib/python3.14/lib-dynload", ("_dbm.",)),
+        ("lib/python3.14/lib-dynload", ("_dbm.", "_tkinter.")),
+        ("lib", ("libtcl", "libtk")),
     ):
         for f in os.listdir(os.path.join(py, folder)):
             if f.startswith(prefixes):
                 os.remove(os.path.join(py, folder, f))
-    tk_lib = f"libtcl9tk{TK_VERSION.rsplit('.', 1)[0]}.so"
-    shutil.copy2(os.path.join(xft_tk(), tk_lib), os.path.join(py, "lib", tk_lib))
-    shutil.copytree(os.path.join(xft_tk(), "fallback"), os.path.join(py, "lib", "fallback"))
-    needed = subprocess.run(
-        ["readelf", "-d", os.path.join(py, "lib", tk_lib)],
-        capture_output=True,
-        text=True,
-        check=True,
-    ).stdout
-    if "libXft.so.2" not in needed:
-        raise SystemExit(f"{tk_lib} was built without Xft")
+    shutil.copytree(qt_xcb_fallback(), os.path.join(py, "lib", "fallback"))
     with open(os.path.join(py, "licenses", "README.txt"), "w", encoding="utf-8") as fh:
         fh.write(
             f"Python {name.split('-')[1].split('+')[0]} from python-build-standalone ({PBS.rsplit('/', 2)[-2]}),\n"
             "https://github.com/astral-sh/python-build-standalone - these are the licences of the\n"
-            f"libraries built into it.  Tk {TK_VERSION} (lib/{tk_lib}) was rebuilt from the official\n"
-            "sources (https://www.tcl-lang.org) with Xft for anti-aliased fonts; it is under the\n"
-            "Tcl/Tk licence in LICENSE.tcl.txt.  CPython itself is under LICENSE.cpython.txt.\n\n"
-            "lib/fallback holds libXft, libXrender, libXcursor and libXfixes (MIT licence,\n"
-            "https://www.x.org), used only on a system that doesn't have them.\n"
+            "libraries built into it.  CPython itself is under LICENSE.cpython.txt.\n\n"
+            "lib/fallback holds X11 libraries Qt needs (libxcb-cursor and friends, MIT/X11 licence,\n"
+            "https://xcb.freedesktop.org), used only on a system that doesn't have them.\n"
         )
     _LINUX_PYTHON = py
     return py
 
 
-def xft_tk() -> str:
-    """Folder with Tk built with Xft (packaging/linux/build-tk.sh), building it if needed."""
-    out = os.path.join(ROOT, "build", f"tk-{TK_VERSION}-xft")
-    wanted = [f"libtcl9tk{TK_VERSION.rsplit('.', 1)[0]}.so"] + [
-        f"fallback/{lib}" for lib in FALLBACK_LIBS
-    ]
-    if all(os.path.isfile(os.path.join(out, f)) for f in wanted):
-        return out
-    src = os.path.join(ROOT, "build", f"tk-{TK_VERSION}-src")
-    for name, sha in TK_SOURCES.items():
-        download(f"https://prdownloads.sourceforge.net/tcl/{name}", os.path.join(src, name), sha)
-    download(
-        f"https://www.x.org/releases/individual/lib/{XFT_SOURCE[0]}",
-        os.path.join(src, XFT_SOURCE[0]),
-        XFT_SOURCE[1],
-    )
-    shutil.copy2(os.path.join(ROOT, "packaging", "linux", "build-tk.sh"), src)
-    engine = shutil.which("podman") or shutil.which("docker")
-    if not engine:
-        raise SystemExit("Building Tk for the Linux packages needs podman or docker")
-    shutil.rmtree(out, ignore_errors=True)
-    os.makedirs(out)
-    tmp = os.path.join(ROOT, "build", "container-tmp")  # not /tmp: image layers are big
-    os.makedirs(tmp, exist_ok=True)
-    subprocess.run(
-        [
-            engine,
-            "run",
-            "--rm",
-            "-v",
-            f"{src}:/src:ro,Z",
-            "-v",
-            f"{out}:/out:Z",
-            "docker.io/library/almalinux:8",
-            "sh",
-            "/src/build-tk.sh",
-            TK_VERSION,
-            XFT_VERSION,
-        ],
-        check=True,
-        env={**os.environ, "TMPDIR": tmp},
-    )
-    return out
+def qt_libs(which: str) -> str:
+    """The window's Qt (PySide6, trimmed) for *which* ("linux" or "windows"), built once."""
+    folder = _QT.get(which)
+    if folder is None:
+        sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+        import qt
+
+        folder = _QT[which] = qt.build(which)
+    return folder
+
+
+def qt_xcb_fallback() -> str:
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import qt
+
+    return qt.xcb_fallback()
+
+
+_QT: dict[str, str] = {}
 
 
 def linux_libs() -> str:
-    """The Python add-ons (packaging/bundled-libs.txt: drag and drop, online voices, system
+    """The Python add-ons (packaging/bundled-libs.txt: online voices, system
     certificates, SOCKS proxies) for the bundled Python, so nothing is downloaded on first use."""
     global _LINUX_LIBS
     if _LINUX_LIBS is None:
@@ -366,11 +345,6 @@ def linux_libs() -> str:
             ],
             check=True,
         )
-        # tkinterdnd2 carries its native part for every system; keep the Linux x86-64 ones
-        tkdnd = os.path.join(target, "tkinterdnd2", "tkdnd")
-        for d in os.listdir(tkdnd):
-            if not d.startswith("linux-x64"):
-                shutil.rmtree(os.path.join(tkdnd, d))
         shutil.rmtree(
             os.path.join(target, "bin"), ignore_errors=True
         )  # console scripts for pip's Python
@@ -545,8 +519,11 @@ def build_deb(distro: str) -> str:
     control = (
         f"Package: {PKG}\nVersion: {EPOCH}:{APP_VERSION}\nArchitecture: amd64\nMaintainer: {MAINTAINER}\n"
         f"Installed-Size: {size // 1024}\n"
-        f"Depends: libc6 (>= 2.28), libx11-6, libxft2, libxcursor1, libfontconfig1, libfreetype6, zlib1g\n"
-        f"Recommends: espeak-ng, fluidsynth, xdg-utils\nSection: video\nPriority: optional\n"
+        f"Depends: libc6 (>= 2.34), libx11-6, libx11-xcb1, libxcb-cursor0, libxcb-icccm4, libxcb-image0,"
+        f" libxcb-keysyms1, libxcb-render-util0, libxcb-xkb1, libxkbcommon-x11-0, libxkbcommon0,"
+        f" libegl1, libgl1, libfontconfig1, libfreetype6, libdbus-1-3, zlib1g\n"
+        f"Recommends: libpulse0, libva2, libva-drm2, espeak-ng, fluidsynth, xdg-utils\n"
+        f"Section: video\nPriority: optional\n"
         f"Homepage: {REPO_URL}\n"
         f"Description: {SUMMARY}\n" + "".join(f" {line}\n" for line in DESCRIPTION.splitlines())
     )
@@ -640,7 +617,7 @@ pkgdesc="{SUMMARY}"
 arch=('x86_64')
 url="{REPO_URL}"
 license=('PolyForm-Noncommercial-1.0.0')
-depends=('glibc' 'libx11' 'libxft' 'libxcursor' 'fontconfig' 'freetype2' 'zlib')
+depends=('glibc' 'libx11' 'libxcb' 'xcb-util-cursor' 'xcb-util-wm' 'xcb-util-image' 'xcb-util-keysyms' 'xcb-util-renderutil' 'libxkbcommon-x11' 'libglvnd' 'fontconfig' 'freetype2' 'dbus' 'zlib')
 optdepends=('espeak-ng: offline voices for TTS Voice-Over'
             'fluidsynth: MIDIfier playback' 'xdg-utils: open folders')
 options=('!strip')
@@ -666,7 +643,7 @@ Release:        1%{{?dist}}
 Summary:        {SUMMARY}
 License:        PolyForm-Noncommercial-1.0.0
 URL:            {REPO_URL}
-Requires:       libX11, libXft, libXcursor, fontconfig, freetype, zlib
+Requires:       libX11, libxcb, xcb-util-cursor, xcb-util-wm, xcb-util-image, xcb-util-keysyms, xcb-util-renderutil, libxkbcommon-x11, libglvnd-egl, libglvnd-glx, fontconfig, freetype, dbus-libs, zlib
 Recommends:     espeak-ng, fluidsynth
 # Python and Tk are inside the package (in /opt); don't derive dependencies from their libraries
 AutoReqProv:    no
@@ -700,10 +677,10 @@ cp -r %{{_sourcedir}}/files/usr %{{buildroot}}/
 
 def build_windows(python_embed: str, iscc: str) -> str:
     if not os.path.isfile(os.path.join(python_embed, "pythonw.exe")) or not os.path.isfile(
-        os.path.join(python_embed, "_tkinter.pyd")
+        os.path.join(python_embed, "python.exe")
     ):
         raise SystemExit(
-            f"{python_embed}: needs an embeddable Python with tkinter (pythonw.exe, _tkinter.pyd, tcl)"
+            f"{python_embed}: needs an embeddable Python (pythonw.exe, python.exe)"
         )
     stage = os.path.join(ROOT, "build", "release-windows")
     shutil.rmtree(stage, ignore_errors=True)
@@ -734,8 +711,15 @@ def _stage_windows(
     python_embed: str, python_dir: str, app_dir: str, *, portable: bool = False
 ) -> None:
     """Copy the embeddable Python, the app with its tools, and the Python add-ons (online
-    voices, system certificates, SOCKS proxies, drag and drop) as Windows wheels."""
-    shutil.copytree(python_embed, python_dir, ignore=shutil.ignore_patterns("__pycache__", "*.pyc"))
+    voices, system certificates, SOCKS proxies) as Windows wheels, and Qt."""
+    # (not Tk: the window is Qt)
+    shutil.copytree(
+        python_embed,
+        python_dir,
+        ignore=shutil.ignore_patterns(
+            "__pycache__", "*.pyc", "tcl", "tkinter", "_tkinter.pyd", "tcl*.dll", "tk*.dll", "idlelib"
+        ),
+    )
     for src, rel in app_tree("windows-x64", packed_vision=portable):
         dst = os.path.join(app_dir, *rel.split("/"))
         os.makedirs(os.path.dirname(dst), exist_ok=True)
@@ -770,6 +754,7 @@ def _stage_windows(
     )
     # pip's console scripts start with the path of the Python that ran the build: not wanted
     shutil.rmtree(os.path.join(app_dir, "libs", "bin"), ignore_errors=True)
+    shutil.copytree(qt_libs("windows"), os.path.join(app_dir, "libs"), dirs_exist_ok=True)
     # compiled files record the folder they were compiled in (the build machine's): Windows makes its own
     for folder, dirs, _files in os.walk(os.path.join(app_dir, "libs")):
         for d in [d for d in dirs if d == "__pycache__"]:
@@ -940,7 +925,7 @@ def main(argv=None) -> int:
     )
     ap.add_argument("--linux", action="store_true")
     ap.add_argument("--windows", action="store_true")
-    ap.add_argument("--python-embed", help="embeddable Python folder with tkinter (Windows)")
+    ap.add_argument("--python-embed", help="embeddable Python folder (Windows)")
     ap.add_argument(
         "--iscc",
         default="ISCC.exe",

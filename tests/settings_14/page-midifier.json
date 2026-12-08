@@ -1,0 +1,13 @@
+{
+ "settings": {
+  "options.gain": "1.0",
+  "options.melody": false,
+  "options.min_note": "0.05",
+  "options.note_thresh": "0.5",
+  "options.program": "0 - Acoustic Grand Piano",
+  "options.rate": "44100",
+  "options.save_midi": false,
+  "out_var": "",
+  "src_var": ""
+ }
+}

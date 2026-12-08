@@ -1,0 +1,17 @@
+{
+ "settings": {
+  "compare._pos": 0.0,
+  "encoder._codec_var": "H.264 / AVC (most compatible)",
+  "encoder._hw_var": "Auto (use GPU if available)",
+  "encoder._quality_var": "High",
+  "encoder._speed_var": "Balanced",
+  "encoder._ten_bit": false,
+  "hflip_var": false,
+  "lossless_var": true,
+  "out_row.var": "",
+  "rot_var": 90,
+  "src_row.var": "",
+  "tilt_var": 0.0,
+  "vflip_var": false
+ }
+}

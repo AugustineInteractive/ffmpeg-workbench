@@ -31,7 +31,7 @@ def test_t_is_not_used_inside_ffmpeg_argument_lists():
         re.S,
     )
     hits = []
-    for dirpath, _dirs, files in os.walk(os.path.join(ROOT, "tabs")):
+    for dirpath, _dirs, files in os.walk(os.path.join(ROOT, "gui")):
         for f in files:
             if f.endswith(".py"):
                 with open(os.path.join(dirpath, f), encoding="utf-8") as fh:
@@ -88,17 +88,16 @@ def test_greek_capitals_drop_accents_and_the_menu_keeps_them():
     but the menu bar shows the words as written - title-casing the capitals
     back could not restore the accents.  Czech and Hungarian keep theirs."""
     from core import i18n
+    from core.sidebar_layout import Layout
     from core.tools import Category
-    from tabs.kit.labels import capitals, menu_section, section
+    from gui.tools import capitals, section_title
 
     assert capitals("Ηχοληψία") == "ΗΧΟΛΗΨΙΑ"
     assert capitals("Střihovna") == "STŘIHOVNA" and capitals("Vágószoba") == "VÁGÓSZOBA"
     try:
         i18n.load_language("el_GR")
-        assert section(Category.AUDIO) == "ΗΧΟΛΗΨΙΑ"
-        assert menu_section(Category.AUDIO) == "Ηχοληψία"
-        i18n.load_language("en_US")
-        assert menu_section(Category.AUDIO) == "Audio Engineering"  # capitals, title-cased
+        assert capitals(section_title(Category.AUDIO.name, Layout())) == "ΗΧΟΛΗΨΙΑ"
+        assert section_title(Category.AUDIO.name, Layout()) == "Ηχοληψία"
     finally:
         i18n.load_language("en_US")
 
@@ -163,7 +162,7 @@ def test_on_screen_text_goes_through_the_catalogue():
     import ast
 
     found = []
-    for folder in ("tabs", "shell"):
+    for folder in ("gui",):
         for dirpath, _dirs, files in os.walk(os.path.join(ROOT, folder)):
             for name in (f for f in files if f.endswith(".py")):
                 path = os.path.join(dirpath, name)

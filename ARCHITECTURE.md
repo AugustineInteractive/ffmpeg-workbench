@@ -15,33 +15,32 @@ taken from each and where it lives.
 
 ```
             ┌──────────────────────────────────────────────┐
-  shell/    │  the window: sidebar, pages, menus, status,  │   composition root
-            │  shortcuts, files, versions                  │
+  gui/      │  the window (Qt Quick, PySide6): the shell   │   composition root
+  app.py    │  (sidebar, menus, status, shortcuts, files), │
+  shell.py  │  gui/kit (what pages share), gui/qml/Wb      │
+            │  (the component library), gui/pages (94)     │
             └──────────────────────┬───────────────────────┘
                                    │ imports
             ┌──────────────────────▼───────────────────────┐
-  tabs/     │  81 tool pages + tabs/kit (contracts,        │   GUI
-            │  ChoiceBox, theme, labels)                   │
-            └──────────────────────┬───────────────────────┘
-                                   │ imports
-            ┌──────────────────────▼───────────────────────┐
-  core/     │  the engine: FFmpeg, processes, tasks,       │   no Tk
+  core/     │  the engine: FFmpeg, processes, tasks,       │   no GUI
             │  settings, tools, errors, ops (builders)     │
             └──────────────────────────────────────────────┘
-  main.py   picks one: core/cli/ (no window) or shell/app.py
+  main.py   picks one: core/cli/ (no window) or gui/app.py
 ```
 
-* **core/ never imports the GUI** (tkinter, tabs, shell, main) **(enforced:
-  tests/test_architecture.py)**. A handful of core modules that predate the
-  rule still import tkinter lazily to show a dialog (dialogs, logs, outputs); they
-  are listed in the test and the list may only shrink.
-* **Tool pages never import the window** **(enforced)**. A page reaches the
-  window only through the `Shell` protocol (`tabs/kit/contracts.py`).
+* **core/ never imports the GUI** (PySide6, gui, main) **(enforced:
+  tests/test_architecture.py)**.
+* **Tool pages never import one another** **(enforced)**: what two pages share
+  lives in `core/` or `gui/kit/`. A page reaches the window only through what
+  `gui/kit/page.Page` gives it (`shell()`, `goto_tool()`, dialogs, the queue).
 * **The command line is the engine plus argparse.** `core/cli/` imports no
   page: the FFmpeg recipes it shares with the window live in `core/ops/`.
 
 Dependencies point downwards only, so the bottom layer is the most stable
 and the most tested (Robust Python ch. 16: high fan-in at the bottom).
+
+1.4.x (FFmpeg Workbench Classic) had a Tk window in the same place (`tabs/`,
+`shell/`); 1.5 replaced it whole, and kept the engine as it was.
 
 ## 2. The engine (`core/`)
 
@@ -50,7 +49,7 @@ and the most tested (Robust Python ch. 16: high fan-in at the bottom).
 | `errors.py` | One exception root, `AppError`: an expected failure whose message is fit to show. Anything else is a bug. (Effective Python item 121) |
 | `proc.py` | **The only place a program starts** **(enforced)**. `spawn()` / `run(..., timeout=...)` (the timeout has no default on purpose), cancelling, process groups, `kill_all()` at exit, a frozen `ProcResult`. (Effective Python item 67) |
 | `tasks.py` | **The only place a thread starts** **(enforced)**. A bounded `ThreadPoolExecutor`; `submit(fn, on_done=, on_error=)` delivers on the UI thread; unhandled errors are logged, never lost. `start_service()` for the few long-lived loops. (Effective Python items 72-74; Fluent Python ch. 20) |
-| `ui.py` | The bridge from any thread to the Tk thread: `call_soon()`. |
+| `ui.py` | The bridge from any thread to the window's thread: `call_soon()`, `after()` (on Qt through `gui/kit/loop.py`). |
 | `capabilities.py` | Facts about the installed FFmpeg (filters, Vulkan, anlmdn) learned once **off the UI thread** and cached on disk keyed by the binary's identity. `get` / `peek` / `on_ready`. |
 | `settings.py` | Every setting declared once as `Setting[T]` with its type and choices; values checked at the boundary; atomic writes with a backup that is never a broken file. (Robust Python ch. 14) |
 | `tools.py` | `ToolId` (stable ids, what settings store) and `ToolSpec` (name, section, words). |
@@ -63,12 +62,13 @@ and the most tested (Robust Python ch. 16: high fan-in at the bottom).
 
 ### Processes, threads and the UI thread
 
-Tk is single-threaded, and the window must never wait on a program. So:
+The window has one thread, and must never wait on a program. So:
 
-1. A page reads what it needs from its widgets **on the UI thread**, into
+1. A page reads what it needs from its settings **on the UI thread**, into
    plain values (ideally a frozen dataclass).
 2. It hands a function of those values to `tasks.submit()`; the function
-   may run programs through `proc`, but never touches a widget.
+   may run programs through `proc`, but never touches the window (a `Var` set
+   from a worker hands itself to the UI thread).
 3. The result (or the error) comes back to `on_done` / `on_error` on the UI
    thread.
 
@@ -90,102 +90,86 @@ Every test also fails if it leaves a program running (`tests/conftest.py`).
 * Callbacks into page code (`on_line`, `on_progress`, `on_show`...) are
   boundaries: a bug in one is logged and the caller carries on.
 
-## 3. The pages (`tabs/`)
+## 3. The pages (`gui/pages/`)
 
-One module per tool under `tabs/<section>/`, each a `BaseTab`.
-A big page is a package instead (`tabs/social/youtube/`, `tabs/visuals/effects/`,
-`tabs/system/settings/`, the Timeline Editor...): `tab.py` is the page, made of
-parts - one file per job, each a plain class that builds its own widgets and
-owns its own settings, and is handed what it needs from the rest of the page
-(a callback, another part) when it is made rather than reaching into it. What
-the settings mean - a number typed, a size budget, the command they make - is
-plain functions in `core/` with their own tests; the parts only read the
-widgets. A page never inherits from mixins of shared state, and no class may
-exceed 400 lines **(enforced: `tests/test_architecture.py`)**. When a setting
-of a Builder step moves into a part, the page's `RECIPE_KEYS` maps its new
-name to the one recipes saved it under, so old recipes still load.
-Every page is snapshotted in `tests/golden/` - its widgets and layout, their
-colours and fonts, which setting each one shows, their key bindings, the settings
-a Builder recipe saves and the command each Builder step makes - and CI checks
-them on Linux (`GOLDEN=1 pytest tests/test_page_golden.py`): nothing a person sees
-or gets may change unless it is meant to, and then `GOLDEN_UPDATE=1` records it
-again (in the same commit, so the change shows in review).
-`tabs/registry.py` maps each `ToolId` to a `LazyTab`: a page's module is
-imported the first time it is opened, so start-up stays fast and a broken
-tool shows an error page instead of stopping the app.
+Each tool page is two halves, registered in `gui/registry.py` (`ToolId` → module,
+class, QML file; imported the first time the page is opened, so start-up stays
+quick and a broken tool shows an error page instead of stopping the app):
 
-### Contracts, not attribute-poking
+* **Python** - a `gui.kit.page.Page`: its settings as `Var`s (`gui/kit/var.py`:
+  tk.Variable's `get`/`set`/`trace_add`, seen by QML as `.value`), its parts
+  (file boxes, previews, encoder, time fields...), and what its buttons do
+  (`main_action`, run through `run_ffmpeg` / `enqueue_render`).  What the
+  settings *mean* - a number typed, a size budget, the command they make - is
+  plain functions in `core/` with their own tests.
+* **QML** - how it looks: a `PageView` built from the `Wb` library
+  (`gui/qml/Wb`: `Section`, `FormRow`, `FileRow`, `Choice`, `Slider`, `Check`,
+  `Preview`, `CompareView`, `RangeBar`, `EncoderBox`, `OutputSection`,
+  `RenderButton`, `LogView`...), bound to `page.vars.<name>` and
+  `page.parts.<name>`.  Colours come only from `Skin.c` (the chosen theme,
+  `gui/bridge.py`), text only through `qsTr("key")` (core.i18n's languages),
+  icons are Lucide SVGs (`gui/qml/icons`).
 
-The window asks a page for abilities defined as `typing.Protocol`s in
-`tabs/kit/contracts.py` (Fluent Python ch. 13, Robust Python ch. 13):
+A big page is a package (`gui/pages/social/youtube/`, `gui/pages/timeline/`...):
+`page.py` is the page, made of parts - one file per job, each handed what it
+needs.  No class may exceed 400 lines and no page imports another
+**(enforced)**.  When a setting moves into a part, the page's `RECIPE_KEYS` maps
+its new name to the one recipes, presets and job files saved it under.
 
-| Protocol | Used for |
-|---|---|
-| `HasTransport` → `Transport` | Home / End / ← / → / Space: a playhead (`VideoTimeline` is one; `ScrubTransport` adapts a slider) |
-| `MarksIn`, `MarksOut` | the I and O keys |
-| `Renderable` | Ctrl+S |
-| `AcceptsFiles` | drag-and-drop, File › Open, Recent Files |
-| `Previewing`, `ClosingAware`, `Showable`, `Navigating` | leaving a page, quitting, being shown, opening other tools |
-| `Shell` | the other direction: what a page may ask of the window |
+**Settings parity (enforced: tests/gui/test_settings_parity.py):** every page
+keeps the setting names and starting values the 1.4 page had
+(`tests/settings_14/`), so whatever a person saved with 1.4 opens in 1.5.
+**Layout (enforced: tests/gui/test_layout.py):** every page fits in German and
+right-to-left Arabic at a small window size - no text cut short, nothing
+running off the page.
 
-`BaseTab` gives sensible defaults (no playhead, press `btn_render`, stop the
-preview player); a page overrides what it has. The shell checks with
-`isinstance(page, MarksIn)` and calls the method - it never reads a private
-name **(enforced: ruff SLF001)**.
+### What the window asks of a page
 
-### Typed widgets
+Hooks a page has or hasn't (`getattr` on the page, never a private name):
+`transport()` (a playhead: Home / End / arrows), `mark_in` / `mark_out` (I and
+O), `render()` (Ctrl+S: its `main_action`), `load_file` / `on_source_loaded`
+(drag and drop, File › Open, Recent Files - a file goes first to the box made
+for its kind, `gui/kit/drop_route.py`), `hotkey_actions()` (its own keys),
+`on_show` / `on_hide` (previews stop), `on_app_closing`, `may_close`,
+`step_state` / `set_step_state` (settings kept outside Vars).
 
-`tabs/kit/widgets.py`: `ChoiceBox[E]` shows labels but its value is an enum
-member, so code never compares against displayed (or translated) text;
-`ColourButton` is the one colour picker (swatch, picker, readable text,
-`#RRGGBB`).
+### What every page gets from the window
 
-### Page scaffolding
+"★ My presets" (`gui/kit/my_presets.py`: presets and job files, read and set
+with `gui/kit/capture.py`), the ⇅ on every fixed drop-down
+(`gui/kit/reorder.py`, the person's order, the top one chosen), and its
+messages (`gui/kit/dialogs.py`: themed, but asked synchronously -
+`if askyesno(...)` - so page logic reads straight through).
 
-Every page is assembled from the same pieces, so they look and behave alike
-and a fix in one place reaches every tool **(each enforced by a test in
-`tests/test_architecture.py`)**:
+## 4. The window (`gui/`)
 
-| Piece | Where | Instead of |
-|---|---|---|
-| `make_header` | `BaseTab` | a hand-made title, subtitle and icon |
-| `scroll_body(parent, height=, on_resize=)` | `tabs/widgets.py` | a canvas, scrollbar and frame window wired by hand (page bodies and fixed-height lists) |
-| `form_row(parent, row, label, *widgets)` | `BaseTab` | a label and its controls gridded by hand |
-| `FileRow`, `FolderRow`, `SaveRow` | `tabs/widgets.py` | entry + Browse button pairs |
-| `output_section` / `save_section` / `output_box` | `tabs/widgets.py` | the "Output" box: encoder and where the result goes |
-| `make_render_btn`, `make_console_block` | `BaseTab` | the green render button and the log |
-| `ColourButton` | `tabs/kit/widgets.py` | a button wired to `askcolor` |
-| `linked_scrollbar`, `selected_rows`, `on_write`, `set_scale`... | `tabs/kit/tktyped.py` | Tk calls whose type stubs are incomplete (so pages stay strictly typed) |
-
-Pages never build FFmpeg commands: every command comes from `core/ops`
-(`test_pages_never_build_commands`), and a page never imports another page.
-
-## 4. The window (`shell/`)
-
-`shell/app.py` is a composition root (Effective Python item 54): it builds
-the parts and routes between them; each part is its own small class.
+`gui/app.py` is the composition root (Effective Python item 54): it makes the
+`QApplication`, installs core.ui on Qt's loop, registers what QML sees
+(`Skin`, `Tools`, `App`, `Lang`, `Messages`, `Popups`) and loads
+`gui/qml/Main.qml`.
 
 ```
-App ─┬─ Sidebar        tool list, sections, search            shell/sidebar.py
-     │    └─ the person's layout: list, menus, Customise   shell/sidebar_*.py
-     ├─ PageHost       builds pages on first use, shows one    shell/pages.py
-     ├─ StatusBar      status, render progress, queue          shell/statusbar.py
-     ├─ MenuBar        built from core/tools                   shell/menus.py
-     ├─ Shortcuts      keys → contracts                        shell/shortcuts.py
-     ├─ FileOpener     open, recent, drag-and-drop             shell/files.py
-     ├─ ToolVersions   FFmpeg / yt-dlp in use, updates         shell/versions.py
-     └─ WheelRouter    the wheel scrolls what's under it       shell/wheel.py
+Main.qml ─┬─ Sidebar / SidebarMenus / CustomiseSidebar   gui/tools.py, gui/sidebar_edits.py
+          ├─ the page host (made on first open, kept)    gui/shell.py (App)
+          ├─ AppMenuBar                                  core/tools, core/hotkeys
+          ├─ StatusBar (status, FFmpeg / yt-dlp)         gui/versions.py
+          ├─ MessageBox, Notice, popups/ (countdown,     gui/kit/dialogs.py, popups.py,
+          │  progress, crash)                            crash.py, gui/queue_watch.py
+          └─ keys no page used → shortcuts               gui/shortcuts.py
 ```
+
+A key goes to whatever has the focus first; only a key nothing used reaches
+the window's shortcuts, so typing never fires one.
 
 ## 5. Data flow of a render
 
 ```
-page widgets ──(UI thread)──► values / spec ──► core/ops builder ──► argv
+page Vars ──(UI thread)──► values / spec ──► core/ops builder ──► argv
      │                                                                 │
      └── run_ffmpeg / enqueue_render ──► queue_manager (worker) ──► core.proc
                                               │ progress, status (TaskStatus)
                                               ▼
-                               shell StatusBar  +  the page's button
+                            the status bar  +  the page's button (its Job)
 ```
 
 Outputs are written to `name.part.ext` and renamed only on success, so a
@@ -195,37 +179,45 @@ overwritten.
 ### Tools as steps (the All-in-One Builder)
 
 Because every render goes through `enqueue_render`, any page can be a step
-without knowing it. `tabs/builder/step_mode.py` builds the page in its own
-window, gives it the video, and on "Save and return" presses its Render with
+without knowing it. `gui/kit/step_mode.py` makes the page in a panel over
+the Builder, gives it the video, and on "Save and return" presses its Render with
 `enqueue_render` replaced: what the page *would* have queued - its commands,
 or its Python job - is captured, with its input and output paths turned into
 tokens. `core/ops/chain.py` reads captured commands into filtergraph fragments
 and joins neighbours into one command (a step it can't read, or one with
 several commands, runs alone, fed lossless); `core/ops/chain_run.py` runs the
 plan, re-planning steps one at a time if a joined command fails a short dry
-run. The page's settings are read and restored generically (every Tk variable
-on it, plus `step_state()`/`set_step_state()` where a page keeps more).
+run. The page's settings are read and restored generically (every Var on it,
+plus `step_state()`/`set_step_state()` where a page keeps more).  The Batch
+Processor, Watch Folder and `--job` run a tool on files the same way
+(`gui/kit/job_runner.py`), out of sight.
 
 ## 6. Quality gates
 
 | Gate | Where | Rule |
 |---|---|---|
 | ruff | CI | the book-recommended rule set with **no exceptions**: every function under complexity 15, 8 parameters and 35 statements; `ruff format` is the one style |
-| pyright | CI (`scripts/check_types.py`) | **zero errors**: **strict** for the whole app (`core`, `shell`, `tabs`, `main.py`), standard mode for tests and tools; the baseline (`tests/typing_baseline.json`) is empty, so any new error fails CI. Every function in the app is annotated (ruff ANN) |
-| architecture | `tests/test_architecture.py` | layers (no engine exceptions), process gateway, task service and its pools, pages read times through `tabs/kit/time_fields.py`, drop-downs read by value not label, no function over 80 lines, lambdas do one thing, pages build no commands and use the kit's scaffolding, no hidden imports |
+| pyright | CI (`scripts/check_types.py`) | **zero errors**: **strict** for the engine (`core`, `main.py`), standard mode for the window (`gui`, where Qt's stubs are loose), tests and tools; the baseline (`tests/typing_baseline.json`) is empty, so any new error fails CI. Every function in the app is annotated (ruff ANN) |
+| architecture | `tests/test_architecture.py` | layers (no engine exceptions, no Tk anywhere), process gateway, task service and its pools, no function over 80 lines, no class over 400, lambdas do one thing, pages build no commands and import no other page, no hidden imports |
 | settings | `tests/test_settings_keys.py` | every key the code reads is declared |
 | performance | `tests/test_perf.py` | no program on the UI thread; start-up budget; no heavy imports |
 | properties | `tests/test_properties.py` | Hypothesis: Timecode round-trips and rounding, tool-id parsing, a stateful model of the settings store |
-| behaviour | the rest of `tests/` | ~770 tests, most driving the real window headlessly (`tests/gui_harness.py`, Xvfb) with real FFmpeg on generated media |
+| pages | `tests/gui/` | every page driven in the real window offscreen (`tests/qt_harness.py`): its settings, a bad input explained, real renders checked with ffprobe; settings parity with 1.4; every page fits (German, right-to-left) |
+| behaviour | the rest of `tests/` | the engine, the command line, packaging, with real FFmpeg on generated media |
 
 ## 7. Decisions, and what was deliberately not done
 
+* **Qt Quick, not Qt Widgets.** Widgets would have looked like a tidier Tk;
+  Qt Quick draws everything on the graphics card, animates, plays video with
+  sound, shapes every script and scales to any screen.  PySide6 (LGPL), never
+  PyQt (GPL/commercial).  The pages' logic came across from 1.4 nearly line for
+  line, because `Var` keeps tk.Variable's API.
 * **No asyncio.** The work is programs and files; threads plus a pool are
-  the simplest correct tool, and Tk has its own loop.
+  the simplest correct tool, and Qt has its own loop.
 * **No pydantic, no plug-in framework, no message bus.** One process, one
   JSON file, tools shipped together: typed dataclasses, a typed registry and
   plain callables give the same guarantees without the dependencies.
-* **No ABCs for pages.** Protocols describe what the window needs without
-  forcing an inheritance tree; `BaseTab` is convenience, not contract.
+* **One base for pages, no mixins.** `Page` gives the queue, files and results;
+  everything else a page has is a part it owns.
 * **Pure builders first.** Anything that turns choices into an FFmpeg
   command belongs in `core/ops`, where it is testable without a display.

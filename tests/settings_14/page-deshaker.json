@@ -1,0 +1,20 @@
+{
+ "settings": {
+  "accuracy_var": 15,
+  "compare_var": false,
+  "edge_var": "Keep previous frame at edges",
+  "encoder._codec_var": "H.264 / AVC (most compatible)",
+  "encoder._hw_var": "Auto (use GPU if available)",
+  "encoder._quality_var": "High",
+  "encoder._speed_var": "Balanced",
+  "encoder._ten_bit": false,
+  "out_row.var": "",
+  "shake_var": 5,
+  "sharpen_var": true,
+  "smooth_var": 15,
+  "src_row.var": "",
+  "tripod_var": false,
+  "zoom_mode": "Auto zoom to hide borders (recommended)",
+  "zoom_var": "0"
+ }
+}

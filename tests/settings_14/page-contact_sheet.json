@@ -1,0 +1,33 @@
+{
+ "settings": {
+  "border_var": "0",
+  "cols_var": "4",
+  "gap_var": "8",
+  "margin_var": "20",
+  "out_row.var": "",
+  "picture._text": "PNG (sharpest)",
+  "quality_var": "92",
+  "rows_var": "5",
+  "sampling._text": "Evenly through the video",
+  "sensitivity._text": "Normal",
+  "skip_dark_var": false,
+  "skip_end_var": "0",
+  "skip_start_var": "0",
+  "src_row.var": "",
+  "text.corner._text": "Bottom right",
+  "text.detail_vars[audio]": true,
+  "text.detail_vars[bitrate]": true,
+  "text.detail_vars[container]": false,
+  "text.detail_vars[duration]": true,
+  "text.detail_vars[fps]": true,
+  "text.detail_vars[name]": true,
+  "text.detail_vars[resolution]": true,
+  "text.detail_vars[size]": true,
+  "text.detail_vars[video]": true,
+  "text.font_var": "Montserrat",
+  "text.numbers_var": false,
+  "text.text_size_var": "0",
+  "text.title_var": "",
+  "tile_var": "384"
+ }
+}

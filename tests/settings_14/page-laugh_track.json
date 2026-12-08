@@ -1,0 +1,27 @@
+{
+ "settings": {
+  "_ai_model": "mel_band_roformer_crowd_aufr33_viperx_sdr_8.7144.ckpt",
+  "_center_mix": 0.8,
+  "_classic.span.end.var": "",
+  "_classic.span.start.var": "0",
+  "_classic.span_on": false,
+  "_engine_var": "ffmpeg",
+  "_eq_depth": 8.0,
+  "_eq_high": "5000",
+  "_eq_low": "300",
+  "_export_mode": "video",
+  "_gate_ratio": 4.0,
+  "_gate_thresh": -18.0,
+  "_noise_floor": -30.0,
+  "_nr_strength": 20.0,
+  "_out_var": "",
+  "_sample_end": "",
+  "_sample_start": "",
+  "_src_var": "",
+  "_stereo_cancel": false,
+  "_use_center": false,
+  "_use_eq": false,
+  "_use_gate": false,
+  "_use_profile": true
+ }
+}

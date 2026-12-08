@@ -1,0 +1,21 @@
+{
+ "settings": {
+  "cols_var": "5",
+  "dir_var": "",
+  "every_var": "1",
+  "fmt_var": "PNG (lossless)",
+  "min_scene_var": "2",
+  "mode_var": "single",
+  "moment.var": "0",
+  "part.end.var": "",
+  "part.start.var": "0",
+  "pos_var": 0.0,
+  "quality_var": 92,
+  "rows_var": "4",
+  "scene_var": 0.3,
+  "sharp_var": false,
+  "src_row.var": "",
+  "stamp_var": true,
+  "tile_w_var": "320"
+ }
+}

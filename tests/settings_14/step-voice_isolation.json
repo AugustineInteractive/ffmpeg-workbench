@@ -1,0 +1,25 @@
+{
+ "cmds": [
+  [
+   "ffmpeg",
+   "-y",
+   "-i",
+   "<input>",
+   "-af",
+   "highpass=f=80,arnndn=model=<app>/assets/models/rnnoise/sh.rnnn:mix=1.00",
+   "-map",
+   "0:v?",
+   "-c:v",
+   "copy",
+   "-map",
+   "0:a:0",
+   "-c:a",
+   "aac",
+   "-b:a",
+   "256k",
+   "-movflags",
+   "+faststart",
+   "<work>/g-out.mp4"
+  ]
+ ]
+}

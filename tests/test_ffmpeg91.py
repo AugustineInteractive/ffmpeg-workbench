@@ -44,29 +44,6 @@ def test_optical_flow_doubles_the_frame_rate(tmp_path):
     assert ff.probe(str(out), use_cache=False).duration == pytest.approx(2.0, abs=0.1)
 
 
-@pytest.mark.gui
-@pytest.mark.ffmpeg
-def test_the_page_offers_and_uses_optical_flow(ui, media, outdir):
-    from tabs.transcoder.scaler import FPS_METHODS
-
-    if not capabilities.get("optical_flow"):
-        pytest.skip("no graphics card with optical flow here")
-    ui.reset()
-    tab = ui.open("Framerate Interpolator")
-    ui.wait_for(lambda: FPS_METHODS["optical"] in tab._method_box.cget("values"), 30)
-    tab.load_file(media["h264"])
-    ui.pump(0.3)
-    tab.fps_var.set("60")
-    tab.method_var.set(FPS_METHODS["optical"])
-    tab.slowmo_var.set(False)
-    out = str(outdir / "optical.mp4")
-    tab.out_row.set(out)
-    tab.btn_render.invoke()
-    ui.wait_idle(240)
-    assert not ui.dialogs.errors(), ui.dialogs.log
-    assert round(ff.probe(out, use_cache=False).require_video().fps) == 60
-
-
 def test_aac_gets_the_steady_rate_control(monkeypatch):
     from core import capabilities as caps
 

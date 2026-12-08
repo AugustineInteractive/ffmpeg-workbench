@@ -1,0 +1,12 @@
+{
+ "settings": {
+  "_dir_row.var": "",
+  "audio_var": true,
+  "burn_in_var": false,
+  "place_var": "folder",
+  "preset_var": "ProRes Proxy (.mov) - Premiere, Resolve, Final Cut",
+  "size_var": "Half size",
+  "skip_var": false,
+  "suffix_var": "_proxy"
+ }
+}

@@ -3,8 +3,6 @@ order they happen (core/ops/highlight_reel.py and the page)."""
 
 from __future__ import annotations
 
-from types import SimpleNamespace
-
 import pytest
 
 from core import ffmpeg as ff
@@ -42,29 +40,3 @@ def test_a_real_reel(tmp_path, media):
     info = ff.probe(out, use_cache=False)
     assert info.duration == pytest.approx(total, abs=0.1) and total == 3.0
     assert info.has_audio and (info.width, info.height) == (1280, 720)
-
-
-@pytest.mark.gui
-@pytest.mark.ffmpeg
-def test_the_page_makes_a_reel_of_the_chosen_highlights(ui, media, outdir, monkeypatch):
-    tab = ui.open("Auto Highlights")
-    tab.load_file(media["h264"])
-    found = [
-        SimpleNamespace(start=3.0, end=4.5, length=1.5, score=1.0, reasons=("loud",)),
-        SimpleNamespace(start=0.5, end=1.5, length=1.0, score=0.8, reasons=()),
-        SimpleNamespace(start=5.0, end=5.8, length=0.8, score=0.5, reasons=()),
-    ]
-    tab._show(0, found)
-    tab.tree.selection_set(("0", "1"))
-    out = str(outdir / "reel.mp4")
-    monkeypatch.setattr(tab, "suggest_output", lambda *_a, **_k: out)
-    tab.make_reel()
-    ui.wait_idle(120)
-    assert not ui.dialogs.errors() and not ui.dialogs.warnings()
-    info = ff.probe(out, use_cache=False)
-    assert info.duration == pytest.approx(2.5, abs=0.1)  # the two chosen, not the third
-
-    tab.tree.selection_set(())
-    tab.found = []
-    tab.make_reel()  # nothing found yet: said, nothing made
-    assert any(d[0] == "showinfo" for d in ui.dialogs.log)

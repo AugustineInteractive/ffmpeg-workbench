@@ -1,10 +1,10 @@
-"""The tool list: declared once (core/tools.py), built by tabs/registry.py."""
+"""The tool list: declared once (core/tools.py), a page for each in gui/registry.py."""
 
 from __future__ import annotations
 
 from core import catalog, tools
 from core.tools import Category, ToolId
-from tabs import registry
+from gui import registry
 
 
 def test_every_tool_has_exactly_one_page_and_one_spec():
@@ -33,10 +33,7 @@ def test_old_names_are_understood():
     ]
 
 
-def test_the_name_keyed_views_agree_with_the_specs():
-    assert sum(len(v) for v in registry.TOOLS.values()) == sum(s.in_sidebar for s in tools.SPECS)
-    assert registry.PINNED[0] == catalog.AIO
-    assert set(registry.HIDDEN) == {"Home", "Start"}
+def test_every_goal_names_real_tools():
     for goal in catalog.GOALS:
         assert all(name in catalog.TOOLS for name in goal.tools), goal.key
 

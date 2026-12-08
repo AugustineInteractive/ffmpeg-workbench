@@ -1,0 +1,17 @@
+{
+ "settings": {
+  "job.editor[ed_abitrate_var]": "192k",
+  "job.editor[ed_acodec_var]": "aac",
+  "job.editor[ed_crf_var]": "18",
+  "job.editor[ed_eargs_var]": "",
+  "job.editor[ed_evf_var]": "",
+  "job.editor[ed_fps_var]": "Source",
+  "job.editor[ed_preset_var]": "fast",
+  "job.editor[ed_res_var]": "Source",
+  "job.editor[ed_vcodec_var]": "libx264",
+  "job.out": "",
+  "job.src": "",
+  "low_var": false,
+  "when_done.box._text": "Do nothing"
+ }
+}

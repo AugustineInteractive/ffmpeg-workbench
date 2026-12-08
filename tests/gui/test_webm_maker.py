@@ -17,7 +17,8 @@ def _open(qt, src=None):
     if src:
         page.src_row.set(src)
         page.src_row.flush()
-        qt.wait_for(lambda: page.loaded.duration > 0, 30)
+        # this file's own facts (an earlier test's file may still be the one read)
+        qt.wait_for(lambda: page.loaded.path == src and page.loaded.duration > 0, 30)
     return page
 
 

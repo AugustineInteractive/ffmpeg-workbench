@@ -1,0 +1,29 @@
+{
+ "settings": {
+  "auto_levels._text": "Off",
+  "auto_wb_var": false,
+  "compare._pos": 0.0,
+  "encoder._codec_var": "H.264 / AVC (most compatible)",
+  "encoder._hw_var": "Auto (use GPU if available)",
+  "encoder._quality_var": "High",
+  "encoder._speed_var": "Balanced",
+  "encoder._ten_bit": false,
+  "look_var": "Neutral (reset)",
+  "out_row.var": "",
+  "src_row.var": "",
+  "vars[blacks]": 0.0,
+  "vars[brightness]": 0.0,
+  "vars[contrast]": 1.0,
+  "vars[exposure]": 0.0,
+  "vars[gamma]": 1.0,
+  "vars[highlights]": 0.0,
+  "vars[hue]": 0.0,
+  "vars[saturation]": 1.0,
+  "vars[shadows]": 0.0,
+  "vars[sharpen]": 0.0,
+  "vars[temperature]": 0.0,
+  "vars[tint]": 0.0,
+  "vars[vibrance]": 0.0,
+  "vars[whites]": 0.0
+ }
+}

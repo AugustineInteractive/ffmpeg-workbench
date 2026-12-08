@@ -1,0 +1,28 @@
+{
+ "settings": {
+  "anim_var": "Fade in / out",
+  "attach_var": "Just make the card",
+  "bg_row.var": "",
+  "bg_var": "Gradient",
+  "card.logo_place_var": "With the text",
+  "card.logo_row.var": "",
+  "dur_var": "5",
+  "encoder._codec_var": "H.264 / AVC (most compatible)",
+  "encoder._hw_var": "Auto (use GPU if available)",
+  "encoder._quality_var": "High",
+  "encoder._speed_var": "Balanced",
+  "encoder._ten_bit": false,
+  "fade_var": true,
+  "font_var": "Montserrat",
+  "fps_var": "30",
+  "grad_var": "Diagonal",
+  "main_row.var": "",
+  "music_row.var": "",
+  "out_row.var": "",
+  "pos_var": "Centre",
+  "res_var": "1920×1080 (Full HD)",
+  "size_var": "Medium",
+  "sub_var": "Subscribe for more",
+  "title_var": "My Channel"
+ }
+}

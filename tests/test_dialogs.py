@@ -1,93 +1,46 @@
-"""Tests for tabs/kit/dialogs.py (native Linux dialogs are exercised with fake tools)."""
+"""The kinds of file the app opens (core/filekinds.py) and the window's file
+dialogs' bookkeeping (gui/kit/dialogs.py: remembered folders, confirmed saves)."""
+
+from __future__ import annotations
 
 import os
-import stat
-import sys
 
 import pytest
 
-from tabs.kit import dialogs
+from core import filekinds
 
 
-def test_filetypes_case_insensitive_on_posix():
-    ft = dialogs.filetypes("video")
-    label, pats = ft[0]
-    assert label == "Video files" and ft[-1] == ("All files", "*")
-    if not sys.platform.startswith("win"):
-        assert "*.mp4" in pats and "*.MP4" in pats
-    assert dialogs.is_kind("/x/CLIP.MOV", "video") and not dialogs.is_kind("a.srt", "video")
+def test_a_file_is_known_by_its_extension_in_any_case():
+    assert filekinds.kind_of("/x/CLIP.MOV") == "video"
+    assert filekinds.kind_of("song.FLAC") == "audio"
+    assert filekinds.kind_of("subs.srt") == "subtitle"
+    assert filekinds.kind_of("notes.txt") == "text"
+    assert filekinds.kind_of("thing.xyz") == "other"
+    assert filekinds.is_kind("/x/CLIP.MOV", "video") and not filekinds.is_kind("a.srt", "video")
+    assert filekinds.is_kind("anything.at.all", "any")
 
 
-def _fake_tool(tmp_path, name, script):
-    path = tmp_path / name
-    path.write_text("#!/bin/sh\n" + script)
-    path.chmod(path.stat().st_mode | stat.S_IXUSR)
-    return path
+def test_the_dialog_filters_name_the_kind_then_all_files():
+    filters = filekinds.name_filters("video")
+    assert filters[0].startswith("Video files (") and "*.mp4" in filters[0]
+    assert filters[-1].endswith("(*)")
+    assert len(filekinds.name_filters("any")) == 1  # just "All files"
 
 
-@pytest.fixture
-def isolated(tmp_path, monkeypatch):
-    monkeypatch.setenv("CROSSFADER_CONFIG_DIR", str(tmp_path / "cfg"))
-    import core.settings as cs
-
-    monkeypatch.setattr(cs, "SETTINGS_FILE", str(tmp_path / "cfg" / "settings.json"), raising=False)
-    return tmp_path
-
-
-@pytest.mark.skipif(sys.platform.startswith("win") or sys.platform == "darwin", reason="Linux only")
-@pytest.mark.gui
-@pytest.mark.parametrize("tool,desktop", [("kdialog", "KDE"), ("zenity", "GNOME")])
-def test_native_open_save_and_cancel(tool, desktop, isolated, monkeypatch):
-    from tests.gui_harness import ensure_display
-
-    ensure_display()
-    import tkinter as tk
-
-    tmp = isolated
-    bindir = tmp / "bin"
-    bindir.mkdir()
-    picked = tmp / "videos" / "Clip One.MP4"
-    picked.parent.mkdir()
-    picked.write_bytes(b"x")
-    log = tmp / "args.txt"
-    _fake_tool(
-        bindir,
-        tool,
-        f'printf "%s\\n" "$@" > "{log}"\n'
-        f'case "$*" in *save*) echo "{tmp}/out/new";; '
-        f'*directory*) echo "{tmp}/videos";; *) echo "{picked}";; esac\n',
-    )
-    monkeypatch.setenv("PATH", f"{bindir}:/usr/bin:/bin")
-    monkeypatch.setenv("CROSSFADER_NATIVE_DIALOGS", "1")
-    monkeypatch.setenv("XDG_CURRENT_DESKTOP", desktop)
-    monkeypatch.setenv("DESKTOP_SESSION", desktop.lower())
-    monkeypatch.setenv("DISPLAY", os.environ.get("DISPLAY", ":0"))
-    root = tk.Tk()
-    try:
-        assert dialogs._native_tool() == tool
-        assert dialogs.ask_open("video", parent=root) == str(picked)
-        args = log.read_text()
-        assert "*.MP4" in args  # case-insensitive filter passed through
-        saved = dialogs.ask_save("x.mp4", kind="video", parent=root)
-        assert saved == f"{tmp}/out/new.mp4" and dialogs.was_confirmed(saved)
-        assert dialogs.ask_directory(parent=root) == f"{tmp}/videos"
-        # cancel -> ""
-        _fake_tool(bindir, tool, "exit 1\n")
-        assert dialogs.ask_open("video", parent=root) == ""
-    finally:
-        root.destroy()
+def test_the_last_folder_is_remembered_per_kind(tmp_path):
+    clip = tmp_path / "a.mp4"
+    clip.write_bytes(b"x")
+    filekinds.remember("video", str(clip))
+    assert filekinds.last_dir("video") == str(tmp_path)
+    assert filekinds.last_dir("never-used-kind") == str(tmp_path)  # the last folder of any kind
 
 
-def test_falls_back_to_tk(isolated, monkeypatch):
-    monkeypatch.setenv("CROSSFADER_NATIVE_DIALOGS", "0")
-    from tkinter import filedialog
+@pytest.mark.qt
+def test_a_saved_name_counts_as_confirmed_and_gets_its_extension(qt, tmp_path):
+    from gui.kit import dialogs
 
-    seen = {}
-
-    def fake(**kw):
-        seen.update(kw)
-        return "/some/where/file.mkv"
-
-    monkeypatch.setattr(filedialog, "askopenfilename", fake)
-    assert dialogs.ask_open("video", title="Pick") == "/some/where/file.mkv"
-    assert seen["title"] == "Pick" and seen["filetypes"][0][0] == "Video files"
+    chosen = str(tmp_path / "new")
+    qt.choose_file(chosen)
+    path = dialogs.ask_save("x.mp4", kind="video", defaultextension=".mp4")
+    assert path == chosen  # the test's picker answers as the person would
+    assert not dialogs.was_confirmed(os.path.join(str(tmp_path), "other.mp4"))

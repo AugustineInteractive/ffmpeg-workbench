@@ -2,8 +2,6 @@
 read on each background (WCAG AA, 4.5:1), and fixed white text on a bright
 button made readable when such a skin is on."""
 
-import tkinter as tk
-
 import pytest
 
 from core import skins
@@ -40,21 +38,3 @@ def test_new_skins_read_well(name):
     for fg, bg in pairs:
         assert _contrast(s[fg], s[bg]) >= 4.5, (name, fg, bg, _contrast(s[fg], s[bg]))
     assert _contrast("#FFFFFF", s["green"]) >= 4.5  # the Render buttons: white on green
-
-
-@pytest.mark.gui
-def test_unreadable_text_is_made_readable(monkeypatch):
-    from tabs.kit import theme
-
-    root = tk.Tk()
-    try:
-        yellow = tk.Button(root, text="Go", bg="#FFE600", fg="white")
-        plain = tk.Label(root, text="Hi", bg="#000000", fg="#FFFFFF")
-        monkeypatch.setattr(theme, "load_skin_name", lambda: "Classic")
-        assert theme.ensure_readable(root) == 0  # a dark skin: left as it was
-        monkeypatch.setattr(theme, "load_skin_name", lambda: "High Contrast")
-        assert theme.ensure_readable(root) >= 1
-        assert str(yellow.cget("fg")).lower() == "#000000"
-        assert str(plain.cget("fg")).lower() == "#ffffff"
-    finally:
-        root.destroy()

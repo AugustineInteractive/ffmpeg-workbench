@@ -1,0 +1,18 @@
+{
+ "settings": {
+  "_attack": "10",
+  "_loop_music": true,
+  "_music_var": "",
+  "_music_vol": 0.8,
+  "_normalize": true,
+  "_out_var": "",
+  "_preset_var": "Standard (YouTube)",
+  "_ratio": 8.0,
+  "_release": "300",
+  "_src_var": "",
+  "_threshold": 0.015,
+  "timing.fade_in": "0",
+  "timing.fade_out": "0",
+  "timing.start.var": "0"
+ }
+}

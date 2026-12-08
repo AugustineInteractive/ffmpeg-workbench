@@ -1,0 +1,19 @@
+{
+ "settings": {
+  "ch_vars[B]": true,
+  "ch_vars[G]": true,
+  "ch_vars[R]": true,
+  "compare._pos": 0.0,
+  "contrast_var": true,
+  "encoder._codec_var": "H.264 / AVC (most compatible)",
+  "encoder._hw_var": "Auto (use GPU if available)",
+  "encoder._quality_var": "High",
+  "encoder._speed_var": "Balanced",
+  "encoder._ten_bit": false,
+  "method._text": "Average and spread (gentle)",
+  "out_row.var": "",
+  "ref_row.var": "",
+  "src_row.var": "",
+  "strength_var": 1.0
+ }
+}

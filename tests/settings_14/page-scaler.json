@@ -1,0 +1,17 @@
+{
+ "settings": {
+  "encoder._codec_var": "H.264 / AVC (most compatible)",
+  "encoder._hw_var": "Auto (use GPU if available)",
+  "encoder._quality_var": "High",
+  "encoder._speed_var": "Balanced",
+  "encoder._ten_bit": false,
+  "h_var": "1080",
+  "method_var": "Automatic (best for the direction)",
+  "out_row.var": "",
+  "shape_var": "Keep the shape (fit inside the size)",
+  "sharpen_var": 0.3,
+  "size_var": "1080p (1920×1080)",
+  "src_row.var": "",
+  "w_var": "1920"
+ }
+}

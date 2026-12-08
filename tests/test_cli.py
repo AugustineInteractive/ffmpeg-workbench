@@ -547,9 +547,9 @@ def test_filters(capsys, media, outdir, argv):
 
 @pytest.mark.ffmpeg
 def test_lut(capsys, media, outdir):
-    from tabs.visuals import lut
+    from core.ops.lut import BUILTIN, builtin_lut_path
 
-    cube = lut.builtin_lut_path(next(iter(lut.BUILTIN)))
+    cube = builtin_lut_path(next(iter(BUILTIN)))
     ok(
         capsys,
         "lut",

@@ -1,0 +1,13 @@
+{
+ "settings": {
+  "blend_var": 0.0,
+  "custom_row.var": "",
+  "floor_var": "-30",
+  "method_var": "neural",
+  "model_var": "Speech, recorded in a room - best for talking",
+  "out_row.var": "",
+  "red_var": "12",
+  "rumble_var": true,
+  "src_row.var": ""
+ }
+}

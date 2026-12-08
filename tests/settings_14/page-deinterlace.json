@@ -1,0 +1,15 @@
+{
+ "settings": {
+  "compare._pos": 0.0,
+  "encoder._codec_var": "H.264 / AVC (most compatible)",
+  "encoder._hw_var": "Auto (use GPU if available)",
+  "encoder._quality_var": "High",
+  "encoder._speed_var": "Balanced",
+  "encoder._ten_bit": false,
+  "engine_var": "BWDIF (best)",
+  "mode_var": "Smart - only frames that are interlaced (recommended)",
+  "order_var": "From the file",
+  "out_row.var": "",
+  "src_row.var": ""
+ }
+}

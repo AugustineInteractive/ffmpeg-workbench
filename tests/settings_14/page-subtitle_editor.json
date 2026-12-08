@@ -1,0 +1,11 @@
+{
+ "settings": {
+  "line.end.var": "",
+  "line.start.var": "",
+  "preview.pos_var": 0.0,
+  "shift.amount_var": "0.5",
+  "shift.scope_var": "selected",
+  "sub_row.var": "",
+  "video_row.var": ""
+ }
+}

@@ -6,7 +6,7 @@ import os
 
 import pytest
 
-from tests.tabs.test_tracks import multi, streams  # noqa: F401 - the fixture
+from tests.engine.test_tracks import multi, streams  # noqa: F401 - the fixture
 
 pytestmark = [pytest.mark.qt]
 

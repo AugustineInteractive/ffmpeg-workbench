@@ -5,7 +5,7 @@ from __future__ import annotations
 import pytest
 
 from core import ffmpeg as ff
-from tests.tabs.test_hdr import X265_HDR10, _hdr_leftovers, _make
+from tests.engine.test_hdr import X265_HDR10, _hdr_leftovers, _make
 
 pytestmark = [pytest.mark.qt]
 

@@ -1,0 +1,21 @@
+{
+ "settings": {
+  "at.var": "0",
+  "audio_var": "Sound pauses during the freeze",
+  "caption_var": "",
+  "encoder._codec_var": "H.264 / AVC (most compatible)",
+  "encoder._hw_var": "Auto (use GPU if available)",
+  "encoder._quality_var": "High",
+  "encoder._speed_var": "Balanced",
+  "encoder._ten_bit": false,
+  "flash_var": false,
+  "hold_var": "2",
+  "mode_var": "insert",
+  "mono_var": false,
+  "more_var": "",
+  "out_row.var": "",
+  "pos_var": 0.0,
+  "src_row.var": "",
+  "zoom_var": 0.0
+ }
+}

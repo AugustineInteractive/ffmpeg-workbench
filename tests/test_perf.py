@@ -20,16 +20,19 @@ import pytest
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 #: (page, program) pairs that still start a process on the UI thread
-TK_THREAD_SPAWNS_ALLOWED: set[tuple[str, str]] = set()  # none: probes run in core.tasks workers
+UI_THREAD_SPAWNS_ALLOWED: set[tuple[str, str]] = set()  # none: probes run in core.tasks workers
 
 
 _SPAWN_SCAN = textwrap.dedent("""
     import json, os, subprocess, sys, threading
     sys.path.insert(0, {root!r})
-    from tests.gui_harness import Harness
+    from tests.qt_harness import QtHarness
     from tests.media import build_media, default_media_dir
+    from core import ui as core_ui
+    from core.tools import ToolId
     media = build_media(default_media_dir())
-    ui = Harness.instance()
+    ui = QtHarness.instance()
+    core_ui.install(ui.window.loop)
     hits, page_now = set(), [""]
     base = subprocess.Popen
 
@@ -41,11 +44,12 @@ _SPAWN_SCAN = textwrap.dedent("""
             super().__init__(args, *a, **kw)
 
     subprocess.Popen = Spy
-    for name in ui.page_names():
+    for tool in ToolId:
+        name = tool.value
         page_now[0] = name
         page = ui.open(name)
         ui.pump(0.3)
-        if hasattr(page, "load_file"):
+        if hasattr(page, "load_file") and name not in ("home", "settings"):
             page.load_file(media["h264_b"])
             ui.pump(0.4)
     print("RESULT " + json.dumps(sorted(hits)), flush=True)
@@ -72,24 +76,24 @@ def test_no_process_starts_on_the_ui_thread():
     line = [ln for ln in res.stdout.splitlines() if ln.startswith("RESULT ")]
     assert line, res.stderr[-3000:]
     hits = {tuple(h) for h in json.loads(line[-1][7:])}
-    new = hits - TK_THREAD_SPAWNS_ALLOWED
+    new = hits - UI_THREAD_SPAWNS_ALLOWED
     assert not new, f"started a process on the UI thread (do it in a worker): {sorted(new)}"
-    fixed = TK_THREAD_SPAWNS_ALLOWED - hits
-    assert not fixed, f"fixed - remove from TK_THREAD_SPAWNS_ALLOWED: {sorted(fixed)}"
+    fixed = UI_THREAD_SPAWNS_ALLOWED - hits
+    assert not fixed, f"fixed - remove from UI_THREAD_SPAWNS_ALLOWED: {sorted(fixed)}"
 
 
 _STARTUP = textwrap.dedent("""
     import json, sys, time
     t0 = time.perf_counter()
     sys.path.insert(0, {root!r})
-    from tests import gui_harness
-    gui_harness.ensure_display()
-    from core import i18n
-    from shell.app import App
-    i18n.init()
+    import os
+    os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+    os.environ.setdefault("QT_QUICK_BACKEND", "software")
+    from gui import app
     t_import = time.perf_counter()
-    app = App()
-    app.update()
+    window = app.build(show=True, install_ui=False)
+    from PySide6.QtCore import QCoreApplication
+    QCoreApplication.processEvents()
     t_paint = time.perf_counter()
     heavy = sorted(m for m in ("aiohttp", "edge_tts", "asyncio", "numpy", "PIL") if m in sys.modules)
     print("RESULT " + json.dumps({{"import": t_import - t0, "paint": t_paint - t0, "heavy": heavy}}), flush=True)
@@ -121,4 +125,4 @@ def test_startup_imports_and_budget():
         f"heavy optional libraries imported at start-up: {runs[0]['heavy']}"
     )
     scale = float(os.environ.get("PERF_BUDGET_SCALE", "1"))
-    assert min(r["paint"] for r in runs) < 2.0 * scale, runs  # measured ~0.2 s on a desktop
+    assert min(r["paint"] for r in runs) < 4.0 * scale, runs  # Qt's libraries load in ~1 s

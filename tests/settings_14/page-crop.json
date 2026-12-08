@@ -1,0 +1,26 @@
+{
+ "settings": {
+  "_ch": 0,
+  "_cw": 0,
+  "_cx": 0,
+  "_cy": 0,
+  "aspect_var": "free",
+  "encoder._codec_var": "H.264 / AVC (most compatible)",
+  "encoder._hw_var": "Auto (use GPU if available)",
+  "encoder._quality_var": "High",
+  "encoder._speed_var": "Balanced",
+  "encoder._ten_bit": false,
+  "out_row.var": "",
+  "pan.end_x": 0,
+  "pan.end_y": 0,
+  "pan.on_var": false,
+  "pan.start_x": 0,
+  "pan.start_y": 0,
+  "pan.which_var": "start",
+  "pos_var": 0.0,
+  "scale_var": "keep",
+  "sh_var": "1920",
+  "src_row.var": "",
+  "sw_var": "1080"
+ }
+}

@@ -8,7 +8,7 @@ import os
 import pytest
 
 from core import ffmpeg as ff
-from tests.tabs.test_compare import copies  # noqa: F401 - the fixture
+from tests.engine.test_compare import copies  # noqa: F401 - the fixture
 
 pytestmark = [pytest.mark.qt]
 

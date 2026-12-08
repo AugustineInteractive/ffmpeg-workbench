@@ -1,0 +1,12 @@
+{
+ "settings": {
+  "audio_var": "1 kHz tone at −18 dBFS (EBU line-up)",
+  "dur_var": "10",
+  "freq_var": "440",
+  "out_row.var": "",
+  "pattern_var": "SMPTE HD colour bars",
+  "rate_var": "25",
+  "size_var": "1920×1080 (Full HD)",
+  "timecode_var": false
+ }
+}

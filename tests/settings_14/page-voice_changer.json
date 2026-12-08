@@ -1,0 +1,12 @@
+{
+ "settings": {
+  "formant_var": false,
+  "out_row.var": "",
+  "preset_var": "Chipmunk (high pitch)",
+  "semi_var": 4.0,
+  "span.end.var": "",
+  "span.start.var": "0",
+  "span_on": false,
+  "src_row.var": ""
+ }
+}

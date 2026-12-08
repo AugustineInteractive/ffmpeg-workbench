@@ -1,0 +1,14 @@
+{
+ "settings": {
+  "chooser.job_row.var": "",
+  "chooser.preset_var": "As the tool opens",
+  "chooser.source_var": "tool",
+  "chooser.tool_var": "✂  Quick Trimmer",
+  "existing_var": false,
+  "move_done_var": false,
+  "out_dir_var": "",
+  "pattern_var": "{name}_{tool}",
+  "types_var": "video",
+  "watch_dir_var": ""
+ }
+}

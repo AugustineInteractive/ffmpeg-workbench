@@ -7,17 +7,17 @@ structure they protect. **(enforced)** means a test or CI checks it.
 
 * **Python 3.11+.** `from __future__ import annotations` at the top of every
   module. A module docstring says what belongs in the module.
-* **Type every function** - parameters and return - in `core`, `shell`,
-  `tabs` and `main.py` **(enforced: ruff ANN)**. The whole app is in pyright's
-  strict mode with zero errors **(enforced)**. Prefer precise types: `ToolId`
+* **Type every function** - parameters and return - in `core`, `gui`
+  and `main.py` **(enforced: ruff ANN)**. The engine is in pyright's
+  strict mode, the window in standard mode (Qt's stubs are loose), both with
+  zero errors **(enforced)**. Prefer precise types: `ToolId`
   not `str`, `Timecode` not `float`, `Mapping` for read-only arguments,
   `Literal` / `StrEnum` for closed sets, frozen `@dataclass(slots=True)` for
   values. A row of widgets is a small class or dataclass, never a dict of
   mixed values; JSON from outside (yt-dlp) is `dict[str, Any]`.
-* **Tk calls the stubs leave untyped** (`yview`, `curselection`, `lift`,
-  `create_image`, a `Notebook`'s tab...) go through `tabs/kit/tktyped.py`;
-  watch a variable with `on_write(var, callback)`, not `trace_add` with a
-  lambda.
+* **Qt properties for QML** are `Property(type, getter, notify=signal)` on the
+  class; a `Property(QObject, ...)` getter never returns None (PySide6 crashes
+  on it). QML calls only `@Slot`s.
 * **Values are immutable** unless they must change. `MediaInfo`, `Stream`,
   `ProcResult`, `ToolSpec`, `Timecode` and `Setting` are frozen.
 * **Parse at the boundary.** Data from outside (settings.json, ffprobe JSON,
@@ -54,8 +54,9 @@ structure they protect. **(enforced)** means a test or CI checks it.
   timeout=...)` for a result, `proc.spawn(...)` for something you will
   stream or stop. Never `subprocess` directly, never `taskkill /IM`.
 * Start background work only with `core.tasks` **(enforced)** -
-  `tasks.submit(fn, on_done=..., on_error=...)`. `fn` must not touch a widget
-  or a Tk variable: read them first, pass values in.
+  `tasks.submit(fn, on_done=..., on_error=...)`. `fn` must not touch the
+  window: read Vars first, pass values in (a Var set from a worker hands itself
+  to the window's thread, but don't rely on it for logic).
 * Nothing that runs a program may run on the UI thread **(enforced)**. For
   "can this FFmpeg do X?" use `core.capabilities` (`peek` while building a
   page, `on_ready` to update it).
@@ -74,30 +75,33 @@ structure they protect. **(enforced)** means a test or CI checks it.
 
 ## Pages
 
-* A tool is a `BaseTab` in `tabs/<section>/<tool>.py`, registered with one
-  line in `tabs/registry.py` and one `ToolSpec` in `core/tools.py`
+* A tool is a `gui.kit.page.Page` in `gui/pages/<section>/<tool>.py` plus its
+  QML (`<Tool>.qml`, root `PageView`), registered with one line in
+  `gui/registry.py` and one `ToolSpec` in `core/tools.py`
   **(enforced: tests/test_tools.py)**.
+* Settings are `Var`s (`gui/kit/var.py`) and parts (file boxes, previews,
+  encoder...) are attributes made in `__init__`: QML sees them as
+  `page.vars.<name>` / `page.parts.<name>`, and presets, job files and Builder
+  recipes save them by name. Never rename a saved setting; when one moves into a
+  part, map the old name in `RECIPE_KEYS` **(enforced: settings parity with 1.4)**.
 * Build FFmpeg commands in `core/ops/<tool>.py` as pure functions; the page
-  maps widgets to arguments and calls them. The CLI uses the same functions.
-  A page never builds a command or imports another page **(enforced)**.
-* Build a page from the kit: `make_header`, `scroll_body`, `form_row`,
-  `FileRow` / `FolderRow` / `SaveRow`, `output_section` / `save_section` /
-  `output_box`, `make_render_btn`, `make_console_block`, `ColourButton`
-  **(enforced)**. If a page needs something the kit lacks, add it to the kit.
-* Offer abilities through the protocols in `tabs/kit/contracts.py`
-  (`transport()`, `mark_in()`, `render()`, `load_file()`...). The window
-  never looks at anything else.
-* Times typed by a person go through `MomentPicker` / `RangePicker`
-  (`tabs/kit/time_fields.py`): one parser, one error sentence, the 🎞 frame
-  picker and the ◉ "use the preview's frame" button for free **(enforced)**.
-* Sizes: every pixel value goes through `px()`; fonts are in points. Text:
-  through `t()` (locale/), display only - never into an FFmpeg argument.
-* Pages never import `shell/` or `main` **(enforced)**; use `self.shell()`.
+  maps its settings to arguments and calls them. The CLI uses the same
+  functions. A page never builds a command or imports another page **(enforced)**.
+* Build a page from the `Wb` library (`Section`, `FormRow`, `FileRow`,
+  `OutputSection`, `Choice`, `Slider`, `Check`, `Preview`, `RenderButton`,
+  `LogView`...) and the kit (`gui/kit`: `FileBox`, `SaveBox`, `EncoderBox`,
+  `Preview`, `Compare`, `TimeRange`, `Moment`/`Span`, `ChoiceBox`...). Colours
+  only from `Skin.c`; text only through `qsTr("key")`. If a page needs
+  something the library lacks, add it there (and run `scripts/qmldir.py`).
+* Every page fits: in German and right-to-left, at a small window, no text is
+  cut short and nothing runs off the page **(enforced: tests/gui/test_layout.py)**.
+* Text: through `t()` / `qsTr()` (locale/), display only - never into an
+  FFmpeg argument. New keys go in `locale/fragments/` with their English.
 
 ## Tests
 
-* `python -m pytest -q` (FFmpeg on PATH or in `bin/`). GUI tests drive the
-  real window headlessly through `tests/gui_harness.py`.
+* `python -m pytest -q -n auto` (FFmpeg on PATH or in `bin/`). Page tests drive
+  the real Qt window offscreen through `tests/qt_harness.py` (the `qt` fixture).
 * Test behaviour through public contracts; arrange-act-assert; parametrize
   tables of cases; Hypothesis for anything with a round trip, an invariant or
   a state machine.
@@ -106,7 +110,7 @@ structure they protect. **(enforced)** means a test or CI checks it.
 ## Tooling
 
 ```sh
-python -m ruff check main.py core shell tabs tests scripts devtools
+python -m ruff check main.py core gui tests scripts devtools
 python scripts/check_types.py            # pyright ratchet (--update after an improvement)
 python -m pytest -q
 ```

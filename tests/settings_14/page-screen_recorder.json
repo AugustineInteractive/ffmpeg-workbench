@@ -1,0 +1,26 @@
+{
+ "settings": {
+  "audio.acodec": "aac",
+  "audio.container": ".mp4",
+  "audio.cursor": true,
+  "audio.src1": "None",
+  "audio.src2": "None",
+  "autostop.hh": "00",
+  "autostop.mm": "05",
+  "autostop.on": false,
+  "autostop.ss": "00",
+  "before.countdown": "0",
+  "before.hide": false,
+  "hotkey.enabled": false,
+  "hotkey.key": "Alt+F9",
+  "output.folder": "<home>/Desktop",
+  "output.template": "StudioCapture_{date}_{time}",
+  "sources.mode": "desktop",
+  "sources.window_title": "",
+  "video.chroma._text": "yuv420p (Standard)",
+  "video.crf": 18,
+  "video.fps": "60",
+  "video.preset": "superfast",
+  "video.vcodec._text": "Auto (GPU when available)"
+ }
+}

@@ -1,5 +1,5 @@
 """Every page moved to Qt keeps its 1.4 settings: the same names and the same
-starting values as the Tk page had (tests/golden/page-<tool>.json), so presets,
+starting values as the Tk page had (tests/settings_14/page-<tool>.json), so presets,
 job files and Builder recipes saved by 1.4 open in 1.5 unchanged.
 
 A setting a page dropped on purpose is listed in DROPPED with why."""
@@ -14,7 +14,7 @@ import pytest
 
 pytestmark = [pytest.mark.qt]
 
-GOLDEN = os.path.join(os.path.dirname(os.path.dirname(__file__)), "golden")
+GOLDEN = os.path.join(os.path.dirname(os.path.dirname(__file__)), "settings_14")
 
 #: tool -> {setting: why it's gone} (settings the Qt page no longer has, on purpose)
 DROPPED: dict[str, dict[str, str]] = {}
@@ -34,7 +34,7 @@ def _ported() -> list[str]:
 def _settings(page: Any) -> dict[str, Any]:
     """As tests/golden_pages.recipe_settings records them (one name per setting)."""
     from gui.kit import capture
-    from tests.golden_pages import normalise_command
+    from tests.settings14 import normalise_command
 
     out: dict[str, Any] = {}
     seen: set[int] = set()

@@ -1,0 +1,26 @@
+{
+ "settings": {
+  "fmt_var": "SubRip (.srt) - works everywhere",
+  "lang_var": "Detect automatically",
+  "maxlen_var": 42,
+  "models.model_var": "Small - good balance (190 MB)",
+  "out_row.var": "",
+  "part.end.var": "",
+  "part.start.var": "",
+  "prompt_var": "",
+  "src_row.var": "",
+  "track_var": "",
+  "translate_var": false,
+  "words.word_caps_var": true,
+  "words.word_count_var": 3,
+  "words.word_encoder._codec_var": "H.264 / AVC (most compatible)",
+  "words.word_encoder._hw_var": "Auto (use GPU if available)",
+  "words.word_encoder._quality_var": "High",
+  "words.word_encoder._speed_var": "Balanced",
+  "words.word_encoder._ten_bit": false,
+  "words.word_font_var": "Montserrat",
+  "words.word_pos_var": "Bottom",
+  "words.word_size_var": 72,
+  "words.word_style_var": "Highlight the word being said"
+ }
+}

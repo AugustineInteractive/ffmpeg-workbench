@@ -1,0 +1,35 @@
+{
+ "cmds": [
+  [
+   "ffmpeg",
+   "-y",
+   "-i",
+   "<input>",
+   "-map",
+   "0:v:0",
+   "-map",
+   "0:a?",
+   "-vf",
+   "fade=t=in:st=0:d=1.00,fade=t=out:st=4.500:d=1.50",
+   "-c:v",
+   "libx264",
+   "-crf",
+   "18",
+   "-preset",
+   "fast",
+   "-pix_fmt",
+   "yuv420p",
+   "-c:a",
+   "aac",
+   "-b:a",
+   "192k",
+   "-map_metadata",
+   "0",
+   "-map_chapters",
+   "0",
+   "-movflags",
+   "+faststart",
+   "<work>/g-out.mp4"
+  ]
+ ]
+}

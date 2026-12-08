@@ -1,0 +1,19 @@
+{
+ "settings": {
+  "goto_var": "",
+  "picture.accurate_var": true,
+  "picture.brightness_var": 0.0,
+  "picture.contrast_var": 1.0,
+  "picture.crop_var": false,
+  "picture.deep_var": false,
+  "picture.deint_var": true,
+  "picture.denoise_var": "Off",
+  "picture.saturation_var": 1.0,
+  "picture.sharpen_var": "Off",
+  "picture.size_var": "The video's own size",
+  "picture.square_var": true,
+  "picture.tonemap_var": true,
+  "pos_var": 0.0,
+  "src_row.var": ""
+ }
+}

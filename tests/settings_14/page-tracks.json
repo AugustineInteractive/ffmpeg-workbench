@@ -1,0 +1,13 @@
+{
+ "settings": {
+  "chapters_var": true,
+  "container_var": "MKV - holds everything",
+  "default_var": false,
+  "file_title": "",
+  "forced_var": false,
+  "lang_var": "",
+  "out_row.var": "",
+  "src_row.var": "",
+  "title_var": ""
+ }
+}

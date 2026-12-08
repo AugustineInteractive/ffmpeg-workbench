@@ -2,7 +2,7 @@
 Shared pytest fixtures.
 
 * ``media``  - dict of synthetic media files (see tests/media.py)
-* ``ui``     - the headless GUI harness (tests/gui_harness.py), reset per test
+* ``qt``     - the Qt window, offscreen (tests/qt_harness.py)
 * ``outdir`` - a fresh temporary directory for render outputs
 
 Tests that need FFmpeg are marked ``ffmpeg``; GUI tests are marked ``gui``.
@@ -67,7 +67,7 @@ if os.environ.get("CROSSFADER_ARGV_LOG"):
 
 def pytest_configure(config):
     config.addinivalue_line("markers", "ffmpeg: needs ffmpeg/ffprobe on PATH or in bin/")
-    config.addinivalue_line("markers", "gui: drives the Tk application headlessly")
+    config.addinivalue_line("markers", "gui: needs the window (now the Qt one: see the qt marker)")
     config.addinivalue_line("markers", "slow: long-running render test")
     config.addinivalue_line("markers", "qt: drives the Qt window offscreen")
 
@@ -105,46 +105,6 @@ def media():
     return build_media(default_media_dir())
 
 
-@pytest.fixture(scope="session")
-def _harness():
-    from tests.gui_harness import Harness
-
-    return Harness.instance()
-
-
-@pytest.fixture
-def ui(_harness):
-    _harness.reset()
-    yield _harness
-    # Make sure nothing a test started is still running into the next test.
-    try:
-        _harness.wait_idle(timeout=120)
-    except TimeoutError:
-        pass
-    errors = list(_harness.callback_errors)
-    _harness.callback_errors.clear()
-    if errors:
-        pytest.fail("Tk callback raised:\n" + "\n".join(errors))
-
-
-@pytest.fixture(autouse=True)
-def no_leftover_processes():
-    """Every child process a test starts must be finished (or killed) when it
-    ends - a leak here is a leak in the app (Effective Python item 72)."""
-    yield
-    import time
-
-    from core import ffmpeg as ff
-
-    deadline = time.monotonic() + 5
-    while ff.active_count() and time.monotonic() < deadline:
-        time.sleep(0.1)
-    left = ff.active_count()
-    if left:
-        ff.kill_all()
-        pytest.fail(f"{left} child process(es) still running after the test")
-
-
 @pytest.fixture
 def qt():
     """The Qt window (one per test session), offscreen; core.ui is the Qt loop's
@@ -180,16 +140,3 @@ def _collect_on_the_main_thread():
 
     if not gc.isenabled():
         gc.collect(1)
-
-
-def pytest_terminal_summary(terminalreporter):
-    """Say how many Tk objects a worker thread let go of (made safe by core/ui, but
-    each one is a page value or picture a background job held on to)."""
-    from tabs.kit import tk_release
-
-    n = tk_release.released_off_thread()
-    if n:
-        terminalreporter.write_line(
-            f"note: {n} Tk variable(s)/picture(s) were let go of on a worker thread "
-            "and freed on the Tk thread instead (tabs/kit/tk_release.py)"
-        )

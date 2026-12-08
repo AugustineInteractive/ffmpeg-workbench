@@ -1,0 +1,14 @@
+{
+ "settings": {
+  "_col_sung": "Green",
+  "_col_unsung": "Yellow",
+  "_darkness": 0.28,
+  "_font_size": "72",
+  "_lang_var": "auto-detect",
+  "_model_var": "Small - good balance (190 MB)",
+  "_out_var": "",
+  "_rm_vocals": true,
+  "_src_var": "",
+  "_two_lines": false
+ }
+}

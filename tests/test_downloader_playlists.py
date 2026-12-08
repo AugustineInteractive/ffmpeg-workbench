@@ -61,37 +61,6 @@ def test_the_list_of_downloads_lives_in_the_apps_data_folder():
     assert yto.archive_file() == os.path.join(data_dir(), yto.ARCHIVE_NAME)
 
 
-@pytest.mark.gui
-def test_the_playlists_page(ui, monkeypatch):
-    from tabs.base_tab import CLR
-
-    tab = ui.open("Video Downloader")
-    page = tab.settings.playlists
-    page.items.set("")
-    page.skip_before.set(False)
-    assert tab.settings.options() == yto.Options(**{**_plain(tab), "items": "", "archive": ""})
-
-    page.items.set("1-5, 9")
-    page.skip_before.set(True)
-    opts = tab.settings.options()
-    assert (opts.items, opts.archive) == ("1-5,9", yto.archive_file())
-    monkeypatch.setattr(yto, "base_argv", lambda *a, **k: ["yt-dlp"])
-    queued = tab.settings.batch_argv("yt-dlp")(LIST)
-    assert "--download-archive" in queued and "1-5,9" in queued
-
-    page.items.set("ten to twenty")
-    ui.pump(0.1)
-    assert page._hint.cget("fg") == CLR["red"]
-    with pytest.raises(ValueError):
-        tab.settings.options()
-    tab.batch.queue(LIST)
-    tab.batch.download_all()
-    assert ui.dialogs.warnings() and not tab.batch.running  # said, nothing started
-    page.items.set("")
-    page.skip_before.set(False)
-    tab.batch.clear()
-
-
 def _plain(tab) -> dict[str, object]:
     """The page's other options, as they are."""
     import dataclasses

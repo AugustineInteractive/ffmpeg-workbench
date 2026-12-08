@@ -1,0 +1,13 @@
+{
+ "settings": {
+  "audio_row.var": "",
+  "fade_var": true,
+  "loop_var": false,
+  "mode_var": "Replace the soundtrack",
+  "new_vol": 1.0,
+  "offset_var": "0",
+  "orig_vol": 0.35,
+  "out_row.var": "",
+  "src_row.var": ""
+ }
+}

@@ -397,7 +397,7 @@ def test_on_windows_the_chrome_family_is_marked_locked(tmp_path):
 
 
 def test_only_cookies_files_are_taken(tmp_path):
-    from tabs.kit.youtube_login import is_cookies_file
+    from gui.pages.social.youtube.login import is_cookies_file
 
     netscape = tmp_path / "a.txt"
     netscape.write_text("# Netscape HTTP Cookie File\n.youtube.com\tTRUE\t/\tTRUE\t0\tX\ty\n")
@@ -409,37 +409,6 @@ def test_only_cookies_files_are_taken(tmp_path):
     video.write_bytes(b"\0")
     assert is_cookies_file(str(netscape)) and is_cookies_file(str(bare))
     assert not is_cookies_file(str(notes)) and not is_cookies_file(str(video))
-
-
-@pytest.mark.gui
-def test_the_downloader_page_sets_the_login_for_every_run(ui, tmp_path, monkeypatch):
-    from core.tools import ToolId, spec
-
-    home = tmp_path / "home"
-    _touch(home / ".mozilla/firefox/p.default/cookies.sqlite")
-    real_find = browsers.find
-
-    def find_in_fake_home() -> list[browsers.Browser]:  # the Linux layout, on any system
-        return real_find({"HOME": str(home)}, windows=False)
-
-    monkeypatch.setattr(browsers, "find", find_in_fake_home)
-    tab = ui.open(spec(ToolId.VIDEO_DOWNLOADER).name)
-    panel = tab.settings.login
-    panel.find_browsers(announce=False)  # the page may have looked before HOME was changed
-    fake = f"firefox:{home / '.mozilla/firefox'}"
-    ui.wait_for(lambda: fake in panel._args.values(), timeout=10)
-    panel._browser_var.set("Firefox")
-    panel._browser_chosen()
-    assert settings.YTDLP_COOKIES_BROWSER.get() == f"firefox:{home / '.mozilla/firefox'}"
-    jar = tmp_path / "cookies.txt"
-    jar.write_text("# Netscape HTTP Cookie File\n")
-    assert tab.load_file(str(jar))  # dropped on the page
-    assert settings.YTDLP_COOKIES_FILE.get() == str(jar)
-    assert settings.YTDLP_COOKIES_BROWSER.get() == ""  # one login at a time
-    assert not tab.load_file(str(tmp_path))
-    panel._po_var.set(False)
-    panel._po_changed()
-    assert settings.YTDLP_PO_TOKENS.get() is False
 
 
 @pytest.mark.skipif(
@@ -471,8 +440,9 @@ class _Bar:
 @pytest.fixture
 def versions(monkeypatch):
     """ToolVersions with the window, workers and network faked."""
-    from core import tasks, updater
     from shell import versions as v
+
+    from core import tasks, updater
 
     ran: list[str] = []
 

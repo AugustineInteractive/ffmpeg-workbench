@@ -24,7 +24,7 @@ B.Popup {
         var out = []
         var s = Tools.sidebar
         for (var i = 0; i < s.length; ++i) {
-            out.push({ heading: true, id: s[i].id, title: s[i].title, icon: s[i].icon })
+            out.push({ heading: true, id: s[i].id, title: s[i].heading, icon: s[i].icon })
             for (var j = 0; j < s[i].items.length; ++j)
                 out.push({ heading: false, id: s[i].id, key: s[i].items[j].key, title: s[i].items[j].title, icon: s[i].items[j].icon, hidden: false })
         }
@@ -69,7 +69,7 @@ B.Popup {
                             spacing: Ui.s2
                             Icon { name: modelData.icon || ""; size: 14; color: modelData.heading ? Skin.c.sidebarSection : Skin.c.sidebarText; opacity: modelData.hidden ? 0.5 : 1 }
                             Text {
-                                text: modelData.heading ? modelData.title.toUpperCase() : modelData.title
+                                text: modelData.title
                                 color: modelData.heading ? Skin.c.sidebarSection : Skin.c.text
                                 opacity: modelData.hidden ? 0.6 : 1
                                 font.pixelSize: modelData.heading ? 11 : Ui.text

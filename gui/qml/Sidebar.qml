@@ -181,7 +181,7 @@ Rectangle {
                                 spacing: Ui.s2
                                 Icon { name: sec.modelData.icon; size: 13; color: headArea.containsMouse ? Skin.c.text : Skin.c.sidebarSection }
                                 Text {
-                                    text: sec.modelData.title.toUpperCase()
+                                    text: sec.modelData.heading
                                     color: headArea.containsMouse ? Skin.c.text : Skin.c.sidebarSection
                                     font.pixelSize: 11
                                     font.weight: Font.Bold

@@ -1,0 +1,28 @@
+{
+ "settings": {
+  "audio_var": "Audio from clip 1",
+  "divider_var": true,
+  "encoder._codec_var": "H.264 / AVC (most compatible)",
+  "encoder._hw_var": "Auto (use GPU if available)",
+  "encoder._quality_var": "High",
+  "encoder._speed_var": "Balanced",
+  "encoder._ten_bit": false,
+  "fill_var": false,
+  "label_vars[0]": "Before",
+  "label_vars[1]": "After",
+  "label_vars[2]": "",
+  "label_vars[3]": "",
+  "labels_on": true,
+  "layout_var": "Side by side",
+  "length_var": "Stop when the shortest clip ends",
+  "out_row.var": "",
+  "size_var": "1920×1080",
+  "speed_vars[0]": "1.0",
+  "speed_vars[1]": "1.0",
+  "speed_vars[2]": "1.0",
+  "speed_vars[3]": "1.0",
+  "src_var": "",
+  "wipe_period": "0",
+  "wipe_pos": 0.5
+ }
+}

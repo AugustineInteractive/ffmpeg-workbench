@@ -1,0 +1,11 @@
+{
+ "settings": {
+  "cat_filter_var": "All",
+  "editor[ed_cat_var]": "",
+  "editor[ed_desc_var]": "",
+  "editor[ed_name_var]": "",
+  "quick.out": "",
+  "quick.src": "",
+  "search_var": ""
+ }
+}

@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import os
 import subprocess
 from dataclasses import asdict
 
@@ -148,58 +147,3 @@ def test_speed_changes_length_and_sound_tempo():
     assert c.duration == pytest.approx(2.5)
     assert tl._tempo_steps(4.0) == [2.0, 2.0]
     assert tl._tempo_steps(0.25) == [0.5, 0.5]
-
-
-def _page_project(ui, media, still):
-    tab = ui.open("Timeline Editor")
-    tab.player.stop()
-    tab.session.replace(tl.Project.new(1280, 720, 30).to_json())
-    tab.canvas.set_playhead(0.0)
-    assert tab.load_file(media["h264"])  # the first file goes onto the main track
-    ui.wait_for(lambda: any(c for tr in tab.project.tracks for c in tr.clips), 30)
-    tab.edits.add_to_bin(media["h264_b"])
-    tab.edits.place(media["h264_b"], "main")
-    tab.edits.add_to_bin(still)
-    pic = tab.edits.place(still, "overlay")
-    assert pic is not None and pic.kind == "image"
-    title = tab.edits.add_text()
-    assert title is not None
-    tab.edits.edit_clip(lambda c: setattr(c, "text", "It's 100% {working}"))
-    return tab, next(t for t in tab.project.tracks if t.kind == "main")
-
-
-@pytest.mark.gui
-@pytest.mark.ffmpeg
-def test_the_page_edits_with_undo(ui, media, still):
-    tab, main = _page_project(ui, media, still)
-    assert [round(c.start, 2) for c in main.clips] == [0.0, 6.0]  # one after the other
-    before = tab.project.to_json()
-    tab.canvas.selected = main.clips[1].id
-    tab.canvas.playhead = 8.0
-    tab.edits.split()
-    assert len(main.clips) == 3
-    tab.session.undo()
-    assert len(next(t for t in tab.project.tracks if t.kind == "main").clips) == 2
-    tab.session.redo()
-    tab.session.undo()
-    assert tab.project.to_json() == before
-
-
-@pytest.mark.gui
-@pytest.mark.ffmpeg
-def test_the_page_previews_plays_and_renders(ui, media, outdir, still):
-    tab, _main = _page_project(ui, media, still)
-    tab.player.photo = None
-    tab.canvas.set_playhead(1.0)
-    ui.wait_for(lambda: tab.player.photo is not None, 60)
-    tab.player.play()
-    ui.wait_for(lambda: tab.canvas.playhead > 1.3, 30)  # it plays, moving the playhead
-    tab.player.stop()
-    out = str(outdir / "timeline.mp4")
-    tab.out_row.set(out)
-    tab.render()
-    ui.wait_idle(300)
-    assert not ui.dialogs.errors(), ui.dialogs.errors()
-    info = ff.probe(out, use_cache=False)
-    assert info.duration == pytest.approx(10.0, abs=0.2) and info.has_audio  # 6 s + 4 s
-    assert os.path.getsize(out) > 0

@@ -1,0 +1,29 @@
+{
+ "settings": {
+  "controls[comp_attack]": 5.0,
+  "controls[comp_makeup]": 0.0,
+  "controls[comp_ratio]": 3.0,
+  "controls[comp_release]": 80.0,
+  "controls[comp_thresh]": -18.0,
+  "controls[deess_freq]": 6000.0,
+  "controls[deess_thresh]": 0.1,
+  "controls[gate_attack]": 5.0,
+  "controls[gate_ratio]": 4.0,
+  "controls[gate_release]": 80.0,
+  "controls[gate_thresh]": -40.0,
+  "controls[highpass]": 80.0,
+  "controls[limit_thresh]": -1.0,
+  "controls[lowpass]": 20000.0,
+  "controls[width]": 1.0,
+  "out_var": "",
+  "preset_var": "Flat (bypass all)",
+  "src_var": "",
+  "switches[cleanup_on]": false,
+  "switches[comp_on]": true,
+  "switches[deess_on]": true,
+  "switches[eq_on]": true,
+  "switches[gate_on]": true,
+  "switches[limit_on]": true,
+  "switches[width_on]": false
+ }
+}

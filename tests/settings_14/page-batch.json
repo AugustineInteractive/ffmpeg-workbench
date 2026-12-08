@@ -1,0 +1,19 @@
+{
+ "settings": {
+  "_crf_var": "18",
+  "_mb_var": "10",
+  "_op_var": "Re-encode (H.264)",
+  "_out_var": "",
+  "_preset_name_var": "📱 Instagram Reel (1080×1920, H.264)",
+  "_preset_var": "fast",
+  "_res_var": "1920x1080",
+  "skip_done_var": false,
+  "subfolders_var": false,
+  "tools.chooser.job_row.var": "",
+  "tools.chooser.preset_var": "As the tool opens",
+  "tools.chooser.source_var": "tool",
+  "tools.chooser.tool_var": "✂  Quick Trimmer",
+  "tools.pattern_var": "{name}_{tool}",
+  "types_var": "video, audio"
+ }
+}

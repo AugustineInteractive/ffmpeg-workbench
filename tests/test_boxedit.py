@@ -9,7 +9,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from tabs.kit import boxedit
+from core import boxedit
 
 BOX = (100.0, 50.0, 200.0, 100.0)  # x 100-300, y 50-150
 
@@ -88,43 +88,3 @@ def test_locked_ratio_corner_drag_keeps_shape():
 
 def _ev(x: float, y: float) -> SimpleNamespace:
     return SimpleNamespace(x=int(x), y=int(y))
-
-
-@pytest.mark.gui
-def test_crop_top_middle_handle_crops_only_the_top(ui, media):
-    tab = ui.open("Manual Crop")
-    tab.load_file(media["h264"])
-    ui.wait_for(lambda: tab.vid_w > 0, timeout=20)
-    ui.app.update()
-    tab.set_rect(200, 100, 600, 400)
-    cx, cy, cw, _ch = tab._box_on_canvas()
-    tab._press(_ev(cx + cw / 2, cy))
-    tab._move(_ev(cx + cw / 2 + 30, cy + 40))  # down, with a sideways wobble
-    tab._drag = None
-    x, y, w, h = tab.rect()
-    assert (x, w) == (200, 600)
-    assert y > 100 and y + h == 500
-
-
-@pytest.mark.gui
-def test_privacy_blur_region_can_be_resized_and_moved(ui, media):
-    from core.ops.region_blur import Region
-
-    tab = ui.open("Privacy Blur")
-    tab.load_file(media["h264"])
-    ui.wait_for(lambda: tab.preview.image_box() is not None, timeout=20)
-    tab.regions.clear()  # (an earlier test may have left regions on the page)
-    tab._add(Region(0.25, 0.25, 0.5, 0.5))
-    ui.app.update()
-    x, y, w, h = tab.editor.on_canvas(tab.regions[0])
-    tab.editor.press(_ev(x + w, y + h / 2))  # right edge
-    tab.editor.move(_ev(x + w + 20, y + h / 2 + 15))
-    tab.editor.release(_ev(0, 0))
-    r = tab.regions[0]
-    assert r.w > 0.5 and (r.y, r.h) == (0.25, 0.5)
-    x, y, w, h = tab.editor.on_canvas(r)
-    tab.editor.press(_ev(x + w / 2, y + h / 2))  # inside: move
-    tab.editor.move(_ev(x + w / 2 - 10, y + h / 2 - 10))
-    tab.editor.release(_ev(0, 0))
-    assert tab.regions[0].x < 0.25 and tab.regions[0].y < 0.25
-    assert len(tab.regions) == 1  # moving didn't draw a new region

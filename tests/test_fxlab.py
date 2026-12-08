@@ -4,7 +4,6 @@ and can go on just part of the video, fading in and out."""
 
 from __future__ import annotations
 
-import os
 import subprocess
 
 import pytest
@@ -93,76 +92,17 @@ def test_only_part_of_the_video_is_changed(media, tmp_path):
         assert (diff > 20) is changed, (at, diff)
 
 
-@pytest.mark.gui
-def test_the_page_previews_and_renders_part_of_a_video(ui, media, outdir):
-    tab = ui.open("Special Effects")
-    lab = tab.labs["distort"]
-    lab.master.select(lab)
-    lab.load(media["h264"])
-    lab.choose("kaleidoscope")
-    lab.set_value("segments", 8)
-    assert lab.values()["segments"] == 8
-    assert "geq" in lab.preview_chain()
-    lab.whole_var.set(False)
-    lab.from_var.set("0.5")
-    lab.to_var.set("1.5")
-    lab.fade_var.set("0.25")
-    out = str(outdir / "kaleido.mp4")
-    lab.out_row.set(out)
-    lab.render()
-    ui.wait_idle(240)
-    assert not ui.dialogs.errors(), ui.dialogs.errors()
-    info = ff.probe(out, use_cache=False)
-    src = ff.probe(media["h264"])
-    assert info.duration == pytest.approx(src.duration, abs=0.2) and info.has_audio
-    assert os.path.getsize(out) > 0
-
-
-@pytest.mark.gui
-def test_a_dropped_video_reaches_the_effect_pages(ui, media):
-    tab = ui.open("Special Effects")
-    assert tab.load_file(media["h264"])
-    ui.pump(0.5)
-    assert all(lab.src_var.get() == media["h264"] for lab in tab.labs.values())
-    stylize = tab.labs["stylize"]
-    stylize.choose("duotone")
-    stylize.set_value("shadows", "#102030")
-    assert stylize.values()["shadows"] == "#102030"
-
-
 def test_every_effect_is_listed_named_and_explained():
-    from tabs.kit import effect_lab as page
+    from core.ops import fxlab_labels as page
+    from core.ops.fxlab_sections import SECTIONS
 
-    listed = [(g, e) for g, _sec, ids in page.SECTIONS for e in ids]
+    listed = [(g, e) for g, _sec, ids in SECTIONS for e in ids]
     assert sorted(e for _g, e in listed) == sorted(fl.BY_ID)  # each once
     assert all(fl.BY_ID[e].group == g for g, e in listed)
     assert set(fl.BY_ID) <= set(page.NAMES.english) & set(page.BLURBS.english)
     assert {p.key for e in fl.EFFECTS for p in e.params} <= set(page.PARAMS.english)
     assert {c for e in fl.EFFECTS for p in e.params for c in p.choices} <= set(page.CHOICES.english)
     assert len(fl.EFFECTS) >= 54
-
-
-@pytest.mark.gui
-def test_live_preview_plays_the_effect_and_stops(ui, media):
-    tab = ui.open("Special Effects")
-    lab = tab.labs["stylize"]
-    lab.master.select(lab)
-    lab.load(media["h264"])
-    lab.choose("negative")
-    ui.pump(1.0)
-    view = lab.compare.view_after
-    drawn: list[int] = []
-    view.after_draw = lambda: drawn.append(1)
-    lab.compare.play()
-    ui.wait_for(lambda: len(drawn) > 10, 30)  # moving frames, not one still
-    assert lab.compare.playing and "Stop" in lab.compare.play_btn.cget("text")
-    lab.compare.stop()
-    assert not lab.compare.playing
-    ui.pump(0.5)
-    settled = len(drawn)
-    ui.pump(1.0)
-    assert len(drawn) == settled  # nothing streams any more
-    view.after_draw = None
 
 
 @pytest.mark.parametrize("blend", fl.BLENDS)

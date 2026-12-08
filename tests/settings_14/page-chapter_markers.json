@@ -1,0 +1,9 @@
+{
+ "settings": {
+  "autonumber_var": true,
+  "new_title_var": "Chapter",
+  "prefix_var": "Chapter",
+  "scrub.jump": "",
+  "src_var": ""
+ }
+}

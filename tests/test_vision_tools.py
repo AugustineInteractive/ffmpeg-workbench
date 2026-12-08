@@ -6,7 +6,6 @@ from __future__ import annotations
 
 import os
 import subprocess
-import time
 
 import pytest
 
@@ -192,105 +191,10 @@ def test_an_editable_take_renders_with_a_new_look(moving_face, tmp_path):
 # ── the pages ─────────────────────────────────────────────────────────────────
 
 
-@pytest.mark.gui
-def test_background_remover_page(ui, outdir, moving_face):
-    tab = ui.open("Background Remover")
-    tab.load_file(moving_face)
-    ui.wait_for(lambda: tab.compare.view_after.make_frame is not None, 30)
-    tab.back_var.set(tab_bg_label("colour"))
-    tab._background_changed()
-    out = str(outdir / "cut.mp4")
-    tab.out_row.set(out)
-    tab._render()
-    ui.wait_idle(300)
-    assert not ui.dialogs.errors(), ui.dialogs.errors()
-    assert ff.probe(out, use_cache=False).duration == pytest.approx(3.0, abs=0.2)
-
-
 def tab_bg_label(code: str) -> str:
     from tabs.visuals.bg_remove import BACKGROUNDS
 
     return BACKGROUNDS[code]
-
-
-@pytest.mark.gui
-def test_beauty_page(ui, outdir, moving_face):
-    tab = ui.open("Beauty & Skin")
-    tab.load_file(moving_face)
-    tab._preset("Soft")
-    out = str(outdir / "soft.mp4")
-    tab.out_row.set(out)
-    tab._render()
-    ui.wait_idle(300)
-    assert not ui.dialogs.errors(), ui.dialogs.errors()
-    assert os.path.isfile(out)
-
-
-@pytest.mark.gui
-def test_auto_highlights_page(ui, moving_face):
-    from core.tools import ToolId
-
-    tab = ui.open("Auto Highlights")
-    tab.load_file(moving_face)
-    tab.length_var.set(5)
-    tab.count_var.set(2)
-    tab.speech_var.set(False)
-    tab.find()
-    ui.wait_idle(300)
-    task = getattr(tab, "last_task", None)
-    assert tab.found, (
-        ui.dialogs.errors(),
-        task.error if task else None,
-        tab.console.get("1.0", "end")[-600:],
-    )
-    tab.tree.selection_set("0")
-    tab.to_timeline()
-    page = ui.app.current()
-    assert ui.app.current_page is ToolId.TIMELINE_EDITOR
-    ui.wait_for(
-        lambda: any(c.path == moving_face for tr in page.project.tracks for c in tr.clips), 30
-    )
-
-
-@pytest.mark.gui
-def test_privacy_blur_follows_a_region(ui, moving_face):
-    from core.ops.region_blur import Region
-
-    tab = ui.open("Privacy Blur")
-    tab.src_row.set(moving_face)
-    tab._source_changed(moving_face)
-    tab.regions[:] = [Region(0.3, 0.15, 0.4, 0.4)]
-    tab._relist(0)
-    tab.follow()
-    ui.wait_idle(300)
-    assert len(tab.regions[0].track) >= 2, ui.dialogs.errors()
-
-
-@pytest.mark.gui
-def test_webcam_studio_records_an_editable_take_and_saves_it(ui, outdir, moving_face):
-    from tabs.kit.webcam_panels import KINDS
-
-    tab = ui.open("Webcam Studio")
-    tab._start()
-    tab.select(tab.stack.layers[0].key)
-    tab.source_panel.kind.set(KINDS["video"])
-    tab.source_panel.set_paths([moving_face])
-    tab.editor.sticker_vars["party_hat"].set(True)
-    ui.wait_for(lambda: tab.studio is not None and tab.studio.preview()[1] > 5, 60)
-    tab.takes.toggle_record()
-    time.sleep(1.5)
-    tab.takes.toggle_record()
-    ui.wait_for(lambda: tab.takes.take is not None, 60)
-    tab.studio.stop()  # the live preview isn't needed to save (and keeps the app busy)
-    tab.editor.texts["effect"].set("vintage")
-    out = str(outdir / "webcam.mp4")
-    tab.out_row.set(out)
-    tab.takes.save_take()
-    ui.wait_idle(300)
-    assert not ui.dialogs.errors(), ui.dialogs.errors()
-    info = ff.probe(out, use_cache=False)
-    assert info.duration == pytest.approx(1.5, abs=0.5) and (info.width, info.height) == (1280, 720)
-    tab.takes.discard_take(quiet=True)
 
 
 def test_a_layer_can_bounce_about_like_a_screensaver():

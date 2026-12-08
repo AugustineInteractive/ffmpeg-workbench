@@ -59,6 +59,20 @@ class Window:
         return roots[0] if roots else None
 
 
+def _ui_scale() -> None:
+    """Settings > Behaviour's interface size ("auto", or a factor like "1.25"): Qt
+    scales everything by it, on top of the screen's own scaling."""
+    from core import settings
+
+    value = str(settings.UI_SCALE.get()).strip()
+    try:
+        factor = float(value)
+    except ValueError:
+        return  # "auto": the screen's scaling alone
+    if 0.5 <= factor <= 4.0 and "QT_SCALE_FACTOR" not in os.environ:
+        os.environ["QT_SCALE_FACTOR"] = f"{factor:g}"
+
+
 def _application() -> QApplication:
     existing = QApplication.instance()
     if isinstance(existing, QApplication):
@@ -67,6 +81,7 @@ def _application() -> QApplication:
         Qt.HighDpiScaleFactorRoundingPolicy.PassThrough
     )
     os.environ.setdefault("QT_QUICK_CONTROLS_STYLE", "Basic")
+    _ui_scale()
     app = QApplication(sys.argv[:1])
     app.setApplicationName("FFmpeg Workbench")
     app.setOrganizationName("Augustine Interactive")

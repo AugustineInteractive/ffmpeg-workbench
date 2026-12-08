@@ -1,0 +1,33 @@
+{
+ "settings": {
+  "audio_br_var": "128k",
+  "audio_codec_var": "Opus  (recommended)",
+  "codec_var": "VP9",
+  "crf_var": 31,
+  "fps_var": "0",
+  "lock_ar_var": true,
+  "loop_var": false,
+  "out_row.var": "",
+  "pixfmt._text": "Source (auto-detect)",
+  "quality_var": "✅  Good quality         (balanced)",
+  "res_h_entry_var": "1080",
+  "res_h_var": 1080,
+  "res_w_entry_var": "1920",
+  "res_w_var": 1920,
+  "rowmt_var": true,
+  "simple_music_var": false,
+  "simple_profile_var": "6mb_audio",
+  "simple_trim.end.var": "",
+  "simple_trim.start.var": "0",
+  "size_limit_enabled_var": true,
+  "size_limit_var": "8",
+  "src_row.var": "",
+  "status_var": "Ready.",
+  "strip_meta_var": true,
+  "tile_col_var": "2",
+  "trim.end.var": "",
+  "trim.start.var": "0",
+  "twopass_var": true,
+  "use_source_res_var": true
+ }
+}

@@ -1,0 +1,13 @@
+{
+ "settings": {
+  "fmt_var": "Original (no re-encoding)",
+  "norm_var": false,
+  "out_row.var": "",
+  "part.end.var": "",
+  "part.start.var": "",
+  "sound.passthrough": false,
+  "sound.surround._text": "Keep it (5.1 / 7.1) when the format can",
+  "src_row.var": "",
+  "track_var": ""
+ }
+}

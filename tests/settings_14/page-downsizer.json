@@ -1,0 +1,16 @@
+{
+ "settings": {
+  "_allow_fps": true,
+  "_allow_res": true,
+  "_out_var": "",
+  "_split": false,
+  "_src_var": "",
+  "_target_mb": "10",
+  "audio_var": "Re-encode to fit (AAC)",
+  "codec_var": "H.264 - plays everywhere (recommended)",
+  "speed_var": "quality",
+  "target_var": "10 MB - Discord",
+  "trim.end.var": "",
+  "trim.start.var": ""
+ }
+}

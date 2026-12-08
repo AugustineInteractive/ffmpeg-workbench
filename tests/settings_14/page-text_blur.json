@@ -1,0 +1,24 @@
+{
+ "settings": {
+  "cover_alpha_var": 1.0,
+  "cover_fill_var": 0.85,
+  "cover_image.var": "",
+  "cover_kind": "image",
+  "cover_text_var": "",
+  "cover_var": false,
+  "encoder._codec_var": "H.264 / AVC (most compatible)",
+  "encoder._hw_var": "Auto (use GPU if available)",
+  "encoder._quality_var": "High",
+  "encoder._speed_var": "Balanced",
+  "encoder._ten_bit": false,
+  "kind._text": "Blur (quick)",
+  "margin_var": 0.3,
+  "maybe_var": false,
+  "out_row.var": "",
+  "pos_var": 0.0,
+  "result_var": true,
+  "src_row.var": "",
+  "strength_var": 0.7,
+  "timing.var": 0.0
+ }
+}

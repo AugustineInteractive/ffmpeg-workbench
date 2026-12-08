@@ -14,7 +14,7 @@ from core import ffmpeg as ff
 
 pytestmark = [pytest.mark.qt]
 
-GOLDEN = os.path.join(os.path.dirname(os.path.dirname(__file__)), "golden")
+GOLDEN = os.path.join(os.path.dirname(os.path.dirname(__file__)), "settings_14")
 
 #: as tests/test_page_golden.py sets them for the Tk page (by the names recipes keep)
 QUICK: dict[str, dict[str, object]] = {
@@ -103,7 +103,7 @@ def quick_host(qt, media, tmp_path):
 @pytest.mark.ffmpeg
 @pytest.mark.parametrize("section", list(QUICK))
 def test_each_section_makes_the_command_1_4_made(qt, media, tmp_path, quick_host, section):
-    from tests.golden_pages import normalise_command
+    from tests.settings14 import normalise_command
 
     host = quick_host
     host.restore({"vars": QUICK[section]})

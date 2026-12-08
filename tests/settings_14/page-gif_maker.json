@@ -1,0 +1,21 @@
+{
+ "settings": {
+  "boomerang_var": false,
+  "caption_top_var": false,
+  "caption_var": "",
+  "colours_var": "256",
+  "dither_var": "Sierra (smooth, recommended)",
+  "dur_var": "4",
+  "format._text": "GIF",
+  "fps_var": "15",
+  "limit_var": "",
+  "loop_var": "forever",
+  "out_row.var": "",
+  "pos_var": 0.0,
+  "seamless_var": false,
+  "speed_var": "1×",
+  "src_row.var": "",
+  "start.var": "0",
+  "width_var": "480"
+ }
+}

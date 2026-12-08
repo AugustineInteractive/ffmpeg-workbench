@@ -1,0 +1,18 @@
+{
+ "settings": {
+  "chapters_var": false,
+  "dip_len_var": "0.5",
+  "dip_var": false,
+  "encoder._codec_var": "H.264 / AVC (most compatible)",
+  "encoder._hw_var": "Auto (use GPU if available)",
+  "encoder._quality_var": "High",
+  "encoder._speed_var": "Balanced",
+  "encoder._ten_bit": false,
+  "lossless_var": false,
+  "out_row.var": "",
+  "pos_var": 0.0,
+  "size_var": "Same as the first clip",
+  "trim.end.var": "",
+  "trim.start.var": ""
+ }
+}

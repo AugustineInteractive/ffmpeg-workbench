@@ -1,0 +1,20 @@
+{
+ "settings": {
+  "accent_var": "Nothing",
+  "encoder._codec_var": "H.264 / AVC (most compatible)",
+  "encoder._hw_var": "Auto (use GPU if available)",
+  "encoder._quality_var": "High",
+  "encoder._speed_var": "Balanced",
+  "encoder._ten_bit": false,
+  "every_var": "2",
+  "fade_var": false,
+  "mode_var": "grid",
+  "music_row.var": "",
+  "order_var": "In order, continuing through each clip",
+  "out_row.var": "",
+  "sens_var": 0.5,
+  "size_var": "Same as the first clip",
+  "song_part.end.var": "",
+  "song_part.start.var": "0"
+ }
+}

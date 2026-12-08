@@ -152,35 +152,6 @@ OWN_TIME_FIELDS = {
 }
 
 
-def test_pages_read_times_through_the_kit():
-    """A moment or a part of a video is chosen with tabs/kit/time_fields.py
-    (MomentPicker / RangePicker), which parses, checks and offers 🎞 / ◉ - not a
-    hand-made entry parsed on the spot."""
-    import re
-
-    pattern = re.compile(r"parse_time\(self\.[\w.]+\.get\(\)")
-    users = {
-        rel
-        for rel, path in _py_files("tabs")
-        if not rel.startswith("tabs/kit/") and pattern.search(open(path, encoding="utf-8").read())
-    }
-    assert users <= set(OWN_TIME_FIELDS), (
-        f"use MomentPicker / RangePicker: {sorted(users - set(OWN_TIME_FIELDS))}"
-    )
-    assert set(OWN_TIME_FIELDS) <= users, (
-        f"fixed - remove from OWN_TIME_FIELDS: {sorted(set(OWN_TIME_FIELDS) - users)}"
-    )
-
-
-def test_tool_pages_never_import_the_window():
-    breaks = {
-        rel: bad
-        for rel, path in _py_files("tabs")
-        if (bad := {_top(m) for m in _imports(path) if _top(m) in ("shell", "main")})
-    }
-    assert not breaks, f"tabs/ must not import the window (use tabs.kit.contracts.Shell): {breaks}"
-
-
 def test_no_hidden_imports():
     """``__import__("subprocess")`` would slip past every rule above."""
     hits = [
@@ -428,23 +399,6 @@ def _imported_modules(tree: ast.AST) -> list[tuple[int, str]]:
     return found
 
 
-def test_pages_never_import_other_pages():
-    """What two pages share lives in core or tabs/kit; a page handing work to
-    another goes through tabs.kit.contracts (as Auto Subtitles -> Hard Subber)."""
-    hits = []
-    for rel, path in _py_files("tabs"):
-        me = rel[:-3].replace("/", ".")
-        if not _page_module(me):
-            continue
-        tree = ast.parse(open(path, encoding="utf-8").read(), path)
-        hits += [
-            f"{rel}:{line} -> {mod}"
-            for line, mod in _imported_modules(tree)
-            if _page_module(mod) and _page_of(mod) != _page_of(me)
-        ]
-    assert not hits, f"move what's shared to core or tabs/kit: {hits}"
-
-
 #: pages with a layout of their own instead of the standard header: the welcome screen's hero title
 OWN_HEADER = {"tabs/system/start": "the welcome screen's hero title"}
 
@@ -476,25 +430,6 @@ def _title_labels(tree: ast.AST) -> list[int]:
     ]
 
 
-def test_every_page_has_the_standard_header():
-    """Titles, icons and subtitles go through tabs.base_tab.make_header - one
-    look, one place to change it (there were 17 hand-built variants)."""
-    has_page, has_header = set(), set()  # by page: a file, or a page package (a folder with tab.py)
-    by_hand = []
-    for rel, path in _py_files("tabs"):
-        tree = ast.parse(open(path, encoding="utf-8").read(), path)
-        folder = os.path.dirname(path)
-        page = os.path.dirname(rel) if os.path.exists(os.path.join(folder, "tab.py")) else rel
-        if _page_classes(tree):
-            has_page.add(page)
-        if _calls(tree, "make_header"):
-            has_header.add(page)
-        by_hand += [f"{rel}:{line}" for line in _title_labels(tree)]
-    missing = sorted(has_page - has_header - set(OWN_HEADER))
-    assert not missing, f"call make_header(self, title, subtitle, icon=...): {missing}"
-    assert not by_hand, f"a tool's title belongs in make_header: {by_hand}"
-
-
 def _hand_built_scaffolding(tree: ast.AST) -> list[tuple[int, str]]:
     found: list[tuple[int, str]] = []
     for n in ast.walk(tree):
@@ -524,85 +459,8 @@ def _hand_built_scaffolding(tree: ast.AST) -> list[tuple[int, str]]:
     return found
 
 
-def test_pages_use_the_kit_for_buttons_and_consoles():
-    """The main action is make_render_btn (one look); consoles are
-    make_console_block (frame, text and scrollbar packed alike everywhere)."""
-    hits = [
-        f"{rel}:{line} {what}"
-        for rel, path in _py_files("tabs")
-        if rel != "tabs/base_tab.py"
-        for line, what in _hand_built_scaffolding(
-            ast.parse(open(path, encoding="utf-8").read(), path)
-        )
-    ]
-    assert not hits, hits
-
-
-def test_colours_are_picked_with_the_kit():
-    """A colour choice is a tabs.kit.widgets.ColourButton (swatch, picker,
-    readable text, '#RRGGBB'), not a button and askcolor wired by hand."""
-    hits = [
-        rel
-        for rel, path in _py_files("tabs", "shell")
-        if rel != "tabs/kit/widgets.py"
-        and "colorchooser"
-        in _imports(path)
-        | {
-            a.name
-            for n in ast.walk(ast.parse(open(path, encoding="utf-8").read(), path))
-            if isinstance(n, ast.ImportFrom) and n.module == "tkinter"
-            for a in n.names
-        }
-    ]
-    assert not hits, f"use ColourButton: {hits}"
-
-
-def test_scrolling_areas_come_from_the_kit():
-    """A scrolling page body or list is tabs.widgets.scroll_body (canvas,
-    scrollbar, inner frame sized to the width, optional height and resize
-    hook), not a canvas with a frame window wired by hand."""
-    hits = [
-        rel
-        for rel, path in _py_files("tabs", "shell")
-        if rel != "tabs/widgets.py"
-        and "create_window((0, 0), window=" in open(path, encoding="utf-8").read()
-    ]
-    assert not hits, f"use scroll_body: {hits}"
-
-
-def test_output_boxes_come_from_the_kit():
-    """A page's Output box is tabs.widgets.output_section (encoder + save
-    row), save_section (save row) or output_box (the box, for pages with
-    output options of their own): one look, one translated title."""
-    built = re.compile(r"LabelFrame\([^)]*text=(\"  Output  \"|t\(\"section\.output\"\))")
-    hits = [
-        rel
-        for rel, path in _py_files("tabs", "shell")
-        if rel != "tabs/widgets.py" and built.search(open(path, encoding="utf-8").read())
-    ]
-    assert not hits, f"use output_section / save_section / output_box: {hits}"
-
-
 #: a variable holding where an output goes (out_var, _out_var, out_dir_var, out_folder_var, ...)
 OUTPUT_VAR = re.compile(r"(^|_)(out(_dir|_folder)?|dir|folder)_var$")
-
-
-def test_output_rows_come_from_the_kit():
-    """ "Output: [entry] [Save as…]" is a SaveRow (or FolderRow): one look, the
-    dialog's kind and extension, typed paths treated like chosen ones."""
-    hits = [
-        f"{rel}:{n.lineno}"
-        for rel, path in _py_files("tabs")
-        if rel != "tabs/widgets.py" and "/kit/" not in rel
-        for n in ast.walk(ast.parse(open(path, encoding="utf-8").read(), path))
-        if isinstance(n, ast.Call)
-        and ast.unparse(n.func) in ("tk.Entry", "ttk.Entry")
-        and any(
-            k.arg == "textvariable" and OUTPUT_VAR.search(ast.unparse(k.value).split(".")[-1])
-            for k in n.keywords
-        )
-    ]
-    assert not hits, f"use SaveRow / FolderRow: {hits}"
 
 
 def _hand_built_form_rows(tree: ast.AST) -> list[int]:
@@ -624,25 +482,13 @@ def _hand_built_form_rows(tree: ast.AST) -> list[int]:
     return found
 
 
-def test_form_rows_come_from_the_kit():
-    """ "Label  [control]" rows are BaseTab.form_row: one label style, one spacing,
-    rows that don't push each other apart (there were ten copies of a row() helper)."""
-    hits = [
-        f"{rel}:{line}"
-        for rel, path in _py_files("tabs")
-        if rel not in ("tabs/base_tab.py", "tabs/widgets.py") and "/kit/" not in rel
-        for line in _hand_built_form_rows(ast.parse(open(path, encoding="utf-8").read(), path))
-    ]
-    assert not hits, f"use self.form_row(parent, row, label, *widgets): {hits}"
-
-
 def test_the_whole_app_is_type_checked_strictly():
-    """pyright's strict mode covers the whole app: the engine, the window shell
-    and every page (CI fails on any error); ruff's ANN rules make every function
-    in it annotated."""
+    """pyright's strict mode covers the engine (the window is checked in standard
+    mode: Qt's stubs are loose; CI fails on any error either way); ruff's ANN
+    rules make every function annotated."""
     with open(os.path.join(ROOT, "pyrightconfig.json"), encoding="utf-8") as fh:
         config = json.load(fh)
-    assert {"core", "shell", "tabs", "main.py"} <= set(config["strict"])
+    assert {"core", "main.py"} <= set(config["strict"])
     with open(os.path.join(ROOT, "pyproject.toml"), "rb") as fh:
         lint = tomllib.load(fh)["tool"]["ruff"]["lint"]
     assert {"ANN001", "ANN201", "ANN202", "ANN204"} <= set(lint["select"])
@@ -683,23 +529,6 @@ def test_no_class_is_a_whole_program():
                 if lines > MAX_CLASS_LINES:
                     big.append(f"{rel}:{node.lineno} {node.name} ({lines} lines)")
     assert not big, "Split these into parts:\n" + "\n".join(big)
-
-
-def test_pages_hold_their_parts():
-    """A page holds its parts instead of inheriting them: no class in tabs/ has two
-    bases (besides typing's Generic) or a base that is a part or shared state, so
-    each part's settings and callbacks are its own, passed to it when it's made."""
-    mixed: list[str] = []
-    for rel, path in _py_files("tabs"):
-        with open(path, encoding="utf-8") as fh:
-            tree = ast.parse(fh.read())
-        for node in ast.walk(tree):
-            if not isinstance(node, ast.ClassDef):
-                continue
-            bases = [ast.unparse(b) for b in node.bases if not ast.unparse(b).startswith("Generic")]
-            if len(bases) > 1 or any(re.search(r"(Part|State|Mixin)$", b) for b in bases):
-                mixed.append(f"{rel}:{node.lineno} {node.name}({', '.join(bases)})")
-    assert not mixed, "Give these their parts as attributes instead:\n" + "\n".join(mixed)
 
 
 def _busy_lambda(node: ast.Lambda) -> str | None:
@@ -820,20 +649,6 @@ def _label_tests(tree: ast.AST) -> list[int]:
                     hits.append(n.lineno)
                     break
     return sorted(set(hits))
-
-
-def test_drop_downs_are_read_by_value_not_by_label():
-    """A drop-down's text is for people (and translated): code compares what was
-    chosen - a ChoiceBox's enum value, or a table looked up by the label - never
-    the text itself (``var.get() == "Custom…"`` silently breaks in other languages)."""
-    found = []
-    for rel, path in _py_files("tabs", "shell"):
-        with open(path, encoding="utf-8") as fh:
-            tree = ast.parse(fh.read())
-        found += [f"{rel}:{line}" for line in _label_tests(tree)]
-    assert not found, "Use a ChoiceBox (tabs/kit/widgets.py) or a lookup table:\n" + "\n".join(
-        found
-    )
 
 
 #: the only file that may name the GitHub account: where the repository lives

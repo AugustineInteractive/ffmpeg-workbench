@@ -1,0 +1,10 @@
+{
+ "settings": {
+  "audio_quality_var": "Standard",
+  "copy_var": true,
+  "fmt_var": "MP4 - plays everywhere",
+  "out_dir_var": "",
+  "sound.passthrough": false,
+  "sound.surround._text": "Keep it (5.1 / 7.1) when the format can"
+ }
+}

@@ -1,0 +1,17 @@
+{
+ "settings": {
+  "audio_var": "Keep pitch",
+  "encoder._codec_var": "H.264 / AVC (most compatible)",
+  "encoder._hw_var": "Auto (use GPU if available)",
+  "encoder._quality_var": "High",
+  "encoder._speed_var": "Balanced",
+  "encoder._ten_bit": false,
+  "fit.length_var": "",
+  "mode_var": "constant",
+  "out_row.var": "",
+  "preset_var": "",
+  "slowmo_var": "Duplicate frames (fast)",
+  "speed_var": 2.0,
+  "src_row.var": ""
+ }
+}

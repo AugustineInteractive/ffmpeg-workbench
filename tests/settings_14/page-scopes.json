@@ -1,0 +1,14 @@
+{
+ "settings": {
+  "encoder._codec_var": "H.264 / AVC (most compatible)",
+  "encoder._hw_var": "Auto (use GPU if available)",
+  "encoder._quality_var": "High",
+  "encoder._speed_var": "Balanced",
+  "encoder._ten_bit": false,
+  "layout_var": "Scope to the right of the picture",
+  "out_row.var": "",
+  "pos_var": 0.0,
+  "scope_var": "waveform",
+  "src_row.var": ""
+ }
+}

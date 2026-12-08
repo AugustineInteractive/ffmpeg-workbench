@@ -1,0 +1,31 @@
+{
+ "cmds": [
+  [
+   "ffmpeg",
+   "-y",
+   "-i",
+   "<input>",
+   "-map",
+   "0:v:0",
+   "-vf",
+   "crop=1280:720:0:0,setsar=1",
+   "-map",
+   "0:a?",
+   "-c:a",
+   "copy",
+   "-c:v",
+   "libx264",
+   "-preset",
+   "medium",
+   "-crf",
+   "19",
+   "-pix_fmt",
+   "yuv420p",
+   "-movflags",
+   "+faststart",
+   "-map_metadata",
+   "0",
+   "<work>/g-out.mp4"
+  ]
+ ]
+}

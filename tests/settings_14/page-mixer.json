@@ -1,0 +1,12 @@
+{
+ "settings": {
+  "duck_var": false,
+  "keep_vid_audio_var": false,
+  "master_vol_var": 1.0,
+  "normalize_var": true,
+  "out_fmt._text": "AAC 256k  (keep video)",
+  "out_var": "",
+  "vid_audio_vol_var": 0.5,
+  "vid_var": ""
+ }
+}

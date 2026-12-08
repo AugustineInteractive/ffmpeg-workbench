@@ -145,6 +145,7 @@ class Tools(QObject):
                 {
                     "id": FAVOURITES,
                     "title": section_title(FAVOURITES, layout),
+                    "heading": capitals(section_title(FAVOURITES, layout)),
                     "icon": icons.section(FAVOURITES),
                     "own": False,
                     "items": [self._entry(k, layout) for k in a.favourites],
@@ -155,6 +156,7 @@ class Tools(QObject):
                 {
                     "id": s.id,
                     "title": section_title(s.id, layout),
+                    "heading": capitals(section_title(s.id, layout)),
                     "icon": icons.section(s.id),
                     "own": s.own,
                     "items": [self._entry(k, layout) for k in s.keys],

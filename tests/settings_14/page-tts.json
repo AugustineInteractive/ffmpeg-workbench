@@ -1,0 +1,22 @@
+{
+ "settings": {
+  "_engine_var": "",
+  "audio_fmt._text": "MP3  320k",
+  "mix_mode_var": "mix",
+  "mode_var": "standalone",
+  "normalise_var": true,
+  "orig_vol_var": 0.5,
+  "out_var": "",
+  "pad_after_var": "0.3",
+  "pad_before_var": "0.0",
+  "pitch_var": 0,
+  "preset_var": "Normal",
+  "rate_var": 0,
+  "srt_var": false,
+  "timestamp.var": "0",
+  "vid_fmt._text": "Copy video stream  (fast, no re-encode)",
+  "vid_var": "",
+  "voice_var": "Brian  (British Male)",
+  "vol_var": 0
+ }
+}

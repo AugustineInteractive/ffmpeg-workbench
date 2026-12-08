@@ -1,0 +1,10 @@
+{
+ "settings": {
+  "drift_var": "0",
+  "lossless_var": true,
+  "offset_var": "0.000",
+  "out_row.var": "",
+  "src_row.var": "",
+  "track_var": ""
+ }
+}

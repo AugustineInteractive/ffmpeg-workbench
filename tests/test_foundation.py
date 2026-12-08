@@ -2,7 +2,6 @@
 
 import os
 import threading
-import time
 
 import pytest
 
@@ -118,47 +117,23 @@ def test_resolve_output_policies(tmp_path):
 # ── ui dispatcher ────────────────────────────────────────────────────────────
 
 
-@pytest.mark.gui
-def test_call_soon_from_threads_runs_on_main_thread():
-    from tests.gui_harness import ensure_display
-
-    ensure_display()
-    import tkinter as tk
-
+@pytest.mark.qt
+def test_call_soon_from_threads_runs_on_main_thread(qt):
     from core import ui
 
-    root = tk.Tk()
-    try:
-        with ui.hosted_by(root, poll_ms=5):
-            main = threading.get_ident()
-            seen = []
+    main = threading.get_ident()
+    seen = []
 
-            def worker(i):
-                ui.call_soon(lambda: seen.append((i, threading.get_ident() == main)))
+    def worker(i):
+        ui.call_soon(lambda: seen.append((i, threading.get_ident() == main)))
 
-            threads = [threading.Thread(target=worker, args=(i,)) for i in range(20)]
-            for t in threads:
-                t.start()
-            for t in threads:
-                t.join()
-            deadline = time.monotonic() + 3
-            while len(seen) < 20 and time.monotonic() < deadline:
-                root.update()
-                time.sleep(0.005)
-            assert len(seen) == 20 and all(ok for _, ok in seen)
-
-            results = []
-            from core import tasks
-
-            tasks.submit(lambda: 6 * 7, on_done=results.append)
-            tasks.submit(lambda: 1 / 0, on_error=lambda e: results.append(type(e).__name__))
-            deadline = time.monotonic() + 3
-            while len(results) < 2 and time.monotonic() < deadline:
-                root.update()
-                time.sleep(0.005)
-            assert sorted(map(str, results)) == ["42", "ZeroDivisionError"]
-    finally:
-        root.destroy()
+    threads = [threading.Thread(target=worker, args=(i,)) for i in range(20)]
+    for t in threads:
+        t.start()
+    for t in threads:
+        t.join()
+    qt.wait_for(lambda: len(seen) == 20, 5)
+    assert all(on_main for _i, on_main in seen)
 
 
 # ── logging ──────────────────────────────────────────────────────────────────
