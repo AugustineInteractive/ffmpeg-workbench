@@ -3,7 +3,7 @@ main.py - FFmpeg Workbench: where it starts.
 
 ``main.py --cli ...`` (or an executable whose name ends in ``-cli``) runs the
 command line (core/cli/) and never loads the window code; anything else
-opens the window (shell/app.py).
+opens the window (gui/app.py).
 """
 
 from __future__ import annotations
@@ -73,7 +73,7 @@ def _parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--job",
         metavar="FILE",
-        help="run a job file (saved from a tool's ★ My presets menu) and exit; needs a display",
+        help="run a job file (saved from a tool's ★ My presets menu) and exit",
     )
     parser.add_argument(
         "--input",
@@ -102,9 +102,7 @@ def _prepare() -> None:
 
 
 def _run_job(path: str, inputs: list[str], output: str) -> int:
-    """``--job FILE``: run it with the window hidden; 0 when every result was made."""
-    import tkinter as tk
-
+    """``--job FILE``: run it with no window shown; 0 when every result was made."""
     from core import automation, user_presets
 
     try:
@@ -114,22 +112,9 @@ def _run_job(path: str, inputs: list[str], output: str) -> int:
         print(f"{os.path.basename(path)}: {exc}", file=sys.stderr)
         return 1
     _prepare()
-    from shell.app import App
+    from gui import job_cli
 
-    try:
-        app = App()
-    except tk.TclError as exc:
-        print(
-            f"--job needs a display (the tools run in the app's own window): {exc}", file=sys.stderr
-        )
-        return 1
-    app.withdraw()
-    from shell import job_cli
-
-    try:
-        return job_cli.run(app, job, targets)
-    finally:
-        app.destroy()
+    return job_cli.run(job, targets)
 
 
 if __name__ == "__main__":
