@@ -71,7 +71,9 @@ class MuterPage(Page):
         return [{"value": k, "text": v} for k, v in modes().items()]
 
     def _g_moments(self) -> list[str]:
-        return [f"{ff.format_time(x)}  →  {ff.format_time(y)}   ({y - x:.2f}s)" for x, y in self.ranges]
+        return [
+            f"{ff.format_time(x)}  →  {ff.format_time(y)}   ({y - x:.2f}s)" for x, y in self.ranges
+        ]
 
     def _g_spans(self) -> list[dict[str, float]]:
         return [{"start": x, "end": y} for x, y in self.ranges]
