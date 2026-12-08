@@ -11,10 +11,11 @@ from typing import ClassVar
 
 from core.i18n import t
 from core.ops.fxlab import GROUPS as fl_groups
+from core.ops.fxlab_labels import GROUP_TITLES
 from core.scaling import px
 from tabs.base_tab import make_header
 from tabs.kit import dialogs
-from tabs.kit.effect_lab import GROUP_TITLES, EffectLab
+from tabs.kit.effect_lab import EffectLab
 from tabs.kit.tktyped import show_tab, shown_name, shown_tab, tab_names
 from tabs.visuals.effects.branding import Branding
 from tabs.visuals.effects.glitch import Glitch
