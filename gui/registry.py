@@ -37,6 +37,9 @@ def _p(module: str, cls: str, qml: str) -> PageSpec:
 PAGES: dict[ToolId, PageSpec] = {
     ToolId.AUDIO_REPLACER: _p("audio.replacer", "AudioReplacerPage", "audio/Replacer.qml"),
     ToolId.SHARPEN: _p("visuals.sharpen", "SharpenPage", "visuals/Sharpen.qml"),
+    ToolId.FRAME_EXTRACTOR: _p(
+        "social.frame_extractor", "FrameExtractorPage", "social/FrameExtractor.qml"
+    ),
     ToolId.SUBTITLE_CONVERTER: _p(
         "social.subtitle_converter", "SubtitleConverterPage", "social/SubtitleConverter.qml"
     ),
