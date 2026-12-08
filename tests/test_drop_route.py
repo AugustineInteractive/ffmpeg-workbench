@@ -83,6 +83,8 @@ def test_sound_dropped_on_the_audio_replacer_with_a_video(ui, tmp_path):
     from tabs.kit.drop_route import route
 
     page = ui.open(ToolId.AUDIO_REPLACER)
+    page.src_row.set("")  # (an earlier test may have left a video in it)
+    page.audio_row.set("")
     clip, song = tmp_path / "clip.mp4", tmp_path / "song.mp3"
     clip.write_bytes(b"x")
     song.write_bytes(b"x")

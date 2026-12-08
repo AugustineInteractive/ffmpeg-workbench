@@ -24,6 +24,7 @@ NO_FILE_INPUT = {
     "Preset Manager",
     "Media Generator",
     "Screen Recorder",
+    "Watch Folder",  # watches a folder: a dropped file has no place there
 }
 
 
@@ -57,8 +58,15 @@ def test_main_puts_libs_on_the_path_before_the_window():
         os.path.join(os.path.dirname(os.path.dirname(__file__)), "main.py"), encoding="utf-8"
     ) as fh:
         src = fh.read()
-    assert "ensure_libs_on_path()" in src
-    assert src.index("ensure_libs_on_path()") < src.index("from shell.app import App")
+    import re
+
+    prepare = src[src.index("def _prepare(") :]
+    prepare = prepare[: prepare.index("\ndef ")]
+    assert "ensure_libs_on_path()" in prepare
+    # every place that makes the window prepares first (the window, and --job)
+    for m in re.finditer(r"from shell\.app import App", src):
+        body = src[src.rindex("\ndef ", 0, m.start()) : m.start()]
+        assert "_prepare()" in body, body[:60]
 
 
 def test_libs_folder_is_added_when_present(tmp_path, monkeypatch):
