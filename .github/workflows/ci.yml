@@ -43,8 +43,8 @@ jobs:
       - name: Types (may only get better - scripts/check_types.py)
         if: runner.os == 'Linux' && matrix.python == '3.14'
         run: python scripts/check_types.py
-      - name: Tests
-        run: python -m pytest -q -p no:cacheprovider
+      - name: Tests (in parallel: each worker has its own display and settings)
+        run: python -m pytest -q -p no:cacheprovider -n auto
         env:
           CROSSFADER_NATIVE_DIALOGS: "0"
       - name: Page snapshots (tests/golden - every page as it should look)
