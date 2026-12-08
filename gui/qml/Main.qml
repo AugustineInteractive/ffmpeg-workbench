@@ -54,13 +54,19 @@ B.ApplicationWindow {
     Connections {
         target: App
         function onShowRequested(key) { win.open(key) }
+        function onSearchRequested() { sidebar.focusSearch() }
+        function onFullScreenRequested() { win.visibility = win.visibility === Window.FullScreen ? Window.Windowed : Window.FullScreen }
+        function onQuitRequested() { win.close() }
         function onNotice(tone, text, path) { notice.show(tone, text, path) }
     }
 
-    Shortcut { sequences: [StandardKey.Save]; onActivated: { var p = App.page(win.current); if (p) p.render() } }
     Shortcut { sequence: "Ctrl+K"; onActivated: sidebar.focusSearch() }
-    Shortcut { sequence: "Ctrl+F"; onActivated: sidebar.focusSearch() }
 
+    // every key nothing on the page used comes here: a shortcut, maybe
+    Item {
+        anchors.fill: parent
+        focus: true
+        Keys.onPressed: function(e) { if (App.keyPressed(e.key, e.modifiers)) e.accepted = true }
     RowLayout {
         anchors.fill: parent
         spacing: 0
@@ -88,8 +94,9 @@ B.ApplicationWindow {
             StatusBar { Layout.fillWidth: true }
         }
     }
+    }
 
     Notice { id: notice }
     MessageBox { id: messageBox }
-    Component.onCompleted: open("replacer")
+    Component.onCompleted: open(App.firstPage())
 }

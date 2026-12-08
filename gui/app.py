@@ -149,12 +149,17 @@ def build(show: bool = True, *, install_ui: bool = True) -> Window:
     if not engine.rootObjects():
         raise RuntimeError("the window's QML could not be loaded (see the log)")
     dialogs.messages.shown = True
+    shell.started()
     return Window(app, engine, shell, skin, tools, language, strings, loop)
 
 
-def run() -> int:
+def run(files: list[str] | None = None) -> int:
+    """The window until it's closed; *files* (from the command line) opened in it."""
     window = build()
+    if files:
+        window.shell.open_paths([os.path.abspath(f) for f in files])
     code = window.app.exec()
+    window.shell.closing()
     for page in window.shell.pages().values():
         try:
             page.on_app_closing()

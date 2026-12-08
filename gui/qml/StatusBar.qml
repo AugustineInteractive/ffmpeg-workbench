@@ -26,5 +26,26 @@ Rectangle {
             Layout.fillWidth: true
             elide: Text.ElideRight
         }
+        // yt-dlp (shown once the Video Downloader has looked for it)
+        Text {
+            visible: App.versions.ytdlpShown
+            text: App.versions.ytdlpText
+            color: App.versions.ytdlpTone === "warn" ? Skin.c.warn : App.versions.ytdlpTone === "ok" ? Skin.c.ok
+                 : App.versions.ytdlpTone === "bad" ? Skin.c.bad : Skin.c.textDim
+            font.pixelSize: Ui.textSmall
+            MouseArea {
+                anchors.fill: parent
+                enabled: App.versions.ytdlpClickable
+                cursorShape: Qt.PointingHandCursor
+                onClicked: App.versions.updateYtdlp()
+            }
+        }
+        Rectangle { visible: App.versions.ytdlpShown; width: 1; height: 12; color: Skin.c.line }
+        Text {
+            text: App.versions.ffmpegText
+            color: App.versions.ffmpegTone === "bad" ? Skin.c.bad : Skin.c.textDim
+            font.pixelSize: Ui.textSmall
+            MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: App.versions.explainFfmpeg() }
+        }
     }
 }
