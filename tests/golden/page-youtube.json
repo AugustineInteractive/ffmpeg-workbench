@@ -3965,7 +3965,7 @@
                      "pady": "0",
                      "side": "right"
                     },
-                    "text": "bgutil isn't in this copy"
+                    "text": "bgutil 2.0.2"
                    }
                   ],
                   "class": "Frame",
