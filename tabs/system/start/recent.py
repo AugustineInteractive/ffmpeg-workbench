@@ -10,14 +10,14 @@ from collections.abc import Callable, Sequence
 from core import catalog, i18n, tools
 from core import settings as _settings
 from core.scaling import px
-from core.tools import ToolId
+from core.tools import Key, ToolId
 from tabs.base_tab import CLR, UI_FONT
 from tabs.kit import labels
 
 
 def show_recent(
     frame: tk.Frame,
-    used: Sequence[ToolId],
+    used: Sequence[Key],
     go: Callable[[ToolId], object],
     load_file: Callable[[str], object],
 ) -> None:
@@ -25,7 +25,8 @@ def show_recent(
     first; *go* opens one) and three recent files (*load_file* takes one)."""
     for w in frame.winfo_children():
         w.destroy()
-    recent = [t for t in used if tools.spec(t).name in catalog.TOOLS][:4]
+    # the app's tools (a custom tab opened lately has no card here)
+    recent = [t for t in used if isinstance(t, ToolId) and tools.spec(t).name in catalog.TOOLS][:4]
     files = [p for p in _settings.RECENT_FILES.get() if os.path.isfile(p)][:3]
     if not recent and not files:
         tk.Label(
