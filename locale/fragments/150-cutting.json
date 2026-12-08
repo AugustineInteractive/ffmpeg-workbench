@@ -1,0 +1,11 @@
+{
+  "cutting.bar_keys": ", and . move a frame (Shift: a second) · i and o set the start and end",
+  "cutting.frame_back": "A frame back (↓)",
+  "cutting.frame_on": "A frame on (↑)",
+  "cutting.set_in_here": "Start here (i)",
+  "cutting.set_out_here": "End here (o)",
+  "cutting.play_selection": "Play the selection",
+  "cutting.play_selection_tip": "Play the part you keep in the preview (Space)",
+  "cutting.start_mark_hint": "Where the green handle is",
+  "cutting.end_mark_hint": "Where the red handle is"
+}
