@@ -8,6 +8,7 @@ variable ``CROSSFADER_TEST_MEDIA`` to reuse a pre-built directory between runs.
 
 from __future__ import annotations
 
+import contextlib
 import os
 import shutil
 import subprocess
@@ -291,7 +292,7 @@ def build_media(directory: str) -> dict[str, str]:
                 check=True,
                 stdin=subprocess.DEVNULL,
             )
-            os.replace(part, path)
+            _publish(part, path)
         out[name] = path
 
     srt = os.path.join(directory, "subs.srt")
@@ -299,14 +300,14 @@ def build_media(directory: str) -> dict[str, str]:
         part = _part(srt)
         with open(part, "w", encoding="utf-8") as fh:
             fh.write(_SRT)
-        os.replace(part, srt)
+        _publish(part, srt)
     out["srt"] = srt
 
     cube = os.path.join(directory, "warm.cube")
     if not os.path.isfile(cube):
         part = _part(cube)
         _write_cube(part)
-        os.replace(part, cube)
+        _publish(part, cube)
     out["cube"] = cube
 
     # A copy whose name contains every character that breaks naive quoting
@@ -315,9 +316,21 @@ def build_media(directory: str) -> dict[str, str]:
     if not os.path.isfile(nasty):
         part = _part(nasty)
         shutil.copyfile(out["h264"], part)
-        os.replace(part, nasty)
+        _publish(part, nasty)
     out["nasty"] = nasty
     return out
+
+
+def _publish(part: str, path: str) -> None:
+    """*part* becomes *path*.  Test workers build the same files at once: on Windows
+    a file another worker has open can't be replaced - theirs is the same, keep it."""
+    try:
+        os.replace(part, path)
+    except PermissionError:
+        if not os.path.isfile(path):
+            raise
+        with contextlib.suppress(OSError):
+            os.remove(part)
 
 
 def default_media_dir() -> str:
