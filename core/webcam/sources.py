@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import threading
 import time
+from collections.abc import Sequence
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -62,15 +63,20 @@ class Source:
     _lock: threading.Lock = field(default_factory=threading.Lock, init=False)
     _stop: threading.Event = field(default_factory=threading.Event, init=False)
     _proc: Any = field(default=None, init=False)
+    _thread: threading.Thread | None = field(default=None, init=False)
+    _after: tuple[Source, ...] = field(default=(), init=False)
     played: list[Played] = field(default_factory=list[Played], init=False)
     error: str = field(default="", init=False)
     ended: bool = field(default=False, init=False)
 
-    def start(self) -> Source:
+    def start(self, after: Sequence[Source] = ()) -> Source:
+        """Start reading; first wait for the sources *after* (just stopped) to
+        let go of their device - a camera can be open in one place only."""
         if self.spec.kind == "picture":
             self._picture()
         else:
-            tasks.start_service(self._run, name=f"Webcam-{self.spec.kind}")
+            self._after = tuple(after)
+            self._thread = tasks.start_service(self._run, name=f"Webcam-{self.spec.kind}")
         return self
 
     def latest(self) -> tuple[Image | None, int]:
@@ -79,10 +85,25 @@ class Source:
             return self._frame, self._seq
 
     def stop(self) -> None:
+        """Ask it to stop (its program is ended now; its reader soon after)."""
         self._stop.set()
         proc, self._proc = self._proc, None
         if proc is not None:
             _proc.kill_tree(proc, grace=0.5)
+
+    def wait(self, timeout: float = 3.0) -> bool:
+        """Wait until the reader has ended (its program with it); False when it
+        is still going after *timeout* seconds."""
+        thread = self._thread
+        if thread is not None and thread is not threading.current_thread():
+            thread.join(timeout)
+        return not self.alive
+
+    @property
+    def alive(self) -> bool:
+        """Still reading, or still holding its program."""
+        thread = self._thread
+        return (thread is not None and thread.is_alive()) or self._proc is not None
 
     # ── reading ──────────────────────────────────────────────────────────────
 
@@ -107,6 +128,11 @@ class Source:
         self._put(image)
 
     def _run(self) -> None:
+        for before in self._after:
+            before.wait()
+        self._after = ()
+        if self._stop.is_set():
+            return
         if self.spec.kind == "camera":
             self._camera()
             return

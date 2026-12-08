@@ -9,6 +9,7 @@ pack is ready; *on_change* fires whenever something changes.
 
 from __future__ import annotations
 
+import os
 import tkinter as tk
 from collections.abc import Callable
 from tkinter import ttk
@@ -180,11 +181,31 @@ class SourceRow(tk.LabelFrame):
             self.set_paths(chosen)
 
     def set_paths(self, paths: list[str]) -> None:
-        import os
-
         self.paths = paths
         self.files.config(text="  •  ".join(os.path.basename(p) for p in paths))
         self._on_change()
+
+    def settings(self) -> tuple[str, str, str, str, bool, list[str]]:
+        """Everything chosen, as shown (for :meth:`show`)."""
+        return (
+            self.kind.get(),
+            self.camera.get(),
+            self.size.get(),
+            self.fps.get(),
+            bool(self.loop.get()),
+            list(self.paths),
+        )
+
+    def show(self, settings: tuple[str, str, str, str, bool, list[str]]) -> None:
+        """Show *settings* (from :meth:`settings`) without telling anyone: the
+        caller says when everything has changed."""
+        kind, camera, size, fps, loop, paths = settings
+        for var, value in ((self.kind, kind), (self.camera, camera), (self.size, size)):
+            var.set(value)
+        self.fps.set(fps)
+        self.loop.set(loop)
+        self.paths = list(paths)
+        self.files.config(text="  •  ".join(os.path.basename(p) for p in paths))
 
     def values(self) -> dict[str, Any]:
         camera = next((c for c in self.cameras if c.label == self.camera.get()), None)

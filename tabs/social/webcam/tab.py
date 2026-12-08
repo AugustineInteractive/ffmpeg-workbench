@@ -323,14 +323,15 @@ class WebcamStudioTab(BaseTab):
         self.changed()
 
     def swap_layers(self) -> None:
+        """Each layer - its source (camera, size, files, loop...) and its look -
+        to the other place, then the scene once (never half swapped)."""
         self.layer_values[self.chosen] = self.editor.values()
         self.layer_values.reverse()
+        self.restarts.reverse()
         first, second = self.source_rows
-        a, b = first.values(), second.values()
-        for row, v in ((first, b), (second, a)):
-            row.kind.set(next(label for code, label in kinds() if code == v["kind"]))
-            row.paths = list(v["paths"])
-            row.set_paths(row.paths) if row.paths else None
+        a, b = first.settings(), second.settings()
+        first.show(b)
+        second.show(a)
         self.editor.load(self.layer_values[self.chosen])
         self.changed()
 

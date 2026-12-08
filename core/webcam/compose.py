@@ -27,6 +27,9 @@ from core.webcam import faceswap, looks, names, overlays, sources, stickers
 Image = npt.NDArray[np.uint8]
 Floats = npt.NDArray[np.float32]
 
+#: where a layer was drawn: (left, top, right, bottom) as shares of the picture
+Box = tuple[float, float, float, float]
+
 CUTOUTS: Final = ("none", "people", "green")  # what is taken out of a layer's background
 LAYOUTS: Final = names.LAYOUTS
 
@@ -40,9 +43,11 @@ class CustomSticker:
 
 @dataclass(frozen=True)
 class Layer:
-    """One layer's settings: its source, its look and where it sits."""
+    """One layer's settings: its source, its look and where it sits.  *key*
+    says which layer it is when the layers change order (0: by its place)."""
 
     source: sources.Spec = field(default_factory=sources.Spec)
+    key: int = 0
     visible: bool = True
     adjust: looks.Adjust = field(default_factory=looks.Adjust)
     effect: str = "none"
@@ -94,6 +99,11 @@ class Scene:
         return replace_in(self, layers=moved + self.layers[len(moved) :])
 
 
+def layer_id(i: int, layer: Layer) -> int:
+    """Who layer number *i* is: its key, or - with none - its place (negative)."""
+    return layer.key if layer.key > 0 else -1 - i
+
+
 def replace_in(obj: Any, **changes: Any) -> Any:
     from dataclasses import replace
 
@@ -122,19 +132,26 @@ class Compositor:
 
     def __init__(self, *, live: bool = True) -> None:
         self.live = live  # a smaller cut-out model input: quicker, for the camera
-        self._layers: list[_Live] = []
+        self._layers: dict[int, _Live] = {}  # by layer_id: a layer's memory follows it
         self._t = 0.0
+        self.placed: dict[int, Box] = {}  # where each layer was drawn last, by layer_id
 
-    def _state(self, i: int) -> _Live:
-        while len(self._layers) <= i:
-            self._layers.append(_Live())
-        return self._layers[i]
+    def _state(self, i: int, layer: Layer) -> _Live:
+        return self._layers.setdefault(layer_id(i, layer), _Live())
+
+    def _forget_gone(self, scene: Scene) -> None:
+        """Let go of what layers no longer in the scene remembered."""
+        ids = {layer_id(i, layer) for i, layer in enumerate(scene.layers)}
+        for gone in set(self._layers) - ids:
+            del self._layers[gone]
 
     def compose(self, scene: Scene, inputs: list[Image | None], t: float) -> Image:
         """*inputs*: each layer's newest frame (None: nothing yet)."""
         dt = max(1e-3, t - self._t) if self._t else 1 / max(1, scene.fps)
         self._t = t
         canvas = backdrop(scene.width, scene.height, scene.backdrop)
+        self._forget_gone(scene)
+        self.placed = {}
         swapping = any(layer.replace_face for layer in scene.layers)
         ready: list[Image | None] = []
         for i, (layer, raw) in enumerate(zip(scene.layers, inputs, strict=False)):
@@ -146,7 +163,7 @@ class Compositor:
         for i, (layer, image) in enumerate(zip(scene.layers, ready, strict=False)):
             if image is None:
                 continue
-            live = self._state(i)
+            live = self._state(i, layer)
             image = self._decorate(live, layer, image, t, dt)
             mask = self._mask(live, layer, image)  # before the effect: it must see the person
             if layer.effect != "none":
@@ -166,7 +183,7 @@ class Compositor:
         self, i: int, layer: Layer, raw: Image, canvas: tuple[int, int], swapping: bool
     ) -> Image:
         """Turned, sized for where it will show, adjusted; faces found, beauty."""
-        live = self._state(i)
+        live = self._state(i, layer)
         a = layer.adjust
         image = _sized(looks.orient(raw, a), layer, canvas)
         image = looks.frame(image, a, live.fx)
@@ -205,28 +222,23 @@ class Compositor:
 
     def _swap_faces(self, scene: Scene, ready: list[Image | None]) -> None:
         """A layer set to replace a face gets the face of the first other layer that has one."""
+        found = [
+            self._state(j, other).faces if j < len(ready) and ready[j] is not None else []
+            for j, other in enumerate(scene.layers)
+        ]
         for i, layer in enumerate(scene.layers):
             image = ready[i] if i < len(ready) else None
             if not layer.replace_face or image is None:
                 continue
-            donor = next(
-                (
-                    j
-                    for j, other in enumerate(self._layers)
-                    if j != i and other.faces and j < len(ready) and ready[j] is not None
-                ),
-                None,
-            )
+            donor = next((j for j, got in enumerate(found) if j != i and got), None)
             if donor is None:
                 continue
-            live = self._state(i)
+            live = self._state(i, layer)
             if live.replacer is None:
                 live.replacer = faceswap.FaceReplacer(target=layer.face_target)
             donor_image = ready[donor]
             assert donor_image is not None
-            ready[i] = live.replacer.apply(
-                image, self._layers[donor].faces[0], donor_image, live.faces or None
-            )
+            ready[i] = live.replacer.apply(image, found[donor][0], donor_image, live.faces or None)
 
     def _mask(self, live: _Live, layer: Layer, image: Image) -> matting.Mask | None:
         if layer.cutout == "people":
@@ -254,7 +266,8 @@ class Compositor:
         h, w = image.shape[:2]
         x0 = round(layer.x * cw - w / 2)
         y0 = round(layer.y * ch - h / 2)
-        _blit(canvas, image, mask, x0, y0, layer, self._state(i))
+        self.placed[layer_id(i, layer)] = (x0 / cw, y0 / ch, (x0 + w) / cw, (y0 + h) / ch)
+        _blit(canvas, image, mask, x0, y0, layer, self._state(i, layer))
 
 
 def _sized(image: Image, layer: Layer, canvas: tuple[int, int]) -> Image:
@@ -404,7 +417,7 @@ def _mix(under: Image, over: Image, opacity: float) -> Image:
     return np.rint(mixed).astype(np.uint8)
 
 
-def layer_from(values: dict[str, Any], source: sources.Spec) -> Layer:
+def layer_from(values: dict[str, Any], source: sources.Spec, key: int = 0) -> Layer:
     """A :class:`Layer` from the page's plain settings (names.LAYER_DEFAULTS keys)."""
     from dataclasses import fields
 
@@ -425,6 +438,7 @@ def layer_from(values: dict[str, Any], source: sources.Spec) -> Layer:
     )
     return Layer(
         source=source,
+        key=key,
         visible=bool(v["visible"]),
         adjust=adjust,
         effect=str(v["effect"]),

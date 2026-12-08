@@ -52,13 +52,25 @@ class Segment:
 @dataclass
 class Take:
     """A finished editable recording: its folder, length, the microphone
-    file, and what each layer showed (segments; a picture's path)."""
+    file, and what each layer showed (segments; a picture's path), in the
+    layers' order then; *keys*: each of those layers' key (compose.Layer.key),
+    so the layers may change order before the take is saved."""
 
     folder: str
     length: float
     mic: str = ""
     feeds: list[list[Segment]] = field(default_factory=list[list[Segment]])
     pictures: dict[int, str] = field(default_factory=dict[int, str])
+    keys: tuple[int, ...] = ()
+
+    def feed_of(self, i: int, layer: compose.Layer) -> int:
+        """Which of the take's feeds is for *layer*, number *i* of the scene now
+        (-1: none - a layer added since)."""
+        if layer.key > 0 and layer.key in self.keys:
+            return self.keys.index(layer.key)
+        if layer.key > 0 and self.keys:
+            return -1
+        return i if i < len(self.feeds) else -1
 
 
 @dataclass(frozen=True)
@@ -205,10 +217,17 @@ def _stop_mic(proc: Any) -> None:
 class TakeRecorder:
     """An editable take: each camera layer's frames and the microphone."""
 
-    def __init__(self, folder: str, layers: Sequence[sources.Source | None], mic: str) -> None:
+    def __init__(
+        self,
+        folder: str,
+        layers: Sequence[sources.Source | None],
+        mic: str,
+        keys: Sequence[int] = (),
+    ) -> None:
         self.folder = folder
         self.layers = list(layers)
         self.mic = mic
+        self.keys = tuple(keys)  # each layer's key (compose.Layer.key)
         self._writers: dict[int, _Writer] = {}
         self._mic_proc: Any = None
         self._stop = threading.Event()
@@ -258,7 +277,10 @@ class TakeRecorder:
         for writer in self._writers.values():
             writer.close()
         take = Take(
-            self.folder, end - self.start, os.path.join(self.folder, "mic.wav") if self.mic else ""
+            self.folder,
+            end - self.start,
+            os.path.join(self.folder, "mic.wav") if self.mic else "",
+            keys=self.keys,
         )
         for i, src in enumerate(self.layers):
             if src is None:
@@ -389,6 +411,11 @@ class _Feed:
         return self._shown
 
 
+def _feed(take: Take, j: int) -> _Feed:
+    """The take's feed number *j* (-1: an empty one)."""
+    return _Feed(take.feeds[j] if j >= 0 else [], take.pictures.get(j, ""))
+
+
 def render_take(
     take: Take,
     scene: compose.Scene,
@@ -400,10 +427,7 @@ def render_take(
     cancelled: Callable[[], bool] = lambda: False,
 ) -> bool:
     """The take made into *out* with *scene*'s look and *sound*; False when cancelled."""
-    feeds = [
-        _Feed(take.feeds[i] if i < len(take.feeds) else [], take.pictures.get(i, ""))
-        for i in range(len(scene.layers))
-    ]
+    feeds = [_feed(take, take.feed_of(i, layer)) for i, layer in enumerate(scene.layers)]
     videos = [seg for segs in take.feeds for seg in segs if not seg.path.startswith(take.folder)]
     extra, graph = sound_mix(sound, take.mic, videos, take.length, 1)
     s = scene

@@ -18,7 +18,7 @@ def _shown(row) -> bool:
 def test_the_usb2_hint_shows_beside_the_camera_size(ui):
     from tabs.kit.webcam_panels import KINDS
 
-    tab = ui.open("Webcam Studio")
+    tab = ui.fresh("Webcam Studio")
     row = tab.source_rows[0]
     on_usb2 = devices.Camera("/dev/video0", "MX Brio (video0)", FULL_HD, True, 480.0)
     on_usb3 = devices.Camera("/dev/video2", "Other (video2)", FULL_HD, True, 5000.0)
