@@ -29,10 +29,16 @@ SIZES = ((640, 480), (1280, 720))
 
 @pytest.fixture(autouse=True)
 def no_real_devices(monkeypatch):
-    """The computer's own cameras and microphones are never opened by a test."""
+    """The computer's own cameras and microphones are never opened by a test,
+    and nothing a test started is still running after it."""
     from gui.pages.social.webcam import page as webcam_page
 
     monkeypatch.setattr(webcam_page, "_find_devices", lambda: ([], []))
+    yield
+    deadline = time.monotonic() + 15
+    while _readers() and time.monotonic() < deadline:
+        time.sleep(0.05)
+    assert not _readers()
 
 
 def _fresh(qt):
@@ -113,7 +119,7 @@ def test_a_countdown_then_a_recording_that_stops_by_itself(qt, timed):
     page.takes.toggle_record()
     assert "3" in page.takes.recordText and not studio.started
     qt.wait_for(lambda: bool(studio.started), 8)
-    assert studio.started[0] - asked >= 2.9  # after the countdown
+    assert studio.started[0] - asked >= 2.8  # after the countdown (Qt timers may be 5% early)
     qt.pump(0.3)
     assert "left" in page.takes.recordText
     qt.wait_for(lambda: bool(ready), 6)
