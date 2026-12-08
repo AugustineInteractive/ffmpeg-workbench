@@ -23,7 +23,7 @@ from collections.abc import Callable
 from functools import partial
 from typing import Any
 
-from PySide6.QtCore import Property, Signal, Slot
+from PySide6.QtCore import Property, QTimer, Signal, Slot
 from PySide6.QtGui import QGuiApplication
 
 from core import proc as _proc
@@ -60,7 +60,9 @@ class DownloaderPage(Page):
         self.video_info: dict[str, Any] = {}
         self._start_after_fetch = False  # a link from the Start page: download once fetched
         self._direct = False
-        self._route_job = ""
+        self._route_timer = QTimer(self)
+        self._route_timer.setInterval(1500)
+        self._route_timer.timeout.connect(self._poll_route)
         # the order matters: a part reached from two places is saved under the first
         self.live = LiveTools(self, self._say)
         self.link = LinkRow()
@@ -82,7 +84,6 @@ class DownloaderPage(Page):
         self.history = History()
         self.main_action = self.start_download
         ui.after(200, self._check_ytdlp)
-        self._poll_route()
 
     def _say(self, msg: str, tag: str = "") -> None:
         """A line in the log (from any thread); *tag* colours it."""
@@ -105,7 +106,15 @@ class DownloaderPage(Page):
         if on != self._direct:
             self._direct = on
             self.routeChanged.emit()
-        self._route_job = ui.after(1500, self._poll_route)
+
+    def on_show(self) -> None:
+        """While the page shows, the route is watched (Settings → Network can change it)."""
+        self._poll_route()
+        self._route_timer.start()
+
+    def on_hide(self) -> None:
+        self._route_timer.stop()
+        super().on_hide()
 
     def _check_ytdlp(self) -> None:
         p = ytdlp_core.ytdlp_path()
@@ -134,7 +143,7 @@ class DownloaderPage(Page):
     # ── what the app asks of a page ──────────────────────────────────
     def on_app_closing(self) -> None:
         """The app is quitting: stop a live-stream recording (the file is kept)."""
-        ui.after_cancel(self._route_job)
+        self._route_timer.stop()
         self.live.stop()
 
     def load_file(self, path: str) -> bool:
