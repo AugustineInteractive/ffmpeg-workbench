@@ -23,5 +23,6 @@
   "crop.rotated_note": "  (rotated {deg}°)",
   "crop.drag_hint": "Drag the box or its edges and corners over the picture, or type the numbers.",
   "smart_reframe.drag_hint": "Drag the window over the picture to place it.",
-  "side_by_side.clip_n": "Clip {i}"
+  "side_by_side.clip_n": "Clip {i}",
+  "cutting.same_clip_again": "Same clip again"
 }
