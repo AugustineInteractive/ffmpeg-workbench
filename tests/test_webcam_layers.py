@@ -9,6 +9,8 @@ from typing import ClassVar
 
 import pytest
 
+pytest.importorskip("numpy")  # (not installed for Python 3.11 on CI)
+
 pytest.importorskip("numpy")
 
 from core.webcam import compose, record, sources, studio

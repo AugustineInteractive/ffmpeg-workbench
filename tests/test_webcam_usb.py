@@ -12,6 +12,8 @@ import time
 
 import pytest
 
+pytest.importorskip("numpy")  # (not installed for Python 3.11 on CI)
+
 from core import ffmpeg as ff
 from core import packs
 from core.webcam import devices, record, sources
