@@ -55,6 +55,12 @@ def _shorten_times(page: Any, prefix: str) -> None:
         _find(page, "_lt_title").set('O\'Brien: 50% \\ "quoted"')
 
 
+def _settle(qt: Any) -> None:
+    """Until the previews a new source started (a moment after it's chosen) are done."""
+    qt.pump(0.6)
+    qt.wait_idle()
+
+
 def test_found_every_effect():
     assert len(PREFIXES) == 25
 
@@ -112,6 +118,7 @@ def test_a_lab_window_that_ends_before_it_starts_is_explained(qt, media):
     page.render()
     assert qt.messages("warning") == ["The effect has to end after it starts."]
     lab.whole_var.set(True)
+    _settle(qt)
 
 
 @pytest.mark.ffmpeg
@@ -124,6 +131,7 @@ def test_a_lab_effect_shows_live(qt, media):
     qt.wait_for(lambda: after._vf == lab.preview_chain(), 10)
     qt.wait_for(lambda: after.current_image() is not None, 30)
     assert lab.src_var.get() == media["h264"] == page.intros.fade_in.src.get()
+    _settle(qt)
 
 
 @pytest.mark.ffmpeg
@@ -143,6 +151,7 @@ def test_speed_lines_from_the_distort_page(qt, media, tmp_path):
     assert not qt.messages("error") and not qt.messages("warning")
     info = ff.probe(out, use_cache=False)
     assert info.has_video and info.has_audio and info.duration > 3.5
+    _settle(qt)
 
 
 @pytest.mark.ffmpeg
@@ -158,9 +167,7 @@ def test_effect_renders(qt, media, tmp_path, prefix, source):
     _find(page, f"_{prefix}_out").set(out)
     _shorten_times(page, prefix)
     page.render()
-    qt.wait_idle()
-    qt.pump(0.6)
-    qt.wait_idle()
+    _settle(qt)
     errs = qt.messages("error") + [m for m in qt.messages("warning")]
     if prefix == "cb" and source == "vertical_noaudio":
         return  # nothing to letterbox on a 9:16 clip
