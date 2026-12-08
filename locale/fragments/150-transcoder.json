@@ -6,5 +6,7 @@
   "tracks.col_from": "From",
   "tracks.move_up": "Move up",
   "tracks.move_down": "Move down",
-  "tracks.pick_language": "Choose from the list"
+  "tracks.pick_language": "Choose from the list",
+  "presets.list_section": "Presets",
+  "presets.search": "Search presets"
 }

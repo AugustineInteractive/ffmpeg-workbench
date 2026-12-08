@@ -56,6 +56,7 @@ PAGES: dict[ToolId, PageSpec] = {
     ToolId.ENCODE_QUEUE: _p(
         "transcoder.encode_queue.page", "EncodeQueuePage", "transcoder/encode_queue/EncodeQueue.qml"
     ),
+    ToolId.PRESET_MANAGER: _p("transcoder.presets", "PresetManagerPage", "transcoder/Presets.qml"),
     ToolId.MEDIA_INSPECTOR: _p(
         "transcoder.media_inspector", "MediaInspectorPage", "transcoder/MediaInspector.qml"
     ),
