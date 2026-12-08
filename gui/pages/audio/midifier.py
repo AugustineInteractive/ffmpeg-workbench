@@ -130,7 +130,7 @@ class MidifierPage(Page):
 
     @Slot()
     def chooseSoundfont(self) -> None:
-        p = dialogs.ask_open("any", title=t("midifier.choose_a_soundfont"))
+        p = dialogs.ask_open("soundfont", title=t("midifier.choose_a_soundfont"))
         if p:
             self._sf2_path = p
             tasks.submit(self._check_deps, name="MidiDeps")

@@ -5,5 +5,6 @@
   "muter.no_moments_yet": "Find a moment in the picture, set From and To, then Add it.",
   "muter.remove_moment": "Remove this moment",
   "mixer.tracks": "Tracks",
-  "ducker.music": "The music"
+  "ducker.music": "The music",
+  "tts.after": "After"
 }
