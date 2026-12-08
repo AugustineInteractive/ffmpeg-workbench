@@ -148,6 +148,7 @@ PAGES: dict[ToolId, PageSpec] = {
     ),
     ToolId.FORMAT_CONVERTER: _p(
         "transcoder.converter", "FormatConverterPage", "transcoder/Converter.qml"
+    ),
     ToolId.AUTO_SUBTITLES: _p("social.auto_subs.page", "AutoSubsPage", "social/AutoSubs.qml"),
     ToolId.CHAPTER_MARKERS: _p(
         "social.chapter_markers.page", "ChapterMarkersPage", "social/ChapterMarkers.qml"
