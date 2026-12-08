@@ -347,6 +347,45 @@ def t(key: str, **kwargs: object) -> str:
     return text
 
 
+def english_of(text: str) -> str:
+    """The English of *text* as shown in the current language (looked up in the
+    language files); *text* itself when it isn't one of their strings (a name,
+    a codec, a number) or is English already."""
+    if not _state.fallback:
+        load_language(_state.current)
+    cache = _reverse()
+    if text in cache.english:
+        return text
+    found = cache.of.get(text)
+    return _state.fallback.get(found, text) if found else text
+
+
+@dataclass
+class _Reverse:
+    """Shown text -> its key, for the language loaded now (made once per language)."""
+
+    of: dict[str, str] = field(default_factory=dict[str, str])
+    english: set[str] = field(default_factory=set[str])
+    language: str = ""
+    size: int = -1
+    ident: int = 0
+
+
+_reverse_cache = _Reverse()
+
+
+def _reverse() -> _Reverse:
+    cache = _reverse_cache
+    now = (_state.current, len(_state.strings), id(_state.strings))
+    if (cache.language, cache.size, cache.ident) != now:
+        cache.of = {}
+        for key in sorted(_state.strings):  # the same answer every time for a shared text
+            cache.of.setdefault(_state.strings[key], key)
+        cache.english = set(_state.fallback.values())
+        cache.language, cache.size, cache.ident = now
+    return cache
+
+
 def t_or(key: str, fallback: str) -> str:
     """``t(key)``, or *fallback* (English) while the key has no translation yet."""
     text = t(key)
@@ -382,6 +421,12 @@ class Labels(Mapping[K, str], Generic[K]):
     def __len__(self) -> int:
         return len(self.english)
 
+    def shown_codes(self) -> dict[str, str]:
+        """Each choice's label now (and its English) -> its code."""
+        out = {self.english[c]: str(c) for c in self.english}
+        out.update({self[c]: str(c) for c in self.english})
+        return out
+
     def code_of(self, label: str, default: str = "") -> str:
         """The code shown as *label* (in this language, or in English)."""
         for code in self.english:
@@ -410,6 +455,12 @@ class Choices(Mapping[str, V], Generic[V]):
             self.english[code] = text
             self._code[text] = code
         ALL_LABELS.append(self)
+
+    def shown_codes(self) -> dict[str, str]:
+        """Each entry's label now (and its English) -> its code."""
+        out = {e: c for e, c in self._code.items()}
+        out.update({self.label(e): c for e, c in self._code.items()})
+        return out
 
     def label(self, english: str) -> str:
         """How the entry written as *english* shows now."""
