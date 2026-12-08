@@ -2,5 +2,6 @@
   "color_match.choose_both": "Choose both files, then press Analyse.",
   "color_match.channel": "Channel",
   "color_match.clip_mean_spread": "Clip: mean / spread",
-  "color_match.reference_mean_spread": "Reference: mean / spread"
+  "color_match.reference_mean_spread": "Reference: mean / spread",
+  "speed_ramp.time_header": "Time (s or m:ss)"
 }
