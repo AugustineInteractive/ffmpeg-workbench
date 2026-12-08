@@ -21,41 +21,11 @@ from core.errors import InputError
 from core.hardware import open_in_explorer
 from core.i18n import Labels, t, t_or
 from core.scaling import px
+from core.settings_labels import EXISTING_LABELS, HW_LABELS, PLACE_LABELS, SCALES
 from tabs.kit.decode_choice import DecodeChoice
 from tabs.kit.tktyped import linked_scrollbar
 
 _T = TypeVar("_T")
-SCALES = ("auto", "1.0", "1.25", "1.5", "1.75", "2.0", "2.5", "3.0")
-HW_LABELS = Labels(
-    "behaviour.hw",
-    {
-        "auto": "Use the graphics card when it can (recommended)",
-        "off": "Never - the processor only",
-        "nvenc": "NVIDIA (NVENC)",
-        "qsv": "Intel (Quick Sync)",
-        "vaapi": "VA-API (Linux, Intel / AMD)",
-        "amf": "AMD (AMF)",
-        "videotoolbox": "Apple (VideoToolbox)",
-    },
-)
-EXISTING_LABELS = Labels(
-    "behaviour.existing",
-    {
-        "ask": "Ask me",
-        "rename": "Keep both - add a number to the new one",
-        "overwrite": "Replace it",
-    },
-)
-PLACE_LABELS = Labels(
-    "storage.place",
-    {
-        "temp": "Temporary files",
-        "cache": "Cache (previews, tests)",
-        "logs": "Logs",
-        "models": "Downloaded models",
-        "addons": "Add-ons",
-    },
-)
 
 
 def _combo(

@@ -22,10 +22,10 @@ from core.i18n import (
 )
 from core.scaling import px
 from core.settings import update
+from core.settings_labels import START_CHOICES
 from tabs.base_tab import CLR, MONO_FONT, UI_FONT, BaseTab
 from tabs.kit import dialogs
 from tabs.kit.widgets import ChoiceBox
-from tabs.system.settings.shared import START_CHOICES
 from tabs.widgets import FolderRow
 
 

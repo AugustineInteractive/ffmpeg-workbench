@@ -12,10 +12,11 @@ from core import tasks
 from core.i18n import t
 from core.network import local_addresses
 from core.scaling import px
+from core.settings_labels import connection_rows
 from tabs.base_tab import form_row
 from tabs.kit import dialogs
 from tabs.kit.tktyped import on_write
-from tabs.system.settings.shared import NetForm, connection_rows
+from tabs.system.settings.shared import NetForm
 
 
 def own_proxy(form: NetForm, custom: Callable[[], object]) -> None:
