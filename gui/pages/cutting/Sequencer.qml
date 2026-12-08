@@ -84,7 +84,7 @@ PageView {
         Flow {
             Layout.fillWidth: true
             spacing: Ui.s2
-            Label { text: qsTr("sequencer.in"); height: Ui.control }
+            Label { text: qsTr("sequencer.in"); height: Ui.control; wrapMode: Text.NoWrap }
             SpanFields { span: page.parts.trim }
             Button {
                 iconName: pv.playing ? "square" : "play"

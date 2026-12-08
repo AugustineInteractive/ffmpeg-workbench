@@ -44,7 +44,7 @@ PageView {
         Flow {
             Layout.fillWidth: true
             spacing: Ui.s2
-            Label { text: qsTr("beat_sync.use_the_song_from"); height: Ui.control }
+            Label { text: qsTr("beat_sync.use_the_song_from"); height: Ui.control; wrapMode: Text.NoWrap }
             SpanFields { span: page.parts.song_part }
             Check { text: qsTr("beat_sync.fade_music_out"); variable: page.vars.fade_var; height: Ui.control }
         }

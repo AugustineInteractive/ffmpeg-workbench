@@ -44,17 +44,17 @@ PageView {
             Layout.fillWidth: true
             spacing: Ui.s2
             Button { iconName: "plus"; text: qsTr("splitter.add_split_button"); onClicked: page.addRow() }
-            Label { text: qsTr("splitter.fill_with"); height: Ui.control; leftPadding: Ui.s3 }
+            Label { text: qsTr("splitter.fill_with"); height: Ui.control; wrapMode: Text.NoWrap; leftPadding: Ui.s3 }
             Field { variable: page.fillVars.parts; implicitWidth: 56; mono: true }
             Button { text: qsTr("splitter.equal_parts"); onClicked: page.fill("equal") }
-            Label { text: qsTr("splitter.or_every"); height: Ui.control }
+            Label { text: qsTr("splitter.or_every"); height: Ui.control; wrapMode: Text.NoWrap }
             Field { variable: page.fillVars.every; implicitWidth: 64; mono: true }
             Button { text: qsTr("splitter.seconds_fill"); onClicked: page.fill("every") }
         }
         Flow {
             Layout.fillWidth: true
             spacing: Ui.s2
-            Label { text: qsTr("splitter.or_a_clip_per"); height: Ui.control }
+            Label { text: qsTr("splitter.or_a_clip_per"); height: Ui.control; wrapMode: Text.NoWrap }
             Button { iconName: "bookmark"; text: qsTr("splitter.from_chapters"); onClicked: page.fill("chapters") }
             Button {
                 iconName: "clipboard-paste"
@@ -87,11 +87,11 @@ PageView {
                         width: 64
                         height: Ui.control
                     }
-                    Label { text: qsTr("splitter.start_label"); height: Ui.control; dim: true }
+                    Label { text: qsTr("splitter.start_label"); height: Ui.control; wrapMode: Text.NoWrap; dim: true }
                     Field { variable: row.modelData.startVar; implicitWidth: 140; mono: true }
-                    Label { text: qsTr("splitter.end_label"); height: Ui.control; dim: true }
+                    Label { text: qsTr("splitter.end_label"); height: Ui.control; wrapMode: Text.NoWrap; dim: true }
                     Field { variable: row.modelData.endVar; implicitWidth: 140; mono: true }
-                    Label { text: qsTr("splitter.suffix_label"); height: Ui.control; dim: true }
+                    Label { text: qsTr("splitter.suffix_label"); height: Ui.control; wrapMode: Text.NoWrap; dim: true }
                     Field { variable: row.modelData.suffixVar; implicitWidth: 130 }
                     Button {
                         small: true

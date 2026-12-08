@@ -25,11 +25,11 @@ PageView {
                     Layout.fillWidth: true
                     Layout.leftMargin: 130 + Ui.s2
                     spacing: Ui.s2
-                    Label { text: qsTr("side_by_side.label"); height: Ui.control; dim: true }
+                    Label { text: qsTr("side_by_side.label"); height: Ui.control; wrapMode: Text.NoWrap; dim: true }
                     Field { variable: clip.modelData.label; implicitWidth: 140 }
-                    Label { text: qsTr("common.speed"); height: Ui.control; dim: true; leftPadding: Ui.s2 }
+                    Label { text: qsTr("common.speed"); height: Ui.control; wrapMode: Text.NoWrap; dim: true; leftPadding: Ui.s2 }
                     Choice { variable: clip.modelData.speed; model: page.speedChoices; implicitWidth: 100 }
-                    Label { text: qsTr("side_by_side.from"); height: Ui.control; dim: true; leftPadding: Ui.s2 }
+                    Label { text: qsTr("side_by_side.from"); height: Ui.control; wrapMode: Text.NoWrap; dim: true; leftPadding: Ui.s2 }
                     MomentField { moment: clip.modelData.start }
                 }
             }
