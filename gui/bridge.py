@@ -128,7 +128,7 @@ def tidy(text: str) -> str:
     i = 0
     while i < len(text) and (
         unicodedata.category(text[i]) in ("So", "Sk", "Cf", "Mn")
-        or text[i] in " \u00a0\ufe0f\u200d"
+        or text[i] in " \u00a0\ufe0f\u200d\u2139"  # (ℹ is a letter to Unicode)
     ):
         i += 1
     out = text[i:] if i < len(text) else text
