@@ -606,6 +606,59 @@ def plan(
     return Plan(b.inputs, ";".join(b.graph), length, bool(b.audio))
 
 
+def sound_plan(p: Project, t0: float = 0.0, t1: float | None = None) -> Plan | None:
+    """Only the sound of the project from *t0* to *t1* (no picture is decoded):
+    for hearing it while it plays.  The graph ends in [aout]; None when nothing
+    in that stretch makes a sound."""
+    end = p.duration if t1 is None else min(t1, p.duration)
+    length = max(0.04, end - t0)
+    b = _Builder(p, t0, t0 + length)
+    for track in p.tracks:
+        if (track.kind == "audio" and track.muted) or (track.kind != "audio" and track.hidden):
+            continue
+        if track.kind == "text":
+            continue
+        for c in track.clips:
+            span = _visible(c, b.t0, b.t1)
+            if span is None or not c.path or c.volume <= 0 or c.kind == "image":
+                continue
+            if track.kind != "audio":
+                info = _probe(c.path)
+                if info is None or not info.has_audio:
+                    continue
+            lead = _lead(c, span[0])
+            src = b.add_input(_source_args(c, lead, span[1], p.fps))
+            b.sound(c, span[0], span[1], src, lead)
+    if not b.audio:
+        return None
+    b.graph.append(
+        "".join(b.audio) + f"amix=inputs={len(b.audio)}:normalize=0:dropout_transition=0,"
+        f"{exact_length(length)}[aout]"
+    )
+    return Plan(b.inputs, ";".join(b.graph), length, True)
+
+
+#: how live playback's sound comes out of FFmpeg: 16-bit stereo at this rate
+LIVE_RATE = 48000
+
+
+def live_sound_cmd(p: Project, at: float, seconds: float) -> list[str] | None:
+    """FFmpeg playing the project's sound from *at* for *seconds*: raw 16-bit
+    little-endian stereo PCM at LIVE_RATE on stdout, as fast as it's read (the
+    player paces it); None when there's nothing to hear."""
+    from core import ffmpeg as ff
+
+    if p.duration <= 0:
+        return None
+    at = min(max(0.0, at), max(0.0, p.duration - 0.04))
+    pl = sound_plan(p, at, at + seconds)
+    if pl is None:
+        return None
+    head = [ff.ffmpeg_path(), "-hide_banner", "-nostdin", "-v", "error", *pl.inputs]
+    out = ["-map", "[aout]", "-f", "s16le", "-ac", "2", "-ar", str(LIVE_RATE), "-"]
+    return [*head, "-filter_complex", pl.graph, *out]
+
+
 def muted_tracks(p: Project) -> set[str]:
     return {t.id for t in p.tracks if t.muted}
 
