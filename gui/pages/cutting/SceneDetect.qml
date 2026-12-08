@@ -33,14 +33,17 @@ PageView {
         }
         FormRow {
             label: qsTr("scene_detect.sensitivity_label")
-            Slider {
-                variable: page.vars.sens_var; from: 0.05; to: 0.8; step: 0.05
-                enabled: root.cuts
-                Layout.preferredWidth: 220
+            Flow {
+                Layout.fillWidth: true
+                spacing: Ui.s2
+                Slider {
+                    variable: page.vars.sens_var; from: 0.05; to: 0.8; step: 0.05
+                    enabled: root.cuts
+                    width: 220
+                }
+                Label { text: page.minLabel; height: Ui.control; wrapMode: Text.NoWrap; leftPadding: Ui.s3 }
+                Field { variable: page.vars.min_var; implicitWidth: 70; mono: true }
             }
-            Label { text: page.minLabel; Layout.leftMargin: Ui.s3 }
-            Field { variable: page.vars.min_var; implicitWidth: 70; mono: true }
-            Item { Layout.fillWidth: true }
         }
         RenderButton {
             job: root.page.parts.detect_job

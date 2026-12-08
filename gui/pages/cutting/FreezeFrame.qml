@@ -40,20 +40,26 @@ PageView {
         FormRow {
             label: qsTr("freeze_frame.at")
             MomentField { moment: page.parts.at }
-            Hint { text: qsTr("freeze_frame.follows") }
-            Item { Layout.fillWidth: true }
-            Label { text: qsTr("freeze_frame.hold_for_s") }
+            Hint { text: qsTr("freeze_frame.follows"); Layout.fillWidth: true }
+        }
+        FormRow {
+            label: qsTr("freeze_frame.hold_for_s")
             Field { variable: page.vars.hold_var; implicitWidth: 70; mono: true }
         }
         FormRow {
             label: qsTr("freeze_frame.also_freeze_at")
             Label { text: page.momentsText; dim: true; Layout.fillWidth: true; font.family: Ui.mono }
+        }
+        Flow {
+            Layout.fillWidth: true
+            Layout.leftMargin: 180 + Ui.s3
+            spacing: Ui.s2
             Button { small: true; text: qsTr("freeze_frame.add_this_moment"); onClicked: page.addMoment() }
             Button { small: true; kind: "ghost"; iconName: "x"; text: qsTr("freeze_frame.clear_moments"); onClicked: page.clearMoments() }
         }
         FormRow {
             label: qsTr("transitions.sound")
-            Choice { variable: page.vars.audio_var; model: page.audioChoices; Layout.fillWidth: true }
+            Choice { variable: page.vars.audio_var; model: page.audioChoices; Layout.fillWidth: true; Layout.preferredWidth: 200 }
         }
         Flow {
             Layout.fillWidth: true
@@ -63,7 +69,7 @@ PageView {
         }
         FormRow {
             label: qsTr("freeze_frame.caption_while_frozen")
-            Field { variable: page.vars.caption_var; Layout.fillWidth: true }
+            Field { variable: page.vars.caption_var; Layout.fillWidth: true; Layout.preferredWidth: 200 }
         }
         Slider {
             Layout.fillWidth: true

@@ -35,14 +35,16 @@ PageView {
         FormRow {
             label: qsTr("smart_reframe.shape")
             Choice { variable: page.vars.ratio_var; model: page.ratioChoices; Layout.preferredWidth: 320 }
-            Label { text: qsTr("smart_reframe.output_size"); Layout.leftMargin: Ui.s3 }
+        }
+        FormRow {
+            label: qsTr("smart_reframe.output_size")
             Field { variable: page.vars.ow_var; implicitWidth: 76; mono: true }
             Label { text: "×" }
             Field { variable: page.vars.oh_var; implicitWidth: 76; mono: true }
         }
         FormRow {
             label: qsTr("smart_reframe.camera")
-            Choice { variable: page.vars.mode_var; model: page.modeChoices; Layout.fillWidth: true }
+            Choice { variable: page.vars.mode_var; model: page.modeChoices; Layout.fillWidth: true; Layout.preferredWidth: 200 }
         }
         GridLayout {
             visible: page.fixedPlace

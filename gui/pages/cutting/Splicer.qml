@@ -28,7 +28,7 @@ PageView {
             Hint { text: qsTr("splicer.column_start"); Layout.preferredWidth: 110 }
             Hint { text: qsTr("splicer.column_end"); Layout.preferredWidth: 110 }
             Hint { text: qsTr("splicer.column_duration"); Layout.preferredWidth: 80 }
-            Item { Layout.preferredWidth: 110 }
+            Item { Layout.preferredWidth: 120 }
         }
         Repeater {
             model: page.segmentList
@@ -59,7 +59,7 @@ PageView {
                     Field { variable: seg.modelData.startVar; Layout.preferredWidth: 110; mono: true; onActiveFocusChanged: if (activeFocus) page.choose(seg.index) }
                     Field { variable: seg.modelData.endVar; Layout.preferredWidth: 110; mono: true; onActiveFocusChanged: if (activeFocus) page.choose(seg.index) }
                     Label { text: seg.modelData.lengthText; Layout.preferredWidth: 80; dim: true; font.family: Ui.mono }
-                    Check { text: qsTr("splicer.include"); variable: seg.modelData.includeVar; Layout.preferredWidth: 110 }
+                    Check { text: qsTr("splicer.include"); variable: seg.modelData.includeVar; Layout.preferredWidth: implicitWidth }
                 }
             }
         }

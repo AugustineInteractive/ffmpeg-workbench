@@ -86,7 +86,7 @@ PageView {
         }
         FormRow {
             label: qsTr("beat_sync.order")
-            Choice { variable: page.vars.order_var; model: page.orderChoices; Layout.fillWidth: true }
+            Choice { variable: page.vars.order_var; model: page.orderChoices; Layout.fillWidth: true; Layout.preferredWidth: 200 }
         }
         FormRow {
             label: qsTr("hard_subber.size_label")

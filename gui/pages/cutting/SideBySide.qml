@@ -43,6 +43,9 @@ PageView {
         FormRow {
             label: qsTr("side_by_side.layout_label")
             Choice { variable: page.vars.layout_var; model: page.layoutChoices }
+        }
+        FormRow {
+            label: qsTr("hard_subber.size_label")
             Choice { variable: page.vars.size_var; model: page.sizeChoices }
         }
         FormRow {
@@ -68,7 +71,7 @@ PageView {
         }
         FormRow {
             label: qsTr("collage.length")
-            Choice { variable: page.vars.length_var; model: page.lengthChoices; Layout.fillWidth: true }
+            Choice { variable: page.vars.length_var; model: page.lengthChoices; Layout.fillWidth: true; Layout.preferredWidth: 200 }
         }
     }
 
