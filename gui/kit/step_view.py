@@ -1,7 +1,9 @@
 """gui/kit/step_view.py - a tool's page drawn as a step (gui/kit/step_mode.py):
 what the step takes care of is hidden - the box holding the file it reads, where
 it saves, the encoder (unless the tool's encoding is the point: a GIF, a size
-target) and the Render button; a card left with nothing in it goes too."""
+target) and the Render button; a card left with nothing in it goes too.  A page
+marks anything else a step has no use for (its own Run button, say) with
+``objectName: "stepHidden"``."""
 
 from __future__ import annotations
 
@@ -90,7 +92,7 @@ def adapt(view: QObject, input_path: str, *, own_format: bool) -> list[QQuickIte
 
 def _step_takes_care_of(it: QQuickItem, input_path: str, own_format: bool) -> bool:
     k = kind(it)
-    if k in ("OutputRow", "RenderButton"):
+    if k in ("OutputRow", "RenderButton") or it.objectName() == "stepHidden":
         return True
     if k in ("EncoderBox", "OutputSection"):
         return not own_format

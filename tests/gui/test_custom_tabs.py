@@ -211,7 +211,7 @@ def test_python_only_runs_when_turned_on(qt, fresh, media, outdir):
 def test_a_custom_tab_is_a_builder_step(qt, fresh, media, outdir):
     from core import custom_manage as manage
     from core import step_catalog
-    from tests.gui.test_builder import add_step, builder
+    from tests.gui.test_builder import add_step, builder, open_step
 
     design = ct.starter("Grey")
     command = next(b for b in design.blocks if b.kind is ct.BlockKind.COMMAND)
@@ -219,6 +219,18 @@ def test_a_custom_tab_is_a_builder_step(qt, fresh, media, outdir):
     manage.put(design)
     assert any(design.id in kinds for _c, kinds in step_catalog.groups())
     page = builder(qt, media)
+    host = open_step(qt, page, design.id)
+    qt.pump(0.3)
+    from gui.kit import step_view
+
+    shown = [
+        it.property("text")
+        for it in qt.items(qt.item("all_in_one"))
+        if step_view.kind(it) == "Button" and it.isVisible()
+    ]
+    assert "Run" not in shown and "Edit tab" not in shown  # the Builder runs it
+    assert host.page.tabName == "Grey"
+    page.stage.discard()
     step = add_step(qt, page, design.id)
     assert step.kind == design.id and step.ready
     out = str(outdir / "builder_custom.mp4")

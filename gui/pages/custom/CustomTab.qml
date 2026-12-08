@@ -20,6 +20,7 @@ Item {
         iconName: "puzzle"
         headerExtra: [
             Button {
+                objectName: "stepHidden"
                 readonly property bool busy: root.page ? root.page.job.busy : false
                 kind: "primary"
                 iconName: busy ? "square" : "play"
@@ -27,11 +28,13 @@ Item {
                 onClicked: busy ? root.page.job.cancel() : root.page.render()
             },
             Button {
+                objectName: "stepHidden"
                 iconName: "pencil"
                 text: qsTr("custom.edit")
                 onClicked: root.page.toggleEdit()
             },
             MenuButton {
+                objectName: "stepHidden"
                 Accessible.name: qsTr("custom.title")
                 items: root.page ? [
                     { text: root.page.favourite ? qsTr("custom.unfavourite") : qsTr("custom.favourite"),

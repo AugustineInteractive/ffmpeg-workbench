@@ -202,6 +202,7 @@ Section {
     Component {
         id: buttonsC
         Flow {
+            objectName: "stepHidden"  // as a Builder step, the Builder runs it
             spacing: Ui.s2
             Repeater {
                 model: root.block.buttons
