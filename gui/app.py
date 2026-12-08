@@ -155,6 +155,7 @@ def build(show: bool = True, *, install_ui: bool = True) -> Window:
 def run() -> int:
     window = build()
     code = window.app.exec()
+    window.shell.visits.save_now()
     for page in window.shell.pages().values():
         try:
             page.on_app_closing()

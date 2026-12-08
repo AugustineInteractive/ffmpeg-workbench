@@ -89,7 +89,8 @@ B.ApplicationWindow {
         }
     }
 
+    Stars { anchors.fill: parent; z: 50 }
     Notice { id: notice }
     MessageBox { id: messageBox }
-    Component.onCompleted: open("replacer")
+    Component.onCompleted: open(App.firstPage())
 }

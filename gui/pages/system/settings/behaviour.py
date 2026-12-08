@@ -148,18 +148,24 @@ class BehaviourPart(Part):
             codes.append(current)
         return codes
 
-    def _g_decode(self) -> list[dict[str, str]]:
+    def decode_choices(self) -> list[dict[str, str]]:
         return _choices(DECODE_LABELS, self.decode_codes())
 
-    def _g_note(self) -> str:
+    def decode_note(self) -> str:
         return decode_note(self._found)
+
+    def _g_decode(self) -> list[dict[str, str]]:
+        return self.decode_choices()
+
+    def _g_note(self) -> str:
+        return self.decode_note()
 
     decodeChoices = Property("QVariantList", _g_decode, notify=decodeChanged)  # type: ignore[assignment]
     decodeNote = Property(str, _g_note, notify=decodeChanged)  # type: ignore[assignment]
 
     # the other choices, in the language now (QML re-reads them when it changes)
     def _g_scales(self) -> list[str]:
-        shown = list(SCALES)
+        shown: list[str] = list(SCALES)
         if self.scale_var.get() not in shown:
             shown.append(self.scale_var.get())
         return shown

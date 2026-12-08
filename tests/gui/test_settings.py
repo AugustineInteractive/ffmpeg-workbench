@@ -160,12 +160,12 @@ def test_decoding_choices_grow_once_the_card_is_known(qt, found_later):
     from gui.pages.system.settings.behaviour import BehaviourPart
 
     part = BehaviourPart()
-    texts = [c["text"] for c in part.decodeChoices]
+    texts = [c["text"] for c in part.decode_choices()]
     assert texts == [DECODE_LABELS[VideoDecode.AUTO], DECODE_LABELS[VideoDecode.CPU]]
     assert part.decode_var.get() == "auto"
-    qt.wait_for(lambda: len(part.decodeChoices) == 4, timeout=30)
-    assert [c["value"] for c in part.decodeChoices][2:] == ["cuda", "vulkan"]
-    assert "NVIDIA" in part.decodeNote
+    qt.wait_for(lambda: len(part.decode_choices()) == 4, timeout=30)
+    assert [c["value"] for c in part.decode_choices()][2:] == ["cuda", "vulkan"]
+    assert "NVIDIA" in part.decode_note()
     part.decode_var.set("vulkan")
     assert settings.HW_DECODE.get() is VideoDecode.VULKAN
     part.decode_var.set("cpu")
@@ -180,8 +180,8 @@ def test_a_decoding_choice_not_found_any_more_is_still_shown(qt, monkeypatch):
     try:
         part = BehaviourPart()
         assert part.decode_var.get() == "vaapi"
-        assert "vaapi" in [c["value"] for c in part.decodeChoices]
-        assert "processor decodes" in part.decodeNote
+        assert "vaapi" in [c["value"] for c in part.decode_choices()]
+        assert "processor decodes" in part.decode_note()
     finally:
         settings.HW_DECODE.set(VideoDecode.AUTO)
 

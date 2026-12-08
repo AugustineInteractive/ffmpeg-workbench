@@ -16,12 +16,13 @@ from typing import Any
 
 from PySide6.QtCore import Property, QObject, QUrl, Signal, Slot
 
-from core import logs
+from core import logs, recent
 from core.hardware import open_in_explorer, reveal_file
 from core.i18n import t
 from core.tools import Key, ToolId, parse
 from gui import registry
 from gui.kit.page import Page, _local_path
+from gui.visits import Visits
 
 logger = logging.getLogger("crossfader.gui")
 
@@ -58,6 +59,7 @@ class Shell(QObject):
         self._status = ""
         self._tone = ""
         self._current = ""
+        self.visits = Visits()
 
     # ── pages ───────────────────────────────────────────────────────────────
     @Slot(str, result=QObject)
@@ -104,8 +106,18 @@ class Shell(QObject):
         if old is not None and self._current != key:
             old.on_hide()
         self._current = key
+        self.visits.opened(key)
         self.currentChanged.emit()
         self.page(key).on_show()
+
+    def recent_tools(self) -> list[str]:
+        """The tools used lately, newest first."""
+        return list(self.visits.recent)
+
+    @Slot(result=str)
+    def firstPage(self) -> str:
+        """The page the window opens on (Settings > Defaults, "Start the app on")."""
+        return recent.first_page(self.visits.recent)
 
     def _get_current(self) -> str:
         return self._current
