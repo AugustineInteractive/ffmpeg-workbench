@@ -137,6 +137,11 @@ def row_text(listbox: tk.Listbox, index: int) -> str:
     return str(listbox.get(index))  # pyright: ignore[reportUnknownMemberType, reportUnknownArgumentType] - stub gap
 
 
+def nearest_row(listbox: tk.Listbox, y: int) -> int:
+    """The row of *listbox* nearest to *y* (in its own pixels)."""
+    return int(listbox.nearest(y))  # pyright: ignore[reportUnknownMemberType, reportUnknownArgumentType] - stub gap
+
+
 def raw_value(widget: tk.Misc, var: tk.Variable) -> object:
     """*var*'s value as Tcl holds it (no conversion, so an empty number box
     reads "" instead of raising)."""

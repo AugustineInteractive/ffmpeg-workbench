@@ -31,6 +31,7 @@ from core.tools import ToolId
 from tabs import common
 from tabs.base_tab import CLR, UI_FONT, BaseTab, form_row
 from tabs.kit.contracts import TakesSubtitles
+from tabs.kit.reorder import keep_order
 from tabs.kit.time_fields import RangePicker
 from tabs.widgets import FileRow, SaveRow, output_box, scroll_body
 
@@ -464,6 +465,7 @@ class AutoSubsTab(BaseTab):
         )
         self.track_var = tk.StringVar()
         self.track_box = ttk.Combobox(eng, textvariable=self.track_var, state="readonly", width=40)
+        keep_order(self.track_box)  # a file's tracks, read by position
         self.form_row(eng, 6, t("loudness.audio_track"), self.track_box, label_width=18)
         self.part = RangePicker(
             eng,

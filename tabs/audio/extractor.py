@@ -19,6 +19,7 @@ from core.ops import extractor as xo
 from core.scaling import px
 from tabs import common
 from tabs.base_tab import BaseTab
+from tabs.kit.reorder import keep_order
 from tabs.kit.time_fields import RangePicker
 from tabs.widgets import FileRow, save_section, scroll_body
 
@@ -63,6 +64,7 @@ class AudioExtractorTab(BaseTab):
         self.form_row(opt, 0, t("common.format"), fb)
         self.track_var = tk.StringVar()
         self.track_box = ttk.Combobox(opt, textvariable=self.track_var, state="readonly", width=40)
+        keep_order(self.track_box)  # a file's tracks, read by position
         self.form_row(opt, 1, t("extractor.track"), self.track_box)
         self.part = RangePicker(opt, start="", source=lambda: self.src_row.path)
         self.form_row(opt, 2, t("extractor.from_to_optional"), self.part)

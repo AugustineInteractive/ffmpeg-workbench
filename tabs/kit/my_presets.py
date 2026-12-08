@@ -104,7 +104,8 @@ class PresetMenu:
 
     def settle(self) -> None:
         """Once the page is built: hide the menu where there is no tool (Home,
-        Settings), else list the person's presets in the tool's own preset drop-down."""
+        Settings), else list the person's presets in the tool's own preset drop-down
+        and let every drop-down be put in the person's order (tabs/kit/reorder.py)."""
         page = self.page()
         if page is None or tool_key(page) in NOT_TOOLS:
             with contextlib.suppress(tk.TclError):
@@ -112,6 +113,9 @@ class PresetMenu:
             return
         for combo in preset_dropdowns(page):
             join_dropdown(page, combo)
+        from tabs.kit import reorder  # (it reads this module: imported late)
+
+        reorder.attach(page)
 
     def fill(self) -> None:
         page = self.page()
@@ -286,8 +290,11 @@ def join_dropdown(page: tk.Misc, combo: ttk.Combobox) -> None:
     tag = f"mypresets{id(combo)}"
 
     def refresh() -> None:
+        from tabs.kit import reorder  # (it reads this module: imported late)
+
         mine = [MINE + n for n in up.names(tool_key(page))]
         combo.configure(values=[*base, *mine])
+        reorder.rearrange(combo)  # in the person's order, if they gave it one
 
     def chosen(_e: object) -> str | None:
         text = combo.get()

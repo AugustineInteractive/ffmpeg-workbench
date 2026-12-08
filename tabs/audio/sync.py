@@ -24,6 +24,7 @@ from core.ops import sync as sy
 from core.scaling import px
 from tabs import common
 from tabs.base_tab import CLR, UI_FONT, BaseTab
+from tabs.kit.reorder import keep_order
 from tabs.widgets import FileRow, save_section, scroll_body
 
 
@@ -66,6 +67,7 @@ class AudioSyncTab(BaseTab):
             ).pack(side="left", padx=px(1))
         self.track_var = tk.StringVar()
         self.track_box = ttk.Combobox(opt, textvariable=self.track_var, state="readonly", width=36)
+        keep_order(self.track_box)  # a file's tracks, read by position
         self.form_row(opt, 2, t("loudness.audio_track"), self.track_box)
         self.lossless_var = tk.BooleanVar(value=True)
         tk.Checkbutton(

@@ -15,6 +15,7 @@ from __future__ import annotations
 import contextlib
 import logging
 import tkinter as tk
+import weakref
 from collections.abc import Collection, Iterator, Mapping, Sequence
 from typing import Any, cast
 
@@ -83,9 +84,20 @@ def snapshot(tab: tk.Misc, skip: Collection[str] = ()) -> dict[str, Any]:
     }
 
 
+#: Pages whose settings were put back since they were built (a preset, a job file,
+#: a Builder step): what they show then is the person's, not the tool's start.
+_RESTORED: weakref.WeakSet[tk.Misc] = weakref.WeakSet()
+
+
+def was_restored(tab: tk.Misc) -> bool:
+    """True once :func:`restore` has put settings back on *tab*."""
+    return tab in _RESTORED
+
+
 def restore(tab: tk.Misc, state: Mapping[str, Any], skip: Collection[str] = ()) -> int:
     """Put the settings *state* (from :func:`snapshot`) back; the number of settings
     that changed.  Names *tab* no longer has are passed over."""
+    _RESTORED.add(tab)
     found = variables(tab)
     wanted: dict[str, Any] = dict(cast("Mapping[str, Any]", state.get("vars", {})))
     changed: set[str] = set()

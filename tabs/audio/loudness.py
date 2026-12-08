@@ -24,6 +24,7 @@ from core.ops.shared import audio_filter_cmd
 from core.scaling import px
 from tabs import common
 from tabs.base_tab import CLR, MONO_FONT, UI_FONT, BaseTab
+from tabs.kit.reorder import keep_order
 from tabs.widgets import FileRow, save_section, scroll_body
 
 if TYPE_CHECKING:
@@ -81,6 +82,7 @@ class LoudnessNormTab(BaseTab):
             )
         self.track_var = tk.StringVar()
         self.track_box = ttk.Combobox(opt, textvariable=self.track_var, state="readonly", width=40)
+        keep_order(self.track_box)  # a file's tracks, read by position
         self.form_row(opt, 2, t("loudness.audio_track"), self.track_box)
         self.report = tk.Label(
             body, text="", fg=CLR["accent"], font=(MONO_FONT, 10), justify="left"
