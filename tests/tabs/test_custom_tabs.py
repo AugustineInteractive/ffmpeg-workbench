@@ -25,7 +25,7 @@ def ui():
 @pytest.fixture
 def fresh(ui):
     """No custom tabs before or after (and Python blocks off)."""
-    from tabs.custom import manage
+    from core import custom_manage as manage
 
     def clear() -> None:
         for d in manage.designs():
@@ -40,7 +40,7 @@ def fresh(ui):
 
 
 def _open(ui, design: ct.TabDesign) -> Any:
-    from tabs.custom import manage
+    from core import custom_manage as manage
 
     manage.put(design)
     page = ui.open(design.id)
@@ -65,7 +65,7 @@ def test_a_new_tab_is_listed_everywhere(ui, fresh):
     sidebar = ui.app.sidebar
     assert design.id in sidebar.buttons  # in "My tabs"
     assert ui.app.pages.current == design.id
-    from tabs.custom import manage
+    from core import custom_manage as manage
 
     manage.set_favourite(design.id, True)
     home = ui.open("Home")
@@ -162,7 +162,7 @@ def test_a_custom_tab_is_a_builder_step(ui, fresh, media, outdir):
     design = ct.starter("Grey")
     command = next(b for b in design.blocks if b.kind is ct.BlockKind.COMMAND)
     command.options["command"] = "-i {source} -vf hue=s=0 -c:v libx264 -crf 30 -c:a aac {output}"
-    from tabs.custom import manage
+    from core import custom_manage as manage
 
     manage.put(design)
     from tabs.builder import catalog

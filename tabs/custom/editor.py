@@ -15,7 +15,7 @@ from core.i18n import t
 from core.scaling import px
 from core.tools import Category
 from tabs.base_tab import CLR, MONO_FONT, UI_FONT, form_row
-from tabs.custom import manage
+from core import custom_manage as manage
 from tabs.custom.blocks.base import BlockView, Field
 from tabs.custom.blocks.controls import BUTTONS
 from tabs.kit import labels

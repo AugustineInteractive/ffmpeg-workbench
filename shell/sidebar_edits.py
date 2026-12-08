@@ -36,7 +36,7 @@ def key_of(value: str) -> Key:
 def items() -> list[Item]:
     """Every tool the sections list (not the pinned ones), with its own section:
     the app's, then the person's custom tabs."""
-    from tabs.custom import manage
+    from core import custom_manage as manage
 
     out = [Item(s.id.value, s.category.name) for s in SPECS if s.in_sidebar]
     out += [

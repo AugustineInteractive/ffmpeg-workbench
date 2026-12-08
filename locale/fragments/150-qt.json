@@ -1,0 +1,19 @@
+{
+  "sidebar.search": "Search tools",
+  "common.files": "Files",
+  "common.output": "Output",
+  "replacer.what_to_do": "What to do",
+  "files.drop_or_browse": "Drop a file here, or browse",
+  "files.output_placeholder": "Chosen for you when left empty",
+  "files.unreadable": "Not a file FFmpeg can read",
+  "btn.choose": "Choose…",
+  "btn.open": "Open",
+  "btn.ok": "OK",
+  "btn.yes": "Yes",
+  "btn.no": "No",
+  "btn.render": "Render",
+  "dialogs.all_files": "All files",
+  "app.page_broken": "This tool couldn't open",
+  "app.page_coming": "On its way",
+  "app.page_coming_hint": "This tool's new page isn't finished yet."
+}

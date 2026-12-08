@@ -1,6 +1,7 @@
 {
   "include": [
     "core",
+    "gui",
     "shell",
     "tabs",
     "tests",

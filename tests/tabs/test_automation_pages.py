@@ -155,7 +155,7 @@ def test_a_tools_built_in_preset_is_listed_and_used(ui, media, tmp_path):
 
 
 def test_a_custom_tab_runs_on_a_folder(ui, media, tmp_path):
-    from tabs.custom import manage
+    from core import custom_manage as manage
 
     design = ct.starter("Small grey")
     command = next(b for b in design.blocks if b.kind is ct.BlockKind.COMMAND)

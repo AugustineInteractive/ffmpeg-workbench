@@ -177,6 +177,24 @@ def call_soon(fn: Callable[..., object], *args: Any, **kwargs: Any) -> None:
     _q.put((fn, args, kwargs))
 
 
+def after(ms: int, fn: Callable[[], object]) -> str:
+    """Run *fn* on the window's thread in *ms* milliseconds (from any thread); the
+    id it returns cancels it with :func:`after_cancel` ("" when handed over from
+    a worker, or with no window: then it runs as soon as possible)."""
+    root = _state.root
+    if root is None or not on_main_thread():
+        call_soon(fn)
+        return ""
+    return root.after(max(0, int(ms)), fn)
+
+
+def after_cancel(job: str) -> None:
+    root = _state.root
+    if root is not None and job:
+        with contextlib.suppress(Exception):
+            root.after_cancel(job)
+
+
 def debounce(widget: EventLoop, delay_ms: int, fn: Callable[[], None]) -> Callable[..., None]:
     """Return a callable that runs *fn* once, *delay_ms* after the last call
     (main thread only) - e.g. for regenerating a preview while dragging."""

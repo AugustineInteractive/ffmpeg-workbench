@@ -254,7 +254,7 @@ def test_the_customise_window_orders_sections_and_resets(ui, bar):
 
 def test_a_custom_tab_is_moved_and_renamed_in_the_sidebar(ui, bar):
     from core import custom_tabs as ct
-    from tabs.custom import manage
+    from core import custom_manage as manage
 
     design = ct.starter("Shrinker")
     manage.put(design)

@@ -11,7 +11,7 @@ from core import catalog
 from core.i18n import t
 from core.scaling import px
 from tabs.base_tab import CLR, UI_FONT
-from tabs.custom import manage
+from core import custom_manage as manage
 from tabs.kit import labels
 
 

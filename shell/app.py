@@ -50,7 +50,7 @@ from shell.versions import ToolVersions
 from shell.visits import Visits
 from shell.wheel import WheelRouter
 from tabs import custom
-from tabs.custom import manage
+from core import custom_manage as manage
 from tabs.kit import labels, tk_release
 from tabs.kit.contracts import ClosingAware, GuardsUnsaved, Previewing
 from tabs.kit.crash import show_crash

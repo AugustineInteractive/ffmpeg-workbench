@@ -1,0 +1,20 @@
+module Wb
+Button 1.0 Button.qml
+Check 1.0 Check.qml
+Choice 1.0 Choice.qml
+Field 1.0 Field.qml
+FileRow 1.0 FileRow.qml
+FormRow 1.0 FormRow.qml
+Heading 1.0 Heading.qml
+Hint 1.0 Hint.qml
+Icon 1.0 Icon.qml
+Label 1.0 Label.qml
+LogView 1.0 LogView.qml
+OutputRow 1.0 OutputRow.qml
+PageView 1.0 PageView.qml
+Progress 1.0 Progress.qml
+Radio 1.0 Radio.qml
+RenderButton 1.0 RenderButton.qml
+Section 1.0 Section.qml
+Slider 1.0 Slider.qml
+singleton Ui 1.0 Ui.qml
