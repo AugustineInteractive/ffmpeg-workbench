@@ -144,9 +144,12 @@ def test_closing_asks_when_jobs_are_still_running(qt):
     from core.queue_manager import RenderQueueManager
 
     release = threading.Event()
-    RenderQueueManager.get_instance().enqueue(
-        "long", work=lambda progress_cb, cancel_fn: 0 if release.wait(20) else 0
-    )
+
+    def long(progress_cb, cancel_fn) -> int:
+        release.wait(20)
+        return 0
+
+    RenderQueueManager.get_instance().enqueue("long", work=long)
     qt.wait_for(lambda: bool(RenderQueueManager.get_instance().active_tasks()), 10)
     qt.answer(1)  # no, keep it open
     assert qt.shell.mayClose() is False
