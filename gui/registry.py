@@ -53,6 +53,9 @@ PAGES: dict[ToolId, PageSpec] = {
     ToolId.MEDIA_INSPECTOR: _p(
         "transcoder.media_inspector", "MediaInspectorPage", "transcoder/MediaInspector.qml"
     ),
+    ToolId.METADATA_CLEANER: _p(
+        "transcoder.metadata_cleaner", "MetadataCleanerPage", "transcoder/MetadataCleaner.qml"
+    ),
     ToolId.FORMAT_CONVERTER: _p(
         "transcoder.converter", "FormatConverterPage", "transcoder/Converter.qml"
     ),
