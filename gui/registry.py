@@ -170,6 +170,26 @@ PAGES: dict[ToolId, PageSpec] = {
     ToolId.SUBTITLE_CONVERTER: _p(
         "social.subtitle_converter", "SubtitleConverterPage", "social/SubtitleConverter.qml"
     ),
+    # the Cutting Room
+    ToolId.CROSSFADER: _p("cutting.crossfader", "CrossfaderPage", "cutting/Crossfader.qml"),
+    ToolId.QUICK_TRIMMER: _p("cutting.trimmer", "TrimmerPage", "cutting/Trimmer.qml"),
+    ToolId.MANUAL_MULTI_SPLITTER: _p(
+        "cutting.splitter", "MultiSplitterPage", "cutting/Splitter.qml"
+    ),
+    ToolId.SPLICER: _p("cutting.splicer", "SplicerPage", "cutting/Splicer.qml"),
+    ToolId.BATCH_JOINER: _p("cutting.batch_joiner", "BatchJoinerPage", "cutting/BatchJoiner.qml"),
+    ToolId.ROTATE_AND_FLIP: _p("cutting.rotate_flip", "RotateFlipPage", "cutting/RotateFlip.qml"),
+    ToolId.BEAT_SYNC_CUTTER: _p("cutting.beat_sync", "BeatSyncPage", "cutting/BeatSync.qml"),
+    ToolId.SMART_REFRAME: _p(
+        "cutting.smart_reframe", "SmartReframePage", "cutting/SmartReframe.qml"
+    ),
+    ToolId.SIDE_BY_SIDE: _p("cutting.side_by_side", "SideBySidePage", "cutting/SideBySide.qml"),
+    ToolId.MULTI_CLIP_SEQUENCER: _p("cutting.sequencer", "SequencerPage", "cutting/Sequencer.qml"),
+    ToolId.SCENE_DETECTOR: _p("cutting.scene_detect", "SceneDetectPage", "cutting/SceneDetect.qml"),
+    ToolId.MANUAL_CROP: _p("cutting.crop", "ManualCropPage", "cutting/Crop.qml"),
+    ToolId.VIDEO_REVERSER: _p("cutting.reverser", "ReverserPage", "cutting/Reverser.qml"),
+    ToolId.FREEZE_FRAME: _p("cutting.freeze_frame", "FreezeFramePage", "cutting/FreezeFrame.qml"),
+    ToolId.CLIP_LOOPER: _p("cutting.clip_looper", "ClipLooperPage", "cutting/ClipLooper.qml"),
 }
 
 #: the Builder's own "Quick adjustments" step (core/step_catalog.py QUICK)
