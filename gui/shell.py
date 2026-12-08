@@ -372,6 +372,16 @@ class Shell(QObject):
                 set_status=self.set_status,
             )
 
+    @Slot()
+    def restart(self) -> None:
+        """Close the window (asking as closing does) and start the app again, with
+        the same arguments (a new language takes effect)."""
+        self._restart = True
+        self.quitRequested.emit()
+
+    def restart_wanted(self) -> bool:
+        return bool(getattr(self, "_restart", False))
+
     @Slot(result=bool)
     def mayClose(self) -> bool:
         """Asked before the window closes: a page with unsaved work may say no, and

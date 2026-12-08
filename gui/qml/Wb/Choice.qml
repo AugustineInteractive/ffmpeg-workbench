@@ -59,7 +59,7 @@ B.ComboBox {
 
     contentItem: Text {
         leftPadding: Ui.s3
-        rightPadding: root.indicator.width + Ui.s2 + (root.reorderable ? 26 : 0)
+        rightPadding: root.indicator.width + Ui.s2 + (reorderButton.visible ? 26 : 0)
         text: root.displayText
         font: root.font
         color: root.enabled ? Skin.c.fieldText : Skin.c.textDim

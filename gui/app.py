@@ -176,4 +176,9 @@ def run(files: list[str] | None = None) -> int:
     window = build()
     if files:
         window.shell.open_paths([os.path.abspath(f) for f in files])
-    return window.app.exec()
+    code = window.app.exec()
+    if window.shell.restart_wanted():
+        from PySide6.QtCore import QProcess
+
+        QProcess.startDetached(sys.executable, sys.argv)
+    return code

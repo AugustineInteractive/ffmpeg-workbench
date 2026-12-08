@@ -47,6 +47,13 @@ B.ApplicationWindow {
     }
     function pageItem(key) { return _made[key] || null }
     function openCustomise() { customiseSidebar.open() }
+    function forget(key) {
+        var item = _made[key]
+        if (!item) return
+        delete _made[key]
+        item.destroy()
+        if (current === key) current = ""
+    }
 
     Connections {
         target: Popups

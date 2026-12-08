@@ -139,6 +139,13 @@ class QtHarness:
         self.pump(0.05)
         return self.shell.page(key)
 
+    def forget(self, key: str) -> None:
+        """*key*'s page made again next time it's opened (as when the app starts)."""
+        self.root.forget(key)
+        page = self.shell._pages.pop(key, None)
+        if page is not None:
+            page.deleteLater()
+
     def item(self, key: str) -> Any:
         """*key*'s page as QML drew it (after :meth:`open`)."""
         return self.root.pageItem(key)

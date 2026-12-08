@@ -11,17 +11,29 @@ ColumnLayout {
     spacing: Ui.s3
     GridLayout {
         Layout.fillWidth: true
-        columns: 4
-        columnSpacing: Ui.s3
+        columns: 2
+        columnSpacing: Ui.s4
         rowSpacing: Ui.s3
-        Label { text: qsTr("encoder.codec") }
-        Choice { Layout.fillWidth: true; variable: (root.encoder ? root.encoder.vars.codec : null); model: (root.encoder ? root.encoder.codecChoices : null) }
-        Label { text: qsTr("encoder.quality") }
-        Choice { Layout.fillWidth: true; variable: (root.encoder ? root.encoder.vars.quality : null); model: (root.encoder ? root.encoder.qualityChoices : null) }
-        Label { text: qsTr("encoder.speed") }
-        Choice { Layout.fillWidth: true; variable: (root.encoder ? root.encoder.vars.speed : null); model: (root.encoder ? root.encoder.speedChoices : null) }
-        Label { text: qsTr("encoder.hardware") }
-        Choice { Layout.fillWidth: true; variable: (root.encoder ? root.encoder.vars.hw : null); model: (root.encoder ? root.encoder.hwChoices : null) }
+        ColumnLayout {
+            Layout.fillWidth: true; Layout.preferredWidth: 1; spacing: 4
+            Label { text: qsTr("encoder.codec"); dim: true }
+            Choice { Layout.fillWidth: true; variable: (root.encoder ? root.encoder.vars.codec : null); model: (root.encoder ? root.encoder.codecChoices : null) }
+        }
+        ColumnLayout {
+            Layout.fillWidth: true; Layout.preferredWidth: 1; spacing: 4
+            Label { text: qsTr("encoder.quality"); dim: true }
+            Choice { Layout.fillWidth: true; variable: (root.encoder ? root.encoder.vars.quality : null); model: (root.encoder ? root.encoder.qualityChoices : null) }
+        }
+        ColumnLayout {
+            Layout.fillWidth: true; Layout.preferredWidth: 1; spacing: 4
+            Label { text: qsTr("encoder.speed"); dim: true }
+            Choice { Layout.fillWidth: true; variable: (root.encoder ? root.encoder.vars.speed : null); model: (root.encoder ? root.encoder.speedChoices : null) }
+        }
+        ColumnLayout {
+            Layout.fillWidth: true; Layout.preferredWidth: 1; spacing: 4
+            Label { text: qsTr("encoder.hardware"); dim: true }
+            Choice { Layout.fillWidth: true; variable: (root.encoder ? root.encoder.vars.hw : null); model: (root.encoder ? root.encoder.hwChoices : null) }
+        }
     }
     Check {
         visible: (root.encoder ? root.encoder.showTenBit : false)
