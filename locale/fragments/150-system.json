@@ -1,0 +1,16 @@
+{
+  "settings.section_appearance": "Appearance",
+  "settings.stars_few": "Few",
+  "settings.custom_in_use": "In use",
+  "settings.language_live": "Done - the app is in this language now.",
+  "settings.language_subtitle_live": "Choose your language. The whole app switches to it at once.",
+  "settings.behaviour_work": "How the app works",
+  "settings.behaviour_more": "Notifications, sounds and updates",
+  "settings.defaults_where": "Where results go",
+  "settings.suggestions": "Suggestions",
+  "settings.suggestion_none": "(none)",
+  "settings.privacy_what": "What the app keeps and runs",
+  "settings.copy_all": "Copy all",
+  "settings.ffmpeg_bundled_placeholder": "Empty: the FFmpeg that comes with the app",
+  "settings.ffmpeg_saved_with_defaults": "Kept when you press Save Settings in Defaults (or straight away when chosen with Browse)."
+}

@@ -87,9 +87,11 @@ def palette(skin: skins.Skin) -> dict[str, Any]:
 
 
 class Skin(QObject):
-    """The theme's colours (``c``), its name, and whether stars fall."""
+    """The theme's colours (``c``), its name, and whether stars fall (and how many,
+    how fast: ``starCount``, ``starSpeed``, the settings 1.4 kept)."""
 
     changed = Signal()
+    starsChanged = Signal()
 
     def __init__(self, name: str | None = None) -> None:
         super().__init__()
@@ -119,6 +121,24 @@ class Skin(QObject):
     @Slot(result="QStringList")
     def names(self) -> list[str]:
         return list(skins.SKINS)
+
+    def _get_star_count(self) -> int:
+        from core import settings
+
+        return settings.STAR_COUNT.get()
+
+    def _get_star_speed(self) -> float:
+        from core import settings
+
+        return settings.STAR_SPEED.get()
+
+    starCount = Property(int, _get_star_count, notify=starsChanged)  # type: ignore[assignment]
+    starSpeed = Property(float, _get_star_speed, notify=starsChanged)  # type: ignore[assignment]
+
+    @Slot()
+    def refreshStars(self) -> None:
+        """The stars' settings changed (Settings > Appearance): show them so."""
+        self.starsChanged.emit()
 
 
 def tidy(text: str) -> str:
