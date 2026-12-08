@@ -21,5 +21,7 @@
   "cutting.play_section": "Play the section",
   "cutting.bar_keys_playhead": ", and . move a frame (Shift: a second)",
   "crop.rotated_note": "  (rotated {deg}°)",
-  "crop.drag_hint": "Drag the box or its edges and corners over the picture, or type the numbers."
+  "crop.drag_hint": "Drag the box or its edges and corners over the picture, or type the numbers.",
+  "smart_reframe.drag_hint": "Drag the window over the picture to place it.",
+  "side_by_side.clip_n": "Clip {i}"
 }
