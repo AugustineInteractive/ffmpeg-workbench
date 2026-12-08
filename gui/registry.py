@@ -47,6 +47,7 @@ PAGES: dict[ToolId, PageSpec] = {
     ToolId.VOICE_ISOLATION: _p("audio.voice_isolation", "VoiceIsolationPage", "audio/VoiceIsolation.qml"),
     ToolId.MUSIC_DUCKER: _p("audio.ducker", "MusicDuckerPage", "audio/Ducker.qml"),
     ToolId.KARAOKE_GENERATOR: _p("audio.karaoke", "KaraokePage", "audio/Karaoke.qml"),
+    ToolId.MIDIFIER: _p("audio.midifier", "MidifierPage", "audio/Midifier.qml"),
     ToolId.SHARPEN: _p("visuals.sharpen", "SharpenPage", "visuals/Sharpen.qml"),
 }
 
