@@ -55,7 +55,7 @@ PageView {
                 enabled: page.parts.compare.length > 0
                 onClicked: page.parts.compare.toggle_play()
             }
-            B.Slider {
+            Track {
                 id: pos
                 Layout.fillWidth: true
                 from: 0
@@ -63,16 +63,6 @@ PageView {
                 value: page.parts.compare.at
                 enabled: page.parts.compare.length > 0
                 onMoved: page.parts.compare.seek(value)
-                background: Rectangle {
-                    x: pos.leftPadding; y: pos.topPadding + pos.availableHeight / 2 - 2
-                    width: pos.availableWidth; height: 4; radius: 2; color: Skin.c.line
-                    Rectangle { width: pos.visualPosition * parent.width; height: 4; radius: 2; color: Skin.c.accent }
-                }
-                handle: Rectangle {
-                    x: pos.leftPadding + pos.visualPosition * (pos.availableWidth - width)
-                    y: pos.topPadding + pos.availableHeight / 2 - 7
-                    width: 14; height: 14; radius: 7; color: Skin.c.text
-                }
             }
             Text { text: Tools.clock(page.parts.compare.at); color: Skin.c.textDim; font.family: Ui.mono; font.pixelSize: Ui.textSmall }
         }

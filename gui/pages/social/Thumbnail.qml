@@ -31,7 +31,7 @@ PageView {
             Layout.fillWidth: true
             spacing: Ui.s2
             Label { text: qsTr("thumbnail.scrub_label") }
-            B.Slider {
+            Track {
                 id: pos
                 Layout.fillWidth: true
                 from: 0
@@ -42,16 +42,6 @@ PageView {
                 Keys.onPressed: function(e) {
                     if (e.text === ",") { root.frame.nudge(-1 / 30); e.accepted = true }
                     else if (e.text === ".") { root.frame.nudge(1 / 30); e.accepted = true }
-                }
-                background: Rectangle {
-                    x: pos.leftPadding; y: pos.topPadding + pos.availableHeight / 2 - 2
-                    width: pos.availableWidth; height: 4; radius: 2; color: Skin.c.line
-                    Rectangle { width: pos.visualPosition * parent.width; height: 4; radius: 2; color: Skin.c.accent }
-                }
-                handle: Rectangle {
-                    x: pos.leftPadding + pos.visualPosition * (pos.availableWidth - width)
-                    y: pos.topPadding + pos.availableHeight / 2 - 7
-                    width: 14; height: 14; radius: 7; color: Skin.c.text
                 }
             }
             Text { text: root.frame.timeText; color: Skin.c.accent; font.family: Ui.mono; font.pixelSize: Ui.text; font.weight: Font.Bold }

@@ -57,7 +57,7 @@ ColumnLayout {
             enabled: root.compare && root.compare.length > 0
             onClicked: root.compare.toggle_play()
         }
-        B.Slider {
+        Track {
             id: pos
             Layout.fillWidth: true
             from: 0
@@ -65,16 +65,6 @@ ColumnLayout {
             value: root.compare ? root.compare.at : 0
             enabled: root.compare && root.compare.length > 0
             onMoved: root.compare.seek(value)
-            background: Rectangle {
-                x: pos.leftPadding; y: pos.topPadding + pos.availableHeight / 2 - 2
-                width: pos.availableWidth; height: 4; radius: 2; color: Skin.c.line
-                Rectangle { width: pos.visualPosition * parent.width; height: 4; radius: 2; color: Skin.c.accent }
-            }
-            handle: Rectangle {
-                x: pos.leftPadding + pos.visualPosition * (pos.availableWidth - width)
-                y: pos.topPadding + pos.availableHeight / 2 - 7
-                width: 14; height: 14; radius: 7; color: Skin.c.text
-            }
         }
         Text {
             text: root.compare ? Tools.clock(root.compare.at) : ""
