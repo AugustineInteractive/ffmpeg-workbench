@@ -11,7 +11,7 @@ Card {
     property var tool: ({})
     signal starred()
     readonly property bool isNew: !!tool.new
-    implicitHeight: 64
+    implicitHeight: Math.max(64, words.implicitHeight + 22)
     color: isNew ? (hot ? Skin.c.accentSoft : "transparent") : (hot ? Skin.c.cardHover : Skin.c.card)
     border.color: isNew || hot ? Skin.c.accent : Skin.c.line
     Accessible.name: tool.title || ""
@@ -26,6 +26,7 @@ Card {
             Icon { anchors.centerIn: parent; name: root.tool.icon || ""; size: 18; color: root.hot || root.isNew ? Skin.c.accent : Skin.c.text }
         }
         ColumnLayout {
+            id: words
             Layout.fillWidth: true
             spacing: 0
             Text {
@@ -41,7 +42,7 @@ Card {
                 visible: text !== ""
                 color: Skin.c.textDim
                 font.pixelSize: Ui.textSmall
-                elide: Text.ElideRight
+                wrapMode: Text.Wrap
                 Layout.fillWidth: true
             }
         }

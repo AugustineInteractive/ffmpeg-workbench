@@ -59,8 +59,13 @@ class QtHarness:
     def __init__(self) -> None:
         self.tmpdir = tempfile.mkdtemp(prefix="ffw_qt_test_")
         _isolate(self.tmpdir)
+        from core import encoders
         from gui import app
         from gui.kit import dialogs
+
+        # the graphics card's encoders are tried once, now, as the app does at start-up -
+        # not in the background of whichever test first opens a page with an encoder
+        encoders.working_hw_kinds()
 
         self.dialogs = dialogs
         self.window = app.build(show=True, install_ui=False)

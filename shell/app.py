@@ -23,6 +23,7 @@ from core import (
     APP_URL,
     APP_VERSION,
     capabilities,
+    chime,
     encoders,
     logs,
     proc,
@@ -40,7 +41,6 @@ from core.queue_manager import RenderQueueManager
 from core.scaling import px
 from core.skins import UI_FONT, get_skin, load_skin_name, save_skin_name
 from core.tools import Key, ToolId
-from core import chime
 from shell import menus
 from shell.files import FileOpener, open_output_folder
 from shell.pages import PageHost
