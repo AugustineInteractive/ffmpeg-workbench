@@ -27,6 +27,8 @@ def normalise_command(cmd: list[str], replacements: dict[str, str]) -> list[str]
         for real, name in {**replacements, _APP: "<app>", _HOME: "<home>"}.items():
             if real:
                 s = s.replace(real, name)
+        if os.sep == "\\" and "<" in s:  # 1.4 was recorded on Linux: one separator for paths
+            s = s.replace("\\", "/")
         out.append(_RANDOM.sub(r"\1XXXXXXXX", _TMP.sub("<tmp>/", s)))
     return out
 

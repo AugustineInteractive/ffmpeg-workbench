@@ -347,3 +347,12 @@ def test_a_key_pressed_in_the_catcher_is_given_to_the_action(qt):
     finally:
         hk.reset("global.full_screen")
         part.fill()
+
+
+def test_a_typed_command_keeps_windows_paths(monkeypatch):
+    from gui.pages.system.settings import system
+
+    monkeypatch.setattr(system.os, "name", "nt")
+    assert system.split_command(r'"C:\Program Files\x\ffmpeg.exe" -i C:\v\in.mp4 -f null -') == [
+        r"C:\Program Files\x\ffmpeg.exe", "-i", r"C:\v\in.mp4", "-f", "null", "-",
+    ]  # fmt: skip

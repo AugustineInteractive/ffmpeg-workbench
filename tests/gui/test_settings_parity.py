@@ -49,6 +49,11 @@ def _settings(page: Any) -> dict[str, Any]:
     return out
 
 
+def _same_path(text: str) -> str:
+    """1.4 was recorded on Linux: on Windows a path's separators differ, nothing else."""
+    return text.replace("\\", "/") if os.sep == "\\" and "<home>" in text else text
+
+
 @pytest.mark.parametrize("tool", _ported())
 def test_the_qt_page_keeps_the_tk_pages_settings(qt, tool):
     path = os.path.join(GOLDEN, f"page-{tool}.json")
@@ -69,6 +74,6 @@ def test_the_qt_page_keeps_the_tk_pages_settings(qt, tool):
     changed = {
         k: (want[k], got[k])
         for k in want
-        if k in got and k not in machine and str(want[k]) != str(got[k])
+        if k in got and k not in machine and _same_path(str(want[k])) != _same_path(str(got[k]))
     }
     assert not changed, f"{tool}: settings start differently (1.4, 1.5): {changed}"

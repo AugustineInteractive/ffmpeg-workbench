@@ -49,15 +49,18 @@ B.ComboBox {
         target: root.variable
         function onChanged() { root._sync() }
     }
-    TextMetrics { id: tm; font: root.font }
+    // measured the way the choice is drawn (TextMetrics' advance can be a few
+    // percent short of a Text's width on some font engines: Windows')
+    Text { id: probe; visible: false; font: root.font }
     function _measure() {
         var w = 0
         if (!model) return
         for (var i = 0; i < model.length; ++i) {
-            tm.text = _objects ? model[i].text : model[i]
-            w = Math.max(w, tm.advanceWidth)
+            probe.text = _objects ? model[i].text : model[i]
+            w = Math.max(w, probe.implicitWidth)
         }
-        _widest = w
+        probe.text = ""
+        _widest = Math.ceil(w) + 2
     }
 
     contentItem: Text {

@@ -4,6 +4,7 @@ and the Developer section (a command line into the app's own tools)."""
 from __future__ import annotations
 
 import logging
+import os
 import shlex
 
 from PySide6 import __version__ as pyside_version
@@ -52,6 +53,19 @@ class SystemPart(Part):
     info = Property(str, _g_info, notify=infoChanged)  # type: ignore[assignment]
 
 
+def split_command(text: str) -> list[str]:
+    """A typed command line as arguments.  On Windows backslashes are path
+    separators, not escapes (POSIX rules would turn C:\\x\\ffmpeg.exe into C:xffmpeg.exe)."""
+    windows = os.name == "nt"
+    try:
+        parts = shlex.split(text, posix=not windows)
+    except ValueError:
+        return text.split()
+    if windows:
+        parts = [p[1:-1] if len(p) > 1 and p[0] == p[-1] and p[0] in "\"'" else p for p in parts]
+    return parts
+
+
 class DevPart(Part):
     """A command typed and run, what it prints shown below (``dev_console``)."""
 
@@ -71,11 +85,7 @@ class DevPart(Part):
         if not cmd_str:
             return
         self.dev_console.append(f"$ {cmd_str}")
-        try:
-            parts = shlex.split(cmd_str)
-        except ValueError:
-            parts = cmd_str.split()
-        tasks.submit(lambda: self._run(parts), name="DevCommand")
+        tasks.submit(lambda: self._run(split_command(cmd_str)), name="DevCommand")
 
     def _run(self, parts: list[str]) -> None:
         """On a worker thread: the program, its lines into the console as they come."""
