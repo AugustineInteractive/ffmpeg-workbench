@@ -247,19 +247,22 @@ def test_the_stars_settings_are_kept_and_reach_the_window(qt):
         part._star_speed_var.set(1.0)
 
 
-def test_the_language_changes_live(qt):
+def test_the_language_is_kept_for_the_next_start(qt):
+    from core import i18n
+
     page = _page(qt, "language")
-    lang = qt.window.language
     try:
-        code = page.languageCode("Deutsch")
-        assert code == "de_DE"
-        lang.use(code)
-        page.languageUsed(code)
-        assert page._lang_var.get() == "Deutsch" and page.languageNote
-        assert "Sprache / Langue / Idioma" in " ".join(qt.texts("settings")) or lang.code == "de_DE"
+        assert page.languageCode("Deutsch") == "de_DE"
+        assert page.chooseLanguage("Deutsch")
+        assert settings.get("language") == "de_DE"
+        assert page._lang_var.get() == "Deutsch"
+        assert "restart" in page.languageNote.lower()
+        qt.pump(0.1)
+        assert "Restart now" in qt.texts("settings")
+        assert not page.chooseLanguage("Klingon")
     finally:
-        lang.use("en_US")
-        page.languageUsed("en_US")
+        page.chooseLanguage(i18n.LANGUAGE_NAMES["en_US"])
+        i18n.set_language("en_US")
 
 
 # ── privacy, network, developer ──────────────────────────────────────────────
@@ -317,3 +320,30 @@ def test_the_developer_console_runs_a_command(qt):
     assert "ffmpeg version" in part.dev_console.text
     part.clear()
     assert part.dev_console.text == ""
+
+
+def test_a_key_pressed_in_the_catcher_is_given_to_the_action(qt):
+    from PySide6.QtCore import Q_ARG, QMetaObject, QObject, Qt
+    from PySide6.QtTest import QTest
+
+    part = _page(qt, "hotkeys").hotkeys
+    catcher = qt.root.findChild(QObject, "keyCatcher")
+    assert catcher is not None
+    qt.root.requestActivate()
+    QMetaObject.invokeMethod(
+        catcher, "ask", Q_ARG("QVariant", "global.full_screen"), Q_ARG("QVariant", 1)
+    )
+    qt.pump(0.2)
+    try:
+        QTest.keyClick(qt.root, Qt.Key.Key_F9, Qt.KeyboardModifier.ControlModifier)
+        qt.pump(0.1)
+        if catcher.property("key") == "":
+            pytest.skip("this display gives the window no keyboard focus")
+        assert catcher.property("key") == "Ctrl+F9"
+        QMetaObject.invokeMethod(catcher, "finish", Q_ARG("QVariant", catcher.property("key")))
+        qt.pump(0.1)
+        assert hk.slot("global.full_screen", 1) == "Ctrl+F9"
+        assert part.row("global.full_screen")["alt"] == "Ctrl+F9"
+    finally:
+        hk.reset("global.full_screen")
+        part.fill()

@@ -141,6 +141,7 @@ ColumnLayout {
                             id: row
                             required property var modelData
                             Layout.fillWidth: true
+                            Layout.preferredWidth: 1
                             spacing: Ui.s2
                             ColourButton { colour: row.modelData.box; showHex: false }
                             Label { text: row.modelData.label; Layout.fillWidth: true; elide: Text.ElideRight; wrapMode: Text.NoWrap }

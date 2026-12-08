@@ -2,8 +2,6 @@
   "settings.section_appearance": "Appearance",
   "settings.stars_few": "Few",
   "settings.custom_in_use": "In use",
-  "settings.language_live": "Done - the app is in this language now.",
-  "settings.language_subtitle_live": "Choose your language. The whole app switches to it at once.",
   "settings.behaviour_work": "How the app works",
   "settings.behaviour_more": "Notifications, sounds and updates",
   "settings.defaults_where": "Where results go",
@@ -19,5 +17,6 @@
   "start.tools_for": "Tools for “{q}”",
   "start.nothing_matches": "Nothing matches “{q}”",
   "start.cant_read": "Can't read {name} as video, audio or a picture.",
-  "home.star_tip": "Add to Favourites (or take it off)"
+  "home.star_tip": "Add to Favourites (or take it off)",
+  "settings.restart_now": "Restart now"
 }

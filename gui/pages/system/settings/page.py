@@ -7,7 +7,7 @@ from typing import ClassVar
 
 from PySide6.QtCore import Property, Signal, Slot
 
-from core.i18n import LANGUAGE_NAMES, SUPPORTED_LANGUAGES, get_language, t
+from core.i18n import LANGUAGE_NAMES, SUPPORTED_LANGUAGES, get_language, set_language, t
 from core.settings import load_settings
 from core.skins import COLOUR_KEYS
 from core.tools import ToolId
@@ -121,9 +121,16 @@ class SettingsPage(Page):
         """The code of the language shown as *name* ("" if none)."""
         return next((c for c in SUPPORTED_LANGUAGES if LANGUAGE_NAMES.get(c) == name), "")
 
-    @Slot(str)
-    def languageUsed(self, code: str) -> None:
-        """QML switched the app to *code* (``Lang.use``): say so, in it."""
-        self._lang_var.set(LANGUAGE_NAMES.get(code, code))
-        self._lang_note = t("settings.language_live")
+    @Slot(str, result=bool)
+    def chooseLanguage(self, name: str) -> bool:
+        """Keep the language shown as *name*: it applies when the app starts again
+        (a page's choices keep their text in the language they were made in)."""
+        code = self.languageCode(name)
+        if not code:
+            return False
+        self._lang_var.set(name)
+        if code != get_language():
+            set_language(code)
+        self._lang_note = t("advanced_settings.language_saved_please_restart_the_app_to_apply_t")
         self.languageChanged.emit()
+        return True

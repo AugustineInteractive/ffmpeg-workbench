@@ -3,7 +3,8 @@ import QtQuick.Layouts
 import WbCore
 import Wb
 
-// Settings > Language: the app's language, switched at once.
+// Settings > Language: the app's language, kept for the next start (Restart now
+// starts the app again in it).
 ColumnLayout {
     id: root
     property var page: null
@@ -12,28 +13,29 @@ ColumnLayout {
     Section {
         iconName: "languages"
         title: qsTr("advanced_settings.language_langue_idioma")
-        hint: qsTr("settings.language_subtitle_live")
+        hint: qsTr("lang.subtitle")
         FormRow {
             label: qsTr("advanced_settings.select_language")
             labelWidth: 200
             Choice {
-                id: choice
                 variable: root.page ? root.page.vars._lang_var : null
                 model: root.page ? root.page.languages : []
                 Layout.preferredWidth: 320
-                onActivated: function(index) {
-                    var code = root.page.languageCode(root.page.languages[index])
-                    if (code === "" || code === Lang.code) return
-                    Lang.use(code)
-                    root.page.languageUsed(code)
-                }
+                onActivated: function(index) { root.page.chooseLanguage(root.page.languages[index]) }
             }
         }
         RowLayout {
             visible: root.page && root.page.languageNote !== ""
-            spacing: Ui.s2
+            Layout.fillWidth: true
+            spacing: Ui.s3
             Icon { name: "circle-check"; size: 15; color: Skin.c.ok }
-            Label { text: root.page ? root.page.languageNote : ""; color: Skin.c.ok; font.pixelSize: Ui.textSmall }
+            Label { text: root.page ? root.page.languageNote : ""; color: Skin.c.ok; Layout.fillWidth: true }
+            Button {
+                kind: "primary"
+                iconName: "refresh-cw"
+                text: qsTr("settings.restart_now")
+                onClicked: App.restart()
+            }
         }
     }
 }

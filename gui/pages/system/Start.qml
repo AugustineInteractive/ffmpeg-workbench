@@ -80,6 +80,7 @@ B.ScrollView {
                         property int _was: 0
                         readonly property var v: root.page ? root.page.vars._search_var : null
                         Layout.fillWidth: true
+                        horizontalAlignment: TextInput.AlignLeft   // mirrored right to left
                         text: v && v.value !== root.page.placeholder ? v.value : ""
                         color: Skin.c.fieldText
                         font.pixelSize: Ui.textLarge
@@ -99,6 +100,7 @@ B.ScrollView {
                         Text {
                             anchors.fill: parent
                             verticalAlignment: Text.AlignVCenter
+                            horizontalAlignment: Text.AlignLeft
                             text: qsTr("start.search_placeholder")
                             color: Skin.c.textDim
                             font: search.font

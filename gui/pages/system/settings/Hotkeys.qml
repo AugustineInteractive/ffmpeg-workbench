@@ -121,6 +121,7 @@ ColumnLayout {
 
     KeyCatcher {
         id: catcher
+        objectName: "keyCatcher"
         part: root.part
     }
 }
