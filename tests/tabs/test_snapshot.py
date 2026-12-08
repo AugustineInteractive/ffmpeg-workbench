@@ -433,7 +433,11 @@ def test_ctrl_a_selects_everything_in_any_text_box(ui):
     text.insert("1.0", "one\ntwo")
     try:
         for w in (box, *others):
-            w.focus_force()
+            for _ in range(30):  # a busy machine: wait until the box really has the focus
+                w.focus_force()
+                ui.pump(0.05)
+                if w.focus_get() == w:
+                    break
             w.icursor("end")
             ui.pump(0.1)
             w.event_generate("<Control-a>")

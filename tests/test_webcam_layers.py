@@ -13,6 +13,13 @@ pytest.importorskip("numpy")
 
 from core.webcam import compose, record, sources, studio
 
+
+def _vision() -> bool:
+    from core import packs
+
+    return packs.available()
+
+
 CAM = sources.Spec(kind="camera", camera=None, width=640, height=480)
 VIDEO = sources.Spec(kind="video", paths=("clip.mp4",))
 PICTURE = sources.Spec(kind="picture", paths=("still.png",))
@@ -139,6 +146,7 @@ def test_stop_stops_every_source_and_waits_for_them(live):
     assert live.source(0) is None
 
 
+@pytest.mark.skipif(not _vision(), reason="the Vision pack is not installed")
 def test_a_layers_memory_and_box_follow_it_when_the_order_changes():
     pytest.importorskip("cv2")
     import numpy as np

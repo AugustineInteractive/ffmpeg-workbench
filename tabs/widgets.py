@@ -313,7 +313,10 @@ class FramePreview(tk.Frame):
         ui.call_soon(self._apply, gen, at, png)
 
     def _apply(self, gen: int, at: float, png: bytes | None) -> None:
-        if gen != self._gen or not self.winfo_exists():
+        try:
+            if gen != self._gen or not self.winfo_exists():
+                return
+        except tk.TclError:  # the window closed while the frame was being made
             return
         if png is None:
             self._placeholder(t_or("preview.failed", "Could not decode a frame here"))

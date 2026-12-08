@@ -178,6 +178,9 @@ class SubtitleEditorTab(BaseTab):
         open_folder_button(row, lambda: self.sub_row.path).pack(side="left")
         self.status = tk.Label(row, text="", fg=CLR["fgdim"], anchor="w", justify="left")
         self.status.pack(side="left", fill="x", expand=True, padx=px(8))
+        self.status.bind(  # a long line (in German, say) wraps in the room it has
+            "<Configure>", lambda e: self.status.configure(wraplength=max(1, e.width)), add="+"
+        )
 
     @staticmethod
     def _key(action: Callable[[], object], _event: tk.Event) -> str:
