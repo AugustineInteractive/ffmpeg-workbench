@@ -71,6 +71,15 @@ file - and use it as a step of the All-in-One Builder.
 
 ![A custom tab](screenshots/01_custom_tab.png)
 
+### ★ Your own presets, your own sidebar
+
+Every tool has **★ My presets**: keep the settings you use ("Under 8 MB with
+sound") under a name and put them back with one click, or save them with the
+files as a job file to open again or run from a script (`--job`). The small ⇅
+beside any drop-down puts its choices in your order - the top one is chosen
+when the tool opens. And the sidebar is yours to arrange: rename, move and hide
+tabs, make your own categories, and keep your favourites at the top.
+
 ### 📷 Webcam Studio
 
 Record yourself - or two cameras, or yourself over a video - with live effects,
@@ -101,7 +110,7 @@ they're needed.
 
 ### Hotkeys for everything
 
-Settings › Hotkeys lists 153 actions - jump to any tool, play, step, mark,
+Settings › Hotkeys lists 162 actions - jump to any tool, play, step, mark,
 render, and each tool's own (split, undo, add a title...). Change any key by
 pressing the new one. The defaults avoid the number pad and the
 Insert/Home/End keys, so they work on compact keyboards. F1 shows the keys for
@@ -170,7 +179,7 @@ with adjustable sharpening, and Automatic picks the best one either way.
 
 ### Video Collage
 
-Any number of clips on one screen. The layout keeps every clip as large as
+Up to 100 clips on one screen. The layout keeps every clip as large as
 possible, and shorter clips can loop.
 
 ![Video Collage with automatic layout](screenshots/collage.png)
@@ -220,12 +229,12 @@ Every tool has a screenshot in [Every tool, up close](#every-tool-up-close).
 |---|---|
 | 🎬 **At the top** | Timeline Editor · All-in-One Builder |
 | ✂ **Cutting room** | Quick Trimmer · Crossfader · Splicer · Batch Joiner · Multi-Splitter · Multi-Clip Sequencer · Scene Detector · Beat Sync Cutter · Smart Reframe · Side-by-Side · Manual Crop · Rotate & Flip · Video Reverser · Freeze Frame · Clip Looper |
-| 📱 **Social & format** | Shortifier (Shorts / TikTok / Reels) · Auto-Cropper · GIF Maker · WebM Maker · Watermarks · Auto-Subtitles · Hard-Subber · Subtitle Converter · Animated Titles · Intro/Outro Maker · Slideshow Maker · Frame Extractor · Contact Sheet · Snapshot · Thumbnail Maker · Chapter Markers · Video Collage · Video Downloader · Webcam Studio · Auto Highlights · Screen Recorder |
+| 📱 **Social & format** | Shortifier (Shorts / TikTok / Reels) · Auto-Cropper · GIF Maker · WebM Maker · Watermarks · Auto-Subtitles · Hard-Subber · Subtitle Converter · Subtitle Editor · Animated Titles · Intro/Outro Maker · Slideshow Maker · Frame Extractor · Contact Sheet · Snapshot · Thumbnail Maker · Chapter Markers · Video Collage · Video Downloader · Webcam Studio · Auto Highlights · Screen Recorder |
 | 🔊 **Audio** | Loudness Normalizer · Voice Isolation · Silence Remover · Audio Mixer · Music Ducker · Audio Replacer · Audio Sync Shifter · The Muter · Audio Dynamics · Voice Changer · TTS Voice-Over · Waveform Editor · Laugh Track Remover · Karaoke Generator · Audio Converter · Audio Extractor · MIDIfier |
 | ⚙ **Transcoder** | Universal Downsizer · Codec Cruncher · HDR to SDR · Tracks & Remux · Compare & Quality · Format Converter · Resolution Scaler (with FSR/NIS/AI upscaling) · Framerate Interpolator · Proxy Generator · Encode Queue · Preset Manager · Media Inspector · Metadata Cleaner · Batch Processor · Watch Folder |
 | 🎨 **Colour & visuals** | Basic Color Corrector · LUT Applicator · Colour Match · Video Scopes · Special Effects · Background Remover · Beauty & Skin · Speed Ramper · Deshaker · Green Screen Keyer · Denoise · Sharpen · Deinterlace · Picture-in-Picture · Privacy Blur · Text Blurrer · Animated Zoom · Transition Studio · Media Generator |
 | 🧩 **My tabs** | Your own tabs, made from blocks - as many as you like |
-| ⚙ **Settings** | FFmpeg · Defaults · Behaviour · Hotkeys · Network · Skins (incl. Light and High Contrast) · Language (34) · Storage · Privacy · System Info · Developer |
+| ⚙ **Settings** | FFmpeg · Defaults · Behaviour · Hotkeys · Network · Skins (incl. Light and High Contrast) · Language (39) · Storage · Privacy · System Info · Developer |
 
 ![Home: every tool at a glance](screenshots/home.png)
 
@@ -338,7 +347,7 @@ or an EDL for editing programs). It can also find black or frozen stretches.
 </details>
 
 <details open>
-<summary><b>📱 Social & format</b> (22 tools)</summary>
+<summary><b>📱 Social & format</b> (23 tools)</summary>
 
 #### The Shortifier
 
@@ -397,6 +406,15 @@ LRC lyrics, and move them earlier or later or fix them for another frame rate.
 
 ![Subtitle Converter](screenshots/26b_subtitle_converter.png)
 
+#### Subtitle Editor
+
+Fix subtitles while watching the video: change the words and times (or set them
+to the moment on screen), add, split, join and delete lines, move a section
+earlier or later, with undo - and save in the same format, or as SRT, WebVTT or
+ASS.
+
+![Subtitle Editor](screenshots/26c_subtitle_editor.png)
+
 #### Animated Titles
 
 Animated titles, lower thirds and name tags over footage.
@@ -447,7 +465,7 @@ Pick the perfect frame (or let it suggest a few) and make a thumbnail with text.
 
 #### Video Collage
 
-Any number of clips on one screen, laid out automatically.
+Up to 100 clips on one screen, laid out automatically.
 
 ![Video Collage](screenshots/34_video_collage.png)
 
@@ -599,7 +617,7 @@ Turn a recording into MIDI notes and play them back with instruments.
 </details>
 
 <details open>
-<summary><b>⚙ Transcoder</b> (15 tools)</summary>
+<summary><b>⚙ Transcoder</b> (16 tools)</summary>
 
 #### Universal Downsizer
 
@@ -697,6 +715,8 @@ Choose a folder and what to do - a tool with one of its presets, a job file or a
 custom tab - and every new file that lands in it is processed automatically:
 files still being copied are waited for, and the originals can be moved into a
 "done" folder. It watches while the app is open.
+
+![Watch Folder](screenshots/83b_watch_folder.png)
 </details>
 
 <details open>
@@ -895,24 +915,25 @@ assistant to do something to your videos, point it at that file.
 
 ## 🌍 Multilingual
 
-The interface is available in 34 languages. You can switch at any time in
+The interface is available in 39 languages. You can switch at any time in
 *Settings › Language*. On first start the app picks your system's language if
 it has it.
 
 | | | |
 |---|---|---|
 | English (US) | English (GB) | العربية |
-| বাংলা | Čeština | Deutsch |
-| Ελληνικά | Español | فارسی |
-| Français | हिन्दी | Magyar |
-| Bahasa Indonesia | Italiano | 日本語 |
-| 한국어 | Bahasa Melayu | Nederlands |
-| Naijá Pidgin | Polski | Português (Brasil) |
-| Română | Русский | Svenska |
-| Kiswahili | తెలుగు | ภาษาไทย |
-| Filipino | Türkçe | Українська |
-| اردو | Tiếng Việt | 中文 (简体) |
-| 中文 (繁體) |  |  |
+| বাংলা | Català | Čeština |
+| Dansk | Deutsch | Ελληνικά |
+| Español | فارسی | Suomi |
+| Français | עברית | हिन्दी |
+| Magyar | Bahasa Indonesia | Italiano |
+| 日本語 | 한국어 | Bahasa Melayu |
+| Norsk bokmål | Nederlands | Naijá Pidgin |
+| Polski | Português (Brasil) | Română |
+| Русский | Svenska | Kiswahili |
+| తెలుగు | ภาษาไทย | Filipino |
+| Türkçe | Українська | اردو |
+| Tiếng Việt | 中文 (简体) | 中文 (繁體) |
 
 ## Uninstall
 

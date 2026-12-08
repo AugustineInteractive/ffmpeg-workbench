@@ -1,5 +1,110 @@
 # Changelog
 
+## 1.4.7
+
+Your own presets in every tool, drop-downs in your own order, a sidebar you can
+arrange, job files and a Watch Folder, a Subtitle Editor, video decoded on the
+graphics card, surround sound kept or mixed down, and five new languages.
+
+### ★ Your own presets, job files and drop-downs
+
+- **★ My presets** at the top right of every tool: save the current settings
+  under a name ("Under 8 MB with sound"), put them back with one click, and
+  rename, delete or order them. A tool's own preset drop-down lists them too.
+- **Job files:** save a tool's settings and files as a `.ffwjob` file, open it
+  again later, or run it from a terminal:
+  `ffmpeg-workbench --job FILE [--input FILE ...] [--output PATH]`.
+- **Reorder any drop-down:** the small ⇅ beside a drop-down opens "Reorder
+  drop-down menu?". Whatever is at the top is chosen whenever the tool opens -
+  a built-in preset or one of your own. The order survives a language change.
+
+### Arrange the sidebar
+
+- Rename any tab or category, make your own categories, move any tab to any
+  category, and reorder tabs and categories (right-click, or **Customise
+  sidebar…** at the end of the sidebar and in the View menu).
+- Hide tabs you don't use; **Hidden tabs (n)** at the bottom brings them back,
+  and search still finds them.
+- Starred tabs appear in **FAVOURITES** at the top of the sidebar - the same
+  stars as on Home.
+- **Reset sidebar…** puts everything back.
+
+### Automate
+
+- **Watch Folder** (new tool): choose what to run - a tool with a preset, a job
+  file or one of your custom tabs - a folder to watch and where results go.
+  Each new file is processed once it has finished copying; originals can move
+  to a "done" folder.
+- **Batch Processor:** run any tool, preset, job file or custom tab on every
+  file in its list, named by a pattern (`{name}`, `{tool}`, `{n}`, `{date}`).
+  Add Folder takes the file types you type ("video, audio", "mp4 mov").
+- Custom tabs: **Run on a folder…** in their ⋯ menu.
+- **Encode Queue:** save the queue to a file and load it back; jobs left
+  unfinished when the app closed (or crashed) are offered back at the next
+  start; and **When the queue finishes:** quit the app, sleep or shut down the
+  computer, after a 60-second countdown you can cancel (only if every job
+  succeeded).
+
+### Subtitle Editor (new tool)
+
+- Open an SRT, WebVTT or ASS/SSA file beside its video (each finds the other
+  when they sit together), see the subtitles drawn on the picture, and fix the
+  words and times as you type - or set them to the preview's moment.
+- Add, delete, split and join lines; move a selection, everything after a
+  line, or every line earlier or later; overlapping lines are marked.
+- Undo and redo; saving keeps the file's format, encoding and line endings
+  (an ASS file's styles and untouched lines stay byte for byte); Save As
+  converts between the formats.
+- **📝 Edit** beside the Hard-Subber's subtitle file, and **📝 Edit them** after
+  Auto-Subtitles.
+
+### Faster and better sound and picture
+
+- **Video is decoded on the graphics card** in every tool when the computer
+  has one that works (NVIDIA, Intel, AMD, Apple), and on the processor when it
+  can't - automatically, job by job. Settings › Behaviour › "Decode video with"
+  chooses the method.
+- **Surround sound:** the Codec Cruncher, Format Converter, Audio Extractor and
+  the command line's `convert` keep 5.1 / 7.1 sound, or mix it down to stereo
+  with the dialogue kept clear, or Pro Logic II style. The Audio Converter's
+  "Stereo" keeps dialogue clear too, and it has a "Stereo - Pro Logic II".
+- **Keep AC-3, E-AC-3, DTS and TrueHD untouched:** copied as they are when the
+  format holds them, encoded otherwise. "Copy" now also copies DTS and TrueHD
+  into MKV.
+- HDR10 video put side by side or in a grid now stays HDR10.
+- **Video Collage:** up to 100 clips (was 25), grids up to 10 × 10, clips read
+  in the background, several clips moved or removed at once, and a gentler mix
+  for many soundtracks.
+- **Webcam Studio:** 1440p and 4K video sizes, 4K cameras recorded smoothly,
+  and a note when a USB 2 port holds a camera back.
+- **Text Blurrer:** leaves, grass and other scenery are offered as sure finds
+  much less often; real text is found just as well.
+
+### Drag and drop
+
+- A dropped file goes to the box made for it: subtitles on the Hard-Subber
+  fill its subtitle box, a picture fills a page's picture box, and sound
+  dropped once a video is loaded becomes the music (Music Ducker) or the new
+  audio (Audio Replacer).
+- Files dragged from some file managers (with spaces, accents or drive letters
+  in their names) open properly.
+
+### Languages
+
+- **Norsk bokmål, Dansk, Suomi, עברית (Hebrew, right to left) and Català**:
+  39 languages, and every new string is translated.
+
+### Fixes
+
+- Webcams, microphone recording and screen recording on Windows and X11 work
+  again (FFmpeg 9 had stopped accepting an option they used).
+- Encoding a film's 5.1 sound to Opus (MKV/WebM) failed in every tool; it works.
+- Very long commands (a big collage, many inputs) work on every system: the
+  filter graph goes to a file when Windows or Linux would refuse it.
+- The app no longer crashes when a background job lets go of a page's setting
+  or picture.
+- Start's recent tools list no longer breaks after a custom tab was used.
+
 ## 1.4.6
 
 Make your own tabs, something new in every tool, two new skins, two new

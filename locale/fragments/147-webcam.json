@@ -1,4 +1,0 @@
-{
-  "webcam.canvas.3840x2160": "3840 x 2160 (4K, landscape)",
-  "webcam.usb2_hint": "This camera is connected over USB 2, so it sends at most {size} here. If it can do more (such as 4K), plug it into a USB 3 port (often blue, or marked SS) with a USB 3 cable."
-}
