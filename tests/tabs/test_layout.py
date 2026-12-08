@@ -67,9 +67,11 @@ def _covered(ui, w: tk.Misc) -> str:
 
 def _laid_out_in(w: tk.Misc) -> tk.Misc:
     """The widget *w* is packed or gridded into (its parent unless placed with ``in_=``)."""
-    info = w.pack_info() if w.winfo_manager() == "pack" else w.grid_info()
-    holder = info.get("in")
-    return w.nametowidget(str(holder)) if holder else w.master
+    how = "pack" if w.winfo_manager() == "pack" else "grid"
+    info = str(w.tk.call(how, "info", str(w))).split()
+    holder = info[info.index("-in") + 1] if "-in" in info else ""
+    parent = w.master if w.master is not None else w
+    return w.nametowidget(holder) if holder else parent
 
 
 def _squashed(w: tk.Misc) -> bool:
