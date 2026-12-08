@@ -14,6 +14,7 @@ ColumnLayout {
     property string kind: ""            // "" = every kind
     property alias query: search.text
     property int viewHeight: 330
+    readonly property int columns: Math.max(2, Math.min(5, Math.floor(width / 190)))
     signal picked(string key)
     spacing: Ui.s3
     Layout.fillWidth: true
@@ -158,7 +159,7 @@ ColumnLayout {
                                     required property var modelData
                                     readonly property bool on: root.chosen === modelData.key
                                     visible: root.shows(modelData, sec.modelData)
-                                    width: Math.floor((sections.width - Ui.s2 * 4) / 5)
+                                    width: Math.floor((sections.width - Ui.s2 * (root.columns - 1)) / root.columns)
                                     height: 54
                                     radius: Ui.radiusSmall
                                     color: on ? Skin.c.accentSoft : hover.hovered ? Skin.c.cardHover : Skin.c.card
