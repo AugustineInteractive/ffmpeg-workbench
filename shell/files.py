@@ -10,11 +10,12 @@ import logging
 import os
 import tkinter as tk
 from collections.abc import Callable
-from tkinter import messagebox
+from tkinter import filedialog, messagebox
 from typing import Any
 
 from core import deps, settings
 from core.drop_route import from_uri
+from core.hardware import open_in_explorer, reveal_file
 from core.i18n import t
 from core.tools import Key, ToolId
 from tabs.kit import dialogs, drop_route
@@ -169,3 +170,28 @@ class FileOpener:
         paths = [from_uri(p) for p in paths]
         self._window.after(10, lambda: self.open(paths))
         return str(getattr(event, "action", "copy"))
+
+
+def open_output_folder(window: tk.Misc, page: tk.Misc | None) -> None:
+    """The current tool's output: the saved file selected in its folder, else its
+    folder, the default output folder, or one the person chooses."""
+    folder = ""
+    from core.outputs import saved_file
+
+    for attr in ("_out_var", "out_var", "out_path_var"):  # a tool's output box, usually
+        var = getattr(page, attr, None)
+        if isinstance(var, tk.StringVar):
+            value = var.get().strip()
+            saved = saved_file(value) if value else ""
+            if saved:  # what the tool saved, selected in its folder
+                reveal_file(saved)
+                return
+            candidate = value if os.path.isdir(value) else os.path.dirname(value)
+            if value and os.path.exists(candidate):
+                folder = candidate
+                break
+    folder = folder or settings.DEFAULT_OUTPUT_FOLDER.get()
+    if not folder or not os.path.exists(folder):
+        folder = filedialog.askdirectory(title=t("shell_app.choose_folder_to_open"), parent=window)
+    if folder and os.path.exists(folder):
+        open_in_explorer(folder)

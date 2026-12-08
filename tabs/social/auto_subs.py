@@ -499,6 +499,19 @@ class AutoSubsTab(BaseTab):
             body, t("auto_subs.generate_subtitles_2"), self._run, width=26
         )
         self.btn_render.pack(pady=px(8))
+        self._build_follow_ups(body)
+
+        self.console = self.make_console_block(body, height=8)
+        self.models.fill()
+        if not whisper.cli_path():
+            self.log_tagged(
+                self.console,
+                t("auto_subs.the_whisper_cli_engine_is_missing_from"),
+                "error",
+            )
+
+    def _build_follow_ups(self, body: tk.Frame) -> None:
+        """What to do with the subtitles made: burn them in, add them as a track, edit them."""
         after = tk.Frame(body)
         after.pack(pady=px(0, 6))
         self.burn_btn = tk.Button(
@@ -506,7 +519,7 @@ class AutoSubsTab(BaseTab):
             text=t("auto_subs.burn_into_the_video"),
             relief="flat",
             state="disabled",
-            command=self._burn,
+            command=partial(self._hand_over, ToolId.HARD_SUBBER),
         )
         self.burn_btn.pack(side="left", padx=px(6))
         self.mux_btn = tk.Button(
@@ -517,15 +530,14 @@ class AutoSubsTab(BaseTab):
             command=self._mux,
         )
         self.mux_btn.pack(side="left", padx=px(6))
-
-        self.console = self.make_console_block(body, height=8)
-        self.models.fill()
-        if not whisper.cli_path():
-            self.log_tagged(
-                self.console,
-                t("auto_subs.the_whisper_cli_engine_is_missing_from"),
-                "error",
-            )
+        self.edit_btn = tk.Button(
+            after,
+            text=t("auto_subs.edit_subtitles"),
+            relief="flat",
+            state="disabled",
+            command=partial(self._hand_over, ToolId.SUBTITLE_EDITOR),
+        )
+        self.edit_btn.pack(side="left", padx=px(6))
 
     def _fmt_changed(self) -> None:
         if self._fmt() == "words":
@@ -553,8 +565,8 @@ class AutoSubsTab(BaseTab):
         self.track_var.set(tracks[0] if tracks else "(no audio)")
         self.out_row.set(self._suggest())
         self._last_subs = None
-        self.burn_btn.config(state="disabled")
-        self.mux_btn.config(state="disabled")
+        for btn in (self.burn_btn, self.mux_btn, self.edit_btn):
+            btn.config(state="disabled")
 
     def _fmt(self) -> str:
         return next((k for k, v in FORMATS.items() if v == self.fmt_var.get()), "srt")
@@ -694,18 +706,19 @@ class AutoSubsTab(BaseTab):
             self._last_subs = outputs[0]
             self._last_lang = "en" if job.opts.translate else job.detected
             if outputs[0].endswith((".srt", ".vtt")):
-                self.burn_btn.config(state="normal")
-                self.mux_btn.config(state="normal")
+                for btn in (self.burn_btn, self.mux_btn, self.edit_btn):
+                    btn.config(state="normal")
             self.log_tagged(self.console, "Saved: " + ", ".join(outputs), "success")
         self.show_result(rc, outputs[0])
 
     # ── follow-ups ───────────────────────────────────────────────────────────
 
-    def _burn(self) -> None:
+    def _hand_over(self, tool: ToolId) -> None:
+        """The subtitles just made, and their video, to the Hard-Subber or the Subtitle Editor."""
         subs, src = self._last_subs, self.src_row.path
         if not subs or not os.path.isfile(subs):
             return
-        page = self.goto_tool(ToolId.HARD_SUBBER)
+        page = self.goto_tool(tool)
         if isinstance(page, TakesSubtitles):
             page.take_subtitles(src, subs)
 

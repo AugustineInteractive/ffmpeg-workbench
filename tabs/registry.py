@@ -74,6 +74,7 @@ PAGES: Final[Mapping[ToolId, LazyTab]] = {
     ToolId.HARD_SUBBER: _lazy("tabs.social.hard_subber", "HardSubberTab"),
     ToolId.AUTO_SUBTITLES: _lazy("tabs.social.auto_subs", "AutoSubsTab"),
     ToolId.SUBTITLE_CONVERTER: _lazy("tabs.social.subtitle_converter", "SubtitleConverterTab"),
+    ToolId.SUBTITLE_EDITOR: _lazy("tabs.social.subtitle_editor", "SubtitleEditorTab"),
     ToolId.ANIMATED_TITLES: _lazy("tabs.social.titles", "TitlesGeneratorTab"),
     ToolId.FRAME_EXTRACTOR: _lazy("tabs.social.frame_extractor", "FrameExtractorTab"),
     ToolId.CONTACT_SHEET: _lazy("tabs.social.contact_sheet", "ContactSheetTab"),

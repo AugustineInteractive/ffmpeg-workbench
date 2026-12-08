@@ -16,7 +16,7 @@ import platform
 import sys
 import tkinter as tk
 from collections.abc import Callable
-from tkinter import filedialog, messagebox, ttk
+from tkinter import messagebox, ttk
 
 from core import (
     APP_NAME,
@@ -32,7 +32,7 @@ from core import (
 )
 from core import scaling as _scaling
 from core.ffmpeg import version_of
-from core.hardware import open_in_explorer, reveal_file
+from core.hardware import open_in_explorer
 from core.i18n import t, t_or
 from core.paths import log_dir, resource_path
 from core.queue_manager import RenderQueueManager
@@ -40,7 +40,7 @@ from core.scaling import px
 from core.skins import UI_FONT, get_skin, load_skin_name, save_skin_name
 from core.tools import Key, ToolId
 from shell import chime, menus
-from shell.files import FileOpener
+from shell.files import FileOpener, open_output_folder
 from shell.pages import PageHost
 from shell.queue_watch import QueueWatch
 from shell.shortcuts import Shortcuts
@@ -52,7 +52,7 @@ from shell.wheel import WheelRouter
 from tabs import custom
 from tabs.custom import manage
 from tabs.kit import labels, tk_release
-from tabs.kit.contracts import ClosingAware, Previewing
+from tabs.kit.contracts import ClosingAware, GuardsUnsaved, Previewing
 from tabs.kit.crash import show_crash
 from tabs.kit.hotkey_names import shortcuts_help
 from tabs.kit.theme import apply_default_options, apply_skin, apply_ttk_styles
@@ -353,29 +353,7 @@ class App(tk.Tk):
 
     # ── Menu commands ─────────────────────────────────────────────────────────
     def _open_output_folder(self) -> None:
-        folder = ""
-        page = self.current()
-        from core.outputs import saved_file
-
-        for attr in ("_out_var", "out_var", "out_path_var"):  # a tool's output box, usually
-            var = getattr(page, attr, None)
-            if isinstance(var, tk.StringVar):
-                value = var.get().strip()
-                saved = saved_file(value) if value else ""
-                if saved:  # what the tool saved, selected in its folder
-                    reveal_file(saved)
-                    return
-                candidate = value if os.path.isdir(value) else os.path.dirname(value)
-                if value and os.path.exists(candidate):
-                    folder = candidate
-                    break
-        folder = folder or settings.DEFAULT_OUTPUT_FOLDER.get()
-        if not folder or not os.path.exists(folder):
-            folder = filedialog.askdirectory(
-                title=t("shell_app.choose_folder_to_open"), parent=self
-            )
-        if folder and os.path.exists(folder):
-            open_in_explorer(folder)
+        open_output_folder(self, self.current())
 
     def _global_keys(self) -> dict[str, Callable[[], object]]:
         """What the window-wide hotkeys do (core/hotkeys.py)."""
@@ -438,7 +416,9 @@ class App(tk.Tk):
 
     # ── Quitting ──────────────────────────────────────────────────────────────
     def quit_app(self) -> None:
-        """Ask before abandoning running jobs; never leave a program running."""
+        """Ask before abandoning running jobs or unsaved work; never leave a program running."""
+        if not all(p.may_close() for p in self.pages.built() if isinstance(p, GuardsUnsaved)):
+            return
         queue = RenderQueueManager.get_instance()
         busy = queue.active_tasks()
         if busy and not messagebox.askyesno(

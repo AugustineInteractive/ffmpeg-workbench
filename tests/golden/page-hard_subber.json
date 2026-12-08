@@ -418,6 +418,37 @@
              ""
             ],
             "width": 56
+           },
+           {
+            "activebackground": "#1C1C1C",
+            "activeforeground": "#FFFFFF",
+            "background": "#212121",
+            "binds": [
+             "<Button>",
+             "<Enter>",
+             "<Leave>"
+            ],
+            "borderwidth": 0,
+            "class": "Button",
+            "cursor": "hand2",
+            "disabledforeground": "#2C2C2C",
+            "font": "<ui> 10",
+            "foreground": "#E2E2E2",
+            "has_command": true,
+            "has_image": false,
+            "highlightthickness": 0,
+            "pack": {
+             "anchor": "center",
+             "expand": "0",
+             "fill": "none",
+             "ipadx": "0",
+             "ipady": "0",
+             "padx": "(6, 0)",
+             "pady": "0",
+             "side": "right"
+            },
+            "relief": "flat",
+            "text": "📝 Edit"
            }
           ],
           "class": "Frame",
@@ -434,6 +465,7 @@
           "pack_order": [
            0,
            1,
+           3,
            2
           ]
          },

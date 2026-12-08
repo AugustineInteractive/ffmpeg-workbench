@@ -7,8 +7,10 @@ copy of the file (tabs/social/hard_subber.py).
 
 from __future__ import annotations
 
+import contextlib
 import logging
 import os
+from dataclasses import dataclass
 from pathlib import Path
 
 from core import ass
@@ -55,24 +57,46 @@ POSITIONS = {
 }
 
 
+@dataclass(frozen=True, slots=True)
+class Decoded:
+    """A subtitle file's text, and how to write it back the same way."""
+
+    text: str
+    encoding: str  # a Python codec name
+    bom: bool = False
+
+
+def decode_subtitle_bytes(raw: bytes) -> Decoded:
+    """*raw* as text: a BOM's encoding, else UTF-8, else a best guess (charset
+    normaliser, when installed), else Windows-1252 (Latin-1 for bytes it lacks)."""
+    if raw.startswith(b"\xef\xbb\xbf"):
+        with contextlib.suppress(UnicodeDecodeError):
+            return Decoded(raw[3:].decode("utf-8"), "utf-8", True)
+    for bom, enc in ((b"\xff\xfe", "utf-16-le"), (b"\xfe\xff", "utf-16-be")):
+        if raw.startswith(bom):
+            with contextlib.suppress(UnicodeDecodeError):
+                return Decoded(raw[2:].decode(enc), enc, True)
+    if len(raw) >= 4 and raw[1] == 0 and raw[3] == 0 and raw[0] and raw[2]:
+        with contextlib.suppress(UnicodeDecodeError):
+            return Decoded(raw.decode("utf-16-le"), "utf-16-le")
+    with contextlib.suppress(UnicodeDecodeError):
+        return Decoded(raw.decode("utf-8"), "utf-8")
+    try:
+        guess = _guess_text(raw)
+    except (ImportError, UnicodeError, ValueError, LookupError):  # ImportError: not installed
+        logger.debug("decode_subtitle_bytes: best-effort step failed", exc_info=True)
+        guess = None
+    if guess is not None:
+        return Decoded(*guess)
+    try:
+        return Decoded(raw.decode("cp1252"), "cp1252")
+    except UnicodeDecodeError:
+        return Decoded(raw.decode("latin-1"), "latin-1")
+
+
 def to_utf8_copy(path: str, folder: str) -> str:
     """Copy a subtitle file into *folder* as UTF-8 with a safe name."""
-    raw = Path(path).read_bytes()
-    text = None
-    for enc in ("utf-8-sig", "utf-16") if raw[:2] in (b"\xff\xfe", b"\xfe\xff") else ("utf-8-sig",):
-        try:
-            text = raw.decode(enc)
-            break
-        except UnicodeDecodeError:
-            continue
-    if text is None:
-        try:
-            text = _guess_text(raw)
-        except (ImportError, UnicodeError, ValueError, LookupError):  # ImportError: not installed
-            logger.debug("to_utf8_copy: best-effort step failed", exc_info=True)
-            text = None
-    if text is None:
-        text = raw.decode("cp1252", errors="replace")
+    text = decode_subtitle_bytes(Path(path).read_bytes()).text
     ext = os.path.splitext(path)[1].lower() or ".srt"
     out = os.path.join(folder, f"subs{ext}")
     with open(out, "w", encoding="utf-8", newline="\n") as fh:
@@ -131,10 +155,11 @@ def shifted(burn: str, shift: float) -> str:
     return f"setpts=PTS{-shift:+.3f}/TB,{burn},setpts=PTS{shift:+.3f}/TB"
 
 
-def _guess_text(raw: bytes) -> str | None:
-    """*raw* decoded by charset_normalizer's best guess, if it is installed."""
+def _guess_text(raw: bytes) -> tuple[str, str] | None:
+    """*raw* decoded by charset_normalizer's best guess, and that guess's
+    encoding - if it is installed."""
     import importlib
 
     from_bytes = importlib.import_module("charset_normalizer").from_bytes  # optional
     best = from_bytes(raw).best()
-    return str(best) if best is not None else None
+    return (str(best), str(best.encoding)) if best is not None else None

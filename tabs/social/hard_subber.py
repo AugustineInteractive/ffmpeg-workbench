@@ -25,8 +25,10 @@ from core.i18n import Labels, t, t_or
 from core.ops.shared import RenderJob
 from core.ops.subtitles import MAX_SHIFT, POSITIONS, force_style, shifted, to_utf8_copy
 from core.scaling import px
+from core.tools import ToolId
 from tabs import common, framestep
-from tabs.base_tab import CLR, UI_FONT, BaseTab
+from tabs.base_tab import CLR, UI_FONT, BaseTab, add_tooltip
+from tabs.kit.contracts import TakesSubtitles
 from tabs.kit.tktyped import on_write
 from tabs.kit.widgets import ColourButton
 from tabs.widgets import FileRow, FramePreview, output_section, scroll_body
@@ -93,6 +95,7 @@ class HardSubberTab(BaseTab):
             on_change=lambda _p: self._subs_changed(),
         )
         self.sub_row.pack(fill="x", padx=px(20), pady=px(2))
+        self._build_edit_button()
         self._build_shift(body)
 
         pv = tk.Frame(body)
@@ -134,6 +137,15 @@ class HardSubberTab(BaseTab):
             command=lambda _v: self._schedule(),
         ).pack(side="left", padx=px(4))
         return body, r0, st
+
+    def _build_edit_button(self) -> None:
+        """ "📝 Edit" next to the subtitle file: it opens in the Subtitle Editor."""
+        edit = tk.Button(
+            self.sub_row, text=t("hard_subber.edit_subtitles"), relief="flat", cursor="hand2"
+        )
+        edit.configure(command=self._edit_subtitles)
+        edit.pack(side="right", padx=px(6, 0), before=self.sub_row.entry)
+        add_tooltip(edit, t("hard_subber.edit_subtitles_tip"))
 
     def _build_shift(self, body: tk.Frame) -> None:
         """Move the subtitles later or earlier (when they are out of step with the speech)."""
@@ -262,6 +274,22 @@ class HardSubberTab(BaseTab):
         self.preview.load(path, dur, float(self.pos_var.get()))
         if not self.out_row.path:
             self.out_row.set(self.suggest_output(path, "subbed"))
+        self._schedule()
+
+    def _edit_subtitles(self) -> None:
+        """The subtitle file, beside the video, to the Subtitle Editor."""
+        subs = self.sub_row.path
+        if not subs or not os.path.isfile(subs):
+            messagebox.showinfo(
+                t("tab.subtitle_editor"), t("hard_subber.choose_a_file_to_edit"), parent=self
+            )
+            return
+        page = self.goto_tool(ToolId.SUBTITLE_EDITOR)
+        if isinstance(page, TakesSubtitles):
+            page.take_subtitles(self.src_row.path, subs)
+
+    def on_show(self) -> None:
+        """Back from the Subtitle Editor: the preview shows the file as it is now."""
         self._schedule()
 
     def _subs_changed(self) -> None:
