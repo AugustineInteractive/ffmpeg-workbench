@@ -45,6 +45,9 @@ PAGES: dict[ToolId, PageSpec] = {
     ToolId.IMAGE_WATERMARK: _p(
         "social.image_watermark", "ImageWatermarkPage", "social/ImageWatermark.qml"
     ),
+    ToolId.CONTACT_SHEET: _p(
+        "social.contact_sheet", "ContactSheetPage", "social/ContactSheet.qml"
+    ),
 }
 
 
