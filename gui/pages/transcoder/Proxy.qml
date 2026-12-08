@@ -25,17 +25,16 @@ PageView {
         FormRow {
             label: qsTr("hard_subber.size_label")
             Choice { variable: page.vars.size_var; model: page.sizeChoices }
-            Check { text: qsTr("proxy.include_every_audio_track"); variable: page.vars.audio_var }
-            Item { Layout.fillWidth: true }
+            Check { text: qsTr("proxy.include_every_audio_track"); variable: page.vars.audio_var; Layout.fillWidth: true }
         }
-        Check { text: qsTr("proxy.burn_in"); variable: page.vars.burn_in_var }
-        Check { text: qsTr("proxy.skip_existing"); variable: page.vars.skip_var }
+        Check { text: qsTr("proxy.burn_in"); variable: page.vars.burn_in_var; Layout.fillWidth: true }
+        Check { text: qsTr("proxy.skip_existing"); variable: page.vars.skip_var; Layout.fillWidth: true }
     }
 
     Section {
         iconName: "folder-output"
         title: qsTr("common.output")
-        Radio { text: qsTr("proxy.same_name_in_a_proxy_folder_next"); variable: page.vars.place_var; value: "folder" }
+        Radio { text: qsTr("proxy.same_name_in_a_proxy_folder_next"); variable: page.vars.place_var; value: "folder"; Layout.fillWidth: true }
         RowLayout {
             spacing: Ui.s2
             Radio { text: qsTr("proxy.next_to_the_originals_with_the_suffix"); variable: page.vars.place_var; value: "suffix" }
