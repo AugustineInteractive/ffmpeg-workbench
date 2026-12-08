@@ -47,6 +47,9 @@ PAGES: dict[ToolId, PageSpec] = {
     ToolId.PRIVACY_BLUR: _p(
         "visuals.region_blur.page", "RegionBlurPage", "visuals/region_blur/RegionBlur.qml"
     ),
+    ToolId.TEXT_BLURRER: _p(
+        "visuals.text_blur.page", "TextBlurPage", "visuals/text_blur/TextBlur.qml"
+    ),
     ToolId.DEINTERLACE: _p("visuals.deinterlace", "DeinterlacePage", "visuals/Deinterlace.qml"),
 }
 
