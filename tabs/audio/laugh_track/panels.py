@@ -1,107 +1,21 @@
-"""Laugh Track Remover: its two engines' panels.  Each builds its box (the page
+"""Laugh Track Remover: its two engines' panels (where the AI separator is and how
+to install it: core/separator.py).  Each builds its box (the page
 shows one at a time), owns its settings and hands the page what it needs: the AI
 box the separator program and model, the FFmpeg box a core.ops.laugh_track.Cleanup."""
 
 from __future__ import annotations
 
-import glob
-import os
-import sys
 import tkinter as tk
 from collections.abc import Callable
 
-from core.hardware import detect_gpu, find_binary
+from core.hardware import detect_gpu
 from core.i18n import t
 from core.ops import laugh_track as lt
 from core.scaling import px
+from core.separator import find_separator, install_notes
 from tabs.base_tab import CLR, MONO_FONT, UI_FONT
 from tabs.kit.time_fields import RangePicker
 from tabs.kit.tktyped import linked_scrollbar
-
-#: an audio-separator.exe the person copied into the app's tabs/bin folder (only
-#: looked for: an installed app's folder can't be written to)
-_COPIED_EXE = os.path.join(
-    os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))),
-    "bin",
-    "audio-separator.exe",
-)
-
-
-def _install_notes() -> str:
-    """How to install the separator, for the graphics card this machine has."""
-    gpu_type = detect_gpu()
-    if gpu_type == "nvidia":
-        install_cmds = (
-            "1. Install the Nvidia CUDA version of PyTorch (Run in terminal):\n"
-            "   pip uninstall torch -y\n"
-            "   pip install torch torchvision torchaudio --index-url https://download.pytorch.org/whl/cu121\n\n"
-            "2. Install the AI separator tool:\n"
-            "   pip install audio-separator[gpu]"
-        )
-    elif gpu_type == "amd":
-        install_cmds = (
-            "1. Install the AMD DirectML version of PyTorch (Run in terminal):\n"
-            "   pip uninstall torch -y\n"
-            "   pip install torch-directml\n\n"
-            "2. Install the AI separator tool for AMD:\n"
-            "   pip install audio-separator[env]\n"
-            "   pip install onnxruntime-directml"
-        )
-    else:
-        install_cmds = (
-            "1. Install the standard CPU version of PyTorch (Run in terminal):\n"
-            "   pip uninstall torch -y\n"
-            "   pip install torch torchvision torchaudio\n\n"
-            "2. Install the AI separator tool:\n"
-            "   pip install audio-separator[cpu]"
-        )
-    return (
-        "To use this experimental AI engine, you must install the required packages:\n\n"
-        f"{install_cmds}\n\n"
-        "3. (Optional) For maximum stability, locate the generated 'audio-separator.exe'\n"
-        "   and copy it directly into this application's /bin/ folder."
-    )
-
-
-def find_separator() -> str | None:
-    """The audio-separator program: a copy in the app's folder, the app's own tools,
-    the PATH, then where pip puts scripts."""
-    if os.environ.get("CROSSFADER_NO_AI_TEST") == "1":  # development: act as if missing
-        return None
-    if os.path.exists(_COPIED_EXE):
-        return _COPIED_EXE
-    found = find_binary("audio-separator")
-    if found:
-        return found
-    search_dirs = [
-        os.path.join(os.path.dirname(sys.executable), "Scripts"),
-        os.path.join(os.path.dirname(sys.executable), "bin"),
-    ]
-    if os.name == "nt":  # pip --user and the Microsoft Store's Python
-        localappdata = os.environ.get("LOCALAPPDATA", "")
-        appdata = os.environ.get("APPDATA", "")
-        if localappdata:
-            search_dirs.extend(
-                glob.glob(
-                    os.path.join(
-                        localappdata,
-                        "Packages",
-                        "PythonSoftware*",
-                        "LocalCache",
-                        "local-packages",
-                        "Python3*",
-                        "Scripts",
-                    )
-                )
-            )
-        if appdata:
-            search_dirs.extend(glob.glob(os.path.join(appdata, "Python", "Python3*", "Scripts")))
-    exe_name = "audio-separator.exe" if os.name == "nt" else "audio-separator"
-    for d in search_dirs:
-        candidate = os.path.join(d, exe_name)
-        if os.path.exists(candidate):
-            return candidate
-    return None
 
 
 class AiEngine:
@@ -139,7 +53,7 @@ class AiEngine:
         ).pack(side="left", pady=px(5))
 
     def _build_instructions(self) -> None:
-        notes = _install_notes()
+        notes = install_notes(detect_gpu())
         holder = tk.Frame(self._instructions, bg=CLR.get("panel", "#222222"))
         holder.pack(anchor="w", pady=px(5))
         txt = tk.Text(
