@@ -58,3 +58,4 @@ tests/.media_cache/
 # worktrees link these to the main checkout
 /bin
 /libs
+/tests/.media_cache
