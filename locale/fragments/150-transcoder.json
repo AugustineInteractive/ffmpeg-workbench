@@ -8,5 +8,7 @@
   "tracks.move_down": "Move down",
   "tracks.pick_language": "Choose from the list",
   "presets.list_section": "Presets",
-  "presets.search": "Search presets"
+  "presets.search": "Search presets",
+  "automation.custom_not_here": "Custom tabs can't run on files in this window yet.",
+  "automation.not_here_yet": "{tool} isn't ready in this window yet."
 }
