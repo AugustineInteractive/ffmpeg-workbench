@@ -193,13 +193,11 @@ class WebcamStudioTab(BaseTab):
         self.state_lbl = tk.Label(bar, text="", fg=CLR["fgdim"], font=(UI_FONT, 9), anchor="w")
         self.state_lbl.pack(anchor="w", pady=px(2, 0))
         self.mode_var = tk.StringVar(value=MODES["editable"])
-        ttk.Combobox(
-            left,
-            textvariable=self.mode_var,
-            values=list(MODES.values()),
-            state="readonly",
-            width=40,
-        ).pack(anchor="w", pady=px(4, 0))
+        for label in MODES.values():  # the whole sentence shows (a drop-down cut it off)
+            tk.Radiobutton(
+                left, text=label, value=label, variable=self.mode_var, anchor="w",
+                justify="left", wraplength=px(420),
+            ).pack(anchor="w", fill="x", pady=px(2, 0))  # fmt: skip
 
     def _build_take_bar(self, left: tk.Frame) -> None:
         self.take_bar = tk.LabelFrame(

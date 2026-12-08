@@ -127,7 +127,7 @@ def _buttons_options(skin: Skin, k: _Colours) -> dict[str, object]:
         # Radiobutton
         "*Radiobutton.Background": k.c,
         "*Radiobutton.Foreground": k.fg,
-        "*Radiobutton.selectColor": k.acc,
+        "*Radiobutton.selectColor": k.pnl,  # (Tk 9 fills the whole circle with it: the dot must stand out)
         "*Radiobutton.activeBackground": k.c,
         "*Radiobutton.activeForeground": k.acc,
         "*Radiobutton.HighlightThickness": "0",
