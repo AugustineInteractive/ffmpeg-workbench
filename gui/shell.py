@@ -22,7 +22,7 @@ from core import logs, settings, ui
 from core.custom_tabs import is_custom
 from core.hardware import open_in_explorer, reveal_file
 from core.i18n import t, t_or
-from core.tools import SPECS, Key, ToolId, parse
+from core.tools import SPECS, Key, ToolId
 from gui import registry
 from gui.kit import dialogs, my_presets, reorder
 from gui.kit.page import Page, _local_path
