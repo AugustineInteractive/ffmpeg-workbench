@@ -7,7 +7,7 @@ no sound"), kept for good in ``my_presets.json`` in the settings folder, in
 the order the person put them (the first is the one a tool starts with when
 a person asks for it).  A *job file* is the same settings plus the files to
 work on and where the result goes, in a file of its own: it can be opened
-again in the app or run from the command line (``--job file.json``).
+again in the app or run from the command line (``--job file.ffwjob``).
 
 Both store a tool's settings the way the All-in-One Builder does (every
 setting of the page by name, plus any extra state a tool keeps elsewhere),
