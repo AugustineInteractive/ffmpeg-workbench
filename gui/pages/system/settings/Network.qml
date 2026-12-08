@@ -104,7 +104,7 @@ ColumnLayout {
             columnSpacing: Ui.s2
             rowSpacing: Ui.s2
             Label { text: qsTr("mixer.track_type_col") }
-            Choice { variable: root.v["network.proxy_scheme"]; model: root.part ? root.part.schemes() : []; implicitWidth: 130 }
+            Choice { variable: root.v["network.proxy_scheme"]; model: root.part ? root.part.schemes() : [] }
             Label { text: qsTr("advanced_settings.address") }
             Field { variable: root.v["network.proxy_host"]; Layout.fillWidth: true; mono: true }
             Label { text: qsTr("advanced_settings.port") }
@@ -175,7 +175,7 @@ ColumnLayout {
         RowLayout {
             spacing: Ui.s3
             Label { text: qsTr("advanced_settings.internet_protocol") }
-            Choice { variable: root.v["network.ip_version"]; model: root.part ? root.part.suggestions("network.ip_version") : []; implicitWidth: 110 }
+            Choice { variable: root.v["network.ip_version"]; model: root.part ? root.part.suggestions("network.ip_version") : [] }
             Check { text: qsTr("advanced_settings.allow_plain_unencrypted_http"); variable: root.v["network.allow_http"] }
         }
     }

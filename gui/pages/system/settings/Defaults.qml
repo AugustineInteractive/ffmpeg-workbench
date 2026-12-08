@@ -22,12 +22,12 @@ ColumnLayout {
         FormRow {
             label: qsTr("settings.default_preset_label")
             labelWidth: 240
-            Choice { variable: root.part.encoding.default_preset; model: root.part.presets; implicitWidth: 180 }
+            Choice { variable: root.part.encoding.default_preset; model: root.part.presets }
         }
         FormRow {
             label: qsTr("settings.default_audio_label")
             labelWidth: 240
-            Choice { variable: root.part.encoding.default_audio_bitrate; model: root.part.audioRates; implicitWidth: 180 }
+            Choice { variable: root.part.encoding.default_audio_bitrate; model: root.part.audioRates }
         }
     }
 

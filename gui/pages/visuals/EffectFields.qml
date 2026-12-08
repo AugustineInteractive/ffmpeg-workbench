@@ -34,6 +34,8 @@ ColumnLayout {
                     Loader {
                         Layout.fillWidth: row.modelData.kind === "text" && row.modelData.wide
                             || row.modelData.kind === "combo"
+                        // a drop-down's room for its longest choice (a Loader doesn't pass it on)
+                        Layout.minimumWidth: item && item.need !== undefined ? item.need : 0
                         sourceComponent: ({
                             spin: spin, time: time, text: text, combo: combo,
                             colour: colour, radio: radio

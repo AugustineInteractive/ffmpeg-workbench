@@ -66,14 +66,14 @@ PageView {
         FormRow {
             labelWidth: 140
             label: qsTr("intro_maker.colours")
-            Choice { variable: page.vars.colours_var; model: page.lists.colours; implicitWidth: 110 }
+            Choice { variable: page.vars.colours_var; model: page.lists.colours }
             Label { text: qsTr("gif_maker.dither_label"); Layout.leftMargin: Ui.s4 }
             Choice { variable: page.vars.dither_var; model: page.ditherChoices; Layout.fillWidth: true }
         }
         FormRow {
             labelWidth: 140
             label: qsTr("gif_maker.loop")
-            Choice { variable: page.vars.loop_var; model: page.lists.loops; implicitWidth: 130 }
+            Choice { variable: page.vars.loop_var; model: page.lists.loops }
             Label { text: qsTr("gif_maker.max_size_mb_optional"); Layout.leftMargin: Ui.s4 }
             Field { variable: page.vars.limit_var; implicitWidth: 80; mono: true }
             Item { Layout.fillWidth: true }
@@ -91,7 +91,7 @@ PageView {
         FormRow {
             labelWidth: 140
             label: qsTr("gif_maker.speed")
-            Choice { variable: page.vars.speed_var; model: page.lists.speeds; implicitWidth: 110 }
+            Choice { variable: page.vars.speed_var; model: page.lists.speeds }
             Check { text: qsTr("gif_maker.boomerang"); variable: page.vars.boomerang_var; Layout.leftMargin: Ui.s4 }
             Item { Layout.fillWidth: true }
         }

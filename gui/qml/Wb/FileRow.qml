@@ -31,8 +31,7 @@ Item {
                 visible: root.label !== ""
                 Layout.preferredWidth: root.labelWidth
                 font.weight: Font.DemiBold
-                elide: Text.ElideRight
-                wrapMode: Text.NoWrap
+                wrapMode: Text.Wrap
             }
             Rectangle {
                 id: well
@@ -62,6 +61,7 @@ Item {
                         selectByMouse: true
                         verticalAlignment: TextInput.AlignVCenter
                         Text {
+                            objectName: "placeholder"
                             anchors.fill: parent
                             text: root.placeholder
                             color: Skin.c.textDim

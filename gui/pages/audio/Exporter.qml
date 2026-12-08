@@ -37,7 +37,7 @@ PageView {
         title: qsTr("exporter.section.format")
         FormRow {
             label: qsTr("exporter.format_label"); labelWidth: root.labelW
-            Choice { variable: root.v ? root.v.format : null; model: root.l ? root.l.formats : []; implicitWidth: 200 }
+            Choice { variable: root.v ? root.v.format : null; model: root.l ? root.l.formats : [] }
             Hint { text: root.view ? root.view.note : ""; font.italic: true; Layout.fillWidth: true }
         }
     }
@@ -59,7 +59,7 @@ PageView {
             enabled: !root.bySize
             opacity: enabled ? 1 : 0.5
             label: qsTr("exporter.bitrate_label"); labelWidth: root.labelW
-            Choice { variable: root.v ? root.v.bitrate : null; model: root.view ? root.view.bitrates : []; implicitWidth: 120 }
+            Choice { variable: root.v ? root.v.bitrate : null; model: root.view ? root.view.bitrates : [] }
             Item { Layout.fillWidth: true }
         }
         FormRow {
@@ -77,7 +77,7 @@ PageView {
         FormRow {
             visible: !root.lossy && root.view && root.view.depths.length > 0
             label: qsTr("exporter.bit_depth"); labelWidth: root.labelW
-            Choice { variable: root.v ? root.v.depth : null; model: root.view ? root.view.depths : []; implicitWidth: 140 }
+            Choice { variable: root.v ? root.v.depth : null; model: root.view ? root.view.depths : [] }
             Item { Layout.fillWidth: true }
         }
         FormRow {
@@ -102,12 +102,12 @@ PageView {
             RowLayout {
                 spacing: Ui.s2
                 Label { text: qsTr("exporter.sample_rate") }
-                Choice { variable: root.v ? root.v.rate : null; model: root.l ? root.l.rates : []; implicitWidth: 140 }
+                Choice { variable: root.v ? root.v.rate : null; model: root.l ? root.l.rates : [] }
             }
             RowLayout {
                 spacing: Ui.s2
                 Label { text: qsTr("exporter.channels") }
-                Choice { variable: root.v ? root.v.channels : null; model: root.l ? root.l.channels : []; implicitWidth: 260 }
+                Choice { variable: root.v ? root.v.channels : null; model: root.l ? root.l.channels : [] }
             }
         }
     }
@@ -164,7 +164,7 @@ PageView {
         }
         FormRow {
             label: qsTr("exporter.normalize"); labelWidth: root.labelW
-            Choice { variable: root.v ? root.v.norm : null; model: root.l ? root.l.norms : []; implicitWidth: 240 }
+            Choice { variable: root.v ? root.v.norm : null; model: root.l ? root.l.norms : [] }
             Item { Layout.fillWidth: true }
         }
         RowLayout {
@@ -196,7 +196,7 @@ PageView {
             opacity: enabled ? 1 : 0.5
             Check { text: qsTr("exporter.target_max_size"); variable: root.v ? root.v.limitOn : null }
             Field { variable: root.v ? root.v.size : null; mono: true; implicitWidth: 90; enabled: root.bySize }
-            Choice { variable: root.v ? root.v.unit : null; model: root.l ? root.l.units : []; implicitWidth: 90; enabled: root.bySize }
+            Choice { variable: root.v ? root.v.unit : null; model: root.l ? root.l.units : []; enabled: root.bySize }
             Hint { text: qsTr("exporter.auto_calc_hint"); Layout.fillWidth: true }
         }
     }

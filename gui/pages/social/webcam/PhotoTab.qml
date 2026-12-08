@@ -16,7 +16,7 @@ ColumnLayout {
     Slider { Layout.fillWidth: true; label: qsTr("webcam.quality"); variable: root.ph.vars.quality; from: 60; to: 100; step: 1 }
     FormRow {
         label: qsTr("webcam.timer")
-        Choice { implicitWidth: 90; variable: root.ph.vars.timer; model: root.ph.timerChoices }
+        Choice { variable: root.ph.vars.timer; model: root.ph.timerChoices }
     }
     Slider { Layout.fillWidth: true; label: qsTr("webcam.burst"); variable: root.ph.vars.burst; from: 1; to: 10; step: 1 }
     Check { text: qsTr("webcam.strip_photo"); variable: root.ph.vars.strip }

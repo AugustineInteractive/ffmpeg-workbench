@@ -56,7 +56,7 @@ PageView {
             labelWidth: 150
             Choice { variable: page.vars._model_var; model: page.modelChoices; Layout.fillWidth: true }
             Label { text: qsTr("karaoke.language") }
-            Choice { variable: page.vars._lang_var; model: page.langChoices; implicitWidth: 160 }
+            Choice { variable: page.vars._lang_var; model: page.langChoices }
         }
         RowLayout {
             Layout.fillWidth: true
@@ -82,13 +82,13 @@ PageView {
                 spacing: Ui.s2
                 Label { text: qsTr("karaoke.unsung_colour_label") }
                 Rectangle { width: 18; height: 18; radius: 9; color: page.swatch(page.vars._col_unsung.value); border.color: Skin.c.lineStrong }
-                Choice { variable: page.vars._col_unsung; model: page.colourChoices; implicitWidth: 130 }
+                Choice { variable: page.vars._col_unsung; model: page.colourChoices }
             }
             RowLayout {
                 spacing: Ui.s2
                 Label { text: qsTr("karaoke.fill_colour_label") }
                 Rectangle { width: 18; height: 18; radius: 9; color: page.swatch(page.vars._col_sung.value); border.color: Skin.c.lineStrong }
-                Choice { variable: page.vars._col_sung; model: page.colourChoices; implicitWidth: 130 }
+                Choice { variable: page.vars._col_sung; model: page.colourChoices }
             }
         }
         Check { text: qsTr("karaoke.remove_vocals_checkbox"); variable: page.vars._rm_vocals; Layout.fillWidth: true }

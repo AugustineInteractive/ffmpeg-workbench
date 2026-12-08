@@ -29,7 +29,7 @@ PageView {
         Flow {
             Layout.fillWidth: true
             spacing: Ui.s3
-            Choice { variable: page.vars.font_var; model: page.fontChoices; implicitWidth: 200 }
+            Choice { variable: page.vars.font_var; model: page.fontChoices }
             ColourButton { colour: page.parts.col_btn }
             Check { text: qsTr("watermark.bold"); variable: page.vars.bold_var; height: Ui.control }
             Check { text: qsTr("watermark.italic"); variable: page.vars.italic_var; height: Ui.control }
@@ -51,7 +51,7 @@ PageView {
         Flow {
             Layout.fillWidth: true
             spacing: Ui.s3
-            Choice { variable: page.vars.place_var; model: page.placeChoices; implicitWidth: 280 }
+            Choice { variable: page.vars.place_var; model: page.placeChoices }
             Row {
                 spacing: Ui.s2
                 Label { text: qsTr("watermark.angle_2"); anchors.verticalCenter: parent.verticalCenter }

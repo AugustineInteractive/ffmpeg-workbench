@@ -94,8 +94,8 @@ PageView {
                 Layout.fillWidth: true
                 spacing: Ui.s2
                 Label { text: qsTr("timeline.picture"); dim: true }
-                Choice { variable: page.vars.size_var; model: page.sizeChoices; implicitWidth: 140 }
-                Choice { variable: page.vars.fps_var; model: page.rateChoices; implicitWidth: 90 }
+                Choice { variable: page.vars.size_var; model: page.sizeChoices }
+                Choice { variable: page.vars.fps_var; model: page.rateChoices }
                 Label { text: "fps"; dim: true }
                 Item { Layout.fillWidth: true }
                 Icon { name: "clapperboard"; size: 14; color: Skin.c.textDim }

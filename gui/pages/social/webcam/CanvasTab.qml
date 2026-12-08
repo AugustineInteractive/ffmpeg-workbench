@@ -14,7 +14,7 @@ ColumnLayout {
     }
     FormRow {
         label: qsTr("webcam.fps")
-        Choice { implicitWidth: 100; variable: root.page.vars.fps_var; model: root.page.choices.fps }
+        Choice { variable: root.page.vars.fps_var; model: root.page.choices.fps }
     }
     Hint { Layout.fillWidth: true; text: qsTr("webcam.canvas_hint") }
 }

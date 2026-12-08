@@ -36,7 +36,7 @@ PageView {
             Layout.fillWidth: true
             spacing: Ui.s2
             Label { text: qsTr("beat_sync.cut_every") }
-            Choice { variable: page.vars.every_var; model: page.everyChoices; implicitWidth: 90 }
+            Choice { variable: page.vars.every_var; model: page.everyChoices }
             Label { text: qsTr("beat_sync.beats_word") }
             Item { Layout.fillWidth: true }
             Button { iconName: "save"; text: qsTr("beat_sync.save_beat_times"); onClicked: page.act("save") }

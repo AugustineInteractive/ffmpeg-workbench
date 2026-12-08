@@ -25,7 +25,7 @@ PageView {
         }
         FormRow {
             label: qsTr("screen_recorder.container")
-            Choice { variable: page.vars.container_var; model: page.containerChoices; implicitWidth: 140 }
+            Choice { variable: page.vars.container_var; model: page.containerChoices }
             Hint { text: qsTr("codec.auto_the_usual_one_for_the_codec"); Layout.fillWidth: true }
         }
     }

@@ -93,10 +93,10 @@ PageView {
             Label { text: qsTr("gif_maker.duration_label"); height: Ui.control; wrapMode: Text.NoWrap }
             Field { variable: page.vars.trans_dur_var; implicitWidth: 70; mono: true }
             Label { text: qsTr("crossfader.video_type"); height: Ui.control; wrapMode: Text.NoWrap; leftPadding: Ui.s3 }
-            Choice { variable: page.vars.trans_type_var; model: page.transitionChoices; implicitWidth: 170 }
+            Choice { variable: page.vars.trans_type_var; model: page.transitionChoices }
             Button { iconName: "dices"; text: qsTr("common.surprise_me"); onClicked: page.act("surprise") }
             Label { text: qsTr("crossfader.audio_curve"); height: Ui.control; wrapMode: Text.NoWrap; leftPadding: Ui.s3 }
-            Choice { variable: page.vars.audio_curve_var; model: page.curveChoices; implicitWidth: 100 }
+            Choice { variable: page.vars.audio_curve_var; model: page.curveChoices }
         }
         Check { text: qsTr("crossfader.use_different_transition_for_each_clip_pair"); variable: page.vars.per_clip_trans }
         FormRow {

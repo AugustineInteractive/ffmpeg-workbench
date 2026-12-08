@@ -156,7 +156,7 @@ PageView {
                     spacing: Ui.s2
                     Choice { variable: root.sound.vars.codec; model: root.sound.lists.codecs; Layout.fillWidth: true }
                     Label { text: qsTr("webm_maker.bitrate") }
-                    Choice { variable: root.sound.vars.bitrate; model: root.sound.lists.bitrates; implicitWidth: 100; enabled: !soundBox.silent }
+                    Choice { variable: root.sound.vars.bitrate; model: root.sound.lists.bitrates; enabled: !soundBox.silent }
                 }
             }
         }

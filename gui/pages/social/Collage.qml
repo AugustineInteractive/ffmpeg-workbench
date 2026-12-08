@@ -18,7 +18,7 @@ PageView {
         Flow {
             Layout.fillWidth: true
             spacing: Ui.s3
-            Choice { variable: root.layoutBox.choice; model: root.layoutBox.choices; implicitWidth: 340 }
+            Choice { variable: root.layoutBox.choice; model: root.layoutBox.choices }
             Radio { text: qsTr("collage.show_whole_clips_bars_where_shapes_differ"); variable: root.layoutBox.fit; value: "fit"; height: Ui.control }
             Radio { text: qsTr("collage.fill_each_space_crop_the_edges"); variable: root.layoutBox.fit; value: "fill"; height: Ui.control }
         }
@@ -118,7 +118,7 @@ PageView {
             label: qsTr("collage.grid_padding_label")
             Field { variable: page.vars._pad_var; implicitWidth: 60; mono: true }
             Label { text: qsTr("collage.px_background") }
-            Choice { variable: page.vars._bg_colour; model: page.lists.backgrounds; implicitWidth: 140 }
+            Choice { variable: page.vars._bg_colour; model: page.lists.backgrounds }
             Item { Layout.fillWidth: true }
         }
         FormRow {

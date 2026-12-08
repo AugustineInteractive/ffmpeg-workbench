@@ -1,5 +1,6 @@
 import QtQuick
 import QtQuick.Controls.Basic as B
+import QtQuick.Layouts
 import WbCore
 
 // A drop-down bound to a Var.  model: a list of strings (the Var holds the text
@@ -11,7 +12,9 @@ B.ComboBox {
     textRole: _objects ? "text" : ""
     valueRole: _objects ? "value" : ""
     implicitHeight: Ui.control
-    implicitWidth: Math.max(160, Math.min(460, _widest + leftPadding + rightPadding + Ui.s3 + indicator.width + Ui.s2 + 30))
+    readonly property real need: Math.max(120, Math.min(560, _widest + 84))
+    implicitWidth: Math.max(160, need)
+    Layout.minimumWidth: need
     property real _widest: 0
     font.pixelSize: Ui.text
     hoverEnabled: true

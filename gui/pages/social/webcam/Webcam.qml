@@ -71,7 +71,7 @@ PageView {
                 Row {
                     spacing: Ui.s2
                     Label { height: Ui.control; text: qsTr("webcam.count_down") }
-                    Choice { implicitWidth: 80; variable: page.parts.record_timer.vars.countdown_var; model: page.parts.record_timer.countdownChoices }
+                    Choice { variable: page.parts.record_timer.vars.countdown_var; model: page.parts.record_timer.countdownChoices }
                     Label { height: Ui.control; text: "s"; dim: true }
                 }
                 Row {

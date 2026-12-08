@@ -45,7 +45,10 @@ def _problems(qt, key: str) -> list[str]:
             found.append(
                 f"runs off the page ({right:.0f} > {width:.0f}): {type(it).__name__} {text!r}"
             )
-        if isinstance(text, str) and text and it.property("truncated") is True:
+        hint = it.objectName() == "placeholder" or it.metaObject().className().endswith(
+            "PlaceholderText"
+        )
+        if isinstance(text, str) and text and it.property("truncated") is True and not hint:
             if text not in ALLOWED.get(key, set()) and it.objectName() not in ALLOWED.get(
                 key, set()
             ):

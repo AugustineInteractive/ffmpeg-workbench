@@ -99,7 +99,7 @@ PageView {
                 Layout.fillWidth: true
                 spacing: Ui.s2
                 Field { variable: root.cv.dur_var; implicitWidth: 80; mono: true }
-                Choice { variable: root.cv.fps_var; model: root.ch.rates; implicitWidth: 90 }
+                Choice { variable: root.cv.fps_var; model: root.ch.rates }
                 Label { text: "fps"; height: Ui.control; dim: true }
             }
             Label { text: qsTr("hard_subber.size_label") }

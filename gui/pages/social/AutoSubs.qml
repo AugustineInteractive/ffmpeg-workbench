@@ -94,7 +94,7 @@ PageView {
                 Flow {
                     Layout.fillWidth: true
                     spacing: Ui.s3
-                    Choice { variable: page.parts.words.styleVars.word_pos_var; model: page.parts.words.choices.positions; implicitWidth: 140 }
+                    Choice { variable: page.parts.words.styleVars.word_pos_var; model: page.parts.words.choices.positions }
                     Slider { label: qsTr("auto_subs.words_per_caption"); variable: page.parts.words.styleVars.word_count_var; from: 1; to: 6; step: 1; width: 220 }
                     Check { text: qsTr("auto_subs.all_caps"); variable: page.parts.words.styleVars.word_caps_var; height: Ui.control }
                 }

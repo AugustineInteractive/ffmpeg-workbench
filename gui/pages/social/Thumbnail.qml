@@ -137,8 +137,8 @@ PageView {
                 Layout.fillWidth: true
                 spacing: Ui.s3
                 Row { spacing: Ui.s2; Label { text: qsTr("thumbnail.text_size_label"); anchors.verticalCenter: parent.verticalCenter } Field { variable: root.caption.vars.size; implicitWidth: 70; mono: true } }
-                Row { spacing: Ui.s2; Label { text: qsTr("thumbnail.text_color_label"); anchors.verticalCenter: parent.verticalCenter } Choice { variable: root.caption.vars.colour; model: root.caption.lists.colours; implicitWidth: 130 } }
-                Row { spacing: Ui.s2; Label { text: qsTr("thumbnail.text_position_label"); anchors.verticalCenter: parent.verticalCenter } Choice { variable: root.caption.vars.place; model: root.caption.lists.places; implicitWidth: 150 } }
+                Row { spacing: Ui.s2; Label { text: qsTr("thumbnail.text_color_label"); anchors.verticalCenter: parent.verticalCenter } Choice { variable: root.caption.vars.colour; model: root.caption.lists.colours } }
+                Row { spacing: Ui.s2; Label { text: qsTr("thumbnail.text_position_label"); anchors.verticalCenter: parent.verticalCenter } Choice { variable: root.caption.vars.place; model: root.caption.lists.places } }
                 Check { text: qsTr("thumbnail.stroke_checkbox"); variable: root.caption.vars.outline }
             }
         }

@@ -89,12 +89,12 @@ PageView {
         title: qsTr("tts.voice_section")
         FormRow {
             label: qsTr("tts.voice_label"); labelWidth: 130
-            Choice { variable: root.vv ? root.vv.name : null; model: root.vp ? root.vp.names : []; implicitWidth: 260 }
+            Choice { variable: root.vv ? root.vv.name : null; model: root.vp ? root.vp.names : [] }
             Hint { text: root.vp ? root.vp.description : ""; Layout.fillWidth: true }
         }
         FormRow {
             label: qsTr("common.preset"); labelWidth: 130
-            Choice { variable: root.vv ? root.vv.preset : null; model: root.vp ? root.vp.presets : []; implicitWidth: 260 }
+            Choice { variable: root.vv ? root.vv.preset : null; model: root.vp ? root.vp.presets : [] }
             Hint { text: qsTr("tts.quick_style_presets_apply_rate_pitch_volume_toge"); Layout.fillWidth: true }
         }
         GridLayout {
@@ -120,7 +120,7 @@ PageView {
             label: qsTr("tts.audio_format_label"); labelWidth: 130
             enabled: !root.onVideo
             opacity: enabled ? 1 : 0.5
-            Choice { variable: root.w ? root.w.format : null; model: root.wl ? root.wl.formats : []; implicitWidth: 200 }
+            Choice { variable: root.w ? root.w.format : null; model: root.wl ? root.wl.formats : [] }
             Item { Layout.fillWidth: true }
         }
         OutputRow { box: page.parts.out_row; labelWidth: 130 }
@@ -158,7 +158,7 @@ PageView {
         }
         FormRow {
             label: qsTr("tts.video_output"); labelWidth: 130
-            Choice { variable: root.w ? root.w.videoOut : null; model: root.wl ? root.wl.videoOuts : []; implicitWidth: 340 }
+            Choice { variable: root.w ? root.w.videoOut : null; model: root.wl ? root.wl.videoOuts : [] }
             Item { Layout.fillWidth: true }
         }
     }
@@ -198,8 +198,9 @@ PageView {
                 onClicked: root.player.playing ? root.player.stop() : root.player.play()
             }
             Text { text: root.player ? root.player.clock : ""; color: Skin.c.accent; font.family: Ui.mono; font.pixelSize: Ui.text }
-            Hint { text: root.player ? root.player.fileName : ""; Layout.fillWidth: true; elide: Text.ElideMiddle; wrapMode: Text.NoWrap }
+            Item { Layout.fillWidth: true }
         }
+        Hint { text: root.player ? root.player.fileName : ""; Layout.fillWidth: true; wrapMode: Text.WrapAnywhere }
         Label {
             visible: text !== ""
             text: root.status ? root.status.text : ""

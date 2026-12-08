@@ -22,7 +22,7 @@ ColumnLayout {
         visible: root.src.kindCode === "camera"
         label: qsTr("webcam.camera_size")
         Choice { variable: root.src.vars.size; model: root.src.sizeChoices }
-        Choice { implicitWidth: 90; variable: root.src.vars.fps; model: root.src.fpsChoices }
+        Choice { variable: root.src.vars.fps; model: root.src.fpsChoices }
     }
     Hint {
         Layout.fillWidth: true

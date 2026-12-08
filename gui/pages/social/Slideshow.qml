@@ -219,7 +219,7 @@ PageView {
             labelWidth: 150
             Choice { variable: root.show.vars.size; model: root.show.lists.sizes }
             Label { text: "FPS" }
-            Choice { variable: root.show.vars.fps; model: root.show.lists.fps; implicitWidth: 90 }
+            Choice { variable: root.show.vars.fps; model: root.show.lists.fps }
             Item { Layout.fillWidth: true }
         }
         Check { text: qsTr("slideshow.fade_in_and_out"); variable: root.show.vars.fadeEnds; Layout.fillWidth: true }

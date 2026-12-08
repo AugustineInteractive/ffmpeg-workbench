@@ -28,7 +28,7 @@ PageView {
                     Label { text: qsTr("side_by_side.label"); height: Ui.control; wrapMode: Text.NoWrap; dim: true }
                     Field { variable: clip.modelData.label; implicitWidth: 140 }
                     Label { text: qsTr("common.speed"); height: Ui.control; wrapMode: Text.NoWrap; dim: true; leftPadding: Ui.s2 }
-                    Choice { variable: clip.modelData.speed; model: page.speedChoices; implicitWidth: 100 }
+                    Choice { variable: clip.modelData.speed; model: page.speedChoices }
                     Label { text: qsTr("side_by_side.from"); height: Ui.control; wrapMode: Text.NoWrap; dim: true; leftPadding: Ui.s2 }
                     MomentField { moment: clip.modelData.start }
                 }

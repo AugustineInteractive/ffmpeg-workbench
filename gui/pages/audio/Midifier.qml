@@ -80,7 +80,7 @@ PageView {
         FormRow {
             label: qsTr("midifier.midi_program")
             labelWidth: 200
-            Choice { variable: root.o ? root.o.program : null; model: page.parts.options.programs; implicitWidth: 300 }
+            Choice { variable: root.o ? root.o.program : null; model: page.parts.options.programs }
         }
         FormRow {
             label: qsTr("midifier.gain_label")
@@ -91,7 +91,7 @@ PageView {
         FormRow {
             label: qsTr("midifier.sample_rate")
             labelWidth: 200
-            Choice { variable: root.o ? root.o.rate : null; model: ["22050", "44100", "48000"]; implicitWidth: 120 }
+            Choice { variable: root.o ? root.o.rate : null; model: ["22050", "44100", "48000"] }
             Hint { text: "Hz" }
         }
         FormRow {

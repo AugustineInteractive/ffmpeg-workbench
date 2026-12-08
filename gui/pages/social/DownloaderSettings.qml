@@ -187,7 +187,7 @@ Section {
                             RowLayout {
                                 spacing: Ui.s2
                                 Label { text: qsTr("common.format") }
-                                Choice { variable: root.pg.subs.v.format; model: ["srt", "vtt", "ass"]; implicitWidth: 110 }
+                                Choice { variable: root.pg.subs.v.format; model: ["srt", "vtt", "ass"] }
                             }
                             Flow {
                                 Layout.fillWidth: true

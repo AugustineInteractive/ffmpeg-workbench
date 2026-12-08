@@ -47,7 +47,7 @@ B.ScrollView {
                         font.pixelSize: Ui.title
                         font.weight: Font.Bold
                         Layout.fillWidth: true
-                        elide: Text.ElideRight
+                        wrapMode: Text.Wrap
                     }
                     Hint { text: root.subtitle; visible: text !== ""; Layout.fillWidth: true; font.pixelSize: Ui.text }
                 }

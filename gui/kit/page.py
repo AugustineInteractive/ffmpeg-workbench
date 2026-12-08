@@ -266,11 +266,14 @@ class FileBox(QObject):
         if self._on_change is not None:
             self._on_change(path)
         if self._describe and filekinds.kind_of(path) in ("video", "audio"):
-            tasks.submit(
-                lambda: _describe(path),
-                on_done=lambda text: self._described(path, text),
-                name="describe file",
-            )
+            try:
+                tasks.submit(
+                    lambda: _describe(path),
+                    on_done=lambda text: self._described(path, text),
+                    name="describe file",
+                )
+            except RuntimeError:  # the app is closing: nobody will read it
+                logger.debug("describe %s: too late", path)
 
     def _described(self, path: str, text: str) -> None:
         if path == self.path and text != self._info:
@@ -459,9 +462,16 @@ class Page(QObject):
         return None
 
     def stop_preview(self) -> None:
+        """Stop what this page is playing: a player it started, and its previews."""
         player, self.preview_proc = self.preview_proc, None
         if player is not None:
             proc.kill_tree(player)
+        from gui.kit.compare import Compare
+        from gui.kit.preview import Preview
+
+        for part in list(vars(self).values()):
+            if isinstance(part, (Preview, Compare)) and part.playing:
+                part.stop()
 
     def on_app_closing(self) -> None:
         """Finish anything that must not be cut off when the app quits (override)."""

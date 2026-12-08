@@ -187,9 +187,9 @@ ColumnLayout {
                                             color: Skin.c.text
                                             font.pixelSize: Ui.textSmall + 1
                                             font.weight: card.on ? Font.DemiBold : Font.Normal
-                                            wrapMode: Text.Wrap
-                                            maximumLineCount: 2
-                                            elide: Text.ElideRight
+                                            // a long word ("Bewegungsunschärfe") breaks rather than being cut
+                                            wrapMode: Text.WrapAtWordBoundaryOrAnywhere
+                                            maximumLineCount: 3
                                         }
                                     }
                                     HoverHandler { id: hover; cursorShape: Qt.PointingHandCursor }

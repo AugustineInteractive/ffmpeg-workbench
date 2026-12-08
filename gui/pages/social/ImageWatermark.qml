@@ -29,7 +29,7 @@ PageView {
         Flow {
             Layout.fillWidth: true
             spacing: Ui.s3
-            Choice { variable: page.vars.place_var; model: page.placeChoices; implicitWidth: 240 }
+            Choice { variable: page.vars.place_var; model: page.placeChoices }
             Row {
                 spacing: Ui.s2
                 visible: root.place === "custom"

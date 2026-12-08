@@ -78,7 +78,7 @@ Section {
         FormRow {
             label: qsTr("timeline.field.font")
             labelWidth: root.labelWidth
-            Choice { variable: root.clip ? root.clip.fontVar : null; model: root.clip ? root.clip.fonts : []; Layout.fillWidth: true; implicitWidth: 120 }
+            Choice { variable: root.clip ? root.clip.fontVar : null; model: root.clip ? root.clip.fonts : []; Layout.fillWidth: true }
         }
         FormRow {
             label: qsTr("fxlab.params.colour")
@@ -97,7 +97,7 @@ Section {
         FormRow {
             label: qsTr("timeline.field.effect")
             labelWidth: root.labelWidth
-            Choice { variable: root.clip ? root.clip.effectVar : null; model: root.clip ? root.clip.effects : []; Layout.fillWidth: true; implicitWidth: 120 }
+            Choice { variable: root.clip ? root.clip.effectVar : null; model: root.clip ? root.clip.effects : []; Layout.fillWidth: true }
         }
         Repeater {
             model: root.clip ? root.clip.params : []

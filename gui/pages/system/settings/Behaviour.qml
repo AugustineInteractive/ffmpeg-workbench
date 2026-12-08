@@ -16,7 +16,7 @@ ColumnLayout {
         FormRow {
             label: qsTr("behaviour.scale")
             labelWidth: 280
-            Choice { variable: root.part.vars.scale_var; model: root.part.scales; implicitWidth: 140 }
+            Choice { variable: root.part.vars.scale_var; model: root.part.scales }
         }
         FormRow {
             label: qsTr("behaviour.hardware")
@@ -41,7 +41,7 @@ ColumnLayout {
         FormRow {
             label: qsTr("behaviour.jobs")
             labelWidth: 280
-            Choice { variable: root.part.vars.jobs_var; model: root.part.jobChoices; implicitWidth: 100 }
+            Choice { variable: root.part.vars.jobs_var; model: root.part.jobChoices }
         }
     }
 

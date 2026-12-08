@@ -38,7 +38,7 @@ PageView {
         }
         FormRow {
             label: qsTr("loudness.algorithm_label")
-            Choice { variable: s._sec_scale.vars.algo; model: s._sec_scale.algos; implicitWidth: 260 }
+            Choice { variable: s._sec_scale.vars.algo; model: s._sec_scale.algos }
         }
         Check { text: qsTr("all_in_one.pad_to_exact_size_adds_black_bars"); variable: s._sec_scale.vars.pad }
     }
@@ -125,7 +125,7 @@ PageView {
         section: s._sec_sharpen; title: qsTr("all_in_one.sharpen"); iconName: "focus"
         FormRow {
             label: qsTr("all_in_one.kernel_size_odd")
-            Choice { variable: s._sec_sharpen.vars.size; model: ["3", "5", "7"]; implicitWidth: 90 }
+            Choice { variable: s._sec_sharpen.vars.size; model: ["3", "5", "7"] }
         }
         FormRow {
             label: qsTr("all_in_one.amount_luma")
