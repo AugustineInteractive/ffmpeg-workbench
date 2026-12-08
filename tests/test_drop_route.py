@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+import os
+import tkinter as tk
+
 import pytest
 
 from core import drop_route as dr
@@ -81,11 +84,16 @@ def test_a_video_dropped_on_the_hard_subber_is_its_video(ui, tmp_path):
 
 @pytest.mark.gui
 def test_sound_dropped_on_the_audio_replacer_with_a_video(ui, tmp_path):
+    from tabs.kit import settings_capture as sc
     from tabs.kit.drop_route import route
 
     page = ui.open(ToolId.AUDIO_REPLACER)
-    page.src_row.set("")  # (an earlier test may have left a video in it)
+    for var in sc.variables(page).values():  # (earlier tests may have left files in its boxes)
+        if isinstance(var, tk.StringVar) and os.path.isfile(var.get().strip()):
+            var.set("")
+    page.src_row.set("")
     page.audio_row.set("")
+    page.out_row.set("")
     clip, song = tmp_path / "clip.mp4", tmp_path / "song.mp3"
     clip.write_bytes(b"x")
     song.write_bytes(b"x")

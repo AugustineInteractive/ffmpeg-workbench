@@ -116,7 +116,14 @@ def _geometry(w: tk.Misc) -> dict[str, Any]:
         return {"grid": {k: str(info.get(k)) for k in _GRID if k in info}}
     if manager == "place":
         info = w.place_info()  # type: ignore[attr-defined]
-        return {"place": {k: str(info.get(k)) for k in _PLACE if info.get(k) not in (None, "")}}
+        keys = _PLACE
+        if str(info.get("in", "")) and w.nametowidget(str(info["in"])).winfo_class() == "TCombobox":
+            keys = (
+                "relx",
+                "rely",
+                "anchor",
+            )  # beside the arrow: measured on screen, font-dependent
+        return {"place": {k: str(info.get(k)) for k in keys if info.get(k) not in (None, "")}}
     return {manager: {}} if manager else {}
 
 
@@ -179,6 +186,14 @@ def _ttk_extras(w: tk.Misc, node: dict[str, Any]) -> None:
         ]
 
 
+def _binds(w: tk.Misc, node: dict[str, Any]) -> None:
+    binds = sorted(str(b) for b in w.bind())
+    if binds:
+        node["binds"] = binds
+    if "<Configure>" in binds:  # a wrap that follows its room is measured on screen
+        node.pop("wraplength", None)
+
+
 def widget_tree(w: tk.Misc, depth: int = 0, names: _Names | None = None) -> dict[str, Any]:
     """*w* and everything inside it, in creation order."""
     if not _FONTS:
@@ -205,9 +220,7 @@ def widget_tree(w: tk.Misc, depth: int = 0, names: _Names | None = None) -> dict
                 continue
             if var:
                 node[name] = names(w, var)
-    binds = sorted(str(b) for b in w.bind())
-    if binds:
-        node["binds"] = binds
+    _binds(w, node)
     _ttk_extras(w, node)
     node.update(_geometry(w))
     if isinstance(

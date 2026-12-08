@@ -178,8 +178,15 @@ def test_choosing_do_nothing_stops_the_countdown(ui, q, acted):
 def test_nothing_happens_when_a_job_failed(ui, q, acted):
     tab = ui.fresh("Encode Queue")
     tab.when_done.choose(WhenDone.SHUTDOWN)
-    _finish_one(q, ok=True)
+    both_queued = threading.Event()  # one run with both jobs (not two runs, one each)
+
+    def first(progress_cb, cancel_fn) -> int:
+        both_queued.wait(10)
+        return 0
+
+    q.enqueue("job", work=first)
     _finish_one(q, ok=False)
+    both_queued.set()
     ui.wait_idle(30)
     ui.pump(0.3)
     assert ui.app.queue_watch.countdown is None and acted == []

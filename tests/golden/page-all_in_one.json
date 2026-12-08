@@ -799,8 +799,7 @@
            "padx": "22",
            "pady": "2",
            "side": "top"
-          },
-          "wraplength": 918
+          }
          },
          {
           "background": "#1A1A1A",

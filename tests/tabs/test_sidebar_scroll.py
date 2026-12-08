@@ -8,7 +8,9 @@ from core.tools import ToolId
 
 
 @pytest.mark.gui
-@pytest.mark.parametrize("tool", [ToolId.UNIVERSAL_DOWNSIZER, ToolId.WEBCAM_STUDIO, ToolId.SHARPEN])
+@pytest.mark.parametrize(
+    "tool", [ToolId.UNIVERSAL_DOWNSIZER, ToolId.METADATA_CLEANER, ToolId.SHARPEN]
+)
 def test_the_open_tool_is_in_view(ui, tool):
     ui.app.sidebar.scroll_top()
     ui.app.update()

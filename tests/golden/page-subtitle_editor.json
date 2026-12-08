@@ -1720,6 +1720,9 @@
             "activeforeground": "#1A1A1A",
             "anchor": "w",
             "background": "#1A1A1A",
+            "binds": [
+             "<Configure>"
+            ],
             "borderwidth": 0,
             "class": "Label",
             "disabledforeground": "#2C2C2C",

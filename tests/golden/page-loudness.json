@@ -350,11 +350,8 @@
             "pady": 0,
             "place": {
              "anchor": "w",
-             "height": "19",
              "relx": "1",
-             "rely": "0.5",
-             "x": "3",
-             "y": "0"
+             "rely": "0.5"
             },
             "text": "⇅"
            },
