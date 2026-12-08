@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 import shutil
 import subprocess
 import threading
@@ -75,22 +76,47 @@ def _blocks() -> str | None:
     return res.stdout if res.returncode == 0 else None
 
 
+def _mine(listing: str | None) -> list[str]:
+    """The sleep blocks in *listing* held by this test process's own children (other
+    test workers running in parallel hold blocks of their own)."""
+    out = []
+    for line in (listing or "").splitlines():
+        if APP_NAME not in line:
+            continue
+        for word in line.split():
+            if word.isdigit() and _parent(int(word)) == os.getpid():
+                out.append(line)
+                break
+    return out
+
+
+def _parent(pid: int) -> int:
+    try:
+        with open(f"/proc/{pid}/status", encoding="utf-8") as fh:
+            for row in fh:
+                if row.startswith("PPid:"):
+                    return int(row.split()[1])
+    except (OSError, ValueError):
+        pass
+    return -1
+
+
 def test_linux_sleep_block_comes_and_goes() -> None:
     before = _blocks()
     if before is None:
         pytest.skip("this user may not block sleep here")
-    assert APP_NAME not in (before or "")
-    now = ""
+    assert not _mine(before)
+    now: list[str] = []
     with awake.held():
         for _ in range(50):  # systemd-inhibit takes a moment to register
-            now = _blocks() or ""
-            if APP_NAME in now:
+            now = _mine(_blocks())
+            if now:
                 break
             threading.Event().wait(0.1)
-        assert APP_NAME in now and "sleep" in now
+        assert now and "sleep" in now[0]
         assert proc.active_count() == 0  # not a job: Stop and "jobs running" ignore it
     for _ in range(50):
-        if APP_NAME not in (_blocks() or ""):
+        if not _mine(_blocks()):
             break
         threading.Event().wait(0.1)
-    assert APP_NAME not in (_blocks() or "")
+    assert not _mine(_blocks())
