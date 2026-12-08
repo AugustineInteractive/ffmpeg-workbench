@@ -1,5 +1,43 @@
 # Changelog
 
+## 1.5.0
+
+**A new, modern look.** The whole window has been rebuilt on Qt, from the
+sidebar to every one of the tools. Everything 1.4.7 does, 1.5 does too: the
+same tools with the same settings, your presets, job files, custom tabs,
+sidebar layout, hotkeys and all 34 languages carry straight over.
+
+> **On an older system?** 1.5 needs Windows 10 (version 1809 or newer) or 11,
+> or a Linux distribution from 2022 on (Ubuntu 22.04, Debian 12, Fedora 36 or
+> newer). For anything older, keep using **1.4.7 Classic**, which will still
+> get fixes if anyone reports any issues with it.
+
+### The window
+
+- A cleaner design throughout: cards for each part of a tool, clear icons,
+  rounded controls and calmer colours, in every skin (Classic, Space, Night,
+  Dark Mode, Low Blue, Mystical, Light and High Contrast).
+- Sharp at any screen scaling: text and icons are drawn for the screen, and
+  **Settings › Behaviour › Size of everything** scales the whole window on top.
+- Long words and right-to-left languages fit: every page is checked in German
+  and Arabic at a small window size, and stacks its rows rather than cutting
+  text off.
+- Before/after views with a slider you drag across the picture, previews that
+  play inside the page, and progress shown on each tool's own button.
+- Pop-ups, questions and the crash report in the same style as the window.
+
+### Also new
+
+- Job files (`ffmpeg-workbench --job FILE`) now run without any display, so
+  they work over SSH and on servers.
+- Desktop notifications only appear when the window isn't in front.
+
+### Under the hood
+
+- The window is Qt Quick 6.12 through PySide6, bundled with the app (only the
+  parts it uses). The engine is unchanged, so every tool makes the same files
+  as in 1.4.7.
+
 ## 1.4.7
 
 Your own presets in every tool, drop-downs in your own order, a sidebar you can

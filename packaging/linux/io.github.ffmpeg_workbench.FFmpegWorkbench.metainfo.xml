@@ -21,6 +21,13 @@
   <url type="bugtracker">@REPO_URL@/issues</url>
   <content_rating type="oars-1.1"/>
   <releases>
+    <release version="1.5.0" date="2026-12-08">
+      <description>
+        <p>A new, modern look: the whole window rebuilt on Qt, with every tool, setting, preset
+          and language carried over. Needs a Linux distribution from 2022 on; 1.4.7 Classic
+          stays available for older systems.</p>
+      </description>
+    </release>
     <release version="1.4.7" date="2026-12-08">
       <description>
         <p>Save your own presets in any tool, reorder any drop-down, customise the sidebar,
