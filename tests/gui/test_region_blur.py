@@ -13,6 +13,12 @@ from core import ffmpeg as ff
 pytestmark = [pytest.mark.qt]
 
 
+def _settle(qt) -> None:
+    """The previews the last changes asked for, made (none left running at the end)."""
+    qt.pump(0.5)
+    qt.wait_idle()
+
+
 def _luma(path: str, at: float, crop: str) -> int:
     return subprocess.run(
         [ff.ffmpeg_path(), "-v", "error", "-ss", str(at), "-i", path, "-frames:v", "1",
@@ -199,6 +205,7 @@ def test_regions_rendered(qt, media, tmp_path):
     page.result_var.set(False)
     page.render()
     qt.wait_idle()
+    _settle(qt)
     assert not qt.messages("error")
     assert _luma(out, 1.0, "4:4:1000:600") < 20  # inside the black box (1280x720 source)
 
@@ -219,6 +226,7 @@ def test_an_oval_box(qt, media, tmp_path):
     page.set_step_state({"regions": []})
     page.shape_box.value = Shape.RECT
     page.kind_var.set(KIND_LABELS["blur"])
+    _settle(qt)
     assert not qt.messages("error")
     assert _luma(out, 1.0, "4:4:1146:434") > 100 and _luma(out, 1.0, "4:4:958:538") < 20
 

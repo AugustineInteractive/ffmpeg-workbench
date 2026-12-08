@@ -12,6 +12,12 @@ from core import ffmpeg as ff
 pytestmark = [pytest.mark.qt]
 
 
+def _settle(qt) -> None:
+    """The previews the last changes asked for, made (none left running at the end)."""
+    qt.pump(0.5)
+    qt.wait_idle()
+
+
 def test_denoise_shows_its_settings(qt):
     qt.open("denoise")
     texts = qt.texts("denoise")
@@ -56,6 +62,7 @@ def test_denoised_with_the_cleanups(qt, media, tmp_path):
     qt.wait_idle()
     page.deblock_var.set(False)
     page.deband_var.set(False)
+    _settle(qt)
     assert not qt.messages("error")
     assert ff.probe(str(out), use_cache=False).duration == pytest.approx(
         ff.duration_of(media["h264"]), abs=0.15
@@ -104,6 +111,7 @@ def test_deinterlaced_at_double_rate(qt, tmp_path):
     page.render()
     qt.wait_idle()
     page.mode_var.set(MODES["smart"])
+    _settle(qt)
     assert not qt.messages("error")
     v = ff.probe(str(out), use_cache=False).require_video()
     assert v.fps == pytest.approx(50, abs=0.1) and v.field_order in ("progressive", "")

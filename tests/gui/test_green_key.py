@@ -13,6 +13,12 @@ from core.ops import green_key as gk
 pytestmark = [pytest.mark.qt]
 
 
+def _settle(qt) -> None:
+    """The previews the last changes asked for, made (none left running at the end)."""
+    qt.pump(0.5)
+    qt.wait_idle()
+
+
 def test_the_page_shows_its_settings(qt):
     qt.open("green_key")
     texts = qt.texts("green_key")
@@ -77,6 +83,7 @@ def test_keyed(qt, media, tmp_path, bg):
     page.render()
     qt.wait_idle()
     page.bg_mode.set(BACKGROUNDS["file"])
+    _settle(qt)
     assert not qt.messages("error") and not qt.messages("warning")
     info = ff.probe(str(out), use_cache=False)
     assert 3.5 <= info.duration <= 4.6
@@ -102,6 +109,7 @@ def test_the_edge_is_pulled_in(qt, media, tmp_path):
     qt.wait_idle()
     page.shrink_var.set(0)
     page.bg_mode.set(BACKGROUNDS["file"])
+    _settle(qt)
     row = subprocess.run(
         [ff.ffmpeg_path(), "-v", "error", "-ss", "1", "-i", out, "-frames:v", "1",
          "-vf", "alphaextract,crop=8:1:438:300,format=gray", "-f", "rawvideo", "-"],

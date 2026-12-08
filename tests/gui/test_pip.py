@@ -10,6 +10,12 @@ from core import ffmpeg as ff
 pytestmark = [pytest.mark.qt]
 
 
+def _settle(qt) -> None:
+    """The previews the last changes asked for, made (none left running at the end)."""
+    qt.pump(0.5)
+    qt.wait_idle()
+
+
 def test_the_page_shows_its_settings(qt):
     qt.open("pip")
     texts = qt.texts("pip")
@@ -60,6 +66,7 @@ def test_the_background_s_length_is_kept(qt, media, tmp_path):
     page.anim_var.set(ANIMS["none"])
     page.audio_var.set(AUDIO["bg"])
     page.window.start.set(0)
+    _settle(qt)
     assert not qt.messages("error") and not qt.messages("warning")
     info = ff.probe(str(out), use_cache=False)
     assert info.duration == pytest.approx(ff.duration_of(media["h264_1080p25"]), abs=0.15)
@@ -87,6 +94,7 @@ def test_a_cropped_inset(qt, media, tmp_path):
     qt.wait_idle()
     for var in page.crop_vars:
         var.set("0")
+    _settle(qt)
     assert not qt.messages("error")
     assert ff.probe(str(out), use_cache=False).duration == pytest.approx(
         ff.duration_of(media["h264_1080p25"]), abs=0.15
@@ -116,6 +124,7 @@ def test_a_circle_with_a_blend_mode_and_keyframes(qt, media, tmp_path):
     page.feather_var.set("0")
     page.anim_var.set(ANIMS["none"])
     page.motion.on_var.set(False)
+    _settle(qt)
     assert not qt.messages("error")
     assert ff.probe(str(out), use_cache=False).duration == pytest.approx(
         ff.duration_of(media["h264_1080p25"]), abs=0.15
@@ -125,8 +134,12 @@ def test_a_circle_with_a_blend_mode_and_keyframes(qt, media, tmp_path):
 def test_the_first_keyframe_is_where_the_inset_is(qt, media):
     page = qt.open("pip")
     _load(qt, page, media)
+    page.motion.on_var.set(False)
+    page.motion.key_list = []
+    _settle(qt)
     page.motion.on_var.set(True)
     first = page.motion.key_list[0]
     assert first.x > 50 and first.y > 50  # bottom right
     page.motion.on_var.set(False)
     page.motion.key_list = []
+    _settle(qt)
