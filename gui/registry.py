@@ -55,6 +55,12 @@ PAGES: dict[ToolId, PageSpec] = {
         "visuals.text_blur.page", "TextBlurPage", "visuals/text_blur/TextBlur.qml"
     ),
     ToolId.DEINTERLACE: _p("visuals.deinterlace", "DeinterlacePage", "visuals/Deinterlace.qml"),
+    ToolId.SNAPSHOT: _p("social.snapshot", "SnapshotPage", "social/snapshot/Snapshot.qml"),
+    ToolId.SCREEN_RECORDER: _p(
+        "social.screen_recorder", "ScreenRecorderPage", "social/screen_recorder/ScreenRecorder.qml"
+    ),
+    ToolId.WEBCAM_STUDIO: _p("social.webcam", "WebcamStudioPage", "social/webcam/Webcam.qml"),
+    ToolId.AUTO_HIGHLIGHTS: _p("social.highlights", "AutoHighlightsPage", "social/Highlights.qml"),
 }
 
 

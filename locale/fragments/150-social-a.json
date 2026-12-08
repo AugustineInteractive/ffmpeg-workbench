@@ -1,0 +1,12 @@
+{
+  "snapshot.tip.accurate": "Converts with the video's own colour standard and full-range RGB, with full-detail colour edges",
+  "snapshot.tip.square": "For anamorphic video, so circles stay round",
+  "snapshot.tip.tonemap": "Tone-maps HDR video the way the HDR to SDR tool does (otherwise HDR stills look grey and flat)",
+  "snapshot.tip.deint": "Only does anything on interlaced video",
+  "snapshot.tip.crop": "Finds letterbox / pillarbox bars and leaves them out",
+  "snapshot.tip.deep": "Keeps every shade of 10-bit and HDR video (bigger file)",
+  "snapshot.tip.second_back": "One second back (Shift+,)",
+  "snapshot.tip.frame_back": "One frame back (,)",
+  "snapshot.tip.frame_on": "One frame forward (.)",
+  "snapshot.tip.second_on": "One second forward (Shift+.)"
+}

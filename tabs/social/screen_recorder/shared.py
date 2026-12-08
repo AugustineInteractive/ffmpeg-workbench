@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import ctypes
 import sys
 import tkinter as tk
 from collections.abc import Callable
@@ -13,6 +12,7 @@ from typing import NamedTuple
 from core.i18n import Labels, t
 from core.recorder import Region
 from core.scaling import px
+from core.win_desktop import window_at
 from tabs.base_tab import UI_FONT
 from tabs.kit.tktyped import overlay
 
@@ -160,37 +160,7 @@ class WindowPicker(tk.Toplevel):
     def _resolve_window(self, sx: int, sy: int) -> None:
         if sys.platform != "win32":
             return
-
-        class POINT(ctypes.Structure):
-            _fields_ = [("x", ctypes.c_long), ("y", ctypes.c_long)]
-
-        class RECT(ctypes.Structure):
-            _fields_ = [
-                ("left", ctypes.c_long),
-                ("top", ctypes.c_long),
-                ("right", ctypes.c_long),
-                ("bottom", ctypes.c_long),
-            ]
-
-        GA_ROOT = 2
-        pt = POINT(sx, sy)
-        hwnd = ctypes.windll.user32.WindowFromPoint(pt)
-        hwnd = ctypes.windll.user32.GetAncestor(hwnd, GA_ROOT)
-
-        buf = ctypes.create_unicode_buffer(512)
-        ctypes.windll.user32.GetWindowTextW(hwnd, buf, 512)
-        title = buf.value.strip()
-
-        # Capture the window's screen rect so we can use desktop-region capture
-        # (immune to title changes that happen when the user navigates tabs).
-        rect = RECT()
-        ctypes.windll.user32.GetWindowRect(hwnd, ctypes.byref(rect))
-        x = rect.left
-        y = rect.top
-        w = rect.right - rect.left
-        h = rect.bottom - rect.top
-        win_rect = (x, y, w, h) if (w > 0 and h > 0) else None
-
+        title, win_rect = window_at(sx, sy)
         if title or win_rect:
             self.callback(title, win_rect)
         else:
