@@ -45,6 +45,9 @@ PAGES: dict[ToolId, PageSpec] = {
     ),
     ToolId.ANIMATED_TITLES: _p("social.titles", "TitlesPage", "social/Titles.qml"),
     ToolId.HARD_SUBBER: _p("social.hard_subber", "HardSubberPage", "social/HardSubber.qml"),
+    ToolId.INTRO_OUTRO_MAKER: _p(
+        "social.intro_maker.page", "IntroMakerPage", "social/IntroMaker.qml"
+    ),
     ToolId.SUBTITLE_CONVERTER: _p(
         "social.subtitle_converter", "SubtitleConverterPage", "social/SubtitleConverter.qml"
     ),
