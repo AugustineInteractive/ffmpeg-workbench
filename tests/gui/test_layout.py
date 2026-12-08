@@ -18,6 +18,16 @@ def _pages() -> list[str]:
     return sorted(t.value for t in registry.PAGES)
 
 
+def _clipped(item, page) -> bool:
+    """*item* is inside something that clips (it scrolls sideways there, on purpose)."""
+    it = item.parentItem()
+    while it is not None and it is not page:
+        if it.property("clip") is True:
+            return True
+        it = it.parentItem()
+    return False
+
+
 def _problems(qt, key: str) -> list[str]:
     from PySide6.QtCore import QPointF
 
@@ -31,7 +41,7 @@ def _problems(qt, key: str) -> list[str]:
         text = it.property("text")
         right = it.mapToItem(page, QPointF(it.width(), 0)).x()
         left = it.mapToItem(page, QPointF(0, 0)).x()
-        if right > width + 1 and left < width and it.property("clip") is not True:
+        if right > width + 1 and left < width and not _clipped(it, page):
             found.append(
                 f"runs off the page ({right:.0f} > {width:.0f}): {type(it).__name__} {text!r}"
             )
