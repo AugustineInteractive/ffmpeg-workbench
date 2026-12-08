@@ -2,23 +2,13 @@
 
 from __future__ import annotations
 
-import subprocess
-
 import pytest
 
 from core import ffmpeg as ff
 from core.i18n import t
+from tests.gui.cutting_helpers import mean_rgb
 
 pytestmark = [pytest.mark.qt]
-
-
-def mean_rgb(path: str, at: float) -> tuple[int, ...]:
-    res = subprocess.run(
-        [ff.ffmpeg_path(), "-v", "error", "-ss", str(at), "-i", path, "-frames:v", "1",
-         "-vf", "scale=4:4:flags=area,format=rgb24", "-f", "rawvideo", "-"],
-        capture_output=True, check=True, timeout=60,
-    )  # fmt: skip
-    return tuple(round(sum(res.stdout[c::3]) / 16) for c in range(3))
 
 
 def test_the_page_shows_its_settings(qt):

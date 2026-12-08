@@ -19,5 +19,7 @@
   "clip_looper.say_end": "Say where the section ends.",
   "clip_looper.shorter_than_frame": "The section is shorter than one frame.",
   "cutting.play_section": "Play the section",
-  "cutting.bar_keys_playhead": ", and . move a frame (Shift: a second)"
+  "cutting.bar_keys_playhead": ", and . move a frame (Shift: a second)",
+  "crop.rotated_note": "  (rotated {deg}°)",
+  "crop.drag_hint": "Drag the box or its edges and corners over the picture, or type the numbers."
 }
