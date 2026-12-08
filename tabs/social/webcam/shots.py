@@ -12,7 +12,7 @@ from typing import TYPE_CHECKING, Any
 from core import paths, tasks
 from core.i18n import t_or
 from core.scaling import px
-from tabs.base_tab import UI_FONT, BaseTab
+from tabs.base_tab import CLR, UI_FONT, BaseTab
 from tabs.kit.tktyped import draw_image
 from tabs.kit.webcam_panels import OverlayPanel, PhotoPanel, SoundPanel
 from tabs.social.webcam.takes import Output
@@ -110,8 +110,8 @@ class Shots:
 class LivePreview:
     """The studio's picture on *screen*, about 30 times a second, with what's on
     (frames per second, the time recording, a problem) under it, and the framing
-    grid and teleprompter drawn on it (never recorded).  *recording()* says
-    (recording, since when)."""
+    grid, the teleprompter and an outline round the layer *outlined()* (its key)
+    drawn on it (never recorded).  *recording()* says (recording, since when)."""
 
     def __init__(
         self,
@@ -127,6 +127,7 @@ class LivePreview:
         self._overlays = overlays
         self._recording = recording
         self.photo: tk.PhotoImage | None = None
+        self.outlined: Callable[[], int | None] = lambda: None
         self._seen = -1
         self._prompter_y = 0.0
 
@@ -144,6 +145,7 @@ class LivePreview:
             if self.photo is not None:
                 self._screen.delete("all")
                 draw_image(self._screen, px(PREVIEW[0]) // 2, px(PREVIEW[1]) // 2, self.photo)
+                self._outline(studio)
                 self._extras()
         self._status(studio)
         self._page.after(33, self.poll)
@@ -158,6 +160,40 @@ class LivePreview:
         if problems:
             bits.append(problems[0][:70])
         self._state_lbl.config(text="   ".join(bits))
+
+    def shown_area(self, picture: tuple[int, int]) -> tuple[float, float, float, float]:
+        """Where the picture shows on the screen: (left, top, width, height);
+        *picture* is its size when none has been shown yet."""
+        from core.webcam.stack import fitted
+
+        w, h = picture
+        if self.photo is not None:
+            w, h = self.photo.width(), self.photo.height()
+        return fitted(px(PREVIEW[0]), px(PREVIEW[1]), w, h)
+
+    def to_picture(self, x: int, y: int, picture: tuple[int, int]) -> tuple[float, float]:
+        """A point on the screen as shares of the picture across and down."""
+        left, top, w, h = self.shown_area(picture)
+        return (x - left) / max(1.0, w), (y - top) / max(1.0, h)
+
+    def _outline(self, studio: Studio) -> None:
+        """A line round the chosen layer (where it was last drawn)."""
+        key = self.outlined()
+        box = studio.boxes().get(key) if key is not None else None
+        if box is None or self.photo is None:
+            return
+        left, top, w, h = self.shown_area((1, 1))
+        x0, y0 = left + box[0] * w, top + box[1] * h
+        x1, y1 = left + box[2] * w, top + box[3] * h
+        inset = px(1)
+        coords = (
+            max(left, x0) + inset,
+            max(top, y0) + inset,
+            min(left + w, x1) - inset,
+            min(top + h, y1) - inset,
+        )
+        self._screen.create_rectangle(*coords, outline="#000000", width=px(4))
+        self._screen.create_rectangle(*coords, outline=CLR["accent"], width=px(2))
 
     def _extras(self) -> None:
         """The framing grid and the teleprompter: on the preview, never recorded."""

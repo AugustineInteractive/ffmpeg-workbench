@@ -63,7 +63,7 @@ class Source:
     _lock: threading.Lock = field(default_factory=threading.Lock, init=False)
     _stop: threading.Event = field(default_factory=threading.Event, init=False)
     _proc: Any = field(default=None, init=False)
-    _thread: threading.Thread | None = field(default=None, init=False)
+    _thread: tasks.Service | None = field(default=None, init=False)
     _after: tuple[Source, ...] = field(default=(), init=False)
     played: list[Played] = field(default_factory=list[Played], init=False)
     error: str = field(default="", init=False)

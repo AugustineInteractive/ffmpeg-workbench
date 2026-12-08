@@ -11,19 +11,20 @@ from tkinter import messagebox
 from typing import TYPE_CHECKING, NamedTuple
 
 from core import paths, tasks, ui
-from core.i18n import t_or
+from core.i18n import t, t_or
 from core.queue_manager import TaskContext
 from core.scaling import px
 from core.webcam import timer as wt
 from tabs import common
 from tabs.base_tab import BaseTab
 from tabs.kit.reaction_window import ReactionWindow
-from tabs.kit.webcam_panels import KINDS, SoundPanel, SourceRow
+from tabs.kit.webcam_panels import SoundPanel
 from tabs.widgets import EncoderPanel, SaveRow
 
 if TYPE_CHECKING:
     from core.webcam.compose import Scene
     from core.webcam.record import Take, TakeRecorder
+    from core.webcam.stack import SourceChoice, Stack
     from core.webcam.studio import Studio
     from tabs.social.webcam.timer import RecordTimer
 
@@ -47,15 +48,10 @@ class Output(NamedTuple):
     suggest: Callable[[], str]
 
 
-def kinds() -> list[tuple[str, str]]:
-    return list(KINDS.items())
-
-
 class Takes:
-    """Recording for *page*: the studio (*studio()*), the sound panel and the two
-    layers' sources; *mode()* is "editable" or "instant"; *scene()* the look
-    now, *changed()* after a layer's source changes; *restarts* counts each
-    layer's restarts (a video reacted to starts from the beginning)."""
+    """Recording for *page*: the studio (*studio()*), the sound panel and the
+    layers (*stack*); *mode()* is "editable" or "instant"; *scene()* the look
+    now, *changed()* after a layer's source changes here."""
 
     def __init__(
         self,
@@ -63,26 +59,24 @@ class Takes:
         *,
         studio: Callable[[], Studio | None],
         sound: SoundPanel,
-        sources: list[SourceRow],
+        stack: Stack,
         widgets: TakeWidgets,
         out: Output,
         look: tuple[Callable[[], str], Callable[[], Scene], Callable[[], object]],
-        restarts: list[int],
     ) -> None:
         self._page = page
         self._studio = studio
         self._sound = sound
-        self._sources = sources
+        self._stack = stack
         self._buttons = widgets
         self._out = out
         self._mode, self._scene, self._changed = look
-        self._restarts = restarts
         self.take: Take | None = None
         self.recording: TakeRecorder | None = None
         self.instant_out = ""
         self.record_started = 0.0
         self.reaction: ReactionWindow | None = None
-        self._before_take: list[tuple[int, str, list[str]]] = []
+        self._before_take: dict[int, SourceChoice] = {}  # each layer's source, by key
         self._timer = widgets.timer
         self._plan = wt.Timer()  # the countdown and limit of the recording under way
         self._counting: str | None = None  # the countdown's next tick
@@ -169,17 +163,15 @@ class Takes:
     def _take_ready(self, take: Take) -> None:
         """An editable take: show it, replaying, with every setting still open
         (each camera layer now plays what it recorded)."""
+        from dataclasses import replace
+
         self.take = take
-        self._before_take = [
-            (i, row.kind.get(), list(row.paths)) for i, row in enumerate(self._sources)
-        ]
-        video = next(label for code, label in kinds() if code == "video")
+        self._before_take = {layer.key: layer.source for layer in self._stack.layers}
         for i, feed in enumerate(take.feeds):
-            if feed and i < len(self._sources) and feed[0].path.startswith(take.folder):
-                row = self._sources[i]
-                row.kind.set(video)
-                row.loop.set(True)
-                row.set_paths([feed[0].path])
+            key = take.keys[i] if i < len(take.keys) else None
+            layer = next((la for la in self._stack.layers if la.key == key), None)
+            if feed and layer is not None and feed[0].path.startswith(take.folder):
+                layer.source = replace(layer.source, kind="video", loop=True, paths=(feed[0].path,))
         minutes, seconds = divmod(int(take.length), 60)
         self._buttons.take_lbl.config(
             text=t_or(
@@ -202,12 +194,9 @@ class Takes:
             return
         self.take = None
         self._buttons.take_bar.pack_forget()
-        for i, kind, files in self._before_take:
-            row = self._sources[i]
-            row.kind.set(kind)
-            row.paths = files
-            row.set_paths(files)
-        self._before_take = []
+        for layer in self._stack.layers:
+            layer.source = self._before_take.get(layer.key, layer.source)
+        self._before_take = {}
         self._changed()
 
     def save_take(self) -> None:
@@ -304,23 +293,22 @@ class Takes:
         if self._studio() is None:
             return
         video = next(
-            (i for i, row in enumerate(self._sources) if row.code == "video" and row.paths), None
+            (la for la in self._stack.layers if la.source.kind == "video" and la.source.paths),
+            None,
         )
         if video is None:
             messagebox.showinfo(
                 t_or("webcam.react", "🎬 React full screen"),
-                t_or(
-                    "webcam.react_how",
-                    "Choose the video to react to for one layer (Sources), and a camera for the other.",
-                ),
+                t("webcam.react_how_layers"),
                 parent=self._page,
             )
             return
-        self._restarts[video] += 1  # start it from the beginning
+        video.restart += 1  # start it from the beginning
         self._changed()
-        self._page.after(300, lambda: self._react_go(video))
+        self._page.after(300, lambda: self._react_go(video.key, video.source.loop))
 
-    def _react_go(self, video: int) -> None:
+    def _react_go(self, video: int, loop: bool) -> None:
+        """Record while *video* (the layer's key) plays full screen."""
         from core.webcam.studio import ppm
 
         studio = self._studio()
@@ -328,11 +316,11 @@ class Takes:
         self.discard_take(quiet=True)
         self.recording = studio.record_take(self._folder(), self._sound.mic_id())
         self.record_started = time.monotonic()
-        if not self._sources[video].loop.get():
+        if not loop:
             studio.on_video_end = lambda: ui.call_soon(self._react_end)
 
         def frame(size: tuple[int, int]) -> bytes:
-            src = studio.source(video)
+            src = studio.source_of(video)
             return ppm(src.latest()[0] if src is not None else None, size)
 
         def me(size: tuple[int, int]) -> bytes:

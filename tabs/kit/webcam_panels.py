@@ -1,7 +1,7 @@
 """
 tabs/kit/webcam_panels.py - Webcam Studio's other settings (tabs/social/
-webcam.py): where each layer's pictures come from, the canvas, the title,
-logo and teleprompter, the sound and voice changer, and photos.
+webcam/): where the chosen layer's pictures come from, the title, logo and
+teleprompter, the sound and voice changer, and photos.
 
 Each panel keeps plain values the page turns into a scene once the Vision
 pack is ready; *on_change* fires whenever something changes.
@@ -16,10 +16,11 @@ from tkinter import ttk
 from typing import Any
 
 from core import ass
-from core.i18n import Labels, t_or
+from core.i18n import Labels, t, t_or
 from core.ops import voice
 from core.scaling import px
 from core.webcam import devices, names
+from core.webcam.stack import SourceChoice
 from tabs.base_tab import CLR
 from tabs.kit import dialogs
 from tabs.kit.tktyped import on_write, raise_above
@@ -70,6 +71,15 @@ def _row(box: tk.Misc, row: int, label: str, *widgets: tk.Widget) -> None:
         raise_above(w, holder)  # made before the holder: would be drawn behind it
 
 
+def _on_view(widgets: list[tk.Widget], shown: bool) -> None:
+    """Put gridded *widgets* back in their places, or take them off view."""
+    for w in widgets:
+        if shown:
+            w.grid()
+        else:
+            w.grid_remove()
+
+
 def _combo(
     box: tk.Misc, var: tk.StringVar, values: list[str], width: int, on_pick: Callable[[], object]
 ) -> ttk.Combobox:
@@ -78,40 +88,83 @@ def _combo(
     return combo
 
 
-class SourceRow(tk.LabelFrame):
-    """One layer's source: a camera (which, how big, how fast), videos
-    (one after another, looping or not), a picture, or nothing."""
+def canvas_tab(
+    notebook: ttk.Notebook,
+    variables: tuple[tk.StringVar, tk.StringVar],
+    on_change: Callable[[], object],
+) -> tk.Frame:
+    """The "Size & frame rate" tab: the whole video's size and frames a second
+    (*variables*, as CANVASES labels and a number)."""
+    page = tk.Frame(notebook, padx=px(8), pady=px(6))
+    notebook.add(page, text=t("webcam.tab_canvas"))
+    size, fps = variables
+    _row(
+        page,
+        0,
+        t_or("webcam.canvas_label", "Video size:"),
+        _combo(page, size, list(CANVASES.values()), 38, on_change),
+    )
+    _row(
+        page,
+        1,
+        t_or("webcam.fps", "Frames a second:"),
+        _combo(page, fps, ["24", "25", "30", "60"], 5, on_change),
+    )
+    tk.Label(page, text=t("webcam.canvas_hint"), fg=CLR["fgdim"], anchor="w").grid(
+        row=2, column=0, columnspan=2, sticky="w", pady=px(6, 0)
+    )
+    return page
 
-    def __init__(
-        self, parent: tk.Misc, title: str, kind: str, on_change: Callable[[], object]
-    ) -> None:
-        super().__init__(parent, text=f" {title} ", padx=px(8), pady=px(4))
+
+class SourcePanel(tk.Frame):
+    """What the chosen layer shows (the Source tab): a camera (which, how big,
+    how fast), videos (one after another, looping or not), a picture, or
+    nothing.  Only the settings of what it shows are on view.  *on_change*
+    gets the new :class:`~core.webcam.stack.SourceChoice` after every change
+    a person makes (never while :meth:`show` fills it in)."""
+
+    def __init__(self, parent: tk.Misc, on_change: Callable[[SourceChoice], object]) -> None:
+        super().__init__(parent, padx=px(8), pady=px(6))
         self._on_change = on_change
-        self.kind = tk.StringVar(value=KINDS[kind])
+        self._loading = True
+        self.kind = tk.StringVar(value=KINDS["camera"])
         self.camera = tk.StringVar()
         self.size = tk.StringVar(value="1280x720")
         self.fps = tk.StringVar(value="30")
         self.loop = tk.BooleanVar(value=True)
         self.paths: list[str] = []
+        self.cameras: list[Any] = []
         _row(
             self,
             0,
             t_or("webcam.shows", "Shows:"),
-            _combo(self, self.kind, list(KINDS.values()), 12, self._kind_changed),
+            _combo(self, self.kind, list(KINDS.values()), 12, lambda: None),
         )
-        self.camera_box = _combo(self, self.camera, [], 34, on_change)
+        self.camera_box = _combo(self, self.camera, [], 34, lambda: None)
         self.camera_line = (
-            _combo(self, self.size, list(CAMERA_SIZES), 10, on_change),
-            _combo(self, self.fps, list(FPS), 4, on_change),
+            _combo(self, self.size, list(CAMERA_SIZES), 10, lambda: None),
+            _combo(self, self.fps, list(FPS), 4, lambda: None),
         )
         _row(self, 1, t_or("webcam.camera", "Camera:"), self.camera_box)
         _row(self, 2, t_or("webcam.camera_size", "Size / frames a second:"), *self.camera_line)
         # shown only when a USB 2 port is why the camera can't send the size chosen
         self.usb_hint = tk.Label(
-            self, text="", anchor="w", fg=CLR["orange"], wraplength=px(330), justify="left"
+            self, text="", anchor="w", fg=CLR["orange"], wraplength=px(420), justify="left"
         )
+        self._build_files()
+        self._by_row = {row: list(self.grid_slaves(row=row)) for row in (1, 2, 4, 5)}
+        self.empty_hint = tk.Label(
+            self, text=t("webcam.empty_hint"), anchor="w", fg=CLR["fgdim"], justify="left",
+            wraplength=px(420),
+        )  # fmt: skip
+        for var in (self.kind, self.camera, self.size, self.fps, self.loop):
+            on_write(var, self._written)
+        self._loading = False
+        self._arrange()
+
+    def _build_files(self) -> None:
         self.files = tk.Label(
-            self, text="", anchor="w", fg="#888888", wraplength=px(330), justify="left"
+            self, text="", anchor="w", fg=CLR["fgdim"], wraplength=px(420), justify="left"
         )
         buttons = tk.Frame(self)
         tk.Button(
@@ -120,25 +173,49 @@ class SourceRow(tk.LabelFrame):
             relief="flat",
             command=self._choose,
         ).pack(side="left")
-        tk.Checkbutton(
-            buttons, text=t_or("webcam.loop", "Loop"), variable=self.loop, command=on_change
-        ).pack(side="left", padx=px(6))
+        self.loop_box = tk.Checkbutton(
+            buttons, text=t_or("webcam.loop", "Loop"), variable=self.loop
+        )
+        self.loop_box.pack(side="left", padx=px(6))
         _row(self, 4, t_or("webcam.files", "File(s):"), buttons)
         self.files.grid(row=5, column=0, columnspan=2, sticky="w")
-        self.cameras: list[Any] = []
-        for var in (self.kind, self.camera, self.size):
-            on_write(var, self._show_usb_hint)
 
-    def _kind_changed(self) -> None:
-        self._on_change()
+    @property
+    def code(self) -> str:
+        return KINDS.code_of(self.kind.get(), "camera")
+
+    def _rows(self, row: int) -> list[tk.Widget]:
+        return self._by_row[row]
+
+    def _arrange(self) -> None:
+        """Only what the chosen kind uses is on view."""
+        code = self.code
+        _on_view([*self._rows(1), *self._rows(2)], code == "camera")
+        _on_view([*self._rows(4), *self._rows(5)], code in ("video", "picture"))
+        if code == "video":
+            self.loop_box.pack(side="left", padx=px(6))
+        else:
+            self.loop_box.pack_forget()
+        if code == "off":
+            self.empty_hint.grid(row=6, column=0, columnspan=2, sticky="w", pady=px(4, 0))
+        else:
+            self.empty_hint.grid_remove()
+        self._show_usb_hint()
+
+    def _written(self) -> None:
+        if self._loading:
+            return
+        self._arrange()
+        self._on_change(self.value())
 
     def _show_usb_hint(self) -> None:
         """Say so when the camera is on USB 2 and that's why it can't send the
         size chosen (a 4K camera there only sends its smaller sizes)."""
-        v = self.values()
+        camera = self.camera_found()
+        w, _x, h = self.size.get().partition("x")
         limit = (
-            devices.held_back_by_usb2(v["camera"], v["width"], v["height"])
-            if v["kind"] == "camera" and v["camera"] is not None
+            devices.held_back_by_usb2(camera, int(w or 1280), int(h or 720))
+            if self.code == "camera" and camera is not None
             else None
         )
         if limit is None:
@@ -154,17 +231,21 @@ class SourceRow(tk.LabelFrame):
         )
         self.usb_hint.grid(row=3, column=0, columnspan=2, sticky="w", pady=px(0, 2))
 
-    @property
-    def code(self) -> str:
-        return KINDS.code_of(self.kind.get(), "camera")
+    def camera_found(self) -> Any:
+        """The camera chosen (core.webcam.devices.Camera), None for none."""
+        return next((c for c in self.cameras if c.label == self.camera.get()), None)
 
     def set_cameras(self, cameras: list[Any]) -> None:
-        """The cameras found (core.webcam.devices.Camera)."""
+        """The cameras found (core.webcam.devices.Camera); no change is reported."""
         self.cameras = cameras
         labels = [c.label for c in cameras] or [t_or("webcam.no_camera", "(no camera found)")]
         self.camera_box.configure(values=labels)
-        if self.camera.get() not in labels:
-            self.camera.set(labels[0])
+        self._loading = True
+        try:
+            if self.camera.get() not in labels:
+                self.camera.set(labels[0])
+        finally:
+            self._loading = False
         self._show_usb_hint()  # the same name may now be a camera on another port
 
     def _choose(self) -> None:
@@ -175,50 +256,44 @@ class SourceRow(tk.LabelFrame):
             chosen = [path] if path else []
         else:
             chosen = list(dialogs.askopenfilenames())
-            if self.code == "camera":
-                self.kind.set(KINDS["video"])
         if chosen:
             self.set_paths(chosen)
 
     def set_paths(self, paths: list[str]) -> None:
-        self.paths = paths
-        self.files.config(text="  •  ".join(os.path.basename(p) for p in paths))
-        self._on_change()
-
-    def settings(self) -> tuple[str, str, str, str, bool, list[str]]:
-        """Everything chosen, as shown (for :meth:`show`)."""
-        return (
-            self.kind.get(),
-            self.camera.get(),
-            self.size.get(),
-            self.fps.get(),
-            bool(self.loop.get()),
-            list(self.paths),
-        )
-
-    def show(self, settings: tuple[str, str, str, str, bool, list[str]]) -> None:
-        """Show *settings* (from :meth:`settings`) without telling anyone: the
-        caller says when everything has changed."""
-        kind, camera, size, fps, loop, paths = settings
-        for var, value in ((self.kind, kind), (self.camera, camera), (self.size, size)):
-            var.set(value)
-        self.fps.set(fps)
-        self.loop.set(loop)
         self.paths = list(paths)
-        self.files.config(text="  •  ".join(os.path.basename(p) for p in paths))
+        self._show_files()
+        self._on_change(self.value())
 
-    def values(self) -> dict[str, Any]:
-        camera = next((c for c in self.cameras if c.label == self.camera.get()), None)
-        w, _x, h = self.size.get().partition("x")
-        return {
-            "kind": self.code,
-            "camera": camera,
-            "width": int(w or 1280),
-            "height": int(h or 720),
-            "fps": int(self.fps.get() or 30),
-            "paths": tuple(self.paths),
-            "loop": bool(self.loop.get()),
-        }
+    def _show_files(self) -> None:
+        text = "  •  ".join(os.path.basename(p) for p in self.paths)
+        self.files.config(text=text or t("webcam.no_file"))
+
+    def show(self, choice: SourceChoice) -> None:
+        """Show a layer's source (nothing is reported)."""
+        self._loading = True
+        try:
+            self.kind.set(KINDS[choice.kind])
+            if choice.camera or not self.camera.get():
+                self.camera.set(choice.camera)
+            self.size.set(choice.size)
+            self.fps.set(str(choice.fps))
+            self.loop.set(choice.loop)
+            self.paths = list(choice.paths)
+        finally:
+            self._loading = False
+        self._show_files()
+        self._arrange()
+
+    def value(self) -> SourceChoice:
+        """What the panel shows."""
+        return SourceChoice(
+            kind=self.code,
+            camera=self.camera.get(),
+            size=self.size.get() or "1280x720",
+            fps=int(self.fps.get() or 30),
+            paths=tuple(self.paths),
+            loop=bool(self.loop.get()),
+        )
 
 
 class OverlayPanel(tk.Frame):
@@ -358,6 +433,22 @@ class OverlayPanel(tk.Frame):
 
     def script(self) -> str:
         return self.prompter.get("1.0", "end").strip()
+
+    def title_and_logo(self) -> tuple[Any, Any]:
+        """The title and logo as the scene takes them (core.webcam.overlays)."""
+        from core.webcam import overlays
+
+        o = self.values()
+        title = overlays.Title(
+            o["text"],
+            o["font"],
+            o["size"],
+            o["colour"],
+            "#000000" if o["strip"] else "",
+            0.55,
+            o["place"],
+        )
+        return title, overlays.Logo(o["logo"], o["logo_size"], 0.9, o["logo_place"])
 
 
 class SoundPanel(tk.Frame):
