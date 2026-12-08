@@ -12,5 +12,12 @@
   "settings.privacy_what": "What the app keeps and runs",
   "settings.copy_all": "Copy all",
   "settings.ffmpeg_bundled_placeholder": "Empty: the FFmpeg that comes with the app",
-  "settings.ffmpeg_saved_with_defaults": "Kept when you press Save Settings in Defaults (or straight away when chosen with Browse)."
+  "settings.ffmpeg_saved_with_defaults": "Kept when you press Save Settings in Defaults (or straight away when chosen with Browse).",
+  "start.search_placeholder": "Search, or paste a video link - e.g. too big, vertical, subtitles, slow motion",
+  "start.or_click_to_choose": "or click to choose one - you'll get suggestions for it",
+  "start.new_here_text": "Pick a goal below, or type what you want in the search box. Nothing is uploaded - your files stay yours.",
+  "start.tools_for": "Tools for “{q}”",
+  "start.nothing_matches": "Nothing matches “{q}”",
+  "start.cant_read": "Can't read {name} as video, audio or a picture.",
+  "home.star_tip": "Add to Favourites (or take it off)"
 }
