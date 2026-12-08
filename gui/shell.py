@@ -372,6 +372,37 @@ class Shell(QObject):
                 set_status=self.set_status,
             )
 
+    @Slot(result=bool)
+    def mayClose(self) -> bool:
+        """Asked before the window closes: a page with unsaved work may say no, and
+        running jobs are only abandoned after asking.  When it may close, everything
+        is wound up (no program is left running)."""
+        from core import proc, tasks
+        from core.queue_manager import RenderQueueManager
+
+        for page in self._pages.values():
+            may = getattr(page, "may_close", None)
+            if callable(may) and not may():
+                return False
+        queue = RenderQueueManager.get_instance()
+        busy = queue.active_tasks()
+        if busy and not dialogs.askyesno(
+            t("shell_app.jobs_still_running"),
+            t("shell_app.busy_render_job_s_are_still_running", busy=len(busy)),
+        ):
+            return False
+        self.closing()
+        queue.cancel_all()
+        for page in self._pages.values():
+            try:
+                page.on_app_closing()
+            except Exception:  # one page's clean-up failing must not stop the others
+                logger.exception("on_app_closing failed in %s", type(page).__name__)
+            page.stop_preview()
+        tasks.shutdown()  # queued background jobs are dropped...
+        proc.kill_all()  # ...and running ones end with their programs
+        return True
+
     def closing(self) -> None:
         """The window is closing: what must be kept is kept."""
         self.visits.save_now()

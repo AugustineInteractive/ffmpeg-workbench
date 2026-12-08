@@ -125,3 +125,30 @@ def test_a_drop_down_in_the_persons_order_starts_on_their_top_choice(qt):
     finally:
         orders.forget(var)
     assert orders.arranged(var, shown) == shown
+
+
+def test_an_error_gets_a_window_with_its_details(qt):
+    from gui.kit.crash import Crash, show_crash
+    from gui.kit.popups import popups
+
+    show_crash("Unexpected error", "Something went wrong", "Traceback: boom")
+    crash = next((p for p in popups.shown if isinstance(p, Crash)), None)
+    assert crash is not None and crash.property("details") == "Traceback: boom"
+    crash.close()
+    assert crash not in popups.shown
+
+
+def test_closing_asks_when_jobs_are_still_running(qt):
+    import threading
+
+    from core.queue_manager import RenderQueueManager
+
+    release = threading.Event()
+    RenderQueueManager.get_instance().enqueue(
+        "long", work=lambda progress_cb, cancel_fn: 0 if release.wait(20) else 0
+    )
+    qt.wait_for(lambda: bool(RenderQueueManager.get_instance().active_tasks()), 10)
+    qt.answer(1)  # no, keep it open
+    assert qt.shell.mayClose() is False
+    assert any("still running" in m.lower() for m in qt.messages("question"))
+    release.set()

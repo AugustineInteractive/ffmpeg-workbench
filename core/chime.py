@@ -1,5 +1,5 @@
 """
-shell/chime.py - the soft start-up chime, made with the standard library.
+core/chime.py - the soft start-up chime, made with the standard library.
 
 A C-major arpeggio (C5 E5 G5 C6) and a sustained dyad, rendered as a 44.1 kHz
 16-bit mono WAV in memory.  Played on a worker thread; silence on failure.

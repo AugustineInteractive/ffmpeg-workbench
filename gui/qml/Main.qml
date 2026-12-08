@@ -22,6 +22,8 @@ B.ApplicationWindow {
 
     menuBar: AppMenuBar { window: win; sidebar: sidebar }
 
+    onClosing: function(close) { close.accepted = App.mayClose() }
+
     property var _made: ({})       // key -> the page's item, once made
     property string current: ""
 
