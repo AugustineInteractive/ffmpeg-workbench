@@ -12,6 +12,35 @@
       "background": "#212121",
       "children": [
        {
+        "activebackground": "#212121",
+        "activeforeground": "#3A8EE6",
+        "background": "#212121",
+        "children": [
+         {
+          "activebackground": "#3A8EE6",
+          "activeforeground": "#FFFFFF",
+          "background": "#212121",
+          "class": "Menu",
+          "disabledforeground": "#2C2C2C",
+          "font": "<ui> 10",
+          "foreground": "#E2E2E2",
+          "has_postcommand": true,
+          "relief": "flat",
+          "selectcolor": "#212121",
+          "wm": {}
+         }
+        ],
+        "class": "Menubutton",
+        "cursor": "hand2",
+        "disabledforeground": "#2C2C2C",
+        "font": "<ui> 9 bold",
+        "foreground": "#3A8EE6",
+        "has_image": false,
+        "padx": 8,
+        "pady": 2,
+        "text": "★ My presets ▾"
+       },
+       {
         "background": "#212121",
         "binds": [
          "<Configure>"
@@ -122,7 +151,7 @@
        "side": "top"
       },
       "pack_order": [
-       0
+       1
       ]
      }
     ],
@@ -7185,6 +7214,97 @@
              "padx": "8",
              "pady": "8",
              "row": "6",
+             "rowspan": "1",
+             "sticky": "nesw"
+            },
+            "height": 56,
+            "highlightbackground": "#2C2C2C",
+            "highlightthickness": 1,
+            "pack_order": [
+             0,
+             1
+            ],
+            "pack_propagate": false,
+            "width": 200
+           },
+           {
+            "background": "#212121",
+            "binds": [
+             "<Button-1>",
+             "<Enter>",
+             "<Leave>"
+            ],
+            "children": [
+             {
+              "activebackground": "#E2E2E2",
+              "activeforeground": "#1A1A1A",
+              "anchor": "w",
+              "background": "#212121",
+              "binds": [
+               "<Button-1>",
+               "<Enter>",
+               "<Leave>"
+              ],
+              "borderwidth": 0,
+              "class": "Label",
+              "cursor": "hand2",
+              "disabledforeground": "#2C2C2C",
+              "font": "<ui> 10 bold",
+              "foreground": "#E2E2E2",
+              "has_image": false,
+              "pack": {
+               "anchor": "center",
+               "expand": "1",
+               "fill": "both",
+               "ipadx": "0",
+               "ipady": "0",
+               "padx": "0",
+               "pady": "0",
+               "side": "left"
+              },
+              "padx": 12,
+              "text": "Watch Folder"
+             },
+             {
+              "activebackground": "#E2E2E2",
+              "activeforeground": "#1A1A1A",
+              "background": "#212121",
+              "binds": [
+               "<Button-1>",
+               "<Enter>",
+               "<Leave>"
+              ],
+              "borderwidth": 0,
+              "class": "Label",
+              "cursor": "hand2",
+              "disabledforeground": "#2C2C2C",
+              "font": "<ui> 14",
+              "foreground": "#7A7A7A",
+              "has_image": false,
+              "pack": {
+               "anchor": "center",
+               "expand": "0",
+               "fill": "y",
+               "ipadx": "0",
+               "ipady": "0",
+               "padx": "0",
+               "pady": "0",
+               "side": "right"
+              },
+              "padx": 12,
+              "text": "☆"
+             }
+            ],
+            "class": "Frame",
+            "cursor": "hand2",
+            "grid": {
+             "column": "0",
+             "columnspan": "1",
+             "ipadx": "0",
+             "ipady": "0",
+             "padx": "8",
+             "pady": "8",
+             "row": "7",
              "rowspan": "1",
              "sticky": "nesw"
             },

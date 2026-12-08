@@ -120,6 +120,45 @@
       "background": "#212121",
       "children": [
        {
+        "activebackground": "#212121",
+        "activeforeground": "#3A8EE6",
+        "background": "#212121",
+        "children": [
+         {
+          "activebackground": "#3A8EE6",
+          "activeforeground": "#FFFFFF",
+          "background": "#212121",
+          "class": "Menu",
+          "disabledforeground": "#2C2C2C",
+          "font": "<ui> 10",
+          "foreground": "#E2E2E2",
+          "has_postcommand": true,
+          "relief": "flat",
+          "selectcolor": "#212121",
+          "wm": {}
+         }
+        ],
+        "class": "Menubutton",
+        "cursor": "hand2",
+        "disabledforeground": "#2C2C2C",
+        "font": "<ui> 9 bold",
+        "foreground": "#3A8EE6",
+        "has_image": false,
+        "pack": {
+         "anchor": "n",
+         "expand": "0",
+         "fill": "none",
+         "ipadx": "0",
+         "ipady": "0",
+         "padx": "0",
+         "pady": "0",
+         "side": "right"
+        },
+        "padx": 8,
+        "pady": 2,
+        "text": "★ My presets ▾"
+       },
+       {
         "background": "#212121",
         "binds": [
          "<Configure>"
@@ -202,7 +241,8 @@
        "side": "top"
       },
       "pack_order": [
-       0
+       0,
+       1
       ]
      }
     ],
@@ -1098,6 +1138,7 @@
                    "640x480",
                    "1280x720",
                    "1920x1080",
+                   "2560x1440",
                    "3840x2160"
                   ],
                   "width": 10
@@ -1527,6 +1568,7 @@
                    "640x480",
                    "1280x720",
                    "1920x1080",
+                   "2560x1440",
                    "3840x2160"
                   ],
                   "width": 10
@@ -1737,6 +1779,7 @@
                   "values": [
                    "1280 x 720 (HD, landscape)",
                    "1920 x 1080 (Full HD, landscape)",
+                   "2560 x 1440 (1440p, landscape)",
                    "3840 x 2160 (4K, landscape)",
                    "1080 x 1920 (vertical: Shorts, TikTok, Reels)",
                    "1080 x 1080 (square)",
