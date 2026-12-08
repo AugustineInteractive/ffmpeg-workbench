@@ -150,7 +150,10 @@ class Vignette(Effect):
         self.crf = StringVar("18")
 
     def fields(self) -> list[Field]:
-        return [spin(t("effects.strength_angle_0_1_1_5"), self.angle, 0.1, 1.5, 0.05), crf(self.crf)]
+        return [
+            spin(t("effects.strength_angle_0_1_1_5"), self.angle, 0.1, 1.5, 0.05),
+            crf(self.crf),
+        ]
 
     def render(self) -> None:
         src, out = self.src.get().strip(), self.out.get().strip()

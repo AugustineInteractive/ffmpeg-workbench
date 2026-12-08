@@ -58,9 +58,7 @@ class DeshakerPage(Page):
         self.sharpen_var = BooleanVar(True)
         self.compare_var = BooleanVar(False)
         self.encoder = EncoderBox(codecs=("h264", "hevc", "av1", "vp9", "prores", "dnxhr"))
-        self.out_row = SaveBox(
-            suggest=lambda: self.suggest_output(self.src_row.path, "stabilised")
-        )
+        self.out_row = SaveBox(suggest=lambda: self.suggest_output(self.src_row.path, "stabilised"))
         self.main_action = self._render
 
     # what the QML shows ────────────────────────────────────────────────────

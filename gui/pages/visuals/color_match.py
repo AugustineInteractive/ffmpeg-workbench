@@ -57,7 +57,9 @@ class ColourMatchPage(Page):
         self.strength_var = DoubleVar(1.0)
         self.ch_vars: dict[str, BooleanVar] = {ch: BooleanVar(True) for ch in "RGB"}
         self.contrast_var = BooleanVar(True)
-        self.method = ChoiceBox(METHODS, cm.Method.SPREAD, on_change=lambda _m: self._update_filter())
+        self.method = ChoiceBox(
+            METHODS, cm.Method.SPREAD, on_change=lambda _m: self._update_filter()
+        )
         for var in (self.strength_var, self.contrast_var, *self.ch_vars.values()):
             var.trace_add("write", lambda *_: self._update_filter())
         self.encoder = EncoderBox(codecs=("h264", "hevc", "av1", "vp9", "prores", "dnxhr"))
@@ -200,4 +202,3 @@ class ColourMatchPage(Page):
             RenderJob(src=src, info=info, out=out, chain=chain, name="Colour Match"),
             encoder=self.encoder,
         )
-

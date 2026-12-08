@@ -143,4 +143,3 @@ class Effect(QObject):
     @Slot()
     def run(self) -> None:
         self.render()
-

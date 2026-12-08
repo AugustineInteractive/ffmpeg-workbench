@@ -47,7 +47,12 @@ CONTROL_NAMES = Labels(
 #: (title key, English, icon, the sliders in it)
 GROUPS = [
     ("color_correct.light", "Light", "sun", ("exposure", "contrast", "brightness", "gamma")),
-    ("color_correct.colour", "Colour", "palette", ("temperature", "tint", "saturation", "vibrance", "hue")),
+    (
+        "color_correct.colour",
+        "Colour",
+        "palette",
+        ("temperature", "tint", "saturation", "vibrance", "hue"),
+    ),
     ("color_correct.tone", "Tone", "contrast", ("blacks", "shadows", "highlights", "whites")),
     ("color_correct.detail", "Detail", "focus", ("sharpen",)),
 ]

@@ -17,7 +17,8 @@ from PySide6.QtCore import Property, QObject, Signal, Slot
 from core import filekinds
 from core.i18n import t
 from core.ops import fxlab as fl
-from core.ops.fxlab_names import BLURBS, GROUP_TITLES, NAMES, SECTION_TITLES, SECTIONS
+from core.ops.fxlab_labels import BLURBS, GROUP_TITLES, NAMES, SECTION_TITLES
+from core.ops.fxlab_sections import SECTIONS
 from core.tools import ToolId
 from gui.bridge import tidy
 from gui.kit.preview import Preview

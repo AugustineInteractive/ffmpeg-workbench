@@ -14,7 +14,8 @@ from core import ffmpeg as ff
 from core import ui
 from core.i18n import t, t_or
 from core.ops import fxlab as fl
-from core.ops.fxlab_names import BLEND_LABELS, BLURBS, CHOICES, NAMES, PARAMS, SECTIONS, SHAPES
+from core.ops.fxlab_labels import BLEND_LABELS, BLURBS, CHOICES, NAMES, PARAMS, SHAPES
+from core.ops.fxlab_sections import SECTIONS
 from core.ops.shared import RenderJob
 from gui.bridge import tidy
 from gui.kit import common, dialogs
@@ -87,7 +88,11 @@ class Lab(QObject):
         mine = self._mine()
         out: list[dict[str, Any]] = []
         for p in self.effect.params:
-            row: dict[str, Any] = {"kind": p.kind, "label": tidy(PARAMS[p.key]), "setting": mine[p.key]}
+            row: dict[str, Any] = {
+                "kind": p.kind,
+                "label": tidy(PARAMS[p.key]),
+                "setting": mine[p.key],
+            }
             if p.kind == "choice":
                 row["choices"] = [CHOICES[c] for c in p.choices]
             elif p.kind == "number":
@@ -122,7 +127,9 @@ class Lab(QObject):
         return list(SHAPES.values())
 
     def _g_sliders(self) -> list[dict[str, str]]:
-        return [{"key": f"shape_{k}", "label": tidy(t_or(lk, en))} for k, lk, en, _s in SHAPE_SLIDERS]
+        return [
+            {"key": f"shape_{k}", "label": tidy(t_or(lk, en))} for k, lk, en, _s in SHAPE_SLIDERS
+        ]
 
     heading = Property(str, _g_heading, notify=changed)  # type: ignore[assignment]
     about = Property(str, _g_about, notify=changed)  # type: ignore[assignment]
@@ -147,7 +154,9 @@ class Lab(QObject):
         if p.kind == "colour":
             return ColourBox(str(p.default), on_change=lambda _c: self.schedule_preview())
         var: Var[Any] = (
-            StringVar(CHOICES[str(p.default)]) if p.kind == "choice" else DoubleVar(float(p.default))
+            StringVar(CHOICES[str(p.default)])
+            if p.kind == "choice"
+            else DoubleVar(float(p.default))
         )
         var.trace_add("write", lambda *_: self.schedule_preview())
         return var  # type: ignore[return-value]

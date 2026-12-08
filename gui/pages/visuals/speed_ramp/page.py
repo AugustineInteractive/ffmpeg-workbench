@@ -62,7 +62,15 @@ PRESETS = Choices(
         ],
     },
 )
-QUICK = [(0.25, "¼×"), (0.5, "½×"), (0.75, "¾×"), (1.5, "1.5×"), (2.0, "2×"), (4.0, "4×"), (8.0, "8×")]
+QUICK = [
+    (0.25, "¼×"),
+    (0.5, "½×"),
+    (0.75, "¾×"),
+    (1.5, "1.5×"),
+    (2.0, "2×"),
+    (4.0, "4×"),
+    (8.0, "8×"),
+]
 
 
 class SpeedRamperPage(Page):
@@ -250,7 +258,9 @@ class SpeedRamperPage(Page):
                 new = sr_ops.output_duration(sr_ops.normalise_points(self.parsed_points(), dur))
         except ValueError as exc:
             return f"⚠ {exc}"
-        return t("speed_ramp.result_new_source_dur", new=ff.format_time(new), dur=ff.format_time(dur))
+        return t(
+            "speed_ramp.result_new_source_dur", new=ff.format_time(new), dur=ff.format_time(dur)
+        )
 
     # ── render ──────────────────────────────────────────────────────────────
     def _plan(self, dur: float) -> tuple[float, list[sr_ops.Point] | None, float] | None:

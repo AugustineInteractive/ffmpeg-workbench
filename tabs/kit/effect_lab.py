@@ -12,7 +12,7 @@ from __future__ import annotations
 import tkinter as tk
 from collections.abc import Callable
 from tkinter import messagebox, ttk
-from typing import TYPE_CHECKING, NamedTuple
+from typing import TYPE_CHECKING
 
 from core import ffmpeg as ff
 from core.i18n import t, t_or
@@ -26,6 +26,7 @@ from core.ops.fxlab_labels import (
     SECTION_TITLES,
     SHAPES,
 )
+from core.ops.fxlab_sections import SECTIONS
 from core.ops.shared import RenderJob
 from core.scaling import px
 from tabs import common
@@ -38,96 +39,6 @@ from tabs.widgets import CompareView, FileRow, output_section, scroll_body
 if TYPE_CHECKING:
     from tabs.base_tab import BaseTab
 
-
-class Section(NamedTuple):
-    """One row of SECTIONS: the page (fxlab group), the heading, its effects."""
-
-    group: str
-    name: str
-    effects: tuple[str, ...]
-
-
-#: the lists' sections, in order: (group, section, effects)
-SECTIONS: tuple[Section, ...] = (
-    Section(
-        "stylize",
-        "colour",
-        (
-            "noir",
-            "sepia",
-            "duotone",
-            "film",
-            "teal_orange",
-            "cinema",
-            "colour_splash",
-            "infrared",
-            "solarize",
-            "negative",
-            "thermal",
-            "rainbow",
-        ),
-    ),
-    Section(
-        "stylize",
-        "camera",
-        ("old_film", "vhs", "crt", "night_vision", "security_cam", "hologram", "underwater"),
-    ),
-    Section(
-        "stylize",
-        "art",
-        (
-            "posterize",
-            "cartoon",
-            "sketch",
-            "watercolour",
-            "halftone",
-            "pop_art",
-            "neon",
-            "emboss",
-            "led",
-            "pixelate",
-            "retro",
-        ),
-    ),
-    Section("stylize", "light", ("glow", "dreamy", "light_leak", "spotlight", "miniature")),
-    Section(
-        "distort",
-        "pattern",
-        (
-            "kaleidoscope",
-            "kaleido_tiles",
-            "mirror",
-            "tiles",
-            "shuffle_tiles",
-            "droste",
-            "tiny_planet",
-        ),
-    ),
-    Section(
-        "distort",
-        "warp",
-        (
-            "swirl",
-            "ripple",
-            "fisheye",
-            "frosted",
-            "heat_haze",
-            "pixel_smear",
-            "chromatic",
-            "spin",
-            "shake",
-            "zoom_pulse",
-            "zoom_blur",
-            "speed_lines",
-        ),
-    ),
-    Section(
-        "distort",
-        "time",
-        ("trails", "ghost", "time_echo", "delay_grid", "motion_xray", "strobe", "step_print"),
-    ),
-    Section("distort", "glitch", ("glitch", "static", "rain", "snow")),
-)
 
 Setting = tk.DoubleVar | tk.StringVar | ColourButton
 
