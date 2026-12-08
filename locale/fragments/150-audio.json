@@ -1,4 +1,7 @@
 {
   "loudness.loudness_lufs": "Loudness (LUFS)",
-  "loudness.range_lu": "Range (LU)"
+  "loudness.range_lu": "Range (LU)",
+  "muter.moments": "Moments",
+  "muter.no_moments_yet": "Find a moment in the picture, set From and To, then Add it.",
+  "muter.remove_moment": "Remove this moment"
 }
