@@ -41,6 +41,7 @@ PAGES: dict[ToolId, PageSpec] = {
     ToolId.SCREEN_RECORDER: _p(
         "social.screen_recorder", "ScreenRecorderPage", "social/screen_recorder/ScreenRecorder.qml"
     ),
+    ToolId.WEBCAM_STUDIO: _p("social.webcam", "WebcamStudioPage", "social/webcam/Webcam.qml"),
     ToolId.AUTO_HIGHLIGHTS: _p("social.highlights", "AutoHighlightsPage", "social/Highlights.qml"),
 }
 
