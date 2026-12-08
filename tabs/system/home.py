@@ -24,7 +24,7 @@ import tkinter as tk
 from collections.abc import Callable, Sequence
 
 from core import settings as _settings
-from core import tools
+from core import sidebar_layout, tools
 from core.i18n import t, t_or
 from core.scaling import px
 from core.tools import Category, Key, ToolId
@@ -69,6 +69,7 @@ class HomeTab(BaseTab):
         self._navigate: Callable[[Key], object] | None = None
         self._sections_frame: tk.Frame | None = None
         self._fav_section_frame = None
+        self._shown_favourites: list[Key] = []
         self._build_ui()
         # Re-render when window is resized so the grid reflows.
         self.bind("<Configure>", self._on_resize, add=True)
@@ -90,10 +91,14 @@ class HomeTab(BaseTab):
         return tool in self._favourites()
 
     def _toggle_fav(self, tool: Key) -> None:
-        favs = self._favourites()
-        favs = [f for f in favs if f != tool] if tool in favs else [*favs, tool]
-        _settings.FAVOURITE_TABS.set([str(f) for f in favs])
+        """The star: the same favourites as the sidebar's (which shows them at once)."""
+        sidebar_layout.set_favourite(str(tool), not self._is_fav(tool))
         self._refresh()
+
+    def on_show(self) -> None:
+        """Back on Home: stars given or taken in the sidebar meanwhile are shown."""
+        if self._favourites() != self._shown_favourites:
+            self._refresh()
 
     def _new_tab(self) -> None:
         tab_id = custom.new_tab(self)
@@ -147,8 +152,11 @@ class HomeTab(BaseTab):
 
         # 1. Favourites
         favs = self._favourites()
+        self._shown_favourites = favs
         if favs:
-            self._render_section_header(body, "⭐  Favourites", accent=CLR["orange"])
+            self._render_section_header(
+                body, f"⭐  {t('sidebar.favourites')}", accent=CLR["orange"]
+            )
             self._render_grid(body, favs)
             tk.Frame(body, bg=CLR["bg"], height=px(10)).pack(fill="x")
 

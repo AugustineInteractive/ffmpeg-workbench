@@ -10,6 +10,7 @@ from tkinter import filedialog, messagebox, simpledialog, ttk
 from typing import TYPE_CHECKING, Any
 
 from core import custom_tabs as ct
+from core import sidebar_layout
 from core.i18n import t
 from core.scaling import px
 from core.tools import Category
@@ -223,6 +224,9 @@ class TabMenu:
             self.page.retitle()
 
     def move(self, section: str) -> None:
+        """Into *section*, wherever the sidebar had put it."""
+        tab_id = self.page.design.id
+        sidebar_layout.change(lambda layout: sidebar_layout.forget_place(layout, tab_id))
         self.page.design.category = section
         self.page.retitle()
 

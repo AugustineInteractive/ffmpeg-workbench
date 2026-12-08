@@ -8,7 +8,7 @@ import logging
 from collections.abc import Callable
 
 from core import custom_tabs as ct
-from core import settings
+from core import settings, sidebar_layout
 
 logger = logging.getLogger("crossfader.custom_tabs")
 
@@ -63,10 +63,9 @@ def remove(tab_id: str) -> None:
 
 
 def is_favourite(tab_id: str) -> bool:
-    return tab_id in settings.FAVOURITE_TABS.get()
+    return sidebar_layout.is_favourite(tab_id)
 
 
 def set_favourite(tab_id: str, on: bool) -> None:
-    favs = [f for f in settings.FAVOURITE_TABS.get() if f != tab_id]
-    settings.FAVOURITE_TABS.set([*favs, tab_id] if on else favs)
-    _tell()
+    """Star the tab (or not): the sidebar's favourites and Home's are one list."""
+    sidebar_layout.set_favourite(tab_id, on)

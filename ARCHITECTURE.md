@@ -54,6 +54,7 @@ and the most tested (Robust Python ch. 16: high fan-in at the bottom).
 | `capabilities.py` | Facts about the installed FFmpeg (filters, Vulkan, anlmdn) learned once **off the UI thread** and cached on disk keyed by the binary's identity. `get` / `peek` / `on_ready`. |
 | `settings.py` | Every setting declared once as `Setting[T]` with its type and choices; values checked at the boundary; atomic writes with a backup that is never a broken file. (Robust Python ch. 14) |
 | `tools.py` | `ToolId` (stable ids, what settings store) and `ToolSpec` (name, section, words). |
+| `sidebar_layout.py` | The person's own sidebar as data - names, order, their own sections, moved and hidden tools - kept by id and laid over the app's list (`arrange`), so new tools still appear. |
 | `timecode.py` | `Timecode`, a value type: milliseconds, `__format__`, ordering, frame snapping. (Fluent Python ch. 11) |
 | `ffmpeg.py` | Probing (frozen `MediaInfo` / `Stream`, cached), running with progress, frame grabs. |
 | `ops/` | Pure command builders, one module per tool family: values in, FFmpeg arguments out. Shared by the pages and the CLI. |
@@ -166,6 +167,7 @@ the parts and routes between them; each part is its own small class.
 
 ```
 App ─┬─ Sidebar        tool list, sections, search            shell/sidebar.py
+     │    └─ the person's layout: list, menus, Customise   shell/sidebar_*.py
      ├─ PageHost       builds pages on first use, shows one    shell/pages.py
      ├─ StatusBar      status, render progress, queue          shell/statusbar.py
      ├─ MenuBar        built from core/tools                   shell/menus.py
