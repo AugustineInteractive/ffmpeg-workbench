@@ -29,6 +29,7 @@ from core.tools import ToolId
 from tabs import common, framestep
 from tabs.base_tab import CLR, UI_FONT, BaseTab, add_tooltip
 from tabs.kit.contracts import TakesSubtitles
+from tabs.kit.reorder import keep_order
 from tabs.kit.tktyped import on_write
 from tabs.kit.widgets import ColourButton
 from tabs.widgets import FileRow, FramePreview, output_section, scroll_body
@@ -86,6 +87,7 @@ class HardSubberTab(BaseTab):
         self.track_box = ttk.Combobox(
             srow, textvariable=self.track_var, values=[_external()], state="readonly", width=40
         )
+        keep_order(self.track_box)  # a file's tracks, read by position
         self.track_box.pack(side="left", padx=px(6))
         self.track_box.bind("<<ComboboxSelected>>", lambda _e: self._schedule())
         self.sub_row = FileRow(

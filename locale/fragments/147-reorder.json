@@ -1,0 +1,11 @@
+{
+  "reorder.title": "Reorder drop-down menu?",
+  "reorder.hint": "Put the choices in the order you like: drag them, or use the buttons. The one at the top is chosen whenever this tool opens.",
+  "reorder.to_top": "Move to top",
+  "reorder.up": "Move up",
+  "reorder.down": "Move down",
+  "reorder.reset": "Reset to the original order",
+  "reorder.save": "Save",
+  "reorder.cancel": "Cancel",
+  "reorder.tip": "Reorder this drop-down menu: put your favourite at the top (Shift+F10)"
+}
