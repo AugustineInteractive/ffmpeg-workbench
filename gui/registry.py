@@ -40,6 +40,10 @@ PAGES: dict[ToolId, PageSpec] = {
     ToolId.UNIVERSAL_DOWNSIZER: _p(
         "transcoder.downsizer", "UniversalDownsizerPage", "transcoder/Downsizer.qml"
     ),
+    ToolId.PROXY_GENERATOR: _p("transcoder.proxy", "ProxyGenPage", "transcoder/Proxy.qml"),
+    ToolId.FORMAT_CONVERTER: _p(
+        "transcoder.converter", "FormatConverterPage", "transcoder/Converter.qml"
+    ),
 }
 
 
