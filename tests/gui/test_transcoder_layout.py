@@ -8,6 +8,7 @@ pytestmark = [pytest.mark.qt]
 
 TOOLS = [
     "downsizer", "proxy", "codec", "converter", "hdr", "tracks", "scaler", "fps_interpolator",
+    "media_inspector",
 ]  # fmt: skip
 
 
