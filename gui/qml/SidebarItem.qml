@@ -10,6 +10,7 @@ Item {
     property bool active: false
     property bool pinned: false
     signal clicked()
+    signal menuAsked()
     height: pinned ? 38 : 32
 
     Rectangle {
@@ -58,8 +59,8 @@ Item {
         anchors.fill: parent
         hoverEnabled: true
         cursorShape: Qt.PointingHandCursor
-        acceptedButtons: Qt.LeftButton | Qt.MiddleButton
-        onClicked: root.clicked()
+        acceptedButtons: Qt.LeftButton | Qt.MiddleButton | Qt.RightButton
+        onClicked: function(m) { if (m.button === Qt.RightButton) root.menuAsked(); else root.clicked() }
     }
     Accessible.role: Accessible.Button
     Accessible.name: root.entry.title || ""

@@ -1,4 +1,5 @@
 module Wb
+BoxOverlay 1.0 BoxOverlay.qml
 Button 1.0 Button.qml
 Check 1.0 Check.qml
 Choice 1.0 Choice.qml
@@ -12,17 +13,24 @@ FramePicker 1.0 FramePicker.qml
 Heading 1.0 Heading.qml
 Hint 1.0 Hint.qml
 Icon 1.0 Icon.qml
+KeyframePanel 1.0 KeyframePanel.qml
 Label 1.0 Label.qml
 LogView 1.0 LogView.qml
+ManagePresets 1.0 ManagePresets.qml
+Menu 1.0 Menu.qml
+MenuItem 1.0 MenuItem.qml
+MenuSeparator 1.0 MenuSeparator.qml
 MomentField 1.0 MomentField.qml
 OutputRow 1.0 OutputRow.qml
 OutputSection 1.0 OutputSection.qml
 PageView 1.0 PageView.qml
+PresetsButton 1.0 PresetsButton.qml
 Preview 1.0 Preview.qml
 Progress 1.0 Progress.qml
 Radio 1.0 Radio.qml
 RangeBar 1.0 RangeBar.qml
 RenderButton 1.0 RenderButton.qml
+ReorderBox 1.0 ReorderBox.qml
 Section 1.0 Section.qml
 Slider 1.0 Slider.qml
 SoundOptions 1.0 SoundOptions.qml

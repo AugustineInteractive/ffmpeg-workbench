@@ -287,8 +287,7 @@ class Harness:
         subprocess.Popen = _RecordingPopen  # type: ignore[misc]
         _install_dialog_stubs()
 
-        from core import i18n
-        from shell import chime
+        from core import chime, i18n
         from shell.app import App
 
         chime.play = lambda: None  # no start-up sound in tests

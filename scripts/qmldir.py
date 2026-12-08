@@ -8,10 +8,12 @@ import os
 
 WB = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "gui", "qml", "Wb")
 SINGLETONS = {"Ui"}
+#: loaded by file name only (they import parts of Qt a system may lack)
+PRIVATE = {"NativePlayer"}
 
 
 def text() -> str:
-    names = sorted(f[:-4] for f in os.listdir(WB) if f.endswith(".qml"))
+    names = sorted(f[:-4] for f in os.listdir(WB) if f.endswith(".qml") and f[:-4] not in PRIVATE)
     lines = ["module Wb"]
     for n in names:
         lines.append(f"singleton {n} 1.0 {n}.qml" if n in SINGLETONS else f"{n} 1.0 {n}.qml")

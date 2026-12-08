@@ -11,18 +11,40 @@ from __future__ import annotations
 import logging
 import os
 import traceback
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
+from functools import partial
 from typing import Any
 
 from PySide6.QtCore import Property, QObject, QUrl, Signal, Slot
 
-from core import logs, recent
+from core import logs, settings
 from core.hardware import open_in_explorer, reveal_file
-from core.i18n import t
-from core.tools import Key, ToolId, parse
+from core.i18n import t, t_or
+from core.tools import SPECS, Key, ToolId, parse
 from gui import registry
+from gui.kit import dialogs, my_presets, reorder
 from gui.kit.page import Page, _local_path
+from gui.shortcuts import Shortcuts, help_text, key_text
+from gui.versions import Versions
 from gui.visits import Visits
+
+MAX_RECENT = 10
+#: pages that aren't tools: a file opened on them goes to the Media Inspector
+#: (Start takes it: it suggests tools for it, as in 1.4)
+_NOT_TOOLS = frozenset({ToolId.HOME.value, ToolId.SETTINGS.value})
+
+
+def remember(path: str) -> None:
+    """*path* at the top of Recent Files."""
+    path = os.path.normpath(path)
+    with settings.transaction() as data:
+        recent = [
+            r
+            for r in data.get("recent_files", [])
+            if isinstance(r, str) and os.path.normpath(r) != path
+        ]
+        data["recent_files"] = [path, *recent][:MAX_RECENT]
+
 
 logger = logging.getLogger("crossfader.gui")
 
@@ -50,6 +72,10 @@ class Shell(QObject):
 
     statusChanged = Signal()
     currentChanged = Signal()
+    recentChanged = Signal()
+    searchRequested = Signal()
+    fullScreenRequested = Signal()
+    quitRequested = Signal()
     notice = Signal(str, str, str)  # tone, text, path (a file to open / show)
     showRequested = Signal(str)
 
@@ -60,6 +86,11 @@ class Shell(QObject):
         self._tone = ""
         self._current = ""
         self.visits = Visits()
+        self._versions = Versions(self.set_status)
+        self._orders = reorder.Orders()
+        self.shortcuts = Shortcuts(
+            self.current_page, lambda: self._current or None, self._global_keys()
+        )
 
     # ── pages ───────────────────────────────────────────────────────────────
     @Slot(str, result=QObject)
@@ -68,6 +99,9 @@ class Shell(QObject):
         made = self._pages.get(key)
         if made is None:
             made = self._pages[key] = self._make(key)
+            if not isinstance(made, BrokenPage) and key not in _NOT_TOOLS:
+                my_presets.attach(made, key)
+                reorder.attach(made, key)
         return made
 
     def _make(self, key: str) -> Page:
@@ -106,18 +140,9 @@ class Shell(QObject):
         if old is not None and self._current != key:
             old.on_hide()
         self._current = key
-        self.visits.opened(key)
         self.currentChanged.emit()
+        self.visits.opened(key)
         self.page(key).on_show()
-
-    def recent_tools(self) -> list[str]:
-        """The tools used lately, newest first."""
-        return list(self.visits.recent)
-
-    @Slot(result=str)
-    def firstPage(self) -> str:
-        """The page the window opens on (Settings > Defaults, "Start the app on")."""
-        return recent.first_page(self.visits.recent)
 
     def _get_current(self) -> str:
         return self._current
@@ -157,21 +182,234 @@ class Shell(QObject):
         if path:
             reveal_file(path)
 
-    # ── files dropped on the window ─────────────────────────────────────────
+    @Slot(result=str)
+    def firstPage(self) -> str:
+        return self.visits.first_page()
+
+    def recent_tools(self) -> list[str]:
+        return list(self.visits.recent)
+
+    # ── files: dropped, File > Open, Recent Files, the command line ─────────
     @Slot("QVariantList", result=bool)
     def dropFiles(self, urls: Sequence[Any]) -> bool:
-        """Files dropped anywhere on the window but a file box: the current page's."""
-        page = self.current_page()
-        if page is None:
-            return False
-        took = False
-        for url in urls:
-            path = _local_path(url)
-            if path and os.path.exists(path):
-                from gui.kit.drop_route import route
+        """Files dropped anywhere on the window but a file box."""
+        return self.open_paths([p for p in (_local_path(u) for u in urls) if p])
 
-                took = route(page, path) or page.load_file(path) or took
-        return took
+    def open_paths(self, paths: list[str]) -> bool:
+        """Files into the open tool (each into the box made for it); a tool that
+        can't take them hands over to the Media Inspector.  True if one was taken."""
+        from gui.kit.drop_route import route
+
+        files = [os.path.abspath(p) for p in paths if p and os.path.isfile(p)]
+        if not files:
+            return False
+        for path in files:
+            remember(path)
+        self.recentChanged.emit()
+        page = self.current_page()
+        accepted = False
+        if page is not None and self._current not in _NOT_TOOLS:
+            for path in files:
+                try:
+                    accepted = route(page, path) or bool(page.load_file(path)) or accepted
+                except Exception:  # a page's bug: logged; the inspector takes the file
+                    logger.exception("load_file failed in %s", self._current)
+        if not accepted:
+            inspector = self.show_page(ToolId.MEDIA_INSPECTOR)
+            accepted = bool(inspector is not None and inspector.load_file(files[0]))
+        if accepted:
+            name = os.path.basename(files[0])
+            self.set_status(t_or("app.status.loaded", "Loaded: {name}").format(name=name), "ok")
+        return accepted
+
+    @Slot()
+    def askOpen(self) -> None:
+        """File > Open."""
+        paths = dialogs.ask_open_many("media", title=t("files.open_media_files"))
+        if paths:
+            self.open_paths(paths)
+
+    def _get_recent(self) -> list[str]:
+        return [p for p in settings.RECENT_FILES.get() if isinstance(p, str)]
+
+    recentFiles = Property("QVariantList", _get_recent, notify=recentChanged)  # type: ignore[assignment]
+
+    @Slot(str)
+    def openRecent(self, path: str) -> None:
+        if not os.path.isfile(path):
+            dialogs.showwarning(
+                t("files.file_not_found"), t("files.file_no_longer_exists_path", path=path)
+            )
+            return
+        self.open_paths([path])
+
+    @Slot()
+    def clearRecent(self) -> None:
+        settings.RECENT_FILES.set([])
+        self.recentChanged.emit()
+
+    # ── keys ──────────────────────────────────────────────────────────────────
+    @Slot(int, int, result=bool)
+    def keyPressed(self, key: int, modifiers: int) -> bool:
+        """A key nothing on the page used: a shortcut, if it is one here."""
+        return self.shortcuts.press(key_text(key, modifiers))
+
+    def _global_keys(self) -> dict[str, Callable[[], object]]:
+        """What the window-wide hotkeys do (core/hotkeys.py)."""
+        keys: dict[str, Callable[[], object]] = {
+            "global.open_file": self.askOpen,
+            "global.settings": partial(self.show_page, ToolId.SETTINGS),
+            "global.hotkeys": self.show_hotkeys,
+            "global.find_tool": self.searchRequested.emit,
+            "global.help": self.showShortcuts,
+            "global.start_page": partial(self.show_page, ToolId.START),
+            "global.home_page": partial(self.show_page, ToolId.HOME),
+            "global.back": partial(self.visits.step, -1, self.show_page),
+            "global.forward": partial(self.visits.step, 1, self.show_page),
+            "global.output_folder": self.openOutputFolder,
+            "global.full_screen": self.fullScreenRequested.emit,
+            "global.quit": self.quitRequested.emit,
+        }
+        for spec in SPECS:
+            keys[f"go.{spec.id.value}"] = partial(self.show_page, spec.id)
+        return keys
+
+    @Slot(str, result=str)
+    def keyLabel(self, aid: str) -> str:
+        """The key a menu item shows ("Ctrl+O")."""
+        from core import hotkeys as hk
+
+        return hk.label(aid) if aid in hk.BY_ID else ""
+
+    @Slot()
+    def showSystemInfo(self) -> None:
+        page = self.show_page(ToolId.SETTINGS)
+        show = getattr(page, "show_system_info", None)
+        if callable(show):
+            show()
+
+    @Slot()
+    def openLogs(self) -> None:
+        from core.paths import log_dir
+
+        open_in_explorer(log_dir())
+
+    @Slot()
+    def about(self) -> None:
+        import platform
+
+        from core import APP_NAME, APP_URL, APP_VERSION
+        from core.ffmpeg import version_of
+
+        dialogs.showinfo(
+            t("shell_app.about_app_name", app_name=APP_NAME),
+            t(
+                "shell_app.app_name_version_app_version_a_free",
+                app_name=APP_NAME,
+                app_version=APP_VERSION,
+                version_of=version_of(),
+                system=platform.system(),
+                machine=platform.machine(),
+                app_url=APP_URL,
+            ),
+        )
+
+    @Slot()
+    def show_hotkeys(self) -> None:
+        page = self.show_page(ToolId.SETTINGS)
+        show = getattr(page, "show_hotkeys", None)
+        if callable(show):
+            show()
+
+    @Slot()
+    def showShortcuts(self) -> None:
+        dialogs.showinfo(t("shell_app.keyboard_shortcuts"), help_text(self._current or None))
+
+    @Slot()
+    def openOutputFolder(self) -> None:
+        """The open tool's output: what it saved, selected in its folder; else its
+        output folder, the default one, or one the person chooses."""
+        from core.outputs import saved_file
+
+        page = self.current_page()
+        folder = ""
+        value = str(getattr(getattr(page, "out_row", None), "path", "") or "")
+        if value:
+            saved = saved_file(value)
+            if saved:
+                reveal_file(saved)
+                return
+            candidate = value if os.path.isdir(value) else os.path.dirname(value)
+            folder = candidate if os.path.exists(candidate) else ""
+        folder = folder or settings.DEFAULT_OUTPUT_FOLDER.get()
+        if not folder or not os.path.exists(folder):
+            folder = dialogs.ask_directory(t("shell_app.choose_folder_to_open"))
+        if folder and os.path.exists(folder):
+            open_in_explorer(folder)
+
+    def _get_versions(self) -> QObject:
+        return self._versions
+
+    versions = Property(QObject, _get_versions, constant=True)  # type: ignore[assignment]
+
+    def _get_orders(self) -> QObject:
+        return self._orders
+
+    orders = Property(QObject, _get_orders, constant=True)  # type: ignore[assignment]
+
+    def set_ytdlp_status(self, version: str, path: str, force: bool = False) -> None:
+        """The Video Downloader found yt-dlp."""
+        self._versions.set_ytdlp(version, path, force)
+
+    def started(self, *, watch_queue: bool = True) -> None:
+        """The window is up: what's checked in the background starts."""
+        self._versions.check_ffmpeg()
+        if watch_queue:
+            from gui.queue_watch import QueueWatch
+
+            self.queue_watch = QueueWatch(
+                quit_app=self.quitRequested.emit,
+                show_queue=partial(self.show_page, ToolId.ENCODE_QUEUE),
+                set_status=self.set_status,
+            )
+
+    @Slot(result=bool)
+    def mayClose(self) -> bool:
+        """Asked before the window closes: a page with unsaved work may say no, and
+        running jobs are only abandoned after asking.  When it may close, everything
+        is wound up (no program is left running)."""
+        from core import proc, tasks
+        from core.queue_manager import RenderQueueManager
+
+        for page in self._pages.values():
+            may = getattr(page, "may_close", None)
+            if callable(may) and not may():
+                return False
+        queue = RenderQueueManager.get_instance()
+        busy = queue.active_tasks()
+        if busy and not dialogs.askyesno(
+            t("shell_app.jobs_still_running"),
+            t("shell_app.busy_render_job_s_are_still_running", busy=len(busy)),
+        ):
+            return False
+        self.closing()
+        queue.cancel_all()
+        for page in self._pages.values():
+            try:
+                page.on_app_closing()
+            except Exception:  # one page's clean-up failing must not stop the others
+                logger.exception("on_app_closing failed in %s", type(page).__name__)
+            page.stop_preview()
+        tasks.shutdown()  # queued background jobs are dropped...
+        proc.kill_all()  # ...and running ones end with their programs
+        return True
+
+    def closing(self) -> None:
+        """The window is closing: what must be kept is kept."""
+        self.visits.save_now()
+        watch = getattr(self, "queue_watch", None)
+        if watch is not None:
+            watch.closing()
 
     @Slot(str)
     def log(self, text: str) -> None:

@@ -13,7 +13,7 @@ from collections.abc import Callable
 from tkinter import filedialog, messagebox
 from typing import Any
 
-from core import deps, recent, settings
+from core import deps, settings
 from core.drop_route import from_uri
 from core.hardware import open_in_explorer, reveal_file
 from core.i18n import t
@@ -23,9 +23,22 @@ from tabs.kit.contracts import AcceptsFiles
 from tabs.kit.tktyped import split_list
 
 logger = logging.getLogger("crossfader.shell")
+MAX_RECENT = 10
 
 #: Pages that are not tools: a file dropped on them goes to the Media Inspector.
 _NOT_TOOLS = frozenset({ToolId.HOME, ToolId.SETTINGS})
+
+
+def remember(path: str) -> None:
+    """Put *path* at the top of Recent Files."""
+    path = os.path.normpath(path)
+    with settings.transaction() as data:
+        recent = [
+            r
+            for r in data.get("recent_files", [])
+            if isinstance(r, str) and os.path.normpath(r) != path
+        ]
+        data["recent_files"] = [path, *recent][:MAX_RECENT]
 
 
 class FileOpener:
@@ -55,7 +68,7 @@ class FileOpener:
         if not files:
             return False
         for path in files:
-            recent.remember_file(path)
+            remember(path)
         self.rebuild_menu()
         tool, page = self._current()
         accepted = False

@@ -68,20 +68,34 @@ class QtHarness:
         self.shell = self.window.shell
         self.answers: deque[int] = deque()
         self.picks: deque[Any] = deque()
+        self.typed: deque[str | None] = deque()
         self.asked: list[tuple[str, str, str]] = []
         dialogs.handler = self._answer
         dialogs.picker = self._pick
+        dialogs.text_handler = self._typed
         atexit.register(self._close)
+        from gui.queue_watch import QueueWatch
+
+        # the queue's "when done" is watched as in the app; last session's jobs aren't offered
+        self.shell.queue_watch = QueueWatch(
+            quit_app=self.shell.quitRequested.emit,
+            show_queue=lambda: self.open("encode_queue"),
+            set_status=self.shell.set_status,
+            start_after=None,
+        )
         self.root.setWidth(1320)
         self.root.setHeight(860)
         self.pump(0.2)
 
     def _close(self) -> None:
         """The window's QML goes first (its bindings read the singletons)."""
+        from PySide6.QtCore import QCoreApplication, QEvent
+
         try:
             self.root.close()
+            self.root.deleteLater()
             self.window.engine.deleteLater()
-            self.pump(0.05)
+            QCoreApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete.value)
         except RuntimeError:
             pass
 
@@ -92,6 +106,14 @@ class QtHarness:
 
     def _pick(self, what: str, kind: str) -> Any:
         return self.picks.popleft() if self.picks else ("" if what != "open_many" else [])
+
+    def _typed(self, title: str, text: str, initial: str) -> str | None:
+        self.asked.append(("input", title, text))
+        return self.typed.popleft() if self.typed else initial
+
+    def type_answer(self, *texts: str | None) -> None:
+        """The next questions to type an answer to get these (None: cancelled)."""
+        self.typed.extend(texts)
 
     def answer(self, *indexes: int) -> None:
         """The next messages are answered with these buttons (0: the first)."""
@@ -107,6 +129,7 @@ class QtHarness:
     def reset(self) -> None:
         self.answers.clear()
         self.picks.clear()
+        self.typed.clear()
         self.asked.clear()
 
     # ── the window ──────────────────────────────────────────────────────────

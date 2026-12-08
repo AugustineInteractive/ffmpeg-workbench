@@ -39,11 +39,14 @@ class Messages(QObject):
     """The window's side of a message: QML shows it, then calls :meth:`answer`."""
 
     request = Signal(str, str, str, list)  # kind, title, text, buttons
+    #: an answer to type: (title, text, the text it starts with)
+    textRequest = Signal(str, str, str)
 
     def __init__(self) -> None:
         super().__init__()
         self._loop: QEventLoop | None = None
         self._answer = -1
+        self._typed = ""
         self.shown = False  # a window is listening (set by the shell)
 
     def ask(self, kind: str, title: str, text: str, buttons: Sequence[str]) -> int:
@@ -53,6 +56,19 @@ class Messages(QObject):
         loop.exec()
         self._loop = None
         return self._answer
+
+    def ask_text(self, title: str, text: str, initial: str) -> str | None:
+        self._answer, self._typed = -1, ""
+        loop = self._loop = QEventLoop()
+        self.textRequest.emit(title, text, initial)
+        loop.exec()
+        self._loop = None
+        return self._typed if self._answer == 0 else None
+
+    @Slot(int, str)
+    def answerText(self, index: int, typed: str) -> None:
+        self._typed = typed
+        self.answer(index)
 
     @Slot(int)
     def answer(self, index: int) -> None:
@@ -102,6 +118,22 @@ def askokcancel(title: str, text: str, **_kw: Any) -> bool:
 def askyesnocancel(title: str, text: str, **_kw: Any) -> bool | None:
     buttons = [t_or("btn.yes", "Yes"), t_or("btn.no", "No"), t_or("btn.cancel", "Cancel")]
     return {0: True, 1: False}.get(_ask("question", title, text, buttons, 2))
+
+
+#: answers a typed question instead of a person: fn(title, text, initial) -> str | None
+text_handler: Callable[[str, str, str], str | None] | None = None
+
+
+def askstring(title: str, text: str, initialvalue: str = "", **_kw: Any) -> str | None:
+    """A line to type (None when cancelled)."""
+    asked.append(("input", title, text))
+    if text_handler is not None:
+        return text_handler(title, text, initialvalue)
+    if handler is not None:
+        return initialvalue if handler("input", title, text, [_ok()]) == 0 else None
+    if not messages.shown:
+        return None
+    return messages.ask_text(title, text, initialvalue)
 
 
 def choose(title: str, text: str, buttons: Sequence[str], *, kind: str = "question") -> int:

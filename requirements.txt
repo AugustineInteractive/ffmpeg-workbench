@@ -1,2 +1,4 @@
-# Runtime dependencies (bundled into the frozen builds).
-tkinterdnd2>=0.7.0
+# Runtime dependencies (the packages bundle their own, trimmed: packaging/qt.py).
+# The window: Qt Quick (LGPL).  Addons brings Qt's multimedia (playing a file with sound).
+PySide6-Essentials==6.12.1
+PySide6-Addons==6.12.1

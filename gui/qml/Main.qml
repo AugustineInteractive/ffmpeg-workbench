@@ -20,6 +20,10 @@ B.ApplicationWindow {
     LayoutMirroring.childrenInherit: true
     font.pixelSize: Ui.text
 
+    menuBar: AppMenuBar { window: win; sidebar: sidebar }
+
+    onClosing: function(close) { close.accepted = App.mayClose() }
+
     property var _made: ({})       // key -> the page's item, once made
     property string current: ""
 
@@ -42,6 +46,7 @@ B.ApplicationWindow {
         App.shown(key)
     }
     function pageItem(key) { return _made[key] || null }
+    function openCustomise() { customiseSidebar.open() }
 
     Connections {
         target: Popups
@@ -54,13 +59,19 @@ B.ApplicationWindow {
     Connections {
         target: App
         function onShowRequested(key) { win.open(key) }
+        function onSearchRequested() { sidebar.focusSearch() }
+        function onFullScreenRequested() { win.visibility = win.visibility === Window.FullScreen ? Window.Windowed : Window.FullScreen }
+        function onQuitRequested() { win.close() }
         function onNotice(tone, text, path) { notice.show(tone, text, path) }
     }
 
-    Shortcut { sequences: [StandardKey.Save]; onActivated: { var p = App.page(win.current); if (p) p.render() } }
     Shortcut { sequence: "Ctrl+K"; onActivated: sidebar.focusSearch() }
-    Shortcut { sequence: "Ctrl+F"; onActivated: sidebar.focusSearch() }
 
+    // every key nothing on the page used comes here: a shortcut, maybe
+    Item {
+        anchors.fill: parent
+        focus: true
+        Keys.onPressed: function(e) { if (App.keyPressed(e.key, e.modifiers)) e.accepted = true }
     RowLayout {
         anchors.fill: parent
         spacing: 0
@@ -70,6 +81,7 @@ B.ApplicationWindow {
             Layout.preferredWidth: 260
             current: win.current
             onChosen: function(key) { win.open(key) }
+            onCustomiseAsked: customiseSidebar.open()
         }
         ColumnLayout {
             Layout.fillWidth: true
@@ -88,9 +100,11 @@ B.ApplicationWindow {
             StatusBar { Layout.fillWidth: true }
         }
     }
+    }
 
     Stars { anchors.fill: parent; z: 50 }
     Notice { id: notice }
+    CustomiseSidebar { id: customiseSidebar }
     MessageBox { id: messageBox }
     Component.onCompleted: open(App.firstPage())
 }

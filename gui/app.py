@@ -100,6 +100,23 @@ def _singleton(name: str, obj: QObject) -> None:
         )
 
 
+def _services() -> None:
+    """Logging and crash reports first (everything relies on them), then what's
+    learned about this computer in the background, and the start-up sound."""
+    from core import capabilities, encoders, logs, settings, tasks
+    from gui.kit.crash import show_crash
+
+    logs.setup(debug="--debug" in sys.argv)
+    logs.install_excepthooks()
+    logs.set_presenter(show_crash)
+    encoders.detect_in_background()
+    capabilities.warm()
+    if settings.PLAY_STARTUP_SOUND.get() and not os.environ.get("CROSSFADER_NO_SOUND"):
+        from core import chime
+
+        tasks.submit(chime.play, name="chime")
+
+
 def _types() -> None:
     """The QML types made in Python (``import WbCore``)."""
     if "FrameView" in _registered:
@@ -118,6 +135,7 @@ def build(show: bool = True, *, install_ui: bool = True) -> Window:
     loop = QtLoop()
     if install_ui:
         ui.install(loop)
+        _services()
     strings = Strings()
     app.installTranslator(strings)
     skin = Skin()
@@ -149,16 +167,13 @@ def build(show: bool = True, *, install_ui: bool = True) -> Window:
     if not engine.rootObjects():
         raise RuntimeError("the window's QML could not be loaded (see the log)")
     dialogs.messages.shown = True
+    shell.started(watch_queue=install_ui)
     return Window(app, engine, shell, skin, tools, language, strings, loop)
 
 
-def run() -> int:
+def run(files: list[str] | None = None) -> int:
+    """The window until it's closed; *files* (from the command line) opened in it."""
     window = build()
-    code = window.app.exec()
-    window.shell.visits.save_now()
-    for page in window.shell.pages().values():
-        try:
-            page.on_app_closing()
-        except Exception:
-            logger.exception("closing %s", page)
-    return code
+    if files:
+        window.shell.open_paths([os.path.abspath(f) for f in files])
+    return window.app.exec()

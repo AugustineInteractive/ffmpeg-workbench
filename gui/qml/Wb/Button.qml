@@ -47,7 +47,7 @@ B.Button {
     }
     background: Rectangle {
         radius: Ui.radiusSmall
-        color: !root.enabled ? (root._filled ? Qt.darker(root._base, 1.6) : root._base)
+        color: !root.enabled ? (root._filled ? Skin.c.raised : root._base)
              : root.down ? (root._filled ? Skin.c.accentPress : Skin.c.lineStrong)
              : root.hovered ? (root.kind === "primary" ? Skin.c.accentHover
                               : root.kind === "danger" ? Qt.lighter(root._base, 1.1)

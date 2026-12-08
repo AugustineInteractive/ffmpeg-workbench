@@ -16,6 +16,21 @@ B.ComboBox {
     font.pixelSize: Ui.text
     hoverEnabled: true
 
+    // the person's own order (the ⇅): the list shows it, the top one starts chosen
+    property int _rev: 0
+    readonly property bool _strings: model && model.length > 1 && typeof model[0] === "string"
+    readonly property bool reorderable: _strings && variable !== null && App.orders.reorderable(variable)
+    readonly property var shown: { _rev; return reorderable ? App.orders.arranged(variable, model) : (model || []) }
+    Connections {
+        target: App.orders
+        function onChanged(key) { if (root.variable && root.variable.order_key === key) root._rev++ }
+    }
+    function _top() {
+        if (!reorderable) return
+        var top = App.orders.top(variable, model)
+        if (top !== "" && top !== String(variable.value)) variable.value = top
+    }
+
     function _sync() {
         if (!variable || !model) return
         var i = _objects ? indexOfValue(variable.value) : find(String(variable.value))
@@ -25,7 +40,7 @@ B.ComboBox {
         if (!variable) return
         variable.value = _objects ? model[index].value : model[index]
     }
-    Component.onCompleted: _sync()
+    Component.onCompleted: { _top(); _sync() }
     onModelChanged: { _sync(); _measure() }
     Connections {
         target: root.variable
@@ -44,7 +59,7 @@ B.ComboBox {
 
     contentItem: Text {
         leftPadding: Ui.s3
-        rightPadding: root.indicator.width + Ui.s2
+        rightPadding: root.indicator.width + Ui.s2 + (root.reorderable ? 26 : 0)
         text: root.displayText
         font: root.font
         color: root.enabled ? Skin.c.fieldText : Skin.c.textDim
@@ -57,6 +72,23 @@ B.ComboBox {
         name: "chevron-down"
         size: 16
         color: Skin.c.textDim
+    }
+    Button {
+        id: reorderButton
+        visible: root.reorderable && root.enabled && (root.hovered || root.activeFocus || hovered)
+        kind: "ghost"
+        small: true
+        iconName: "arrow-up-down"
+        width: 24; height: 24
+        x: root.mirrored ? 28 : root.width - width - 28
+        y: (root.height - height) / 2
+        focusPolicy: Qt.NoFocus
+        onClicked: reorderBox.open()
+        B.ToolTip.text: qsTr("reorder.tip")
+    }
+    ReorderBox { id: reorderBox; choice: root }
+    Keys.onPressed: function(e) {
+        if (root.reorderable && e.key === Qt.Key_F10 && (e.modifiers & Qt.ShiftModifier)) { reorderBox.open(); e.accepted = true }
     }
     background: Rectangle {
         radius: Ui.radiusSmall
@@ -93,10 +125,35 @@ B.ComboBox {
         contentItem: ListView {
             clip: true
             implicitHeight: contentHeight
-            model: root.popup.visible ? root.delegateModel : null
-            currentIndex: root.highlightedIndex
+            model: root.popup.visible ? root.shown : null
             boundsBehavior: Flickable.StopAtBounds
             B.ScrollIndicator.vertical: B.ScrollIndicator {}
+            delegate: B.ItemDelegate {
+                id: d
+                required property var modelData
+                readonly property string label: root._objects ? modelData.text : modelData
+                readonly property bool chosen: label === root.displayText
+                width: ListView.view.width
+                height: 32
+                hoverEnabled: true
+                onClicked: {
+                    var i = root._objects ? root.indexOfValue(modelData.value) : root.find(modelData)
+                    root.currentIndex = i
+                    root.activated(i)
+                    root.popup.close()
+                }
+                contentItem: Text {
+                    text: d.label
+                    font: root.font
+                    color: d.chosen ? Skin.c.accent : Skin.c.text
+                    verticalAlignment: Text.AlignVCenter
+                    elide: Text.ElideRight
+                }
+                background: Rectangle {
+                    radius: Ui.radiusSmall - 2
+                    color: d.hovered ? Skin.c.accentSoft : "transparent"
+                }
+            }
         }
         background: Rectangle {
             radius: Ui.radiusSmall

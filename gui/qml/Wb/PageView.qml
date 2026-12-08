@@ -10,7 +10,7 @@ B.ScrollView {
     id: root
     property var page: null
     property string title: page ? Tools.title(page.tool) : ""
-    property string subtitle: page ? Tools.blurb(page.tool) : ""
+    property string subtitle: ""
     property string iconName: page ? Tools.icon(page.tool) : ""
     property alias headerExtra: extra.data
     default property alias content: body.data
@@ -52,6 +52,7 @@ B.ScrollView {
                     Hint { text: root.subtitle; visible: text !== ""; Layout.fillWidth: true; font.pixelSize: Ui.text }
                 }
                 RowLayout { id: extra; spacing: Ui.s2 }
+                PresetsButton { presets: root.page && root.page.parts.my_presets ? root.page.parts.my_presets : null }
             }
             ColumnLayout {
                 id: body

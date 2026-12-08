@@ -147,7 +147,7 @@ def tidy(text: str) -> str:
     after one ("Output File:" -> "Output File": the layout shows what it labels)."""
     i = 0
     while i < len(text) and (
-        unicodedata.category(text[i]) in ("So", "Sk", "Cf", "Mn")
+        unicodedata.category(text[i]) in ("So", "Sk", "Sm", "Cf", "Mn")
         or text[i] in " \u00a0\ufe0f\u200d"
     ):
         i += 1

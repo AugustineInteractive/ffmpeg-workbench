@@ -40,6 +40,11 @@ class Var(QObject, Generic[T]):
         self._value: Any = self._coerce(value if value is not None else self._empty())
         self._traces: dict[str, Trace] = {}
         self._trace_ids = itertools.count()
+        #: the name its drop-down's order is kept under (gui/kit/reorder.py); "" for none
+        self.order_key = ""
+        self.owner: Any = None
+        #: a preset drop-down's "★ My presets" (gui/kit/my_presets.py), when it has one
+        self.mine: Any = None
 
     # ── what a subclass decides ─────────────────────────────────────────────
     def _empty(self) -> Any:

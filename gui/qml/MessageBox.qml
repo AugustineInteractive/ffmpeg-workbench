@@ -12,6 +12,7 @@ B.Popup {
     property string body: ""
     property var buttons: []
     property int answered: -1
+    property bool typing: false
     parent: B.Overlay.overlay
     anchors.centerIn: parent
     width: Math.min(520, parent.width - 80)
@@ -19,14 +20,24 @@ B.Popup {
     focus: true
     padding: Ui.s5
     closePolicy: B.Popup.CloseOnEscape
-    onClosed: Messages.answer(answered)
+    onClosed: typing ? Messages.answerText(answered, input.text) : Messages.answer(answered)
 
     Connections {
         target: Messages
         function onRequest(kind, title, text, buttons) {
+            root.typing = false
             root.kind = kind; root.heading = title; root.body = text; root.buttons = buttons
             root.answered = -1
             root.open()
+        }
+        function onTextRequest(title, text, initial) {
+            root.typing = true
+            root.kind = "input"; root.heading = title; root.body = text
+            root.buttons = [qsTr("btn.ok"), qsTr("btn.cancel")]
+            input.text = initial
+            root.answered = -1
+            root.open()
+            input.forceActiveFocus(); input.selectAll()
         }
     }
     function choose(i) { answered = i; close() }
@@ -50,7 +61,7 @@ B.Popup {
                 Layout.alignment: Qt.AlignTop
                 size: 24
                 name: root.kind === "error" ? "circle-x" : root.kind === "warning" ? "triangle-alert"
-                    : root.kind === "question" ? "circle-help" : "info"
+                    : root.kind === "question" ? "circle-help" : root.kind === "input" ? "pencil" : "info"
                 color: root.kind === "error" ? Skin.c.bad : root.kind === "warning" ? Skin.c.warn : Skin.c.accent
             }
             ColumnLayout {
@@ -63,6 +74,7 @@ B.Popup {
                     clip: true
                     TextEdit {
                         id: bodyText
+                        visible: text !== ""
                         width: parent.width
                         text: root.body
                         readOnly: true
@@ -73,6 +85,12 @@ B.Popup {
                     }
                 }
             }
+        }
+        Field {
+            id: input
+            visible: root.typing
+            Layout.fillWidth: true
+            onAccepted: root.choose(0)
         }
         RowLayout {
             Layout.alignment: Qt.AlignRight

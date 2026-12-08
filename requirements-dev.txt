@@ -1,4 +1,5 @@
 -r requirements.txt
+tkinterdnd2>=0.7.0  # the Tk window's tests, until it is removed
 pytest>=8
 pytest-timeout>=2.3
 pytest-xdist>=3.6

@@ -18,7 +18,7 @@ from typing import TYPE_CHECKING, Any, ClassVar
 
 from PySide6.QtCore import Property, Signal, Slot
 
-from core import catalog, recent, settings, tools
+from core import catalog, settings, tools
 from core import ffmpeg as ff
 from core.i18n import t, t_or
 from core.ops import youtube as yto
@@ -179,11 +179,20 @@ class StartPage(Page):
     goals = Property("QVariantList", _g_goals, notify=resultsChanged)  # type: ignore[assignment]
 
     # ── a file ──────────────────────────────────────────────────────────────
+    def _open(self, path: str) -> None:
+        """*path* opened as the window opens files (so it joins Recent Files)."""
+        shell = self.shell()
+        if shell is not None and hasattr(shell, "open_paths"):
+            shell.open_paths([path])
+        else:
+            self.load_file(path)
+        self.recentChanged.emit()
+
     @Slot()
     def chooseFile(self) -> None:
         path = dialogs.ask_open("media_photos", title=t("start.choose_a_file"))
         if path:
-            self.load_file(path)
+            self._open(path)
 
     @Slot(str)
     def openRecentFile(self, path: str) -> None:
@@ -193,7 +202,7 @@ class StartPage(Page):
             )
             self.recentChanged.emit()
             return
-        self.load_file(path)
+        self._open(path)
 
     def load_file(self, path: str) -> bool:
         info = ff.try_probe(path)
@@ -204,7 +213,6 @@ class StartPage(Page):
             ).format(name=os.path.basename(path))
         else:
             self._file, self._error = (path, info), ""
-            recent.remember_file(path)
             self.recentChanged.emit()
         self.fileChanged.emit()
         return True
@@ -261,7 +269,8 @@ class StartPage(Page):
         return [c for c in (cards.recent_tool(k) for k in used) if c is not None][:4]
 
     def recent_files(self) -> list[dict[str, str]]:
-        return [{"path": p, "name": os.path.basename(p)} for p in recent.files(3)]
+        found = [p for p in settings.RECENT_FILES.get() if isinstance(p, str) and os.path.isfile(p)]
+        return [{"path": p, "name": os.path.basename(p)} for p in found[:3]]
 
     def _g_recent_tools(self) -> list[dict[str, str]]:
         return self.recent_tools()

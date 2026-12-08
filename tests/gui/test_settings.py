@@ -256,7 +256,7 @@ def test_the_language_is_kept_for_the_next_start(qt):
         assert page.chooseLanguage("Deutsch")
         assert settings.get("language") == "de_DE"
         assert page._lang_var.get() == "Deutsch"
-        assert "restart" in page.languageNote.lower()
+        assert "neu" in page.languageNote  # said in the language chosen, as 1.4 did
         qt.pump(0.1)
         assert "Restart now" in qt.texts("settings")
         assert not page.chooseLanguage("Klingon")

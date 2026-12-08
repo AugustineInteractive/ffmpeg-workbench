@@ -48,20 +48,13 @@ def main(argv: list[str] | None = None) -> int:
         return 2
 
     _prepare()
-    from shell.app import App
+    from gui import app
 
-    app = App()
     if args.self_test:
-        from shell import selftest
+        from gui import selftest
 
-        app.withdraw()
-        code = selftest.run(app)
-        app.destroy()
-        return code
-    if args.files:
-        app.after(400, lambda: app.open_paths(args.files))
-    app.mainloop()
-    return 0
+        return selftest.run(app.build(show=False))
+    return app.run(files=args.files)
 
 
 def _parser() -> argparse.ArgumentParser:
@@ -100,13 +93,12 @@ def _parser() -> argparse.ArgumentParser:
 
 def _prepare() -> None:
     """What the window needs before it is made."""
-    _windows_dpi_awareness()
     from core.deps import ensure_libs_on_path
 
-    ensure_libs_on_path()  # the bundled add-ons (drag and drop...) before the window needs them
+    ensure_libs_on_path()  # the bundled add-ons before the window needs them
     from core.i18n import init as init_i18n
 
-    init_i18n()  # before any widget exists
+    init_i18n()  # before any text is made
 
 
 def _run_job(path: str, inputs: list[str], output: str) -> int:
@@ -138,14 +130,6 @@ def _run_job(path: str, inputs: list[str], output: str) -> int:
         return job_cli.run(app, job, targets)
     finally:
         app.destroy()
-
-
-def _windows_dpi_awareness() -> None:
-    """Sharp text on Windows: tell it we handle DPI ourselves (core/scaling.py)."""
-    if sys.platform == "win32":
-        import ctypes
-
-        ctypes.windll.shcore.SetProcessDpiAwareness(1)  # type: ignore[attr-defined]
 
 
 if __name__ == "__main__":
