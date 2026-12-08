@@ -21,5 +21,12 @@
   "builder.q.red": "Red",
   "builder.q.cyan": "Cyan",
   "builder.q.black": "Black",
-  "builder.q.orange": "Orange"
+  "builder.q.orange": "Orange",
+  "custom.editor_hint": "Drag blocks in from the left, drag a block to move it, click one to set it up.",
+  "custom.drop_here": "Drop a block here to add it at the end",
+  "custom.tip_copy": "Add a copy of this block",
+  "custom.tip_remove": "Remove this block",
+  "custom.tab_settings": "This tab",
+  "custom.tab_settings_hint": "Click a block in the middle to change its settings.",
+  "custom.is_favourite": "In favourites"
 }

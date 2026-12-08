@@ -16,7 +16,9 @@ from typing import Any
 
 from PySide6.QtCore import Property, QObject, QUrl, Signal, Slot
 
-from core import logs
+from core import custom_manage as manage
+from core import logs, ui
+from core.custom_tabs import is_custom
 from core.hardware import open_in_explorer, reveal_file
 from core.i18n import t
 from core.tools import Key, ToolId
@@ -51,6 +53,7 @@ class Shell(QObject):
     currentChanged = Signal()
     notice = Signal(str, str, str)  # tone, text, path (a file to open / show)
     showRequested = Signal(str)
+    pageClosed = Signal(str)  # a page that's gone (a deleted custom tab): QML lets it go
 
     def __init__(self) -> None:
         super().__init__()
@@ -58,6 +61,8 @@ class Shell(QObject):
         self._status = ""
         self._tone = ""
         self._current = ""
+        self._gone: list[Page] = []
+        manage.on_change(self._custom_tabs_changed)
 
     # ── pages ───────────────────────────────────────────────────────────────
     @Slot(str, result=QObject)
@@ -85,6 +90,21 @@ class Shell(QObject):
         if isinstance(page, BrokenPage) or spec is None:
             return QUrl.fromLocalFile(os.path.join(registry.QML, "Missing.qml")).toString()
         return QUrl.fromLocalFile(spec.qml_path).toString()
+
+    def _custom_tabs_changed(self) -> None:
+        """A custom tab was deleted: its page goes (and Home shows, if it was open)."""
+        for key in [k for k in self._pages if is_custom(k) and manage.find(k) is None]:
+            page = self._pages.pop(key)
+            self._gone.append(page)  # kept a moment: its QML item goes first
+            ui.after(5000, self._gone.clear)
+            try:
+                page.on_app_closing()
+            except Exception:
+                logger.exception("closing %s", key)
+            if self._current == key:
+                self._current = ""
+                self.currentChanged.emit()
+            self.pageClosed.emit(key)
 
     def pages(self) -> dict[str, Page]:
         return dict(self._pages)

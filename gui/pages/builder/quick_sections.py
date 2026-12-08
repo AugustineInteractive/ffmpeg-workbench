@@ -68,7 +68,7 @@ class TrimSection(Section):
     def _g_span(self) -> QObject:
         return self.range
 
-    span_part = Property(QObject, _g_span, constant=True)
+    span_part = Property(QObject, _g_span, constant=True)  # type: ignore[assignment]
 
     def span(self, notes: list[str]) -> tuple[float, float | None]:
         """(start, end) in seconds; the whole video while off."""
@@ -108,8 +108,8 @@ class ScaleSection(Section):
     def _g_algos(self) -> list[str]:
         return list(SCALE_ALGO.keys())
 
-    presets = Property("QVariantList", _g_presets, constant=True)
-    algos = Property("QVariantList", _g_algos, constant=True)
+    presets = Property("QVariantList", _g_presets, constant=True)  # type: ignore[assignment]
+    algos = Property("QVariantList", _g_algos, constant=True)  # type: ignore[assignment]
 
     def _preset_chosen(self) -> None:
         size = RES_PRESETS.get(self.preset.get())
@@ -288,8 +288,8 @@ class TextSection(Section):
     def _g_span(self) -> QObject:
         return self.shown
 
-    places = Property("QVariantList", _g_places, constant=True)
-    span_part = Property(QObject, _g_span, constant=True)
+    places = Property("QVariantList", _g_places, constant=True)  # type: ignore[assignment]
+    span_part = Property(QObject, _g_span, constant=True)  # type: ignore[assignment]
 
     def caption(self, notes: list[str]) -> aio.Caption | None:
         if not self.get() or not self.text.get().strip():

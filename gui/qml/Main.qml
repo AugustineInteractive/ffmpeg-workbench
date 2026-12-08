@@ -55,6 +55,11 @@ B.ApplicationWindow {
         target: App
         function onShowRequested(key) { win.open(key) }
         function onNotice(tone, text, path) { notice.show(tone, text, path) }
+        function onPageClosed(key) {
+            var item = win._made[key]
+            if (item) { item.visible = false; item.destroy(); delete win._made[key] }
+            if (win.current === key) win.current = ""
+        }
     }
 
     Shortcut { sequences: [StandardKey.Save]; onActivated: { var p = App.page(win.current); if (p) p.render() } }

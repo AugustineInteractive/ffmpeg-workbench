@@ -26,7 +26,7 @@ Item {
             iconName: "layers"
             title: qsTr("builder.steps")
             Hint {
-                visible: !!root.page && page.stepRows.length === 0
+                visible: root.page ? root.page.stepRows.length === 0 : false
                 text: qsTr("builder.empty_over")
                 Layout.fillWidth: true
                 font.pixelSize: Ui.text
