@@ -191,6 +191,13 @@ def test_job_arguments_are_checked_before_any_window(tmp_path, capsys, argv, cod
     assert said in capsys.readouterr().err
 
 
+def test_a_jobs_own_files_are_left_out_of_its_settings(tmp_path):
+    video, out, lut = str(tmp_path / "v.mp4"), str(tmp_path / "v_out.mp4"), str(tmp_path / "x.cube")
+    settings = {"vars": {"src": video, "save": out, "lut": lut, "rot": 90}, "extra": {"k": 1}}
+    kept = auto.job_settings(settings, [video, out])
+    assert kept == {"vars": {"lut": lut, "rot": 90}, "extra": {"k": 1}}
+
+
 # ── watching ─────────────────────────────────────────────────────────────────
 
 

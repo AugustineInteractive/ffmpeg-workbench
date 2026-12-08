@@ -17,7 +17,7 @@ import string
 from collections.abc import Collection, Iterable, Mapping, Sequence
 from dataclasses import dataclass, field
 from datetime import datetime
-from typing import Final
+from typing import Any, Final, cast
 
 from core.outputs import free_name
 
@@ -308,6 +308,20 @@ def plan_job(inputs: Sequence[str], output: str) -> list[Target]:
     if os.path.normcase(out) == os.path.normcase(srcs[0]):
         raise ValueError("the result can't be written over its source")
     return [Target(srcs[0], os.path.dirname(out), name=os.path.basename(out))]
+
+
+def job_settings(settings: Mapping[str, Any], files: Iterable[str]) -> dict[str, Any]:
+    """A job's settings without the files it was saved with (its video, where it
+    saved): those are the run's own now.  Other files it uses (a LUT, a logo) stay."""
+    gone = {os.path.normcase(os.path.abspath(f)) for f in files if f}
+    raw: Any = settings.get("vars", {})
+    values = cast("dict[str, Any]", raw) if isinstance(raw, dict) else {}
+    kept: dict[str, Any] = {
+        k: v
+        for k, v in values.items()
+        if not (isinstance(v, str) and v and os.path.normcase(os.path.abspath(v)) in gone)
+    }
+    return {**settings, "vars": kept}
 
 
 # ── watching a folder ────────────────────────────────────────────────────────

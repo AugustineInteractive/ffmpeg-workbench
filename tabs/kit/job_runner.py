@@ -61,7 +61,8 @@ class What:
 
     @staticmethod
     def of_job(job: up.Job) -> What:
-        return What(job.tool, job.settings, label=job.name)
+        settings = auto.job_settings(job.settings, [*job.inputs, job.output])
+        return What(job.tool, settings, label=job.name)
 
 
 def runnable(kind: str) -> bool:
