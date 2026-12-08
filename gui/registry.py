@@ -48,6 +48,7 @@ PAGES: dict[ToolId, PageSpec] = {
     ToolId.CONTACT_SHEET: _p(
         "social.contact_sheet", "ContactSheetPage", "social/ContactSheet.qml"
     ),
+    ToolId.THUMBNAIL_MAKER: _p("social.thumbnail", "ThumbnailPage", "social/Thumbnail.qml"),
 }
 
 
