@@ -188,6 +188,11 @@ class TabMenu:
             label=t("custom.unfavourite") if fav else t("custom.favourite"),
             command=lambda: manage.set_favourite(page.design.id, not fav),
         )
+        m.add_command(
+            label=t("automation.run_on_folder"),
+            command=self.page.run_on_folder,
+            state="normal" if page.design.is_step else "disabled",
+        )
         m.add_separator()
         m.add_command(label=t("custom.duplicate"), command=self.duplicate)
         m.add_command(label=t("custom.export"), command=self.export)

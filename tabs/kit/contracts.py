@@ -75,6 +75,14 @@ class AcceptsFiles(Protocol):
 
 
 @runtime_checkable
+class RunsOnFiles(Protocol):
+    """Runs a tool or custom tab on many files (the Batch Processor), opened
+    from a custom tab's "Run on a folder…"."""
+
+    def run_with(self, kind: str) -> None: ...
+
+
+@runtime_checkable
 class TakesLink(Protocol):
     """Can be handed a web link to a video (pasted on the Start page)."""
 

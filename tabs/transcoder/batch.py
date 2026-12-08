@@ -13,11 +13,13 @@ import threading
 import tkinter as tk
 from tkinter import messagebox, ttk
 
+from core import automation as auto
 from core.i18n import t, t_or
 from core.ops import batch as batch_ops
 from core.scaling import px
 from tabs.base_tab import CLR, MONO_FONT, UI_FONT, BaseTab, make_header
 from tabs.kit import dialogs
+from tabs.kit.run_on_files import RunOnFiles
 from tabs.kit.tktyped import linked_scrollbar, selected_rows
 from tabs.widgets import FolderRow, output_box
 
@@ -34,24 +36,9 @@ OPERATION_LIST = [
     ("strip_meta", t("webm_maker.strip_metadata_checkbox")),
     ("preset", t_or("batch.run_a_preset", "Run a saved preset (Preset Manager)")),
     ("downsize", t_or("batch.fit_a_size", "Fit a size limit (Universal Downsizer)")),
+    ("tool", t("batch.run_a_tool")),
 ]
 OPERATIONS = {label: key for key, label in OPERATION_LIST}  # kept for older callers
-AUDIO_EXTS = (".mp3", ".wav", ".flac", ".m4a", ".aac", ".ogg", ".opus", ".wma", ".aiff")
-VIDEO_EXTS = (
-    ".mp4",
-    ".mov",
-    ".mkv",
-    ".avi",
-    ".webm",
-    ".flv",
-    ".m4v",
-    ".mts",
-    ".m2ts",
-    ".ts",
-    ".mxf",
-    ".wmv",
-)
-
 RESOLUTIONS = ["3840x2160", "2560x1440", "1920x1080", "1280x720", "854x480", "640x360"]
 
 
@@ -109,6 +96,11 @@ class BatchTab(BaseTab):
         tk.Checkbutton(
             self, text=t("batch.include_subfolders"), variable=self.subfolders_var
         ).pack()
+        types_row = tk.Frame(self)
+        types_row.pack()
+        self.types_var = tk.StringVar(value="video, audio")
+        tk.Label(types_row, text=t("batch.folder_types")).pack(side="left")
+        tk.Entry(types_row, textvariable=self.types_var, width=24).pack(side="left", padx=px(4))
         self._count_lbl = tk.Label(
             self, text=t("batch.0_files_queued"), fg=CLR["fgdim"], font=(UI_FONT, 9)
         )
@@ -176,8 +168,10 @@ class BatchTab(BaseTab):
         ).pack(side="left")
 
     def _build_preset_and_size(self) -> None:
-        """A saved preset's name, and a size limit."""
+        """A saved preset's name, a size limit, and a tool (or job file, or custom tab) to run."""
         from core.ops import presets as pr
+
+        self.tools = RunOnFiles(self._op_opts, self)
 
         self._preset_row = tk.Frame(self._op_opts)
         tk.Label(self._preset_row, text=t_or("batch.preset", "Preset:")).pack(side="left")
@@ -259,18 +253,14 @@ class BatchTab(BaseTab):
             self.add_folder(folder)
 
     def add_folder(self, folder: str) -> None:
-        """Every video and audio file in *folder* - and, when "Include subfolders"
-        is ticked, in the folders inside it, which the results then keep."""
-        exts = VIDEO_EXTS + AUDIO_EXTS
-        if self.subfolders_var.get():
-            found = batch_ops.subfolders(folder, exts)
-        else:
-            found = [
-                (os.path.join(folder, fn), "")
-                for fn in sorted(os.listdir(folder))
-                if os.path.splitext(fn)[1].lower() in exts
-                and os.path.isfile(os.path.join(folder, fn))
-            ]
+        """Every file of the kinds in "File types" in *folder* - and, when "Include
+        subfolders" is ticked, in the folders inside it, which the results then keep."""
+        try:
+            exts = auto.parse_types(self.types_var.get())
+        except ValueError as exc:
+            messagebox.showwarning(t("common.warning"), str(exc), parent=self)
+            return
+        found = auto.matching_files(folder, exts, recursive=self.subfolders_var.get())
         for full, rel in found:
             if full not in self.input_files:
                 self.input_files.append(full)
@@ -305,6 +295,11 @@ class BatchTab(BaseTab):
         return True
 
     def _cancel(self) -> None:
+        if self.tools.busy:
+            self.tools.stop()
+            self.cancel_render()  # every file's job
+            self.log(self.console, t("batch.cancelling"))
+            return
         tid = getattr(self, "_batch_tid", None)
         if tid:
             self.cancel_render(tid)  # stops the running file at once
@@ -324,7 +319,10 @@ class BatchTab(BaseTab):
         self._res_row.pack_forget()
         self._preset_row.pack_forget()
         self._size_row.pack_forget()
-        if op == "preset":
+        self.tools.frame.pack_forget()
+        if op == "tool":
+            self.tools.frame.pack(fill="x", pady=px(2))
+        elif op == "preset":
             from core.ops import presets as pr
 
             self._preset_box.config(values=[str(p["name"]) for p in pr.load_presets()[0]])
@@ -352,6 +350,9 @@ class BatchTab(BaseTab):
         if not out_dir:
             return
         self._out_var.set(out_dir)
+        if self._op() == "tool":
+            self._run_tool(out_dir)
+            return
         try:
             os.makedirs(out_dir, exist_ok=True)
             crf = int(common.number(self._crf_var.get(), t("webm_maker.crf_section"), 0, 51))
@@ -383,3 +384,22 @@ class BatchTab(BaseTab):
             btn=self.btn_render,
             console=self.console,
         )
+
+    def _run_tool(self, out_dir: str) -> None:
+        """Each file its own job: the chosen tool, preset, job file or custom tab."""
+        files = self.input_files[:]
+        subdirs = {f: self.subdirs[f] for f in files if f in self.subdirs}
+        problem = self.tools.run(
+            files, out_dir, subdirs, skip_done=self.skip_done_var.get(), log=self._say
+        )
+        if problem:
+            messagebox.showwarning(t("common.warning"), problem, parent=self)
+
+    def _say(self, line: str) -> None:
+        self.log(self.console, line)
+
+    def run_with(self, kind: str) -> None:
+        """Run tool or custom tab *kind* on the files (a custom tab's "Run on a folder…")."""
+        self._op_var.set(dict(OPERATION_LIST)["tool"])
+        self._on_op_change()
+        self.tools.chooser.choose(kind)
