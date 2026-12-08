@@ -86,7 +86,7 @@ def test_the_countdown_then_the_recording_with_the_window_hidden(qt, page, tmp_p
     assert page.rec.counting and page.rec.countLeft == 2 and page.rec.proc is None
     assert page.rec.canStop  # Stop calls it off
     qt.wait_for(lambda: bool(began), 6)
-    assert began[0] - asked >= 1.9
+    assert began[0] - asked >= 1.85  # (Qt timers may be 5% early)
     assert not page.rec.counting  # gone before recording starts
     assert page.rec.isRecording
     qt.wait_for(lambda: len(shown) == 2, 20)
