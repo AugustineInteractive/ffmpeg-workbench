@@ -153,7 +153,9 @@ class SlideshowPage(Page):
         if d:
             files = sorted((os.path.join(d, f) for f in os.listdir(d)), key=natural_key)
             if not self.add_paths(files):
-                dialogs.showinfo(t("common.warning"), t("slideshow.no_photos_gifs_or_videos_found_in"))
+                dialogs.showinfo(
+                    t("common.warning"), t("slideshow.no_photos_gifs_or_videos_found_in")
+                )
 
     @Slot()
     def add_card(self) -> None:
@@ -289,7 +291,9 @@ class SlideshowPage(Page):
     # ── Render and preview ───────────────────────────────────────────────────
     def _checked_plan(self) -> tuple[list[ss.Slide], list[ss.Join], ss.Music | None] | None:
         if not self.slides:
-            dialogs.showwarning(t("common.warning"), t("slideshow.add_some_photos_gifs_or_videos_first"))
+            dialogs.showwarning(
+                t("common.warning"), t("slideshow.add_some_photos_gifs_or_videos_first")
+            )
             return None
         missing = [
             s.path for s in self.slides if s.kind is not ss.Kind.CARD and not os.path.isfile(s.path)
@@ -369,7 +373,12 @@ class SlideshowPage(Page):
         join = replace(joins[i], seconds=min(joins[i].seconds, 1.2))
         full = self._show.look()
         look = ss.Look(
-            640, 360 if full.width >= full.height else 640, "25", full.fit, full.zoom, full.background
+            640,
+            360 if full.width >= full.height else 640,
+            "25",
+            full.fit,
+            full.zoom,
+            full.background,
         )
         self.log_line(t("slideshow.preview_name", name=tr.LABELS.get(join.name, "a cut")))
         tasks.submit(

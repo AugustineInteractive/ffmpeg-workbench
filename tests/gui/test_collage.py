@@ -11,14 +11,14 @@ pytestmark = [pytest.mark.qt]
 FOUR = ("h264", "vertical_noaudio", "hevc10", "vp9")
 
 
-def _open(qt, media=None, keys=()):
+def _open(qt, media=None, keys: tuple[str, ...] | list[str] = ()):
     from gui.pages.social.collage import page as mod
 
     page = qt.open("collage")
     page.clips.clear()
     page.layout.var.set(mod.LAYOUTS["auto"].label)
     for key in keys:
-        page.load_file(media[key])
+        page.load_file((media or {})[key])
     qt.wait_for(lambda: not page.clips.reading(), 60)
     qt.wait_for(lambda: page._job is None, 5)
     return page, mod

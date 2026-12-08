@@ -44,6 +44,7 @@ PageView {
         iconName: "film"
         title: "GIF"
         FormRow {
+            labelWidth: 140
             label: qsTr("splitter.start_label")
             MomentField { moment: page.parts.start }
             Label { text: qsTr("gif_maker.length_s"); Layout.leftMargin: Ui.s4 }
@@ -51,22 +52,26 @@ PageView {
             Item { Layout.fillWidth: true }
         }
         FormRow {
+            labelWidth: 140
             label: qsTr("gif_maker.frame_rate")
             Field { variable: page.vars.fps_var; implicitWidth: 70; mono: true }
             Chips { variable: page.vars.fps_var; model: page.lists.fps }
         }
         FormRow {
+            labelWidth: 140
             label: qsTr("common.width")
             Field { variable: page.vars.width_var; implicitWidth: 70; mono: true }
             Chips { variable: page.vars.width_var; model: page.lists.width }
         }
         FormRow {
+            labelWidth: 140
             label: qsTr("intro_maker.colours")
             Choice { variable: page.vars.colours_var; model: page.lists.colours; implicitWidth: 110 }
             Label { text: qsTr("gif_maker.dither_label"); Layout.leftMargin: Ui.s4 }
             Choice { variable: page.vars.dither_var; model: page.ditherChoices; Layout.fillWidth: true }
         }
         FormRow {
+            labelWidth: 140
             label: qsTr("gif_maker.loop")
             Choice { variable: page.vars.loop_var; model: page.lists.loops; implicitWidth: 130 }
             Label { text: qsTr("gif_maker.max_size_mb_optional"); Layout.leftMargin: Ui.s4 }
@@ -74,6 +79,7 @@ PageView {
             Item { Layout.fillWidth: true }
         }
         FormRow {
+            labelWidth: 140
             label: qsTr("common.format")
             Choice { variable: page.parts.format.text; model: page.parts.format.labels }
         }
@@ -83,17 +89,20 @@ PageView {
         iconName: "sparkles"
         title: qsTr("gif_maker.speed")
         FormRow {
+            labelWidth: 140
             label: qsTr("gif_maker.speed")
             Choice { variable: page.vars.speed_var; model: page.lists.speeds; implicitWidth: 110 }
             Check { text: qsTr("gif_maker.boomerang"); variable: page.vars.boomerang_var; Layout.leftMargin: Ui.s4 }
             Item { Layout.fillWidth: true }
         }
         FormRow {
+            labelWidth: 140
             label: qsTr("gif_maker.caption")
             Field { variable: page.vars.caption_var; Layout.fillWidth: true }
             Check { text: qsTr("gif_maker.caption_top"); variable: page.vars.caption_top_var }
         }
         FormRow {
+            labelWidth: 140
             label: qsTr("gif_maker.smooth_loop")
             Check { text: qsTr("gif_maker.smooth_loop_blend"); variable: page.vars.seamless_var; Layout.fillWidth: true }
         }

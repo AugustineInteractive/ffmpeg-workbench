@@ -26,16 +26,15 @@ PageView {
         iconName: "type"
         title: qsTr("watermark.text")
         Field { variable: page.vars.text_var; Layout.fillWidth: true }
-        RowLayout {
+        Flow {
             Layout.fillWidth: true
             spacing: Ui.s3
             Choice { variable: page.vars.font_var; model: page.fontChoices; implicitWidth: 200 }
             ColourButton { colour: page.parts.col_btn }
-            Check { text: qsTr("watermark.bold"); variable: page.vars.bold_var }
-            Check { text: qsTr("watermark.italic"); variable: page.vars.italic_var }
-            Check { text: qsTr("watermark.shadow"); variable: page.vars.shadow_var }
-            Check { text: qsTr("watermark.outline"); variable: page.vars.outline_var }
-            Item { Layout.fillWidth: true }
+            Check { text: qsTr("watermark.bold"); variable: page.vars.bold_var; height: Ui.control }
+            Check { text: qsTr("watermark.italic"); variable: page.vars.italic_var; height: Ui.control }
+            Check { text: qsTr("watermark.shadow"); variable: page.vars.shadow_var; height: Ui.control }
+            Check { text: qsTr("watermark.outline"); variable: page.vars.outline_var; height: Ui.control }
         }
         GridLayout {
             Layout.fillWidth: true

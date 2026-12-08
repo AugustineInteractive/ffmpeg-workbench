@@ -13,9 +13,7 @@ pytestmark = [pytest.mark.qt]
 
 
 def _still(path, colour, extra=()):
-    ff.check(
-        [ff.ffmpeg_path(), "-y", "-f", "lavfi", "-i", colour, *extra, "-frames:v", "1", path]
-    )
+    ff.check([ff.ffmpeg_path(), "-y", "-f", "lavfi", "-i", colour, *extra, "-frames:v", "1", path])
     return path
 
 

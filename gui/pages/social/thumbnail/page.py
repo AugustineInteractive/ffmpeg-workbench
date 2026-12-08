@@ -189,7 +189,9 @@ class ThumbnailPage(Page):
         vf_parts = self._build_vf()
         interval = self._batch.seconds(self.duration)
         if interval is None:
-            dialogs.showwarning(t("common.warning"), t("thumbnail.the_interval_must_be_a_number_of"))
+            dialogs.showwarning(
+                t("common.warning"), t("thumbnail.the_interval_must_be_a_number_of")
+            )
             return
         out_root = dialogs.ask_directory(title=t("thumbnail.choose_a_folder_for_the_thumbnails"))
         if not out_root:
@@ -229,4 +231,3 @@ class ThumbnailPage(Page):
 
     def _get_format_args(self) -> list[str]:
         return list(th.PICTURE_FORMATS[self._fmt_var.get()].args)
-

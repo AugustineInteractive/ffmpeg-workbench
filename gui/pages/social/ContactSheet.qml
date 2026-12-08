@@ -69,13 +69,13 @@ PageView {
                 B.ToolTip.text: qsTr("contact_sheet.other_moments_from_the_video_the_sets")
             }
             Button { kind: "ghost"; iconName: "rotate-ccw"; text: qsTr("contact_sheet.first_set").replace("⟲", "").trim(); onClicked: page.first_set() }
-            Label {
-                text: page.status
-                color: page.statusBad ? Skin.c.bad : Skin.c.textDim
-                font.pixelSize: Ui.textSmall
-                horizontalAlignment: Text.AlignRight
-                Layout.fillWidth: true
-            }
+            Item { Layout.fillWidth: true }
+        }
+        Label {
+            text: page.status
+            color: page.statusBad ? Skin.c.bad : Skin.c.textDim
+            font.pixelSize: Ui.textSmall
+            Layout.fillWidth: true
         }
     }
 

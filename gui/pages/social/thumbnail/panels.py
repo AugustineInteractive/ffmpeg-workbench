@@ -189,7 +189,11 @@ class Adjustments(QObject):
         return (self.brightness, self.contrast, self.saturation)
 
     def _g_vars(self) -> dict[str, QObject]:
-        return {"brightness": self.brightness, "contrast": self.contrast, "saturation": self.saturation}
+        return {
+            "brightness": self.brightness,
+            "contrast": self.contrast,
+            "saturation": self.saturation,
+        }
 
     vars = Property("QVariantMap", _g_vars, constant=True)  # type: ignore[assignment]
 

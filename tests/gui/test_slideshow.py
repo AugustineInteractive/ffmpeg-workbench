@@ -9,7 +9,7 @@ from core.ops import slideshow as ss
 
 pytestmark = [pytest.mark.qt]
 
-NASTY = "It's 50% {off}: \"now\" \\o/"
+NASTY = 'It\'s 50% {off}: "now" \\o/'
 
 
 def _open(qt):

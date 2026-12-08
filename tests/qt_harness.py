@@ -39,6 +39,7 @@ def _isolate(tmpdir: str) -> None:
     os.environ.setdefault("CROSSFADER_LOG_DIR", os.path.join(tmpdir, "logs"))
     os.environ.setdefault("CROSSFADER_NO_NETWORK", "1")
     os.environ.setdefault("CROSSFADER_NO_SOUND", "1")
+    os.environ.setdefault("CROSSFADER_NO_NOTIFY", "1")  # no desktop notice after a long render
     os.environ["CROSSFADER_NO_POWER"] = "1"  # never sleep or shut down this computer
     path = os.path.join(os.environ["CROSSFADER_CONFIG_DIR"], "settings.json")
     if not os.path.exists(path):

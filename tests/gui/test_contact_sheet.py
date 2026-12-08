@@ -12,7 +12,9 @@ pytestmark = [pytest.mark.qt]
 
 def _shown(qt, page):
     """Wait for the newest preview to be on show; its file."""
-    qt.wait_for(lambda: page._after is None and page.sheet_path.endswith(f"sheet{page._gen}.png"), 90)
+    qt.wait_for(
+        lambda: page._after is None and page.sheet_path.endswith(f"sheet{page._gen}.png"), 90
+    )
     return page.sheet_path
 
 

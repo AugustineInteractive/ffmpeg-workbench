@@ -144,7 +144,9 @@ class AutoCropperPage(Page):
             dialogs.showwarning(t("common.warning"), str(exc))
             return
         if not box:
-            dialogs.showinfo(t("common.warning"), t("auto_cropper.no_black_bars_were_found_in_this"))
+            dialogs.showinfo(
+                t("common.warning"), t("auto_cropper.no_black_bars_were_found_in_this")
+            )
             return
         out = common.output_for(self, self.out_row, src, "nobars")
         if not out:
@@ -152,6 +154,8 @@ class AutoCropperPage(Page):
         x, y, w, h = box
         common.render(
             self,
-            RenderJob(src=src, info=info, out=out, chain=crop_chain(x, y, w, h), name="Auto-Cropper"),
+            RenderJob(
+                src=src, info=info, out=out, chain=crop_chain(x, y, w, h), name="Auto-Cropper"
+            ),
             encoder=self.encoder,
         )

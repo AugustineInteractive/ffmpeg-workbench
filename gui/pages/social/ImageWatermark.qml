@@ -58,10 +58,10 @@ PageView {
                 Field { variable: page.vars.fade_var; implicitWidth: 70; mono: true }
             }
         }
-        RowLayout {
+        Flow {
             Layout.fillWidth: true
             spacing: Ui.s3
-            Label { text: qsTr("image_watermark.see_through") }
+            Label { text: qsTr("image_watermark.see_through"); height: Ui.control }
             Repeater {
                 model: page.clearChoices
                 delegate: Radio {
@@ -69,9 +69,9 @@ PageView {
                     text: modelData.text
                     value: modelData.value
                     variable: page.vars.clear_var
+                    height: Ui.control
                 }
             }
-            Item { Layout.fillWidth: true }
         }
     }
 
