@@ -117,3 +117,15 @@ class ColourBox(QObject):
         self.set(colour)
         if self._on_change is not None:
             self._on_change(self._colour)
+
+
+T = TypeVar("T")
+
+
+def pick_other(options: list[T] | tuple[T, ...], current: T | None = None) -> T:
+    """A random one of *options*, not *current* when there's anything else
+    (the "Surprise me" buttons)."""
+    import random
+
+    others = [o for o in options if o != current] or list(options)
+    return random.choice(others)
