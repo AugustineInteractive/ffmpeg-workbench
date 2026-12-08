@@ -63,6 +63,10 @@ PAGES: dict[ToolId, PageSpec] = {
     ToolId.METADATA_CLEANER: _p(
         "transcoder.metadata_cleaner", "MetadataCleanerPage", "transcoder/MetadataCleaner.qml"
     ),
+    ToolId.BATCH_PROCESSOR: _p("transcoder.batch", "BatchPage", "transcoder/Batch.qml"),
+    ToolId.WATCH_FOLDER: _p(
+        "transcoder.watch_folder", "WatchFolderPage", "transcoder/WatchFolder.qml"
+    ),
     ToolId.FORMAT_CONVERTER: _p(
         "transcoder.converter", "FormatConverterPage", "transcoder/Converter.qml"
     ),
