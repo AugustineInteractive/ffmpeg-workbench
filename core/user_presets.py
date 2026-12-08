@@ -73,9 +73,9 @@ def looks_like_file(value: object) -> bool:
     return has_sep and (bool(os.path.splitext(text)[1]) or os.path.isabs(text))
 
 
-def normalise(settings: Mapping[str, Any]) -> Settings:
-    """*settings* ({"vars": {...}, "extra": {...}}) with only plain values kept."""
-    raw_vars: Any = settings.get("vars", {})
+def normalise(state: Mapping[str, Any]) -> Settings:
+    """A page's settings *state* ({"vars": {...}, "extra": {...}}) with only plain values kept."""
+    raw_vars: Any = state.get("vars", {})
     values: dict[str, str | int | float] = {}
     if isinstance(raw_vars, dict):
         for k, v in cast("dict[Any, Any]", raw_vars).items():
@@ -83,7 +83,7 @@ def normalise(settings: Mapping[str, Any]) -> Settings:
                 values[k] = v
             elif isinstance(k, str) and isinstance(v, bool):
                 values[k] = int(v)
-    extra: Any = settings.get("extra", {})
+    extra: Any = state.get("extra", {})
     return {
         "vars": values,
         "extra": cast("dict[str, Any]", extra) if isinstance(extra, dict) else {},
