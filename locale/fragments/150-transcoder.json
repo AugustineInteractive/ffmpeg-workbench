@@ -1,0 +1,10 @@
+{
+  "tracks.col_keep": "Keep",
+  "tracks.col_type": "Type",
+  "tracks.col_what": "Codec / details",
+  "tracks.col_flags": "Flags",
+  "tracks.col_from": "From",
+  "tracks.move_up": "Move up",
+  "tracks.move_down": "Move down",
+  "tracks.pick_language": "Choose from the list"
+}

@@ -6,7 +6,17 @@ import pytest
 
 pytestmark = [pytest.mark.qt]
 
-TOOLS = ["downsizer", "proxy", "codec", "converter", "hdr"]
+TOOLS = ["downsizer", "proxy", "codec", "converter", "hdr", "tracks"]
+
+
+def _clipped(it, page) -> bool:
+    """*it* is inside something that cuts off what sticks out (a list, a scroll view)."""
+    p = it.parentItem()
+    while p is not None and p != page:
+        if p.property("clip") and p.width() < page.width() - 40:  # not the page's own scroller
+            return True
+        p = p.parentItem()
+    return False
 
 
 def _too_wide(qt, key: str) -> list[str]:
@@ -16,7 +26,7 @@ def _too_wide(qt, key: str) -> list[str]:
     right = page.width() + 1
     out: list[str] = []
     for it in qt.items(page):
-        if not it.isVisible() or it.width() <= 0 or it.property("clip"):
+        if not it.isVisible() or it.width() <= 0 or _clipped(it, page):
             continue
         x = it.mapToItem(page, QPointF(0, 0)).x()
         if x + it.width() > right:
