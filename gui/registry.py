@@ -37,6 +37,14 @@ def _p(module: str, cls: str, qml: str) -> PageSpec:
 PAGES: dict[ToolId, PageSpec] = {
     ToolId.AUDIO_REPLACER: _p("audio.replacer", "AudioReplacerPage", "audio/Replacer.qml"),
     ToolId.SHARPEN: _p("visuals.sharpen", "SharpenPage", "visuals/Sharpen.qml"),
+    ToolId.BACKGROUND_REMOVER: _p(
+        "visuals.bg_remove", "BackgroundRemoverPage", "visuals/BgRemove.qml"
+    ),
+    ToolId.BEAUTY: _p("visuals.beauty", "BeautyPage", "visuals/Beauty.qml"),
+    ToolId.DENOISE: _p("visuals.denoise", "DenoisePage", "visuals/Denoise.qml"),
+    ToolId.GREEN_SCREEN_KEYER: _p("visuals.green_key", "GreenKeyerPage", "visuals/GreenKey.qml"),
+    ToolId.PICTURE_IN_PICTURE: _p("visuals.pip", "PIPPage", "visuals/Pip.qml"),
+    ToolId.DEINTERLACE: _p("visuals.deinterlace", "DeinterlacePage", "visuals/Deinterlace.qml"),
 }
 
 
