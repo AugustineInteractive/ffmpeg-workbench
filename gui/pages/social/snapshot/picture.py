@@ -5,7 +5,7 @@ noise reduction, and brightness, contrast and saturation."""
 from __future__ import annotations
 
 from collections.abc import Callable, Mapping
-from typing import TypeVar
+from typing import Any, TypeVar
 
 from PySide6.QtCore import Property, QObject, Signal
 
@@ -60,7 +60,7 @@ class PictureBox(QObject):
         self.saturation_var = DoubleVar(1.0)
         #: the ticks that mean something for this video ("tonemap": HDR only...)
         self.usable: dict[str, bool] = {key: True for key, _text, _tip in CHECKS}
-        every: list[Var[object]] = [
+        every: list[Var[Any]] = [
             self.accurate_var, self.square_var, self.tonemap_var, self.deint_var, self.crop_var,
             self.deep_var, self.size_var, self.sharpen_var, self.denoise_var,
             self.brightness_var, self.contrast_var, self.saturation_var,

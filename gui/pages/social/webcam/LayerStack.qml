@@ -81,7 +81,7 @@ Section {
     }
     FormRow {
         label: qsTr("webcam.layout_label")
-        labelWidth: 70
+        labelWidth: 110
         Choice { Layout.fillWidth: true; variable: root.page.vars.layout_var; model: root.page.choices.layouts }
     }
 }

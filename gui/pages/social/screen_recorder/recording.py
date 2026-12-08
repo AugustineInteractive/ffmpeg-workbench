@@ -71,6 +71,16 @@ class CountdownBubble(QObject):
     left = Property(int, _g_left, notify=changed)  # type: ignore[assignment]
     shown = Property(bool, _g_shown, notify=changed)  # type: ignore[assignment]
 
+    @property
+    def remaining(self) -> int:
+        """Seconds still to count."""
+        return self._left
+
+    @property
+    def showing(self) -> bool:
+        """The number is on screen."""
+        return self._shown
+
     def _tick(self, left: int) -> None:
         self._left = left
         if left <= 0:
@@ -141,10 +151,10 @@ class Recorder(Part):
         return self.recording
 
     def _g_left(self) -> int:
-        return self.bubble.left if self.bubble is not None else 0
+        return self.bubble.remaining if self.bubble is not None else 0
 
     def _g_counting(self) -> bool:
-        return self.bubble is not None and self.bubble.shown
+        return self.bubble is not None and self.bubble.showing
 
     busy = Property(bool, _g_busy, notify=changed)  # type: ignore[assignment]
     canStop = Property(bool, _g_can_stop, notify=changed)  # type: ignore[assignment]

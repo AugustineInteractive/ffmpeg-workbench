@@ -62,17 +62,17 @@ def test_the_usb2_hint_shows_beside_the_camera_size(qt):
     on_usb3 = devices.Camera("/dev/video2", "Other (video2)", FULL_HD, True, 5000.0)
     row.set_cameras([on_usb2, on_usb3])
     row.size.set("1280x720")
-    assert row.usbHint == ""  # it sends what was asked for: nothing to say
+    assert row._g_usb() == ""  # it sends what was asked for: nothing to say
     row.size.set("3840x2160")
-    assert "1920 x 1080" in row.usbHint and "USB 3" in row.usbHint
+    assert "1920 x 1080" in row._g_usb() and "USB 3" in row._g_usb()
     row.camera.set(on_usb3.label)  # USB 3 already: 1080p is the camera's own limit
-    assert row.usbHint == ""
+    assert row._g_usb() == ""
     row.camera.set(on_usb2.label)
-    assert row.usbHint
+    assert row._g_usb()
     row.kind.set(KINDS["video"])  # not a camera any more
-    assert row.usbHint == ""
+    assert row._g_usb() == ""
     row.kind.set(KINDS["camera"])
-    assert row.usbHint
+    assert row._g_usb()
 
 
 # ── the recording timer (a stand-in studio) ──────────────────────────────────
@@ -99,7 +99,7 @@ class _Studio:
 def timed(qt, monkeypatch):
     page = _fresh(qt)
     studio = _Studio()
-    page.studio = studio
+    monkeypatch.setattr(page, "studio", studio)
     ready: list[float] = []
     monkeypatch.setattr(page.takes, "_take_ready", lambda _take: ready.append(time.monotonic()))
     return page, studio, ready
@@ -195,14 +195,17 @@ def studio_page(qt, camera, clip):
     front.source = st.SourceChoice("video", paths=(clip,), loop=False)
     page.sources_changed()
     studio = page.studio
-    qt.wait_for(
-        lambda: all(studio.source(i) and studio.source(i).latest()[1] > 2 for i in (0, 1)), 30
-    )
+    qt.wait_for(lambda: all(_frames(studio, i) > 2 for i in (0, 1)), 30)
     try:
         yield page
     finally:
         page.on_app_closing()
     qt.wait_for(lambda: not _readers(), 10)
+
+
+def _frames(studio, i: int) -> int:
+    source = studio.source(i)
+    return source.latest()[1] if source is not None else 0
 
 
 def _row(page, key: int) -> dict:
