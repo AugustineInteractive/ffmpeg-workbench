@@ -39,6 +39,7 @@ PAGES: dict[ToolId, PageSpec] = {
     ToolId.SHARPEN: _p("visuals.sharpen", "SharpenPage", "visuals/Sharpen.qml"),
     # Social & Format (part C)
     ToolId.SHORTIFIER: _p("social.shortifier", "ShortifierPage", "social/Shortifier.qml"),
+    ToolId.AUTO_CROPPER: _p("social.auto_cropper", "AutoCropperPage", "social/AutoCropper.qml"),
 }
 
 
