@@ -53,7 +53,10 @@ def main(argv: list[str] | None = None) -> int:
     if args.self_test:
         from gui import selftest
 
-        return selftest.run(app.build(show=False))
+        window = app.build(show=False)
+        code = selftest.run(window)
+        app.shut(window)
+        return code
     return app.run(files=args.files)
 
 

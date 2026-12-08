@@ -25,7 +25,7 @@ from PySide6.QtQml import (
 )
 from PySide6.QtWidgets import QApplication
 
-from core import i18n, ui
+from core import APP_ID, i18n, paths, ui
 from gui.bridge import Icons, Language, Skin, Strings
 from gui.kit import dialogs
 from gui.kit.loop import QtLoop
@@ -85,7 +85,8 @@ def _application() -> QApplication:
     app = QApplication(sys.argv[:1])
     app.setApplicationName("FFmpeg Workbench")
     app.setOrganizationName("Augustine Interactive")
-    app.setDesktopFileName("ffmpeg-workbench")
+    # the .desktop file the menus know it by (Wayland shows its icon and groups windows by it)
+    app.setDesktopFileName(APP_ID + (".portable" if paths.is_portable() else ""))
     if os.path.exists(APP_ICON):
         app.setWindowIcon(QIcon(APP_ICON))
     font = app.font()
@@ -207,12 +208,22 @@ def build(show: bool = True, *, install_ui: bool = True) -> Window:
     return Window(app, engine, shell, skin, tools, language, strings, loop)
 
 
+def shut(window: Window) -> None:
+    """The QML goes first, while the pages its bindings read still exist (else, as
+    Python frees the pages at exit, every binding to one complains)."""
+    import shiboken6
+
+    if shiboken6.isValid(window.engine):
+        shiboken6.delete(window.engine)
+
+
 def run(files: list[str] | None = None) -> int:
     """The window until it's closed; *files* (from the command line) opened in it."""
     window = build()
     if files:
         window.shell.open_paths([os.path.abspath(f) for f in files])
     code = window.app.exec()
+    shut(window)
     if window.shell.restart_wanted():
         from PySide6.QtCore import QProcess
 

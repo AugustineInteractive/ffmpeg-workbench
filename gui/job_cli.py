@@ -129,5 +129,6 @@ def run(
     finally:
         signal.signal(signal.SIGINT, old)
         runner.close()
+        app.shut(window)
     state.progress()
     return 0 if state.failed == 0 and state.ended >= state.total else 1
