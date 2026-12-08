@@ -1894,26 +1894,6 @@
                   "has_image": false,
                   "text": "Custom size:",
                   "width": 18
-                 },
-                 {
-                  "activebackground": "#E2E2E2",
-                  "activeforeground": "#1A1A1A",
-                  "background": "#1A1A1A",
-                  "binds": [
-                   "<Button-1>",
-                   "<Button>",
-                   "<Enter>",
-                   "<Leave>"
-                  ],
-                  "borderwidth": 0,
-                  "class": "Label",
-                  "cursor": "hand2",
-                  "disabledforeground": "#2C2C2C",
-                  "font": "<ui> 11 bold",
-                  "foreground": "#7A7A7A",
-                  "has_image": false,
-                  "pady": 0,
-                  "text": "⇅"
                  }
                 ],
                 "class": "Frame",
@@ -3985,7 +3965,7 @@
                      "pady": "0",
                      "side": "right"
                     },
-                    "text": "bgutil 2.0.2"
+                    "text": "bgutil isn't in this copy"
                    }
                   ],
                   "class": "Frame",

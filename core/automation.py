@@ -65,6 +65,8 @@ AUDIO: Final = frozenset(
 PICTURES: Final = frozenset(
     [".png", ".jpg", ".jpeg", ".bmp", ".webp", ".tif", ".tiff", ".gif", ".avif", ".heic"]
 )
+#: Every extension a bare word may name ("mp4"); others need their dot (".xyz").
+_KNOWN: Final = VIDEO | AUDIO | PICTURES
 #: Words a person may type for a kind of file (both spellings, singular and plural).
 _WORDS: Final[Mapping[str, frozenset[str]]] = {
     "video": VIDEO,
@@ -108,10 +110,15 @@ def parse_types(text: str) -> frozenset[str]:
     for word in re.split(r"[\s,;]+", text.strip().lower()):
         if not word:
             continue
+        ext = "." + word.lstrip("*").lstrip(".")
         if word in _WORDS:
             found |= _WORDS[word]
-        elif re.fullmatch(r"\*?\.?[a-z0-9]{1,8}", word):
-            found.add("." + word.lstrip("*").lstrip("."))
+        elif re.fullmatch(r"\.[a-z0-9]{1,8}", ext) and (
+            word.startswith((".", "*.")) or ext in _KNOWN
+        ):
+            # a bare word is an extension only when it is a known one ("mp4"), so a word
+            # in another language ("bilder") is said not to be understood, not matched to nothing
+            found.add(ext)
         else:
             raise ValueError(f"“{word}” isn't a kind of file or an extension")
     if not found:
