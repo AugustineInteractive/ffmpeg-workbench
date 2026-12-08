@@ -252,7 +252,11 @@ class FileBox(QObject):
         if self._pending is not None:
             return
         self._pending = "waiting"
-        _loop_after(400, self._fire)
+        _loop_after(400, self._waited)
+
+    def _waited(self) -> None:
+        if self._pending is not None:  # (not already run by flush())
+            self._fire()
 
     def _fire(self) -> None:
         self._pending = None
