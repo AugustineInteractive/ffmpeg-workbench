@@ -53,6 +53,9 @@ PAGES: dict[ToolId, PageSpec] = {
     ToolId.FRAMERATE_INTERPOLATOR: _p(
         "transcoder.fps_interpolator", "FPSInterpolatorPage", "transcoder/FpsInterpolator.qml"
     ),
+    ToolId.ENCODE_QUEUE: _p(
+        "transcoder.encode_queue.page", "EncodeQueuePage", "transcoder/encode_queue/EncodeQueue.qml"
+    ),
     ToolId.MEDIA_INSPECTOR: _p(
         "transcoder.media_inspector", "MediaInspectorPage", "transcoder/MediaInspector.qml"
     ),

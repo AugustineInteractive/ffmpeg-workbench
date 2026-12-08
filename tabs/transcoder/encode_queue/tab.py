@@ -24,6 +24,7 @@ from core import settings
 from core.i18n import t, t_or
 from core.ops import encode_queue as eq
 from core.queue_manager import Hooks, RenderQueueManager
+from core.queue_view import elapsed_text, progress_text
 from core.scaling import px
 from tabs.base_tab import CLR, MONO_FONT, UI_FONT, BaseTab, make_header
 from tabs.kit import dialogs
@@ -37,34 +38,7 @@ if TYPE_CHECKING:
 RESOLUTIONS = ["Source", "3840x2160", "2560x1440", "1920x1080", "1280x720", "854x480", "640x360"]
 
 
-def _fmt_elapsed(seconds: float) -> str:
-    if seconds < 60:
-        return f"{seconds:.1f}s"
-    m, s = divmod(int(seconds), 60)
-    return f"{m}m {s:02d}s"
-
-
-def progress_text(task: RenderTask) -> str:
-    """What the Progress column shows: a bar and percentage while it runs (the
-    raw FFmpeg log line it used to show meant nothing to most people)."""
-    status = task.status
-    if status == "pending":
-        return "Waiting"
-    if status == "done":
-        return "▰" * 10 + "  Finished"
-    if status == "cancelled":
-        return "Cancelled"
-    if status == "failed":
-        return "Failed - " + (task.error.splitlines()[0][:60] if task.error else "see the log")
-    if status == "skipped":
-        return t("encode_queue.skipped_progress", reason=task.error[:80])
-    if task.fraction is None:
-        return "Working…"
-    filled = round(task.fraction * 10)
-    text = "▰" * filled + "▱" * (10 - filled) + f"  {task.fraction * 100:.0f}%"
-    if task.eta is not None and task.fraction < 1:
-        text += f" · {_fmt_elapsed(task.eta)} left"
-    return text
+_fmt_elapsed = elapsed_text  # the words are core's (the Qt page shares them)
 
 
 # ─────────────────────────────────────────────────────────────────────────────
