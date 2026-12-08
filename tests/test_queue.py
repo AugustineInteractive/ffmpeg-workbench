@@ -1,7 +1,6 @@
 """Render queue v2: progress, atomic outputs, cancellation, failure summaries."""
 
 import os
-import time
 
 import pytest
 
@@ -10,37 +9,24 @@ from core.queue_manager import Hooks
 
 
 @pytest.fixture
-def q():
-    from tests.gui_harness import ensure_display
-
-    ensure_display()
-    import tkinter as tk
-
-    from core import ui
+def q(qt):
     from core.queue_manager import RenderQueueManager
 
-    root = tk.Tk()
-    hosting = ui.hosted_by(root, poll_ms=5)
-    hosting.__enter__()  # left in pump_until's teardown below
     mgr = RenderQueueManager.get_instance()
     mgr.cancel_all()
     mgr.clear_finished()
 
     def pump_until(pred, timeout=60):
-        deadline = time.monotonic() + timeout
-        while time.monotonic() < deadline:
-            root.after(30, root.quit)
-            root.mainloop()
-            if pred():
-                return True
-        return False
+        try:
+            qt.wait_for(pred, timeout)
+        except TimeoutError:
+            return False
+        return True
 
     mgr.pump_until = pump_until  # type: ignore[attr-defined]  # the fixture's helper rides on the manager
     yield mgr
     mgr.cancel_all()
     pump_until(lambda: not mgr.active_tasks(), 20)
-    hosting.__exit__(None, None, None)
-    root.destroy()
 
 
 def _lavfi(seconds, out, preset="ultrafast"):

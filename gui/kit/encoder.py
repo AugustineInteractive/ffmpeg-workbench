@@ -84,7 +84,7 @@ class EncoderBox(QObject):
             self._ten_bit,
         ):
             var.trace_add("write", lambda *_: self._changed())
-        tasks.submit(encoders.working_hw_kinds, on_done=self._hw_detected, name="EncoderProbe")
+        tasks.submit(encoders.warm, on_done=self._hw_detected, name="EncoderProbe")
         self._changed(notify=False)
 
     # ── QML ──────────────────────────────────────────────────────────────────
@@ -174,7 +174,7 @@ class EncoderBox(QObject):
         self._changed()
 
     def _changed(self, notify: bool = True) -> None:
-        if not (self.hw == "auto" and not encoders.hw_known()):
+        if encoders.ready():  # (else the probe's answer brings it: no program on this thread)
             try:
                 ve = self.video_encode()
                 self._status = t_or("encoder.using", "Will encode with") + f": {ve.label}"

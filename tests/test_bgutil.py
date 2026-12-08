@@ -425,24 +425,14 @@ def test_live_the_bundled_copy_makes_a_token(tmp_path):
     assert bgutil.verify(install, deno, install.version) == install.version
 
 
-# ── automatic updates (shell/versions.py) ────────────────────────────────────
-
-
-class _Bar:
-    def __init__(self) -> None:
-        from types import SimpleNamespace
-
-        self.skin = {k: k for k in ("fgdim", "orange", "green", "red")}
-        self.texts: list[str] = []
-        self.ytdlp = SimpleNamespace(config=lambda **kw: self.texts.append(kw.get("text", "")))
+# ── automatic updates (gui/versions.py) ──────────────────────────────────────
 
 
 @pytest.fixture
 def versions(monkeypatch):
-    """ToolVersions with the window, workers and network faked."""
-    from shell import versions as v
-
+    """The status bar's Versions with workers and network faked."""
     from core import tasks, updater
+    from gui import versions as v
 
     ran: list[str] = []
 
@@ -456,7 +446,7 @@ def versions(monkeypatch):
     monkeypatch.setattr(tasks, "submit", submit)
     monkeypatch.setattr(updater, "checks_enabled", lambda: True)
     monkeypatch.setattr(updater, "latest_ytdlp_release", lambda force=False: "2026.12.01")
-    tv = v.ToolVersions(None, _Bar(), lambda *a: None)  # pyright: ignore[reportArgumentType]
+    tv = v.Versions(lambda *a: None)
     return tv, ran
 
 
@@ -478,7 +468,7 @@ def test_a_ytdlp_the_person_installed_is_only_offered(versions, monkeypatch):
     monkeypatch.setattr(updater, "replaceable", lambda path: False)
     tv.set_ytdlp("2026.11.23", "/usr/bin/yt-dlp")
     assert "_install" not in ran and "auto_update" in ran  # bgutil still checked
-    assert any("2026.12.01" in text for text in tv._bar.texts)  # the update is offered
+    assert "2026.12.01" in tv.property("ytdlpText")  # the update is offered
 
 
 def test_no_automatic_updates_when_checks_are_off(versions, monkeypatch):

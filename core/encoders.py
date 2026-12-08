@@ -322,13 +322,29 @@ def hw_known(ffmpeg: str | None = None) -> bool:
     return bool(disk and isinstance(disk.get("hw"), dict))
 
 
+def ready(ffmpeg: str | None = None) -> bool:
+    """True when choosing an encoder runs no program: the encoder list is read
+    and the graphics cards are known (:func:`warm` gets there in a worker)."""
+    ff = ffmpeg or _ffmpeg()
+    with _lock:
+        listed = ff in _ENCODERS
+    return listed and hw_known(ff)
+
+
+def warm() -> list[str]:
+    """Read the encoder list and test the graphics cards (slow: call it in a
+    worker); the working hardware families."""
+    list_encoders()
+    return working_hw_kinds()
+
+
 def working_hw_kinds() -> list[str]:
     return [k for k, ok in hw_available().items() if ok]
 
 
-def detect_in_background() -> Future[dict[str, bool]]:
+def detect_in_background() -> Future[list[str]]:
     """Warm the encoder caches without blocking the UI."""
-    return tasks.submit(hw_available, name="EncoderProbe")
+    return tasks.submit(warm, name="EncoderProbe")
 
 
 def preferred_hw() -> str | None:

@@ -5,7 +5,7 @@
 **A new, modern look.** The whole window has been rebuilt on Qt, from the
 sidebar to every one of the tools. Everything 1.4.7 does, 1.5 does too: the
 same tools with the same settings, your presets, job files, custom tabs,
-sidebar layout, hotkeys and all 34 languages carry straight over.
+sidebar layout, hotkeys and all 39 languages carry straight over.
 
 > **On an older system?** 1.5 needs Windows 10 (version 1809 or newer) or 11,
 > or a Linux distribution from 2022 on (Ubuntu 22.04, Debian 12, Fedora 36 or

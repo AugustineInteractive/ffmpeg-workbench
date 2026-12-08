@@ -232,7 +232,7 @@ class AllInOnePage(Page):
         ):
             return None
         # the encoder is only asked once the GPU test is done (it never runs here)
-        encode = self._final_encode(out) if encoders.hw_known() else chain.LOSSLESS_ENCODE
+        encode = self._final_encode(out) if encoders.ready() else chain.LOSSLESS_ENCODE
         try:
             return self.chain.plan(self.steps, self.src, out, encode, self.chain.has_audio(), set())
         except Exception:  # a planning bug shows as "can't plan this", not a crash; logged

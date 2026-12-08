@@ -17,7 +17,7 @@ os.environ.setdefault("QT_QUICK_BACKEND", "software")
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 
-def main() -> int:
+def _args() -> argparse.Namespace:
     ap = argparse.ArgumentParser()
     ap.add_argument("out")
     ap.add_argument("tool", nargs="?", default="")
@@ -31,7 +31,11 @@ def main() -> int:
     ap.add_argument(
         "--exec", default="", help="Python run before the picture (page, shell, root, pump)"
     )
-    args = ap.parse_args()
+    return ap.parse_args()
+
+
+def main() -> int:
+    args = _args()
 
     from PySide6.QtCore import QEventLoop, QTimer
 

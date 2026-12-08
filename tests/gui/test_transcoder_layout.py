@@ -46,6 +46,10 @@ def test_the_page_fits_a_small_window(qt, key):
     try:
         qt.open(key)
         qt.pump(0.3)
+        try:  # layouts settle over a few frames (slower on a busy machine)
+            qt.wait_for(lambda: not _too_wide(qt, key), 5)
+        except TimeoutError:
+            pass
         assert not _too_wide(qt, key)[:5]
     finally:
         qt.root.setWidth(1320)

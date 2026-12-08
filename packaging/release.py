@@ -86,6 +86,8 @@ LINUX_PYTHON_LICENSES = (
     "cpython-3.14.10+20261110-x86_64-unknown-linux-gnu-pgo+lto-full.tar.zst",
     "4730c0dc79e7eecbe54a323d587fdeaab621094fe09b5827167d69045115fcbc",
 )
+
+
 #: The X11 libraries Qt needs that the packages bring along, used only if the system lacks one.
 def _xcb_libs() -> tuple[str, ...]:
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -150,7 +152,11 @@ def app_tree(plat: str, *, packed_vision: bool = False) -> list:
                     full = os.path.join(dirpath, f)
                     out.append((full, os.path.relpath(full, ROOT).replace(os.sep, "/")))
     if plat.startswith("linux"):
-        for folder, prefix in ((linux_libs(), "libs/"), (qt_libs("linux"), "libs/"), (linux_python(), "python/")):
+        for folder, prefix in (
+            (linux_libs(), "libs/"),
+            (qt_libs("linux"), "libs/"),
+            (linux_python(), "python/"),
+        ):
             for dirpath, dirs, files in os.walk(folder):
                 dirs.sort()
                 for f in sorted(files):
@@ -210,10 +216,10 @@ def linux_python() -> str:
             filter="data",
         )
     # Not needed to run the app: the library for embedding Python in other programs (the
-    # interpreter has it built in), headers, man pages and terminal descriptions, IDLE, and the
-    # Berkeley DB module (dbm falls back to its SQLite and plain-file versions).
-    # Licence texts for parts that are left out: Berkeley DB, Tix, and the X11 libraries that were
-    # built into the replaced Tk (the new one uses the system's).
+    # interpreter has it built in), headers, man pages and terminal descriptions, IDLE, the
+    # Berkeley DB module (dbm falls back to its SQLite and plain-file versions), and Tcl/Tk
+    # (the window is Qt).  Licence texts for parts that are left out: Berkeley DB, Tix, Tcl/Tk
+    # and the X11 libraries that were built into Tk.
     for rel in (
         "include",
         "share",
@@ -231,8 +237,6 @@ def linux_python() -> str:
         "lib/tcl9",
         "lib/tcl9.0",
         "lib/tk9.0",
-        "lib/itcl4.3.2",
-        "lib/thread3.0.1",
     ):
         target = os.path.join(py, rel)
         if os.path.isdir(target):
@@ -243,11 +247,15 @@ def linux_python() -> str:
         ("lib", ("libpython3",)),
         ("bin", ("idle3", "pydoc3", "python3.14-config", "python3-config")),
         ("lib/python3.14/lib-dynload", ("_dbm.", "_tkinter.")),
-        ("lib", ("libtcl", "libtk")),
+        ("lib", ("libtcl", "libtk", "itcl", "thread3")),
     ):
         for f in os.listdir(os.path.join(py, folder)):
             if f.startswith(prefixes):
-                os.remove(os.path.join(py, folder, f))
+                target = os.path.join(py, folder, f)
+                if os.path.isdir(target):
+                    shutil.rmtree(target)
+                else:
+                    os.remove(target)
     shutil.copytree(qt_xcb_fallback(), os.path.join(py, "lib", "fallback"))
     with open(os.path.join(py, "licenses", "README.txt"), "w", encoding="utf-8") as fh:
         fh.write(
@@ -664,9 +672,7 @@ def build_windows(python_embed: str, iscc: str) -> str:
     if not os.path.isfile(os.path.join(python_embed, "pythonw.exe")) or not os.path.isfile(
         os.path.join(python_embed, "python.exe")
     ):
-        raise SystemExit(
-            f"{python_embed}: needs an embeddable Python (pythonw.exe, python.exe)"
-        )
+        raise SystemExit(f"{python_embed}: needs an embeddable Python (pythonw.exe, python.exe)")
     stage = os.path.join(ROOT, "build", "release-windows")
     shutil.rmtree(stage, ignore_errors=True)
     _stage_windows(python_embed, os.path.join(stage, "python"), os.path.join(stage, "app"))
@@ -702,7 +708,14 @@ def _stage_windows(
         python_embed,
         python_dir,
         ignore=shutil.ignore_patterns(
-            "__pycache__", "*.pyc", "tcl", "tkinter", "_tkinter.pyd", "tcl*.dll", "tk*.dll", "idlelib"
+            "__pycache__",
+            "*.pyc",
+            "tcl",
+            "tkinter",
+            "_tkinter.pyd",
+            "tcl*.dll",
+            "tk*.dll",
+            "idlelib",
         ),
     )
     for src, rel in app_tree("windows-x64", packed_vision=portable):
