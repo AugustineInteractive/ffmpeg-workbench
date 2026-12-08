@@ -22,7 +22,7 @@ from core.hardware import open_in_explorer, reveal_file
 from core.i18n import t, t_or
 from core.tools import SPECS, Key, ToolId, parse
 from gui import registry
-from gui.kit import dialogs
+from gui.kit import dialogs, my_presets, reorder
 from gui.kit.page import Page, _local_path
 from gui.shortcuts import Shortcuts, help_text, key_text
 from gui.versions import Versions
@@ -86,6 +86,7 @@ class Shell(QObject):
         self._current = ""
         self.visits = Visits()
         self._versions = Versions(self.set_status)
+        self._orders = reorder.Orders()
         self.shortcuts = Shortcuts(
             self.current_page, lambda: self._current or None, self._global_keys()
         )
@@ -97,6 +98,9 @@ class Shell(QObject):
         made = self._pages.get(key)
         if made is None:
             made = self._pages[key] = self._make(key)
+            if not isinstance(made, BrokenPage) and key not in _NOT_TOOLS:
+                my_presets.attach(made, key)
+                reorder.attach(made, key)
         return made
 
     def _make(self, key: str) -> Page:
@@ -269,6 +273,46 @@ class Shell(QObject):
             keys[f"go.{spec.id.value}"] = partial(self.show_page, spec.id)
         return keys
 
+    @Slot(str, result=str)
+    def keyLabel(self, aid: str) -> str:
+        """The key a menu item shows ("Ctrl+O")."""
+        from core import hotkeys as hk
+
+        return hk.label(aid) if aid in hk.BY_ID else ""
+
+    @Slot()
+    def showSystemInfo(self) -> None:
+        page = self.show_page(ToolId.SETTINGS)
+        show = getattr(page, "show_system_info", None)
+        if callable(show):
+            show()
+
+    @Slot()
+    def openLogs(self) -> None:
+        from core.paths import log_dir
+
+        open_in_explorer(log_dir())
+
+    @Slot()
+    def about(self) -> None:
+        import platform
+
+        from core import APP_NAME, APP_URL, APP_VERSION
+        from core.ffmpeg import version_of
+
+        dialogs.showinfo(
+            t("shell_app.about_app_name", app_name=APP_NAME),
+            t(
+                "shell_app.app_name_version_app_version_a_free",
+                app_name=APP_NAME,
+                app_version=APP_VERSION,
+                version_of=version_of(),
+                system=platform.system(),
+                machine=platform.machine(),
+                app_url=APP_URL,
+            ),
+        )
+
     @Slot()
     def show_hotkeys(self) -> None:
         page = self.show_page(ToolId.SETTINGS)
@@ -306,6 +350,11 @@ class Shell(QObject):
         return self._versions
 
     versions = Property(QObject, _get_versions, constant=True)  # type: ignore[assignment]
+
+    def _get_orders(self) -> QObject:
+        return self._orders
+
+    orders = Property(QObject, _get_orders, constant=True)  # type: ignore[assignment]
 
     def set_ytdlp_status(self, version: str, path: str, force: bool = False) -> None:
         """The Video Downloader found yt-dlp."""

@@ -45,6 +45,7 @@ ColumnLayout {
                 }
             }
             Rectangle {
+                visible: root.compare && root.compare.length > 0
                 x: parent.width * root.divide - 1
                 width: 2; height: parent.height
                 color: "white"
@@ -58,12 +59,13 @@ ColumnLayout {
             }
             MouseArea {
                 anchors.fill: parent
+                enabled: root.compare && root.compare.length > 0
                 cursorShape: Qt.SplitHCursor
                 onPressed: function(m) { root.divide = Math.max(0.02, Math.min(0.98, m.x / width)) }
                 onPositionChanged: function(m) { if (pressed) root.divide = Math.max(0.02, Math.min(0.98, m.x / width)) }
             }
-            Tag { anchors.left: parent.left; anchors.top: parent.top; anchors.margins: Ui.s2; text: root.beforeLabel }
-            Tag { anchors.right: parent.right; anchors.top: parent.top; anchors.margins: Ui.s2; text: root.afterLabel; accent: true }
+            Tag { visible: root.compare && root.compare.length > 0; anchors.left: parent.left; anchors.top: parent.top; anchors.margins: Ui.s2; text: root.beforeLabel }
+            Tag { visible: root.compare && root.compare.length > 0; anchors.right: parent.right; anchors.top: parent.top; anchors.margins: Ui.s2; text: root.afterLabel; accent: true }
         }
         // side by side
         RowLayout {

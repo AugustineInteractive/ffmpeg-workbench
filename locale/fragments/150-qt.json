@@ -23,5 +23,8 @@
   "time_fields.to": "to",
   "time_fields.use_the_frame_shown": "Use the frame shown in the preview",
   "time_fields.from_the_frame_shown": "From the frame shown (i)",
-  "time_fields.to_the_frame_shown": "To the frame shown (o)"
+  "time_fields.to_the_frame_shown": "To the frame shown (o)",
+  "menu.full_screen": "Full screen",
+  "hotkeys.title": "Keyboard shortcuts…",
+  "reorder.first": "Chosen first"
 }

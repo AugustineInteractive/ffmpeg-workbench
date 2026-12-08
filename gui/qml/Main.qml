@@ -20,6 +20,8 @@ B.ApplicationWindow {
     LayoutMirroring.childrenInherit: true
     font.pixelSize: Ui.text
 
+    menuBar: AppMenuBar { window: win; sidebar: sidebar }
+
     property var _made: ({})       // key -> the page's item, once made
     property string current: ""
 

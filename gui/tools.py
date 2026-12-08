@@ -168,6 +168,35 @@ class Tools(QObject):
     sidebar = Property("QVariantList", _get_sidebar, notify=changed)  # type: ignore[assignment]
     pinned = Property("QVariantList", _get_pinned, notify=changed)  # type: ignore[assignment]
 
+    @Slot(result="QVariantList")
+    def menus(self) -> list[dict[str, Any]]:
+        """The menu bar's tool menus: one per section (the app's own), each with its
+        tools and the person's custom tabs in it."""
+        from core import hotkeys as hk
+        from core.tools import sidebar
+
+        out: list[dict[str, Any]] = []
+        layout = sl.load()
+        for category in Category:
+            if category in (Category.PINNED, Category.HIDDEN):
+                continue
+            entries: list[dict[str, Any]] = []
+            for one in sidebar(category):
+                aid = f"go.{one.id.value}"
+                entries.append(
+                    {
+                        "key": one.id.value,
+                        "title": tool_name(one.id),
+                        "icon": icons.tool(one.id.value),
+                        "shortcut": hk.label(aid) if aid in hk.BY_ID else "",
+                    }
+                )
+            for d in manage.designs():
+                if d.category == category.name:
+                    entries.append({"key": d.id, "title": d.name, "icon": "puzzle", "shortcut": ""})
+            out.append({"title": section_title(category.name, layout), "items": entries})
+        return out
+
     @Slot(str, result=str)
     def title(self, key: str) -> str:
         if not key:

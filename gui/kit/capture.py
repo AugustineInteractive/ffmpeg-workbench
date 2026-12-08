@@ -20,7 +20,9 @@ from gui.kit.var import Var
 logger = logging.getLogger("crossfader.settings")
 
 #: attributes never walked: the page's own maps of its Vars (they'd be found twice)
-_SKIP = frozenset({"_shell", "_vars", "_parts", "_var_names", "_active_tasks", "last_task"})
+_SKIP = frozenset(
+    {"_shell", "_vars", "_parts", "_var_names", "_active_tasks", "last_task", "my_presets"}
+)
 
 
 def _variables(

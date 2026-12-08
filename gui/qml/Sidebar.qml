@@ -15,6 +15,13 @@ Rectangle {
     color: Skin.c.sidebar
 
     function focusSearch() { search.forceActiveFocus(); search.selectAll() }
+    function expandAll(open) {
+        var c = {}
+        if (!open) for (var i = 0; i < Tools.sidebar.length; ++i) c[Tools.sidebar[i].id] = true
+        collapsed = c
+    }
+    signal customiseAsked()
+    function customise() { customiseAsked() }
     function matches(item) { return query === "" || item.search.indexOf(query.toLowerCase()) >= 0 }
 
     Rectangle {  // the line between the sidebar and the page

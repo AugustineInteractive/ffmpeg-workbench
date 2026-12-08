@@ -106,3 +106,22 @@ def test_a_box_drags_from_an_edge_and_moves_from_inside():
     assert d.to(340, 170) == (100, 100, 240, 100)  # only the right edge moved
     assert d.begin((100, 100, 200, 100), 200, 150, grab=8, bounds=(640, 360)) == "move"
     assert d.to(600, 150) == (440, 100, 200, 100)  # kept inside the picture
+
+
+def test_a_drop_down_in_the_persons_order_starts_on_their_top_choice(qt):
+    from core import dropdown_order as order
+    from gui.pages.audio.replacer import modes
+
+    page = qt.open("replacer")
+    orders = qt.shell.property("orders")
+    var = page.mode_var
+    assert var.order_key == order.key("replacer", "mode_var")
+    shown = list(modes().values())
+    wanted = [shown[2], shown[0], shown[1], shown[3]]
+    orders.save(var, wanted, shown)
+    try:
+        assert orders.arranged(var, shown) == wanted
+        assert orders.top(var, shown) == shown[2]
+    finally:
+        orders.forget(var)
+    assert orders.arranged(var, shown) == shown
