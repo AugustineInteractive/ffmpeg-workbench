@@ -26,7 +26,7 @@ Item {
         RowLayout {
             Layout.fillWidth: true
             visible: root.label !== ""
-            Label { text: root.label; Layout.fillWidth: true; elide: Text.ElideRight; wrapMode: Text.NoWrap }
+            Label { text: root.label; Layout.fillWidth: true; wrapMode: Text.Wrap }
             Text {
                 text: Number(s.value).toFixed(root.decimals) + root.suffix
                 color: Skin.c.accent

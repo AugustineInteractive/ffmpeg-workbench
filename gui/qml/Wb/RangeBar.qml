@@ -85,6 +85,7 @@ ColumnLayout {
         MouseArea {
             anchors.fill: parent
             enabled: root.dur > 0
+            preventStealing: true
             property string dragging: ""
             onPressed: function(m) {
                 track.forceActiveFocus()

@@ -11,7 +11,7 @@ B.ComboBox {
     textRole: _objects ? "text" : ""
     valueRole: _objects ? "value" : ""
     implicitHeight: Ui.control
-    implicitWidth: Math.max(160, Math.min(420, _widest + 56))
+    implicitWidth: Math.max(160, Math.min(460, _widest + leftPadding + rightPadding + Ui.s3 + indicator.width + Ui.s2 + 30))
     property real _widest: 0
     font.pixelSize: Ui.text
     hoverEnabled: true
