@@ -49,6 +49,7 @@ PAGES: dict[ToolId, PageSpec] = {
         "cutting.smart_reframe", "SmartReframePage", "cutting/SmartReframe.qml"
     ),
     ToolId.SIDE_BY_SIDE: _p("cutting.side_by_side", "SideBySidePage", "cutting/SideBySide.qml"),
+    ToolId.MULTI_CLIP_SEQUENCER: _p("cutting.sequencer", "SequencerPage", "cutting/Sequencer.qml"),
     ToolId.MANUAL_CROP: _p("cutting.crop", "ManualCropPage", "cutting/Crop.qml"),
     ToolId.VIDEO_REVERSER: _p("cutting.reverser", "ReverserPage", "cutting/Reverser.qml"),
     ToolId.FREEZE_FRAME: _p("cutting.freeze_frame", "FreezeFramePage", "cutting/FreezeFrame.qml"),

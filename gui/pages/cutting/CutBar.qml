@@ -200,7 +200,11 @@ ColumnLayout {
             font.family: Ui.mono
             font.pixelSize: Ui.textSmall
         }
-        Item { Layout.fillWidth: true }
-        Hint { text: root.range && root.range.handles ? qsTr("cutting.bar_keys") : qsTr("cutting.bar_keys_playhead"); visible: root.dur > 0 }
+        Hint {
+            text: root.range && root.range.handles ? qsTr("cutting.bar_keys") : qsTr("cutting.bar_keys_playhead")
+            visible: root.dur > 0
+            Layout.fillWidth: true
+            horizontalAlignment: Text.AlignRight
+        }
     }
 }

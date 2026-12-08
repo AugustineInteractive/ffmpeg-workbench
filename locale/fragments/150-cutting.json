@@ -24,5 +24,11 @@
   "crop.drag_hint": "Drag the box or its edges and corners over the picture, or type the numbers.",
   "smart_reframe.drag_hint": "Drag the window over the picture to place it.",
   "side_by_side.clip_n": "Clip {i}",
-  "cutting.same_clip_again": "Same clip again"
+  "cutting.same_clip_again": "Same clip again",
+  "sequencer.in": "In",
+  "sequencer.out": "Out",
+  "sequencer.col_clip": "Clip",
+  "sequencer.col_length": "Length",
+  "sequencer.apply_trim": "Use this trim",
+  "sequencer.add": "Add"
 }
