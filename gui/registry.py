@@ -38,6 +38,8 @@ PAGES: dict[ToolId, PageSpec] = {
     ToolId.AUDIO_REPLACER: _p("audio.replacer", "AudioReplacerPage", "audio/Replacer.qml"),
     ToolId.SILENCE_REMOVER: _p("audio.silence", "SilencePage", "audio/Silence.qml"),
     ToolId.AUDIO_EXTRACTOR: _p("audio.extractor", "AudioExtractorPage", "audio/Extractor.qml"),
+    ToolId.LOUDNESS_NORMALIZER: _p("audio.loudness", "LoudnessPage", "audio/Loudness.qml"),
+    ToolId.AUDIO_SYNC_SHIFTER: _p("audio.sync", "AudioSyncPage", "audio/Sync.qml"),
     ToolId.SHARPEN: _p("visuals.sharpen", "SharpenPage", "visuals/Sharpen.qml"),
 }
 
