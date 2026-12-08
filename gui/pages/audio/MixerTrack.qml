@@ -50,11 +50,13 @@ Rectangle {
                 font.pixelSize: Ui.textSmall
             }
             Button { iconName: "folder-open"; onClicked: root.track.browse(); B.ToolTip.text: qsTr("btn.browse") }
-            Choice { variable: root.v ? root.v.type : null; model: root.types; implicitWidth: 200 }
+            Choice { variable: root.v ? root.v.type : null; model: root.types; implicitWidth: 200; Layout.maximumWidth: Math.max(140, root.width * 0.3) }
         }
-        RowLayout {
+        GridLayout {
             Layout.fillWidth: true
-            spacing: Ui.s4
+            columns: root.width > 720 ? 4 : 2
+            columnSpacing: Ui.s4
+            rowSpacing: Ui.s2
             opacity: root.on ? 1 : 0.5
             Slider {
                 Layout.fillWidth: true

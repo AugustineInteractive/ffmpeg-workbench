@@ -75,9 +75,10 @@ class WaveView(QObject):
 
     @Slot(int, result="QVariantList")
     def ruler(self, width: int) -> list[dict[str, object]]:
-        """Ten ticks across the part in view: their x and time."""
+        """Ticks across the part in view (up to ten, ~90 px apart): their x and time."""
         a, b = self.span
-        return [{"x": i * width / 10, "text": fmt(a + (b - a) * i / 10)} for i in range(11)]
+        n = max(2, min(10, width // 90))
+        return [{"x": i * width / n, "text": fmt(a + (b - a) * i / n)} for i in range(n + 1)]
 
     def _g_regions(self) -> list[dict[str, object]]:
         return [{"start": s, "end": e, "action": act} for s, e, act, _db in self._regions]

@@ -252,7 +252,12 @@ class FileBox(QObject):
         if self._pending is not None:
             return
         self._pending = "waiting"
-        _loop_after(400, self._fire)
+        _loop_after(400, self._fire_waiting)
+
+    def _fire_waiting(self) -> None:
+        """The pause after typing is over: unless flush() already told (a drop, Browse)."""
+        if self._pending is not None:
+            self._fire()
 
     def _fire(self) -> None:
         self._pending = None
