@@ -93,6 +93,8 @@ def test_every_page_fits(lang, font, tmp_path):
     env = dict(os.environ)
     for key in ("CONFIG", "DATA", "CACHE", "LOG"):
         env[f"CROSSFADER_{key}_DIR"] = str(tmp_path / key.lower())
+    if os.name == "nt":  # Qt's offscreen platform has no fonts on Windows: measure on the real one
+        env["CROSSFADER_TEST_QPA"] = "windows"
     res = subprocess.run(
         [sys.executable, "-c", _SCAN.format(root=ROOT, lang=lang, font=font)],
         capture_output=True, text=True, timeout=900, env=env, cwd=ROOT,

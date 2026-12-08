@@ -2,9 +2,17 @@
 
 from __future__ import annotations
 
+import sys
+
 import pytest
 
-pytestmark = [pytest.mark.qt]
+pytestmark = [
+    pytest.mark.qt,
+    pytest.mark.skipif(
+        sys.platform == "win32",
+        reason="Qt's offscreen platform has no fonts on Windows (test_layout.py checks every page there)",
+    ),
+]
 
 TOOLS = [
     "downsizer", "proxy", "codec", "converter", "hdr", "tracks", "scaler", "fps_interpolator",
