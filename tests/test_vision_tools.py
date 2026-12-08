@@ -272,9 +272,9 @@ def test_webcam_studio_records_an_editable_take_and_saves_it(ui, outdir, moving_
 
     tab = ui.open("Webcam Studio")
     tab._start()
-    row = tab.source_rows[0]
-    row.kind.set(KINDS["video"])
-    row.set_paths([moving_face])
+    tab.select(tab.stack.layers[0].key)
+    tab.source_panel.kind.set(KINDS["video"])
+    tab.source_panel.set_paths([moving_face])
     tab.editor.sticker_vars["party_hat"].set(True)
     ui.wait_for(lambda: tab.studio is not None and tab.studio.preview()[1] > 5, 60)
     tab.takes.toggle_record()
