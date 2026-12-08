@@ -16,6 +16,7 @@ from core.i18n import (
 )
 from core.scaling import px, scale_drawing
 from core.settings import update
+from core.settings_labels import THEME_BLURBS, THEME_NAMES, custom_sections, theme_code
 from core.skins import (
     CUSTOM_DEFAULTS,
     SKINS,
@@ -29,7 +30,6 @@ from core.skins import (
 from tabs.base_tab import CLR, MONO_FONT, UI_FONT, BaseTab
 from tabs.kit.stars import set_star_count, set_star_speed
 from tabs.kit.widgets import ColourButton, normal_colour
-from tabs.system.settings.shared import THEME_BLURBS, THEME_NAMES, custom_sections, theme_code
 from tabs.widgets import scroll_body
 
 logger = logging.getLogger("crossfader.system.advanced_settings")

@@ -109,6 +109,7 @@ B.ApplicationWindow {
     }
     }
 
+    Stars { anchors.fill: parent; z: 50 }
     Notice { id: notice }
     CustomiseSidebar { id: customiseSidebar }
     MessageBox { id: messageBox }

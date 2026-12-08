@@ -38,6 +38,9 @@ PAGES: dict[ToolId, PageSpec] = {
     ToolId.AUDIO_REPLACER: _p("audio.replacer", "AudioReplacerPage", "audio/Replacer.qml"),
     ToolId.SHARPEN: _p("visuals.sharpen", "SharpenPage", "visuals/Sharpen.qml"),
     ToolId.TIMELINE_EDITOR: _p("timeline.page", "TimelineEditorPage", "timeline/Timeline.qml"),
+    ToolId.HOME: _p("system.home", "HomePage", "system/Home.qml"),
+    ToolId.START: _p("system.start.page", "StartPage", "system/Start.qml"),
+    ToolId.SETTINGS: _p("system.settings.page", "SettingsPage", "system/settings/Settings.qml"),
 }
 
 

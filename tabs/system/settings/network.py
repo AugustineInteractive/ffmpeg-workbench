@@ -16,6 +16,7 @@ from core.i18n import (
 )
 from core.scaling import px
 from core.settings import update
+from core.settings_labels import SITUATION_BLURBS
 from tabs.base_tab import CLR, UI_FONT, BaseTab
 from tabs.system.settings.net_forms import (
     certificates,
@@ -25,7 +26,6 @@ from tabs.system.settings.net_forms import (
 )
 from tabs.system.settings.privacy import TailsSection
 from tabs.system.settings.shared import (
-    SITUATION_BLURBS,
     FormVar,
     NetForm,
     set_form,

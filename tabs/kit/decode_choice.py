@@ -14,26 +14,10 @@ from collections.abc import Callable, Sequence
 from tkinter import ttk
 
 from core import hwdecode, settings
-from core.i18n import Labels, t
+from core.i18n import t
 from core.scaling import px
 from core.settings import VideoDecode
-
-DECODE_LABELS = Labels(
-    "behaviour.decode",
-    {
-        VideoDecode.AUTO: "The graphics card when it can (recommended)",
-        VideoDecode.CPU: "The processor only",
-        VideoDecode.CUDA: "NVIDIA (CUDA / NVDEC)",
-        VideoDecode.VAAPI: "VA-API (Linux, Intel / AMD)",
-        VideoDecode.QSV: "Intel (Quick Sync)",
-        VideoDecode.AMF: "AMD (AMF)",
-        VideoDecode.D3D11VA: "Direct3D 11 (D3D11VA)",
-        VideoDecode.D3D12VA: "Direct3D 12 (D3D12VA)",
-        VideoDecode.DXVA2: "DirectX (DXVA2, older cards)",
-        VideoDecode.VIDEOTOOLBOX: "Apple (VideoToolbox)",
-        VideoDecode.VULKAN: "Vulkan",
-    },
-)
+from core.settings_labels import DECODE_LABELS
 
 
 class DecodeChoice(tk.Frame):

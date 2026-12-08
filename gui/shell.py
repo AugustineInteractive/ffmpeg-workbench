@@ -30,7 +30,8 @@ from gui.visits import Visits
 
 MAX_RECENT = 10
 #: pages that aren't tools: a file opened on them goes to the Media Inspector
-_NOT_TOOLS = frozenset({ToolId.HOME.value, ToolId.SETTINGS.value, ToolId.START.value})
+#: (Start takes it: it suggests tools for it, as in 1.4)
+_NOT_TOOLS = frozenset({ToolId.HOME.value, ToolId.SETTINGS.value})
 
 
 def remember(path: str) -> None:
