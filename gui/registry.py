@@ -96,6 +96,39 @@ PAGES: dict[ToolId, PageSpec] = {
     ToolId.SPECIAL_EFFECTS: _p("visuals.effects", "SpecialEffectsPage", "visuals/Effects.qml"),
     ToolId.LUT_APPLICATOR: _p("visuals.lut", "LUTApplicatorPage", "visuals/Lut.qml"),
     ToolId.ALL_IN_ONE_BUILDER: _p("builder.all_in_one", "AllInOnePage", "builder/AllInOne.qml"),
+    ToolId.UNIVERSAL_DOWNSIZER: _p(
+        "transcoder.downsizer", "UniversalDownsizerPage", "transcoder/Downsizer.qml"
+    ),
+    ToolId.PROXY_GENERATOR: _p("transcoder.proxy", "ProxyGenPage", "transcoder/Proxy.qml"),
+    ToolId.CODEC_CRUNCHER: _p("transcoder.codec", "CodecCruncherPage", "transcoder/Codec.qml"),
+    ToolId.HDR_TO_SDR: _p("transcoder.hdr", "HdrToSdrPage", "transcoder/Hdr.qml"),
+    ToolId.TRACKS_AND_REMUX: _p("transcoder.tracks", "TracksRemuxPage", "transcoder/Tracks.qml"),
+    ToolId.COMPARE_AND_QUALITY: _p(
+        "transcoder.compare", "CompareQualityPage", "transcoder/Compare.qml"
+    ),
+    ToolId.RESOLUTION_SCALER: _p(
+        "transcoder.scaler", "ResolutionScalerPage", "transcoder/Scaler.qml"
+    ),
+    ToolId.FRAMERATE_INTERPOLATOR: _p(
+        "transcoder.fps_interpolator", "FPSInterpolatorPage", "transcoder/FpsInterpolator.qml"
+    ),
+    ToolId.ENCODE_QUEUE: _p(
+        "transcoder.encode_queue.page", "EncodeQueuePage", "transcoder/encode_queue/EncodeQueue.qml"
+    ),
+    ToolId.PRESET_MANAGER: _p("transcoder.presets", "PresetManagerPage", "transcoder/Presets.qml"),
+    ToolId.MEDIA_INSPECTOR: _p(
+        "transcoder.media_inspector", "MediaInspectorPage", "transcoder/MediaInspector.qml"
+    ),
+    ToolId.METADATA_CLEANER: _p(
+        "transcoder.metadata_cleaner", "MetadataCleanerPage", "transcoder/MetadataCleaner.qml"
+    ),
+    ToolId.BATCH_PROCESSOR: _p("transcoder.batch", "BatchPage", "transcoder/Batch.qml"),
+    ToolId.WATCH_FOLDER: _p(
+        "transcoder.watch_folder", "WatchFolderPage", "transcoder/WatchFolder.qml"
+    ),
+    ToolId.FORMAT_CONVERTER: _p(
+        "transcoder.converter", "FormatConverterPage", "transcoder/Converter.qml"
+    ),
 }
 
 #: the Builder's own "Quick adjustments" step (core/step_catalog.py QUICK)

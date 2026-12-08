@@ -235,3 +235,24 @@ def placed(kind: str) -> bool:
 
 def one_video(kind: str) -> bool:
     return kind_of(kind) in ONE_VIDEO
+
+
+MENU_ORDER: Final = (
+    Category.CUTTING,
+    Category.SOCIAL,
+    Category.AUDIO,
+    Category.TRANSCODER,
+    Category.VISUALS,
+    Category.SETTINGS,
+    Category.CUSTOM,
+)
+
+
+def menu_kinds() -> list[tuple[Category, list[str]]]:
+    """Every step kind by sidebar section, in menu order (custom tabs too)."""
+    groups: dict[Category, list[str]] = {}
+    for tool in STEP_TOOLS:
+        groups.setdefault(spec(tool).category, []).append(tool.value)
+    for section, ids in custom_steps():
+        groups.setdefault(Category[section], []).extend(ids)
+    return [(c, groups[c]) for c in MENU_ORDER if c in groups]
