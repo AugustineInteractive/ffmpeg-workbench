@@ -13,7 +13,12 @@ a grid.  Strong cells are grouped into word / line boxes, and boxes that
 line up from one stretch to the next become one item with a start and end.
 
 A video filmed without moving the camera keeps its own edges too, so there
-shape decides instead: only short, wide boxes (lines of text) are kept.
+shape decides instead: only short, wide boxes (lines of text) are kept.  And
+before a find is called sure, its letters must keep their shape from one
+stretch to the next: leaves, grass and fur that sway or drift, and scenery
+that is as busy and as still as the box itself, are only offered as less
+certain finds (see SAME_SHAPE).  devtools/text_find_bench.py measures how
+well real text is found against how often the picture itself is offered.
 
 Pure apart from ``sample`` (which runs FFmpeg); ``find`` takes the samples,
 so the logic is tested with made-up grids.
@@ -21,6 +26,7 @@ so the logic is tested with made-up grids.
 
 from __future__ import annotations
 
+import math
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 
@@ -534,7 +540,105 @@ def _found(
     long_lasting = length >= min(SURE_S, SURE_SHARE * duration) or (end is None and start == 0)
     strong = textlike and w >= 3 * h and _strength(grids, tr.box, gw, a, b) >= SURE_STRONG
     sure = (long_lasting or strong) and _one_band(grids, tr.box, gw, a, b)
+    sure = sure and not _scenery(grids, tr.box, gw, gh, a, b, window_frames(duration))
     return Found(x / gw, y / gh, w / gw, h / gh, start, end, textlike, sure)
+
+
+#: Telling the picture's own steady edges (leaves, grass, fur, rocks while the
+#: camera is still) from something laid over it, before calling a find sure.
+#: Letters keep their shape: the box's pattern of steady edges one stretch
+#: apart matches at least SAME_SHAPE (correlation) a third of the time or more
+#: while it's there.  Leaves, grass and fur sway and drift, so theirs doesn't -
+#: and nor does the picture around them: a box keeping its shape less than
+#: SAME_SHAPE and no better (by SHAPE_MARGIN) than its surroundings is scenery.
+#: (Text over a busy, changing picture keeps its shape poorly too, but still
+#: better than the picture around it.)
+SAME_SHAPE = 0.6
+SHAPE_MARGIN = 0.1
+#: A box keeping its shape less well than SURE_SHAPE whose surroundings are busy
+#: (their steady edges more than BUSY_AROUND of the box's own) and keep their
+#: shape at least STILL_AROUND half the time is still scenery: text stands out
+#: from what's around it, or what's around it changes.
+SURE_SHAPE = 0.95
+BUSY_AROUND = 0.6
+STILL_AROUND = 0.8
+
+
+def _box_cells(box: tuple[int, int, int, int], gw: int) -> list[int]:
+    x, y, w, h = box
+    return [r * gw + c for r in range(y, y + h) for c in range(x, x + w)]
+
+
+def _ring_cells(box: tuple[int, int, int, int], gw: int, gh: int) -> list[int]:
+    """The cells just around the box (2 above and below, 3 either side)."""
+    x, y, w, h = box
+    return [
+        r * gw + c
+        for r in range(max(0, y - 2), min(gh, y + h + 2))
+        for c in range(max(0, x - 3), min(gw, x + w + 3))
+        if not (y <= r < y + h and x <= c < x + w)
+    ]
+
+
+def _pattern(g: Grid, cells: list[int]) -> list[float]:
+    """The steady edges of *cells* in *g*, less their average."""
+    vals = [g.steady[i] for i in cells]
+    mean = sum(vals) / len(vals)
+    return [v - mean for v in vals]
+
+
+def _likeness(p: list[float], q: list[float]) -> float:
+    """How alike two patterns are (correlation, -1..1; two flat ones are alike,
+    a flat one and a shaped one not)."""
+    pp, qq = sum(v * v for v in p), sum(v * v for v in q)
+    if not pp or not qq:
+        return 0.0 if pp or qq else 1.0
+    return sum(u * v for u, v in zip(p, q, strict=True)) / (pp * qq) ** 0.5
+
+
+def _shape_kept(
+    grids: Sequence[Grid],
+    cells: list[int],
+    pairs: list[int],
+    k: int,
+    share: float,
+) -> float:
+    """How well *cells* keep their pattern of edges from one stretch to the next:
+    the likeness that at least *share* of the samples i, i + *k* (i in *pairs*)
+    reach (1 when there are none: too short to tell)."""
+    alike = sorted(
+        _likeness(_pattern(grids[i], cells), _pattern(grids[i + k], cells)) for i in pairs
+    )
+    return alike[len(alike) - max(1, math.ceil(share * len(alike)))] if alike else 1.0
+
+
+def _busy_around(
+    grids: Sequence[Grid], inside: list[int], around: list[int], a: int, b: int
+) -> float:
+    """The steady edges of *around*, as a share of *inside*'s."""
+    own = sum(sum(g.steady[i] for i in inside) / len(inside) for g in grids[a : b + 1])
+    near = sum(sum(g.steady[i] for i in around) / len(around) for g in grids[a : b + 1])
+    return near / own if own else 1.0
+
+
+def _scenery(
+    grids: Sequence[Grid], box: tuple[int, int, int, int], gw: int, gh: int, a: int, b: int, k: int
+) -> bool:
+    """Whether a steady box (there in samples a..b) is more likely the picture's
+    own than something laid over it - see SAME_SHAPE."""
+    inside = _box_cells(box, gw)
+    pairs = list(range(a, b + 1 - k, max(1, k // 2)))  # samples a stretch apart
+    presence = _presence(grids, box, gw)
+    level = sorted(presence[a : b + 1])[(b - a) // 2] / 2  # as in _span
+    there = [i for i in pairs if presence[i] >= level and presence[i + k] >= level]
+    kept = _shape_kept(grids, inside, there, k, 1 / 3)
+    around = _ring_cells(box, gw, gh)
+    if kept >= SURE_SHAPE or not around:
+        return False
+    still = _shape_kept(grids, around, pairs, k, 0.5)
+    if kept < SAME_SHAPE:
+        return kept < still + SHAPE_MARGIN
+    return still >= STILL_AROUND and _busy_around(grids, inside, around, a, b) > BUSY_AROUND
 
 
 def find(grids: Sequence[Grid], width: int, height: int, duration: float) -> list[Found]:

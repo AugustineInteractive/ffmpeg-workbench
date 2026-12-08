@@ -168,3 +168,78 @@ def test_finds_overlays_on_a_moving_picture(tmp_path):
     assert handle[0].x * 640 < 50 and (handle[0].x + handle[0].w) * 640 > 280
     assert len(caption_) == 1 and caption_[0].end is not None
     assert 2.5 <= caption_[0].start <= 4.5 and 7.5 <= caption_[0].end <= 9.5
+
+
+# ── the picture's own steady edges are not sure finds ────────────────────────
+
+BOX = (40, 40, 30, 5)  # x, y, w, h cells: a line of text, or a patch of leaves
+K = tf.window_frames(DUR)
+
+
+def _patterned(box_value, around_value) -> list[tf.Grid]:
+    """N samples: *box_value(i, r, c)* inside BOX, *around_value(i, r, c)* in the
+    cells around it (kept below STRONG so they never join the box)."""
+    x, y, w, h = BOX
+    out = []
+    for i in range(N):
+        cells = bytearray(GW * GH)
+        for r in range(y - 3, y + h + 3):
+            for c in range(x - 4, x + w + 4):
+                inside = y <= r < y + h and x <= c < x + w
+                cells[r * GW + c] = box_value(i, r, c) if inside else around_value(i, r, c)
+        out.append(tf.Grid(i / RATE, bytes(cells), 10.0))
+    return out
+
+
+def _drifting(i: int, r: int, c: int, high: int, low: int) -> int:
+    """A pattern that moves on by a cell every stretch (swaying leaves, grass)."""
+    return high if (c + r + i // K) % 3 == 0 else low
+
+
+def _letters(_i: int, _r: int, c: int, high: int = 200) -> int:
+    return 0 if c % 3 == 2 else high
+
+
+def test_swaying_leaves_are_only_a_maybe():
+    """Steady within each stretch, but a different pattern from one stretch to
+    the next - and so is what's around them: offered, not sure."""
+    grids = _patterned(
+        lambda i, r, c: _drifting(i, r, c, 200, 60), lambda i, r, c: _drifting(i, r, c, 35, 5)
+    )
+    found = tf.find(grids, W, H, DUR)
+    assert found and not any(f.sure for f in found)
+
+
+def test_text_over_a_busy_changing_picture_stays_sure():
+    """Letters that keep their place while the picture around them changes: sure,
+    even though the picture shows through the box too."""
+
+    def box(i: int, r: int, c: int) -> int:
+        return _letters(i, r, c) if c < 55 else _drifting(i, r, c, 200, 60)
+
+    grids = _patterned(box, lambda i, r, c: _drifting(i, r, c, 35, 5))
+    found = tf.find(grids, W, H, DUR)
+    assert len(found) == 1 and found[0].sure
+
+
+def _partly_kept(i: int, r: int, c: int) -> int:
+    """A faint shape that mostly holds: fixed marks with a little drifting detail."""
+    return _letters(i, r, c, 60) if c % 5 else _drifting(i, r, c, 60, 0)
+
+
+def test_busy_still_scenery_is_only_a_maybe():
+    """A still camera: the shape mostly holds, but what's around it is as busy as
+    the box and doesn't change either - the scene's own (rocks, bark)."""
+    found = tf.find(_patterned(_partly_kept, lambda i, r, c: 38 if c % 2 else 20), W, H, DUR)
+    assert found and not any(f.sure for f in found)
+
+
+def test_the_same_shape_with_quiet_surroundings_stays_sure():
+    found = tf.find(_patterned(_partly_kept, lambda i, r, c: 0), W, H, DUR)
+    assert len(found) == 1 and found[0].sure
+
+
+def test_the_same_shape_with_changing_surroundings_stays_sure():
+    grids = _patterned(_partly_kept, lambda i, r, c: _drifting(i, r, c, 38, 20))
+    found = tf.find(grids, W, H, DUR)
+    assert len(found) == 1 and found[0].sure
