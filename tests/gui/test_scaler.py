@@ -92,7 +92,7 @@ def test_a_new_frame_rate(qt, media, outdir, slowmo):
     out = str(outdir / f"interp_{slowmo}.mp4")
     page.out_row.set(out)
     page.render()
-    qt.wait_idle()
+    qt.wait_idle(600)  # motion interpolation: minutes on a small CI machine (as 1.4 allowed)
     page.slowmo_var.set(False)
     page.out_row.set("")
     assert not qt.messages("error"), qt.messages("error")
