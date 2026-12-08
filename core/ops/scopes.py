@@ -63,6 +63,30 @@ SCOPES: dict[str, Scope] = {
 GRID = ("waveform", "parade", "vectorscope", "histogram")
 
 
+#: what each scope is drawn from on screen: 10 bits a channel, so the scope has
+#: four times the levels (1024 rows, not 256) and its lines stay fine when shown big
+_VIEW_INPUT = {
+    "waveform": "format=yuv444p10le",
+    "parade": "format=gbrp10le",
+    "histogram": "format=gbrp10le",
+    "vectorscope": "format=yuv444p10le",
+}
+
+
+def view_chain(key: str, width: int = 1280, height: int = 720) -> str:
+    """Scope *key* drawn for the screen, to fill a *width* x *height* view: from
+    10-bit levels (each lit four times as brightly, as there are four times as
+    many), at its display aspect, downscaled by area so its lines stay crisp."""
+    scope = SCOPES[key]
+    chain = scope.chain.removeprefix("format=gbrp,")
+    if key in _VIEW_INPUT:
+        chain = f"{_VIEW_INPUT[key]},{chain.replace(':i=0.08', ':i=0.32')}"
+    if scope.aspect is None:
+        return chain
+    bw, bh = even(min(width, height * scope.aspect)), even(min(height, width / scope.aspect))
+    return f"{chain},scale={bw}:{bh}:flags=area,setsar=1"
+
+
 def scope_box(key: str, width: int, height: int, *, fit: str = "height") -> tuple[int, int]:
     """Size for scope *key* next to a WxH picture (fit='height') or under it ('width')."""
     aspect = SCOPES[key].aspect or (width / height)

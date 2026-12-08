@@ -74,6 +74,20 @@ PAGES: dict[ToolId, PageSpec] = {
     ToolId.VIDEO_COLLAGE: _p("social.collage", "CollagePage", "social/Collage.qml"),
     ToolId.SLIDESHOW_MAKER: _p("social.slideshow", "SlideshowPage", "social/Slideshow.qml"),
     ToolId.THUMBNAIL_MAKER: _p("social.thumbnail", "ThumbnailPage", "social/Thumbnail.qml"),
+    ToolId.BASIC_COLOUR_CORRECTOR: _p(
+        "visuals.color_correct", "ColourCorrectorPage", "visuals/ColorCorrect.qml"
+    ),
+    ToolId.COLOUR_MATCH: _p("visuals.color_match", "ColourMatchPage", "visuals/ColorMatch.qml"),
+    ToolId.DESHAKER: _p("visuals.deshaker", "DeshakerPage", "visuals/Deshaker.qml"),
+    ToolId.MEDIA_GENERATOR: _p("visuals.media_gen", "MediaGeneratorPage", "visuals/MediaGen.qml"),
+    ToolId.VIDEO_SCOPES: _p("visuals.scopes", "VideoScopesPage", "visuals/Scopes.qml"),
+    ToolId.SPEED_RAMPER: _p("visuals.speed_ramp", "SpeedRamperPage", "visuals/SpeedRamp.qml"),
+    ToolId.ANIMATED_ZOOM: _p("visuals.zoom", "AnimatedZoomPage", "visuals/Zoom.qml"),
+    ToolId.TRANSITION_STUDIO: _p(
+        "visuals.transitions", "TransitionStudioPage", "visuals/Transitions.qml"
+    ),
+    ToolId.SPECIAL_EFFECTS: _p("visuals.effects", "SpecialEffectsPage", "visuals/Effects.qml"),
+    ToolId.LUT_APPLICATOR: _p("visuals.lut", "LUTApplicatorPage", "visuals/Lut.qml"),
 }
 
 
