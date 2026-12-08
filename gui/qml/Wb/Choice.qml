@@ -25,7 +25,7 @@ B.ComboBox {
         if (!variable) return
         variable.value = _objects ? model[index].value : model[index]
     }
-    Component.onCompleted: _sync()
+    Component.onCompleted: { _sync(); _measure() }
     onModelChanged: { _sync(); _measure() }
     Connections {
         target: root.variable

@@ -49,6 +49,7 @@ PAGES: dict[ToolId, PageSpec] = {
         "social.contact_sheet", "ContactSheetPage", "social/ContactSheet.qml"
     ),
     ToolId.WEBM_MAKER: _p("social.webm_maker", "WebMPage", "social/WebmMaker.qml"),
+    ToolId.VIDEO_COLLAGE: _p("social.collage", "CollagePage", "social/Collage.qml"),
     ToolId.THUMBNAIL_MAKER: _p("social.thumbnail", "ThumbnailPage", "social/Thumbnail.qml"),
 }
 
