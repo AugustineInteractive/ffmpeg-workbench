@@ -247,10 +247,12 @@ class Sidebar(tk.Frame):
     def scroll_to(self, tool: Key) -> None:
         """Bring *tool*'s button into view if it is scrolled out of sight."""
         btn = self.buttons.get(tool)
-        box = self.canvas.bbox("all")
-        if btn is None or not box or not box[3]:
+        if btn is None:
             return
-        self.canvas.update_idletasks()
+        self.canvas.update_idletasks()  # the list's real size, before measuring it
+        box = self.canvas.bbox("all")
+        if not box or not box[3]:
+            return
         total = box[3]
         frac = (btn.winfo_rooty() - self.inner.winfo_rooty()) / max(total, 1)
         top, bottom = yview(self.canvas)

@@ -617,7 +617,7 @@ Turn a recording into MIDI notes and play them back with instruments.
 </details>
 
 <details open>
-<summary><b>⚙ Transcoder</b> (16 tools)</summary>
+<summary><b>⚙ Transcoder</b> (15 tools)</summary>
 
 #### Universal Downsizer
 
