@@ -118,6 +118,7 @@ GOALS = (
             "Auto-Subtitles",
             "Hard-Subber",
             "Subtitle Converter",
+            "Subtitle Editor",
             "Tracks & Remux",
             "Animated Titles",
             "Intro/Outro Maker",

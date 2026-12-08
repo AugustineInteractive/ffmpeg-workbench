@@ -67,6 +67,7 @@ class ToolId(StrEnum):
     HARD_SUBBER = "hard_subber"
     AUTO_SUBTITLES = "auto_subs"
     SUBTITLE_CONVERTER = "subtitle_converter"
+    SUBTITLE_EDITOR = "subtitle_editor"
     ANIMATED_TITLES = "titles"
     FRAME_EXTRACTOR = "frame_extractor"
     CONTACT_SHEET = "contact_sheet"
@@ -360,6 +361,15 @@ SPECS: Final[tuple[ToolSpec, ...]] = (
         "🔁",
         "Turn subtitles into SRT, VTT, ASS or LRC lyrics, and fix their timing.",
         "subtitles captions convert srt vtt webvtt ass ssa lrc lyrics timing shift sync delay extract",
+    ),
+    _t(
+        ToolId.SUBTITLE_EDITOR,
+        "Subtitle Editor",
+        Category.SOCIAL,
+        "📝",
+        "Fix subtitles while watching the video - words, times, split, join and shift lines.",
+        "subtitles captions edit editor fix correct typo spelling words timing sync shift delay "
+        "early late split join merge lines srt vtt webvtt ass ssa",
     ),
     _t(
         ToolId.ANIMATED_TITLES,

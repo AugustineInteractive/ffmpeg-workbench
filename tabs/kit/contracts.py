@@ -111,6 +111,14 @@ class ClosingAware(Protocol):
 
 
 @runtime_checkable
+class GuardsUnsaved(Protocol):
+    """Holds changes that aren't saved: asked before the app quits, and may
+    offer to save them (False: the person chose to stay)."""
+
+    def may_close(self) -> bool: ...
+
+
+@runtime_checkable
 class Showable(Protocol):
     """Refreshes itself whenever it is shown."""
 

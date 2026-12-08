@@ -52,7 +52,7 @@ from shell.wheel import WheelRouter
 from tabs import custom
 from tabs.custom import manage
 from tabs.kit import labels
-from tabs.kit.contracts import ClosingAware, Previewing
+from tabs.kit.contracts import ClosingAware, GuardsUnsaved, Previewing
 from tabs.kit.crash import show_crash
 from tabs.kit.hotkey_names import shortcuts_help
 from tabs.kit.theme import apply_default_options, apply_skin, apply_ttk_styles
@@ -436,7 +436,9 @@ class App(tk.Tk):
 
     # ── Quitting ──────────────────────────────────────────────────────────────
     def quit_app(self) -> None:
-        """Ask before abandoning running jobs; never leave a program running."""
+        """Ask before abandoning running jobs or unsaved work; never leave a program running."""
+        if not all(p.may_close() for p in self.pages.built() if isinstance(p, GuardsUnsaved)):
+            return
         queue = RenderQueueManager.get_instance()
         busy = queue.active_tasks()
         if busy:

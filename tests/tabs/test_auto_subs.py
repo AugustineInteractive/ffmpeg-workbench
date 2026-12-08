@@ -101,9 +101,14 @@ def test_transcribe_mux_and_burn(ui, outdir, media):
     subs = [s for s in info.streams if s.type == "subtitle"]
     assert subs and subs[0].codec == "mov_text" and subs[0].language == "eng"
     # hand-off to the Hard-Subber
-    tab._burn()
+    tab.burn_btn.invoke()
     hs = ui.app.page(ToolId.HARD_SUBBER)
     assert hs is not None and hs.sub_row.path == srt
+    # ... or to the Subtitle Editor, beside the video
+    tab.edit_btn.invoke()
+    ed = ui.app.page(ToolId.SUBTITLE_EDITOR)
+    assert ed is not None and ed.opened.path == srt and ed.video_row.path == video
+    assert ed.history.doc.cues and not ed.history.unsaved
 
 
 @needs_assets
