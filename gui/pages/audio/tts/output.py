@@ -4,6 +4,7 @@ on a video (where; mixed with, replacing or ducking its sound) - and the extras.
 from __future__ import annotations
 
 import os
+from typing import cast
 
 from PySide6.QtCore import Property, QObject
 
@@ -84,13 +85,16 @@ class Destination(QObject):
     def _g_vars(self) -> dict[str, QObject]:
         o, v, x = self._o, self._v, self._x
         return {
-            "mode": o.mode, "format": o.fmt.text, "mixMode": v.mix_mode, "origVol": v.orig_vol,
-            "videoOut": v.fmt.text, "srt": x.srt, "normalise": x.normalise,
+            "mode": o.mode, "format": cast("QObject", o.fmt.text), "mixMode": v.mix_mode, "origVol": v.orig_vol,
+            "videoOut": cast("QObject", v.fmt.text), "srt": x.srt, "normalise": x.normalise,
             "padBefore": x.pad_before, "padAfter": x.pad_after,
         }  # fmt: skip
 
     def _g_lists(self) -> dict[str, list[str]]:
-        return {"formats": self._o.fmt.labels, "videoOuts": self._v.fmt.labels}
+        return {
+            "formats": cast("list[str]", self._o.fmt.labels),
+            "videoOuts": cast("list[str]", self._v.fmt.labels),
+        }
 
     def _g_moment(self) -> QObject:
         return self._v.timestamp

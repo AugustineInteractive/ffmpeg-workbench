@@ -11,7 +11,7 @@ from __future__ import annotations
 
 import os
 from functools import partial
-from typing import ClassVar
+from typing import ClassVar, cast
 
 from core import ffmpeg as ff
 from core import tasks
@@ -87,7 +87,7 @@ class AudioExporterPage(Page):
         self.view = ExportView(
             self.fmt, self.quality, (self.sample, self.trim, self.effects, self.limit, self.meta)
         )
-        self.fmt.box.text.trace_add("write", lambda *_: self._format_changed())
+        cast("StringVar", self.fmt.box.text).trace_add("write", lambda *_: self._format_changed())
         self.quality.mode.trace_add("write", lambda *_: self._format_changed())
         self.out_var = StringVar()
         self.out_row = SaveBox(self.out_var, kind="audio", ext=".mp3")

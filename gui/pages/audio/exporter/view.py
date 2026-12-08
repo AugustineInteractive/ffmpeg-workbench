@@ -4,7 +4,7 @@ compression - and every section's settings by a short name."""
 
 from __future__ import annotations
 
-from typing import Any
+from typing import Any, cast
 
 from PySide6.QtCore import Property, QObject, Signal
 
@@ -85,12 +85,12 @@ class ExportView(QObject):
             self._q, self._sample, self._trim, self._fx, self._limit, self._meta
         )  # fmt: skip
         return {
-            "format": self._fmt.box.text, "mode": q.mode, "bitrate": q.bitrate, "vbr": q.vbr,
+            "format": cast("QObject", self._fmt.box.text), "mode": q.mode, "bitrate": q.bitrate, "vbr": q.vbr,
             "depth": q.depth, "comp": q.comp, "rate": s.rate, "channels": s.channels,
             "start": tr.start, "end": tr.end, "fadeIn": fx.fade_in, "fadeOut": fx.fade_out,
-            "volume": fx.volume, "speed": fx.speed, "norm": fx.norm.text, "lufs": fx.lufs,
+            "volume": fx.volume, "speed": fx.speed, "norm": cast("QObject", fx.norm.text), "lufs": fx.lufs,
             "tp": fx.tp, "stripSilence": fx.strip_silence, "replayGain": fx.replay_gain,
-            "limitOn": lim.on, "size": lim.size, "unit": lim.unit.text,
+            "limitOn": lim.on, "size": lim.size, "unit": cast("QObject", lim.unit.text),
             "stripMeta": meta.strip_meta, "stripArt": meta.strip_art, "copyMeta": meta.copy_meta,
             **{f"tag_{k}": v for k, v in meta.tags.items()},
         }  # fmt: skip
