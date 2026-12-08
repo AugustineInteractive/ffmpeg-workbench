@@ -21,6 +21,7 @@ read and write it through that declaration::
 from __future__ import annotations
 
 import contextlib
+import copy
 import json
 import logging
 import os
@@ -292,6 +293,10 @@ class Setting(Generic[T]):
             if raw is None or isinstance(raw, (dict, list)):
                 raise ValueError(f"{self.key}: expected text, got {raw!r}")
             value = str(raw)
+        elif isinstance(d, dict):
+            if not isinstance(raw, dict):
+                raise ValueError(f"{self.key}: expected an object, got {raw!r}")
+            value = copy.deepcopy(cast("dict[str, object]", raw))  # never shares the cache's
         elif isinstance(raw, list):
             value = [
                 item for item in cast("list[object]", raw) if isinstance(item, str)
@@ -385,6 +390,8 @@ LANGUAGE: Final = Setting("language", "")
 FAVOURITE_TABS: Final = Setting[list[str]]("favourite_tabs", [])
 RECENT_FILES: Final = Setting[list[str]]("recent_files", [])
 RECENT_TOOLS: Final = Setting[list[str]]("recent_tools", [])
+#: the person's own sidebar: names, order, sections, hidden tools (core/sidebar_layout.py)
+SIDEBAR_LAYOUT: Final = Setting[dict[str, Any]]("sidebar_layout", {})
 
 
 class StartPage(StrEnum):
@@ -456,6 +463,7 @@ REGISTRY: Final[Mapping[str, Setting[Any]]] = {
         FAVOURITE_TABS,
         RECENT_FILES,
         RECENT_TOOLS,
+        SIDEBAR_LAYOUT,
         START_PAGE,
         *NETWORK,
     )
