@@ -19,6 +19,11 @@ GOLDEN = os.path.join(os.path.dirname(os.path.dirname(__file__)), "golden")
 #: tool -> {setting: why it's gone} (settings the Qt page no longer has, on purpose)
 DROPPED: dict[str, dict[str, str]] = {}
 
+#: tool -> {setting: why} (settings whose starting value depends on this computer, as in 1.4)
+MACHINE: dict[str, dict[str, str]] = {
+    "hdr": {"engine_var": "GPU when a Vulkan driver is found, else CPU"},
+}
+
 
 def _ported() -> list[str]:
     from gui import registry
@@ -60,5 +65,10 @@ def test_the_qt_page_keeps_the_tk_pages_settings(qt, tool):
     dropped = DROPPED.get(tool, {})
     missing = sorted(k for k in want if k not in got and k not in dropped)
     assert not missing, f"{tool}: settings the 1.4 page had are gone: {missing}"
-    changed = {k: (want[k], got[k]) for k in want if k in got and str(want[k]) != str(got[k])}
+    machine = MACHINE.get(tool, {})
+    changed = {
+        k: (want[k], got[k])
+        for k in want
+        if k in got and k not in machine and str(want[k]) != str(got[k])
+    }
     assert not changed, f"{tool}: settings start differently (1.4, 1.5): {changed}"

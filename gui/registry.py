@@ -44,6 +44,12 @@ PAGES: dict[ToolId, PageSpec] = {
     ToolId.CODEC_CRUNCHER: _p("transcoder.codec", "CodecCruncherPage", "transcoder/Codec.qml"),
     ToolId.HDR_TO_SDR: _p("transcoder.hdr", "HdrToSdrPage", "transcoder/Hdr.qml"),
     ToolId.TRACKS_AND_REMUX: _p("transcoder.tracks", "TracksRemuxPage", "transcoder/Tracks.qml"),
+    ToolId.RESOLUTION_SCALER: _p(
+        "transcoder.scaler", "ResolutionScalerPage", "transcoder/Scaler.qml"
+    ),
+    ToolId.FRAMERATE_INTERPOLATOR: _p(
+        "transcoder.fps_interpolator", "FPSInterpolatorPage", "transcoder/FpsInterpolator.qml"
+    ),
     ToolId.FORMAT_CONVERTER: _p(
         "transcoder.converter", "FormatConverterPage", "transcoder/Converter.qml"
     ),
