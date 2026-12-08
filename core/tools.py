@@ -127,6 +127,7 @@ class ToolId(StrEnum):
     METADATA_CLEANER = "metadata_cleaner"
     SCREEN_RECORDER = "screen_recorder"
     BATCH_PROCESSOR = "batch"
+    WATCH_FOLDER = "watch_folder"
     SETTINGS = "settings"
     HOME = "home"
     START = "start"
@@ -722,6 +723,14 @@ SPECS: Final[tuple[ToolSpec, ...]] = (
         "📦",
         "Do the same thing to a whole folder of videos.",
         "batch folder many files bulk all",
+    ),
+    _t(
+        ToolId.WATCH_FOLDER,
+        "Watch Folder",
+        Category.TRANSCODER,
+        "👀",
+        "Every new file that lands in a folder is processed automatically, while the app is open.",
+        "watch folder hot folder automatic automate new incoming files drop monitor job preset",
     ),
     _t(
         ToolId.MEDIA_GENERATOR,

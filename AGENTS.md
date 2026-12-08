@@ -31,6 +31,22 @@ ffw --cli guide                # print this file
 On Windows the `ffw` part is the `ffw-cli.bat` in the install folder, and the
 `--cli` can be left out.
 
+**Job files.** A person can save any tool's settings as a job file
+(`name.ffwjob`, from the tool's *★ My presets* menu). Run one with
+`ffmpeg-workbench --job FILE [--input FILE ...] [--output PATH]` (no `--cli`):
+
+- Without `--input` it works on the files the job file names; `--input` takes
+  one or more files instead. `--output` is a folder (it ends with `/` or
+  exists) or, for one input, a file name; without it each result goes next to
+  its input as `name_<tool>.<ext>`. The tool decides the kind of file.
+- It runs the tool itself in the app with the window hidden, so it **needs a
+  display** (a desktop session; `xvfb-run` on a server). Only tools that take
+  one file and make one file can run this way (the All-in-One Builder's steps,
+  and custom tabs with one input); others are refused with a message.
+- Progress goes to stderr as `progress 45%` lines, each result's path to stdout;
+  the exit code is 0 when every file was made, else 1. Existing files are never
+  replaced. Ctrl+C cancels.
+
 ## 2. Rules the command line follows, and you should too
 
 1. **Inputs are never changed.** By default a result is saved next to the first
@@ -151,8 +167,8 @@ to get round it.
   Cutter, Smart Reframe, Green Screen Keyer, Colour Match, Speed Ramper (with
   speed curves), Deshaker, Animated Titles, Slideshow Maker, Karaoke Generator,
   Music Ducker, Audio Mixer, Waveform Editor, MIDIfier, Screen Recorder, Batch
-  Processor. Running `ffw FILE...` without `--cli` opens the window with those
-  files loaded.
+  Processor, Watch Folder. Running `ffw FILE...` without `--cli` opens the
+  window with those files loaded.
 - If you know FFmpeg well, you can use the **bundled FFmpeg** directly. Get its
   path from `ffw --cli paths --json`. It is FFmpeg 9 with libx264, libx265,
   SVT-AV1, VP9, Opus, MP3, NVENC/QSV/AMF/VAAPI, libplacebo (Vulkan), zscale,

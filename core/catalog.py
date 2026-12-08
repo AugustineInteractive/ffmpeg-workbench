@@ -250,6 +250,7 @@ GOALS = (
             "Contact Sheet",
             "Compare & Quality",
             "Batch Processor",
+            "Watch Folder",
             "Encode Queue",
             "Preset Manager",
             "Settings",

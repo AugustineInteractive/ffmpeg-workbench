@@ -225,6 +225,15 @@ class CustomTab(BaseTab):
         manage.remove(self.design.id)
         return True
 
+    def run_on_folder(self) -> None:
+        """This tab on every file of a folder: the Batch Processor, with this tab chosen."""
+        from core.tools import ToolId
+        from tabs.kit.contracts import RunsOnFiles
+
+        target = self.goto_tool(ToolId.BATCH_PROCESSOR)
+        if isinstance(target, RunsOnFiles):
+            target.run_with(self.design.id)
+
     def rename(self) -> None:
         name = simpledialog.askstring(
             t("custom.title"), t("custom.rename_ask"), initialvalue=self.design.name, parent=self

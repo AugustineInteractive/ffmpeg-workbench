@@ -8,7 +8,13 @@
   "_preset_var": "fast",
   "_res_var": "1920x1080",
   "skip_done_var": false,
-  "subfolders_var": false
+  "subfolders_var": false,
+  "tools.chooser.job_row.var": "",
+  "tools.chooser.preset_var": "As the tool opens",
+  "tools.chooser.source_var": "tool",
+  "tools.chooser.tool_var": "✂  Quick Trimmer",
+  "tools.pattern_var": "{name}_{tool}",
+  "types_var": "video, audio"
  },
  "tree": {
   "children": [
@@ -18,6 +24,45 @@
      {
       "background": "#212121",
       "children": [
+       {
+        "activebackground": "#212121",
+        "activeforeground": "#3A8EE6",
+        "background": "#212121",
+        "children": [
+         {
+          "activebackground": "#3A8EE6",
+          "activeforeground": "#FFFFFF",
+          "background": "#212121",
+          "class": "Menu",
+          "disabledforeground": "#2C2C2C",
+          "font": "<ui> 10",
+          "foreground": "#E2E2E2",
+          "has_postcommand": true,
+          "relief": "flat",
+          "selectcolor": "#212121",
+          "wm": {}
+         }
+        ],
+        "class": "Menubutton",
+        "cursor": "hand2",
+        "disabledforeground": "#2C2C2C",
+        "font": "<ui> 9 bold",
+        "foreground": "#3A8EE6",
+        "has_image": false,
+        "pack": {
+         "anchor": "n",
+         "expand": "0",
+         "fill": "none",
+         "ipadx": "0",
+         "ipady": "0",
+         "padx": "0",
+         "pady": "0",
+         "side": "right"
+        },
+        "padx": 8,
+        "pady": 2,
+        "text": "★ My presets ▾"
+       },
        {
         "background": "#212121",
         "binds": [
@@ -101,7 +146,8 @@
        "side": "top"
       },
       "pack_order": [
-       0
+       0,
+       1
       ]
      }
     ],
@@ -361,6 +407,77 @@
     ]
    },
    {
+    "background": "#1A1A1A",
+    "children": [
+     {
+      "activebackground": "#E2E2E2",
+      "activeforeground": "#1A1A1A",
+      "background": "#1A1A1A",
+      "borderwidth": 0,
+      "class": "Label",
+      "disabledforeground": "#2C2C2C",
+      "font": "<ui> 10",
+      "foreground": "#E2E2E2",
+      "has_image": false,
+      "pack": {
+       "anchor": "center",
+       "expand": "0",
+       "fill": "none",
+       "ipadx": "0",
+       "ipady": "0",
+       "padx": "0",
+       "pady": "0",
+       "side": "left"
+      },
+      "text": "File types:"
+     },
+     {
+      "background": "#1E1E1E",
+      "class": "Entry",
+      "disabledforeground": "#2C2C2C",
+      "font": "<ui> 10",
+      "foreground": "#E2E2E2",
+      "has_validatecommand": false,
+      "has_xscrollcommand": false,
+      "highlightthickness": 0,
+      "insertbackground": "#E2E2E2",
+      "pack": {
+       "anchor": "center",
+       "expand": "0",
+       "fill": "none",
+       "ipadx": "0",
+       "ipady": "0",
+       "padx": "4",
+       "pady": "0",
+       "side": "left"
+      },
+      "relief": "flat",
+      "selectbackground": "#3A8EE6",
+      "selectforeground": "#FFFFFF",
+      "textvariable": [
+       "var1",
+       "video, audio"
+      ],
+      "width": 24
+     }
+    ],
+    "class": "Frame",
+    "pack": {
+     "anchor": "center",
+     "expand": "0",
+     "fill": "none",
+     "ipadx": "0",
+     "ipady": "0",
+     "padx": "0",
+     "pady": "0",
+     "side": "top"
+    },
+    "pack_order": [
+     0,
+     1
+    ]
+   },
+   {
     "activebackground": "#E2E2E2",
     "activeforeground": "#1A1A1A",
     "background": "#1A1A1A",
@@ -431,7 +548,7 @@
         },
         "state": "readonly",
         "textvariable": [
-         "var1",
+         "var2",
          "Re-encode (H.264)"
         ],
         "ttk_state": [
@@ -446,7 +563,8 @@
          "Normalise loudness",
          "Strip metadata",
          "Run a saved preset (Preset Manager)",
-         "Fit a size limit (Universal Downsizer)"
+         "Fit a size limit (Universal Downsizer)",
+         "Run a tool, preset, job file or custom tab"
         ],
         "width": 28
        }
@@ -519,7 +637,7 @@
           "selectbackground": "#3A8EE6",
           "selectforeground": "#FFFFFF",
           "textvariable": [
-           "var2",
+           "var3",
            "18"
           ],
           "width": 4
@@ -564,7 +682,7 @@
           },
           "state": "readonly",
           "textvariable": [
-           "var3",
+           "var4",
            "fast"
           ],
           "ttk_state": [
@@ -640,7 +758,7 @@
           },
           "state": "readonly",
           "textvariable": [
-           "var4",
+           "var5",
            "1920x1080"
           ],
           "ttk_state": [
@@ -677,6 +795,504 @@
            "side": "left"
           },
           "text": "  (scale-down; keeps aspect ratio)"
+         }
+        ],
+        "class": "Frame",
+        "pack_order": [
+         0,
+         1,
+         2
+        ]
+       },
+       {
+        "background": "#1A1A1A",
+        "children": [
+         {
+          "background": "#1A1A1A",
+          "children": [
+           {
+            "background": "#1A1A1A",
+            "children": [
+             {
+              "activebackground": "#1A1A1A",
+              "activeforeground": "#3A8EE6",
+              "background": "#1A1A1A",
+              "class": "Radiobutton",
+              "disabledforeground": "#2C2C2C",
+              "font": "<ui> 10",
+              "foreground": "#E2E2E2",
+              "has_command": true,
+              "has_image": false,
+              "highlightthickness": 0,
+              "pack": {
+               "anchor": "center",
+               "expand": "0",
+               "fill": "none",
+               "ipadx": "0",
+               "ipady": "0",
+               "padx": "(0, 12)",
+               "pady": "0",
+               "side": "left"
+              },
+              "selectcolor": "#3A8EE6",
+              "text": "A tool or custom tab",
+              "value": "tool",
+              "variable": [
+               "var6",
+               "tool"
+              ]
+             },
+             {
+              "activebackground": "#1A1A1A",
+              "activeforeground": "#3A8EE6",
+              "background": "#1A1A1A",
+              "class": "Radiobutton",
+              "disabledforeground": "#2C2C2C",
+              "font": "<ui> 10",
+              "foreground": "#E2E2E2",
+              "has_command": true,
+              "has_image": false,
+              "highlightthickness": 0,
+              "pack": {
+               "anchor": "center",
+               "expand": "0",
+               "fill": "none",
+               "ipadx": "0",
+               "ipady": "0",
+               "padx": "(0, 12)",
+               "pady": "0",
+               "side": "left"
+              },
+              "selectcolor": "#3A8EE6",
+              "text": "A job file",
+              "value": "job",
+              "variable": [
+               "var6",
+               "tool"
+              ]
+             }
+            ],
+            "class": "Frame",
+            "pack": {
+             "anchor": "center",
+             "expand": "0",
+             "fill": "x",
+             "ipadx": "0",
+             "ipady": "0",
+             "padx": "0",
+             "pady": "0",
+             "side": "top"
+            },
+            "pack_order": [
+             0,
+             1
+            ]
+           },
+           {
+            "background": "#1A1A1A",
+            "children": [
+             {
+              "binds": [
+               "<<ComboboxSelected>>"
+              ],
+              "class": "TCombobox",
+              "font": "<ui> 10",
+              "grid": {
+               "column": "1",
+               "columnspan": "1",
+               "ipadx": "0",
+               "ipady": "0",
+               "padx": "0",
+               "pady": "3",
+               "row": "0",
+               "rowspan": "1",
+               "sticky": "w"
+              },
+              "has_postcommand": true,
+              "has_validatecommand": false,
+              "has_xscrollcommand": false,
+              "state": "readonly",
+              "textvariable": [
+               "var7",
+               "✂  Quick Trimmer"
+              ],
+              "ttk_state": [
+               "readonly"
+              ],
+              "values": [
+               "✂  Quick Trimmer",
+               "⬚  Manual Crop",
+               "🔄  Rotate & Flip",
+               "🧊  Freeze Frame",
+               "⏪  Video Reverser",
+               "🔁  Clip Looper",
+               "🎯  Smart Reframe",
+               "📱  The Shortifier",
+               "🔲  Auto-Cropper",
+               "💧  Watermarker",
+               "🏷  Image Watermark",
+               "🔤  Hard-Subber",
+               "🅰  Animated Titles",
+               "🎬  Intro/Outro Maker",
+               "🖼  Pro GIF Maker",
+               "🌐  WebM Maker",
+               "🖼  Thumbnail Maker",
+               "🤫  Silence Remover",
+               "📶  Loudness Normalizer",
+               "🎚  Audio Dynamics",
+               "⏱  Audio Sync Shifter",
+               "🔇  The Muter",
+               "🔁  Audio Replacer",
+               "🎛  Audio Mixer",
+               "🦆  Music Ducker",
+               "🎙  Voice Isolation",
+               "🗣  Voice Changer",
+               "😂  Laugh Track Remover",
+               "🗨  TTS Voice-Over",
+               "🎵  Audio Extractor",
+               "🔊  Audio Converter",
+               "📐  Resolution Scaler",
+               "🎞  Framerate Interpolator",
+               "🌗  HDR to SDR",
+               "📉  Universal Downsizer",
+               "🔄  Format Converter",
+               "🎨  Basic Color Corrector",
+               "🎨  LUT Applicator",
+               "🎨  Colour Match",
+               "✨  Special Effects",
+               "⏩  Speed Ramper",
+               "🤳  Deshaker",
+               "🌫  Denoise",
+               "📺  Deinterlace",
+               "🔍  Sharpen",
+               "🟩  Green Screen Keyer",
+               "🖼  Picture-in-Picture",
+               "🙈  Privacy Blur",
+               "🔤  Text Blurrer",
+               "🔎  Animated Zoom"
+              ],
+              "width": 40
+             },
+             {
+              "activebackground": "#E2E2E2",
+              "activeforeground": "#1A1A1A",
+              "anchor": "w",
+              "background": "#1A1A1A",
+              "borderwidth": 0,
+              "class": "Label",
+              "disabledforeground": "#2C2C2C",
+              "font": "<ui> 10",
+              "foreground": "#E2E2E2",
+              "grid": {
+               "column": "0",
+               "columnspan": "1",
+               "ipadx": "0",
+               "ipady": "0",
+               "padx": "0",
+               "pady": "3",
+               "row": "0",
+               "rowspan": "1",
+               "sticky": "w"
+              },
+              "has_image": false,
+              "text": "Tool:",
+              "width": 14
+             },
+             {
+              "class": "TCombobox",
+              "font": "<ui> 10",
+              "grid": {
+               "column": "1",
+               "columnspan": "1",
+               "ipadx": "0",
+               "ipady": "0",
+               "padx": "0",
+               "pady": "3",
+               "row": "1",
+               "rowspan": "1",
+               "sticky": "w"
+              },
+              "has_postcommand": true,
+              "has_validatecommand": false,
+              "has_xscrollcommand": false,
+              "state": "readonly",
+              "textvariable": [
+               "var8",
+               "As the tool opens"
+              ],
+              "ttk_state": [
+               "readonly"
+              ],
+              "values": [
+               "As the tool opens"
+              ],
+              "width": 40
+             },
+             {
+              "activebackground": "#E2E2E2",
+              "activeforeground": "#1A1A1A",
+              "anchor": "w",
+              "background": "#1A1A1A",
+              "borderwidth": 0,
+              "class": "Label",
+              "disabledforeground": "#2C2C2C",
+              "font": "<ui> 10",
+              "foreground": "#E2E2E2",
+              "grid": {
+               "column": "0",
+               "columnspan": "1",
+               "ipadx": "0",
+               "ipady": "0",
+               "padx": "0",
+               "pady": "3",
+               "row": "1",
+               "rowspan": "1",
+               "sticky": "w"
+              },
+              "has_image": false,
+              "text": "Settings:",
+              "width": 14
+             }
+            ],
+            "class": "Frame",
+            "pack": {
+             "anchor": "center",
+             "expand": "0",
+             "fill": "x",
+             "ipadx": "0",
+             "ipady": "0",
+             "padx": "0",
+             "pady": "(4, 0)",
+             "side": "top"
+            },
+            "pack_order": []
+           },
+           {
+            "background": "#1A1A1A",
+            "children": [
+             {
+              "activebackground": "#E2E2E2",
+              "activeforeground": "#1A1A1A",
+              "anchor": "w",
+              "background": "#1A1A1A",
+              "borderwidth": 0,
+              "class": "Label",
+              "disabledforeground": "#2C2C2C",
+              "font": "<ui> 10 bold",
+              "foreground": "#E2E2E2",
+              "has_image": false,
+              "pack": {
+               "anchor": "center",
+               "expand": "0",
+               "fill": "none",
+               "ipadx": "0",
+               "ipady": "0",
+               "padx": "0",
+               "pady": "0",
+               "side": "left"
+              },
+              "text": "Job file:",
+              "width": 16
+             },
+             {
+              "activebackground": "#1C1C1C",
+              "activeforeground": "#FFFFFF",
+              "background": "#212121",
+              "borderwidth": 0,
+              "class": "Button",
+              "cursor": "hand2",
+              "disabledforeground": "#2C2C2C",
+              "font": "<ui> 10",
+              "foreground": "#E2E2E2",
+              "has_command": true,
+              "has_image": false,
+              "highlightthickness": 0,
+              "pack": {
+               "anchor": "center",
+               "expand": "0",
+               "fill": "none",
+               "ipadx": "0",
+               "ipady": "0",
+               "padx": "0",
+               "pady": "0",
+               "side": "right"
+              },
+              "relief": "flat",
+              "text": "Browse..."
+             },
+             {
+              "background": "#1E1E1E",
+              "class": "Entry",
+              "disabledforeground": "#2C2C2C",
+              "font": "<ui> 10",
+              "foreground": "#E2E2E2",
+              "has_validatecommand": false,
+              "has_xscrollcommand": false,
+              "highlightthickness": 0,
+              "insertbackground": "#E2E2E2",
+              "pack": {
+               "anchor": "center",
+               "expand": "1",
+               "fill": "x",
+               "ipadx": "0",
+               "ipady": "0",
+               "padx": "6",
+               "pady": "0",
+               "side": "left"
+              },
+              "relief": "flat",
+              "selectbackground": "#3A8EE6",
+              "selectforeground": "#FFFFFF",
+              "textvariable": [
+               "var9",
+               ""
+              ],
+              "width": 56
+             }
+            ],
+            "class": "Frame",
+            "pack_order": [
+             0,
+             1,
+             2
+            ]
+           },
+           {
+            "activebackground": "#E2E2E2",
+            "activeforeground": "#1A1A1A",
+            "anchor": "w",
+            "background": "#1A1A1A",
+            "borderwidth": 0,
+            "class": "Label",
+            "disabledforeground": "#2C2C2C",
+            "font": "<ui> 9",
+            "foreground": "#7A7A7A",
+            "has_image": false,
+            "justify": "left",
+            "pack": {
+             "anchor": "center",
+             "expand": "0",
+             "fill": "x",
+             "ipadx": "0",
+             "ipady": "0",
+             "padx": "0",
+             "pady": "(2, 0)",
+             "side": "top"
+            }
+           }
+          ],
+          "class": "Frame",
+          "pack": {
+           "anchor": "center",
+           "expand": "0",
+           "fill": "x",
+           "ipadx": "0",
+           "ipady": "0",
+           "padx": "0",
+           "pady": "0",
+           "side": "top"
+          },
+          "pack_order": [
+           0,
+           1,
+           3
+          ]
+         },
+         {
+          "background": "#1A1A1A",
+          "children": [
+           {
+            "background": "#1E1E1E",
+            "class": "Entry",
+            "disabledforeground": "#2C2C2C",
+            "font": "<ui> 10",
+            "foreground": "#E2E2E2",
+            "grid": {
+             "column": "1",
+             "columnspan": "1",
+             "ipadx": "0",
+             "ipady": "0",
+             "padx": "0",
+             "pady": "3",
+             "row": "0",
+             "rowspan": "1",
+             "sticky": "w"
+            },
+            "has_validatecommand": false,
+            "has_xscrollcommand": false,
+            "highlightthickness": 0,
+            "insertbackground": "#E2E2E2",
+            "relief": "flat",
+            "selectbackground": "#3A8EE6",
+            "selectforeground": "#FFFFFF",
+            "textvariable": [
+             "var10",
+             "{name}_{tool}"
+            ],
+            "width": 30
+           },
+           {
+            "activebackground": "#E2E2E2",
+            "activeforeground": "#1A1A1A",
+            "anchor": "w",
+            "background": "#1A1A1A",
+            "borderwidth": 0,
+            "class": "Label",
+            "disabledforeground": "#2C2C2C",
+            "font": "<ui> 10",
+            "foreground": "#E2E2E2",
+            "grid": {
+             "column": "0",
+             "columnspan": "1",
+             "ipadx": "0",
+             "ipady": "0",
+             "padx": "0",
+             "pady": "3",
+             "row": "0",
+             "rowspan": "1",
+             "sticky": "w"
+            },
+            "has_image": false,
+            "text": "Name results:",
+            "width": 14
+           }
+          ],
+          "class": "Frame",
+          "pack": {
+           "anchor": "center",
+           "expand": "0",
+           "fill": "x",
+           "ipadx": "0",
+           "ipady": "0",
+           "padx": "0",
+           "pady": "(4, 0)",
+           "side": "top"
+          },
+          "pack_order": []
+         },
+         {
+          "activebackground": "#E2E2E2",
+          "activeforeground": "#1A1A1A",
+          "anchor": "w",
+          "background": "#1A1A1A",
+          "borderwidth": 0,
+          "class": "Label",
+          "disabledforeground": "#2C2C2C",
+          "font": "<ui> 8",
+          "foreground": "#7A7A7A",
+          "has_image": false,
+          "justify": "left",
+          "pack": {
+           "anchor": "center",
+           "expand": "0",
+           "fill": "x",
+           "ipadx": "0",
+           "ipady": "0",
+           "padx": "0",
+           "pady": "0",
+           "side": "top"
+          },
+          "text": "{name} is the file's own name, {tool} what was run, {n} its number, {date} and {time} when it was made. The tool decides the kind of file."
          }
         ],
         "class": "Frame",
@@ -729,7 +1345,7 @@
           },
           "state": "readonly",
           "textvariable": [
-           "var5",
+           "var11",
            "📱 Instagram Reel (1080×1920, H.264)"
           ],
           "ttk_state": [
@@ -803,7 +1419,7 @@
           "selectbackground": "#3A8EE6",
           "selectforeground": "#FFFFFF",
           "textvariable": [
-           "var6",
+           "var12",
            "10"
           ],
           "width": 6
@@ -933,7 +1549,7 @@
         "selectbackground": "#3A8EE6",
         "selectforeground": "#FFFFFF",
         "textvariable": [
-         "var7",
+         "var13",
          ""
         ],
         "width": 56
@@ -1029,7 +1645,7 @@
       "selectcolor": "#212121",
       "text": "Skip files already done (their result is in the output folder from an earlier run)",
       "variable": [
-       "var8",
+       "var14",
        0
       ]
      }
@@ -1237,7 +1853,8 @@
    6,
    7,
    8,
-   9
+   9,
+   10
   ],
   "ttk_state": []
  }
